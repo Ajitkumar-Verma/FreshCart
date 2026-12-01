@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { authStorage, freshcartApi } from "./apis/freshcartApi";
 import { AppShell } from "./components/layout/AppShell";
@@ -11,11 +11,19 @@ import { ProfilePage } from "./pages/ProfilePage";
 import { ShopsPage } from "./pages/ShopsPage";
 import { ManagementPage } from "./pages/ManagementPage";
 import "./style.css";
+import "./profile.css";
+
+class ErrorBoundary extends React.Component {
+  state = { hasError: false };
+  static getDerivedStateFromError() { return { hasError: true }; }
+  render() { if (this.state.hasError) return <section className="section narrow"><p className="eyebrow">SOMETHING WENT WRONG</p><h1>We could not load this page.</h1><p className="muted">Please try again or return to the FreshCart home page.</p><button className="button button--primary" onClick={() => { window.history.pushState({ route: routes.home }, "", "#home"); window.location.reload(); }}>Go home</button></section>; return this.props.children; }
+}
 
 function App() {
   const [route, setRoute] = useState(routes.home);
   const [auth, setAuth] = useState(() => authStorage.read());
-  const navigate = (nextRoute) => setRoute(nextRoute);
+  useEffect(() => { const onBack = () => setRoute(window.history.state?.route || routes.home); window.addEventListener("popstate", onBack); return () => window.removeEventListener("popstate", onBack); }, []);
+  const navigate = (nextRoute) => { if (nextRoute === route) return; window.history.pushState({ route: nextRoute }, "", `#${nextRoute}`); setRoute(nextRoute); };
   const page = useMemo(() => ({
     [routes.home]: <HomePage onNavigate={navigate} />,
     [routes.products]: <ProductsPage onAddToCart={() => navigate(routes.cart)} />,
@@ -25,7 +33,7 @@ function App() {
     [routes.profile]: auth ? <ProfilePage onSignedOut={() => { setAuth(null); navigate(routes.home); }} /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.home); }} />,
     [routes.management]: auth ? <ManagementPage roles={auth.roles || []} /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.home); }} />,
   }[route] || <HomePage onNavigate={navigate} />), [route, auth]);
-  return <AppShell route={route} onNavigate={navigate} isAuthenticated={Boolean(auth)} roles={auth?.roles || []}>{page}</AppShell>;
+  return <AppShell route={route} onNavigate={navigate} isAuthenticated={Boolean(auth)} roles={auth?.roles || []} user={auth}>{page}</AppShell>;
 }
 
 function AuthPage({ onAuthenticated }) {
@@ -36,4 +44,4 @@ function AuthPage({ onAuthenticated }) {
   return <section className="section narrow"><p className="eyebrow">WELCOME TO FRESHCART</p><h1>{isRegistering ? "Create your account." : "Welcome back."}</h1><form className="form-card" onSubmit={submit}>{isRegistering && <label className="field"><span className="field__label">Display name</span><input className="input" required value={form.displayName} onChange={(event) => setForm({ ...form, displayName: event.target.value })} /></label>}<label className="field"><span className="field__label">Email</span><input className="input" type="email" required value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} /></label><label className="field"><span className="field__label">Password</span><input className="input" type="password" required value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} /></label>{isRegistering && <label className="field"><span className="field__label">Phone</span><input className="input" value={form.phoneNumber} onChange={(event) => setForm({ ...form, phoneNumber: event.target.value })} /></label>}{error && <p className="field__error">{error}</p>}<button className="button button--primary" type="submit">{isRegistering ? "Create account" : "Sign in"}</button></form><button className="text-button" onClick={() => setIsRegistering(!isRegistering)}>{isRegistering ? "Already have an account? Sign in" : "New here? Create an account"}</button></section>;
 }
 
-createRoot(document.getElementById("root")).render(<App />);
+createRoot(document.getElementById("root")).render(<ErrorBoundary><App /></ErrorBoundary>);
