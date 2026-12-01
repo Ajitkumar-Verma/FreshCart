@@ -29,6 +29,7 @@ CREATE INDEX IX_AuditLogs_CreatedOn
     INCLUDE (ActorUserId, Action, EntityName, EntityId)
     WHERE IsDeleted = 0;
 
+GO
 CREATE INDEX IX_AuditLogs_Actor_CreatedOn
     ON dbo.AuditLogs(ActorUserId, CreatedOn DESC)
     WHERE IsDeleted = 0;

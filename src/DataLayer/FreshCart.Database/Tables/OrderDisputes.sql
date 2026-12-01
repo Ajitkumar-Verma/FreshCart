@@ -33,6 +33,7 @@ CREATE UNIQUE INDEX UX_OrderDisputes_Order_User_Active
     ON dbo.OrderDisputes(OrderId, RaisedByUserId)
     WHERE IsDeleted = 0;
 
+GO
 CREATE INDEX IX_OrderDisputes_Status_CreatedOn
     ON dbo.OrderDisputes(Status, CreatedOn DESC)
     WHERE IsDeleted = 0;

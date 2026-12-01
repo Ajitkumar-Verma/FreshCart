@@ -33,6 +33,7 @@ CREATE UNIQUE INDEX UX_ReviewReports_Review_Reporter_Active
     ON dbo.ReviewReports(ReviewId, ReporterUserId)
     WHERE IsDeleted = 0;
 
+GO
 CREATE INDEX IX_ReviewReports_Status_CreatedOn
     ON dbo.ReviewReports(Status, CreatedOn DESC)
     WHERE IsDeleted = 0;
