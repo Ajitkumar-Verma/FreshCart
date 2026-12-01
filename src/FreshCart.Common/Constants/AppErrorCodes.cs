@@ -22,6 +22,11 @@ public static class AppErrorCodes
     public const string ShopIdInvalid = "shop_id_invalid";
     public const string CategoryIdInvalid = "category_id_invalid";
     public const string CategoryInactive = "category_inactive";
+    public const string CategoryAlreadyExists = "category_already_exists";
+    public const string InventoryAlreadyExists = "inventory_already_exists";
+    public const string DefaultVariantRequired = "default_variant_required";
+    public const string DefaultVariantCannotDelete = "default_variant_cannot_delete";
+    public const string ProductVariantSkuExists = "product_variant_sku_exists";
     public const string ProductIdInvalid = "product_id_invalid";
     public const string RequestSucceeded = "request_succeeded";
 }

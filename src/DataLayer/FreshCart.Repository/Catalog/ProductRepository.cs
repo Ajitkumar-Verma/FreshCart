@@ -251,6 +251,21 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
             }, cancellationToken);
     }
 
+    public async Task<bool> VariantSkuExistsAsync(string sku, Guid? exceptVariantId = null, CancellationToken cancellationToken = default)
+    {
+        return await unitOfWork.WithConnectionAsync(
+            (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Catalog.ProductVariantSkuExists,
+                    parameters: new { Sku = sku, ExceptVariantId = exceptVariantId },
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return connection.QuerySingleAsync<bool>(command);
+            }, cancellationToken);
+    }
+
     public async Task ClearDefaultVariantAsync(Guid productId, CancellationToken cancellationToken = default)
     {
         await unitOfWork.WithConnectionAsync(

@@ -31,7 +31,7 @@ function App() {
   const page = useMemo(() => {
     const pages = ({
     [routes.home]: <HomePage onNavigate={navigate} />,
-    [routes.products]: <ProductsPage onAddToCart={() => navigate(routes.cart)} onNavigate={navigate} />,
+    [routes.products]: <ProductsPage onNavigate={navigate} />,
     [routes.shops]: <ShopsPage />,
     [routes.cart]: <CartPage onNavigate={navigate} />,
     [routes.orders]: <OrdersPage roles={auth?.roles || []} />,
@@ -49,7 +49,7 @@ function App() {
     [routes.adminAudit]: auth ? <ManagementPage roles={auth.roles || []} initialTab="audit" /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.adminAudit); }} />,
     })[route];
     if (pages) return pages;
-    if (route.startsWith(routes.categoryPagePrefix)) return <CategoryProductsPage categoryId={route.slice(routes.categoryPagePrefix.length)} onAddToCart={() => navigate(routes.cart)} onNavigate={navigate} />;
+    if (route.startsWith(routes.categoryPagePrefix)) return <CategoryProductsPage categoryId={route.slice(routes.categoryPagePrefix.length)} onNavigate={navigate} />;
     return <HomePage onNavigate={navigate} />;
   }, [route, auth]);
   return <AppShell route={route} onNavigate={navigate} isAuthenticated={Boolean(auth)} roles={auth?.roles || []} user={auth}>{page}</AppShell>;

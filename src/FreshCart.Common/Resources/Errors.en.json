@@ -19,6 +19,11 @@
   "shop_id_invalid": "Shop ID must not be an empty GUID.",
   "category_id_invalid": "Category ID must not be an empty GUID.",
   "category_inactive": "A category with this slug already exists but is inactive. Activate it from Admin > Categories.",
+  "category_already_exists": "This category slug is already in use. Choose a different slug or open Admin > Categories to edit or activate the existing category.",
+  "inventory_already_exists": "This product variant already has a stock row for this branch. Use the Adjust action on the existing row instead.",
+  "default_variant_required": "This is the product’s default variant. Choose another default variant before changing or removing it.",
+  "default_variant_cannot_delete": "The default product variant cannot be deleted. Choose another variant as default first.",
+  "product_variant_sku_exists": "This SKU is already used by another product variant. Choose a unique SKU before saving.",
   "product_id_invalid": "Product ID must not be an empty GUID.",
   "request_succeeded": "The request completed successfully."
 }

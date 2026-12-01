@@ -181,6 +181,9 @@ public sealed class ProductService(
         if (!await shops.CanManageAsync(shopId, actorUserId, cancellationToken))
             throw new ForbiddenAppException();
 
+        if (await products.VariantSkuExistsAsync(request.SKU.Trim().ToUpperInvariant(), cancellationToken: cancellationToken))
+            throw new ConflictAppException(AppErrorCodes.ProductVariantSkuExists);
+
         var variant = MapVariant(request, productId, idGenerator.NewId());
         var priceHistoryId = idGenerator.NewId();
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
@@ -206,7 +209,9 @@ public sealed class ProductService(
             throw new ValidationAppException();
         var existing = await GetVariantForManagementAsync(variantId, actorUserId, cancellationToken);
         if (existing.IsDefault && !request.IsDefault)
-            throw new ConflictAppException();
+            throw new ConflictAppException(AppErrorCodes.DefaultVariantRequired);
+        if (await products.VariantSkuExistsAsync(request.SKU.Trim().ToUpperInvariant(), variantId, cancellationToken))
+            throw new ConflictAppException(AppErrorCodes.ProductVariantSkuExists);
 
         var updated = MapVariant(request, existing.ProductId, variantId);
         updated.IsActive = request.IsActive;
@@ -233,7 +238,7 @@ public sealed class ProductService(
     {
         var variant = await GetVariantForManagementAsync(variantId, actorUserId, cancellationToken);
         if (variant.IsDefault)
-            throw new ConflictAppException();
+            throw new ConflictAppException(AppErrorCodes.DefaultVariantCannotDelete);
         if (!await products.SoftDeleteVariantAsync(variantId, actorUserId, cancellationToken))
             throw new NotFoundAppException();
     }

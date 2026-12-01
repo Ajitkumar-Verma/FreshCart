@@ -22,6 +22,7 @@ public static class StoredProcedure
         public const string ProductGetShopId = "dbo.Product_GetShopId";
         public const string ProductCreate = "dbo.Product_Create";
         public const string ProductVariantCreate = "dbo.ProductVariant_Create";
+        public const string ProductVariantSkuExists = "dbo.ProductVariant_SkuExists";
         public const string ProductPriceHistoryCreate = "dbo.ProductPriceHistory_Create";
         public const string ProductUpdate = "dbo.Product_Update";
         public const string ProductSoftDelete = "dbo.Product_SoftDelete";

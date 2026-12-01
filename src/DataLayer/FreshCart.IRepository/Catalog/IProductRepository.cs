@@ -43,6 +43,9 @@ public interface IProductRepository
     /// <summary>Returns the parent product identifier for a variant.</summary>
     Task<Guid?> GetProductIdByVariantIdAsync(Guid variantId, CancellationToken cancellationToken = default);
 
+    /// <summary>Checks whether an SKU is already assigned to another variant.</summary>
+    Task<bool> VariantSkuExistsAsync(string sku, Guid? exceptVariantId = null, CancellationToken cancellationToken = default);
+
     /// <summary>Clears the default flag from active variants of one product.</summary>
     Task ClearDefaultVariantAsync(Guid productId, CancellationToken cancellationToken = default);
 

@@ -190,6 +190,7 @@
     <Build Include="Stored Procedures\Product_GetShopId.sql" />
     <Build Include="Stored Procedures\Product_Create.sql" />
     <Build Include="Stored Procedures\ProductVariant_Create.sql" />
+    <Build Include="Stored Procedures\ProductVariant_SkuExists.sql" />
     <Build Include="Stored Procedures\ProductPriceHistory_Create.sql" />
     <Build Include="Stored Procedures\Product_Update.sql" />
     <Build Include="Stored Procedures\Product_SoftDelete.sql" />

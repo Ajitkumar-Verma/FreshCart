@@ -34,7 +34,7 @@ public sealed class CategoryService(ICategoryRepository categories, IIdGenerator
             if (!existing.IsDeleted && !existing.IsActive)
                 throw new ConflictAppException(AppErrorCodes.CategoryInactive);
             if (!existing.IsDeleted)
-                throw new ConflictAppException();
+                throw new ConflictAppException(AppErrorCodes.CategoryAlreadyExists);
 
             category.Id = existing.Id;
             await ValidateAsync(category, existing.Id, cancellationToken);
@@ -70,7 +70,7 @@ public sealed class CategoryService(ICategoryRepository categories, IIdGenerator
         var category = await categories.GetByIdForManagementAsync(categoryId, cancellationToken)
             ?? throw new NotFoundAppException();
         if (!category.IsDeleted)
-            throw new ConflictAppException();
+            throw new ConflictAppException(AppErrorCodes.CategoryAlreadyExists);
 
         return await categories.RestoreAsync(category, actorUserId, cancellationToken)
             ?? throw new NotFoundAppException();
@@ -94,7 +94,7 @@ public sealed class CategoryService(ICategoryRepository categories, IIdGenerator
 
         var existing = await categories.GetBySlugAsync(category.Slug, cancellationToken);
         if (existing is not null && existing.Id != currentId)
-            throw new ConflictAppException();
+            throw new ConflictAppException(AppErrorCodes.CategoryAlreadyExists);
     }
 
     private static Category Map(CategoryRequest request, Guid id) => new()

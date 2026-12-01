@@ -19,6 +19,11 @@
   "shop_id_invalid": "L’identifiant de la boutique ne peut pas être un GUID vide.",
   "category_id_invalid": "L’identifiant de la catégorie ne peut pas être un GUID vide.",
   "category_inactive": "Une catégorie avec ce slug existe déjà mais est inactive. Activez-la dans Admin > Catégories.",
+  "category_already_exists": "Ce slug de catégorie est déjà utilisé. Choisissez un autre slug ou ouvrez Admin > Catégories pour modifier ou activer la catégorie existante.",
+  "inventory_already_exists": "Ce variant possède déjà une ligne de stock pour cette agence. Utilisez l’action Ajuster sur la ligne existante.",
+  "default_variant_required": "Ce variant est le variant par défaut du produit. Choisissez un autre variant par défaut avant de le modifier ou de le supprimer.",
+  "default_variant_cannot_delete": "Le variant par défaut ne peut pas être supprimé. Définissez d’abord un autre variant par défaut.",
+  "product_variant_sku_exists": "Ce SKU est déjà utilisé par un autre variant. Choisissez un SKU unique avant d’enregistrer.",
   "product_id_invalid": "L’identifiant du produit ne peut pas être un GUID vide.",
   "request_succeeded": "La requête a été effectuée avec succès."
 }

@@ -1,4 +1,5 @@
 using FreshCart.Common.Exceptions;
+using FreshCart.Common.Constants;
 using FreshCart.Common.Inventory;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Catalog;
@@ -41,7 +42,7 @@ public sealed class InventoryService(
 
         var existing = await inventory.GetByBranchAndVariantAsync(branchId, productVariantId, cancellationToken);
         if (existing is not null)
-            throw new ConflictAppException();
+            throw new ConflictAppException(AppErrorCodes.InventoryAlreadyExists);
 
         return await inventory.CreateAsync(idGenerator.NewId(), branchId, productVariantId, actorUserId, cancellationToken);
     }
