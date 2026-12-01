@@ -44,7 +44,8 @@ public sealed class CategoryService(ICategoryRepository categories, IIdGenerator
 
     private async Task ValidateAsync(Category category, Guid? currentId, CancellationToken cancellationToken)
     {
-        if (category.ParentCategoryId == category.Id || category.ParentCategoryId == currentId)
+        if (category.ParentCategoryId == category.Id ||
+            (currentId.HasValue && category.ParentCategoryId == currentId))
             throw new ValidationAppException();
         if (category.ParentCategoryId.HasValue &&
             !await categories.ExistsAsync(category.ParentCategoryId.Value, cancellationToken))

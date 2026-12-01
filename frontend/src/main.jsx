@@ -11,6 +11,7 @@ import { ProfilePage } from "./pages/ProfilePage";
 import { ShopsPage } from "./pages/ShopsPage";
 import { AddressesPage } from "./pages/AddressesPage";
 import { ManagementPage } from "./pages/ManagementPage";
+import { CategoryProductsPage } from "./pages/CategoryProductsPage";
 import { AdminUsersPage, AdminRefundsPage, AdminDisputesPage, AdminReviewsPage, AdminProductsPage, AdminInventoryPage, AdminReportsPage } from "./pages/AdminPages";
 import "./style.css";
 import "./profile.css";
@@ -27,9 +28,10 @@ function App() {
   const [auth, setAuth] = useState(() => authStorage.read());
   useEffect(() => { const onBack = () => setRoute(window.history.state?.route || routes.home); window.addEventListener("popstate", onBack); return () => window.removeEventListener("popstate", onBack); }, []);
   const navigate = (nextRoute) => { if (nextRoute === route) return; window.history.pushState({ route: nextRoute }, "", `#${nextRoute}`); setRoute(nextRoute); };
-  const page = useMemo(() => ({
+  const page = useMemo(() => {
+    const pages = ({
     [routes.home]: <HomePage onNavigate={navigate} />,
-    [routes.products]: <ProductsPage onAddToCart={() => navigate(routes.cart)} />,
+    [routes.products]: <ProductsPage onAddToCart={() => navigate(routes.cart)} onNavigate={navigate} />,
     [routes.shops]: <ShopsPage />,
     [routes.cart]: <CartPage onNavigate={navigate} />,
     [routes.orders]: <OrdersPage roles={auth?.roles || []} />,
@@ -41,10 +43,15 @@ function App() {
     [routes.adminDisputes]: auth ? <ManagementPage roles={auth.roles || []} initialTab="disputes" /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.adminDisputes); }} />,
     [routes.adminReviews]: auth ? <ManagementPage roles={auth.roles || []} initialTab="reviews" /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.adminReviews); }} />,
     [routes.adminProducts]: auth ? <ManagementPage roles={auth.roles || []} initialTab="catalog" /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.adminProducts); }} />,
+    [routes.adminCategories]: auth ? <ManagementPage roles={auth.roles || []} initialTab="categories" /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.adminCategories); }} />,
     [routes.adminInventory]: auth ? <ManagementPage roles={auth.roles || []} initialTab="inventory" /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.adminInventory); }} />,
     [routes.adminReports]: auth ? <AdminReportsPage /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.adminReports); }} />,
     [routes.adminAudit]: auth ? <ManagementPage roles={auth.roles || []} initialTab="audit" /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.adminAudit); }} />,
-  }[route] || <HomePage onNavigate={navigate} />), [route, auth]);
+    })[route];
+    if (pages) return pages;
+    if (route.startsWith(routes.categoryPagePrefix)) return <CategoryProductsPage categoryId={route.slice(routes.categoryPagePrefix.length)} onAddToCart={() => navigate(routes.cart)} onNavigate={navigate} />;
+    return <HomePage onNavigate={navigate} />;
+  }, [route, auth]);
   return <AppShell route={route} onNavigate={navigate} isAuthenticated={Boolean(auth)} roles={auth?.roles || []} user={auth}>{page}</AppShell>;
 }
 
