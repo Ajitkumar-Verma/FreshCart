@@ -8,3 +8,4 @@
 
 .category-status{display:inline-flex;align-items:center;border-radius:999px;padding:5px 10px;font-size:.75rem;font-weight:800;white-space:nowrap}.category-status--active{background:#e5f5ed;color:#16744d}.category-status--inactive{background:#fff1e8;color:#9a4b1d}.category-row{align-items:center}.category-row .workflow-actions{justify-content:flex-end}
 @media(max-width:760px){.category-row{align-items:flex-start}.category-row .workflow-actions{justify-content:flex-start}}
+.category-status--deleted{background:#eceff1;color:#55636b}

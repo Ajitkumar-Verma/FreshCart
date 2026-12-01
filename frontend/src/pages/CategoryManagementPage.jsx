@@ -78,7 +78,26 @@ export function CategoryManagementPage({ roles = [], embedded = false, onChanged
       await allApi.categories.remove(category.id);
       await load();
       await onChanged?.();
-      setMessage("Category deactivated.");
+      setMessage("Category deleted.");
+    } catch (exception) {
+      setError(exception.message);
+    }
+  };
+
+  const restore = async (category) => {
+    setError("");
+    setMessage("");
+    try {
+      await allApi.categories.create({
+        name: category.name,
+        slug: category.slug,
+        parentCategoryId: category.parentCategoryId || null,
+        sortOrder: category.sortOrder,
+        isActive: category.isActive,
+      });
+      await load();
+      await onChanged?.();
+      setMessage("Category restored.");
     } catch (exception) {
       setError(exception.message);
     }
@@ -106,12 +125,12 @@ export function CategoryManagementPage({ roles = [], embedded = false, onChanged
         <h2>{editId ? "Edit category" : "Add a category"}</h2>
         <FormField label="Category name"><TextInput required maxLength={100} value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value, ...(!slugWasEdited ? { slug: makeSlug(event.target.value) } : {}) }))} placeholder="e.g. Fruits" /></FormField>
         <FormField label="URL slug" hint="Lowercase letters, numbers, and hyphens only."><TextInput required maxLength={120} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={form.slug} onChange={(event) => { setSlugWasEdited(true); setForm((current) => ({ ...current, slug: event.target.value.toLowerCase().replace(/\s+/g, "-") })); }} placeholder="e.g. fruits" /></FormField>
-        <FormField label="Parent category (optional)"><Select value={form.parentCategoryId} onChange={(event) => setForm((current) => ({ ...current, parentCategoryId: event.target.value }))} options={categories.filter((category) => category.id !== editId).map((category) => ({ value: category.id, label: category.name }))} placeholder="No parent" /></FormField>
+        <FormField label="Parent category (optional)"><Select value={form.parentCategoryId} onChange={(event) => setForm((current) => ({ ...current, parentCategoryId: event.target.value }))} options={categories.filter((category) => category.id !== editId && !category.isDeleted).map((category) => ({ value: category.id, label: category.name }))} placeholder="No parent" /></FormField>
         <FormField label="Display order"><TextInput required type="number" min="0" step="1" value={form.sortOrder} onChange={(event) => setForm((current) => ({ ...current, sortOrder: event.target.value }))} /></FormField>
         <label className="check-row"><input type="checkbox" checked={form.isActive} onChange={(event) => setForm((current) => ({ ...current, isActive: event.target.checked }))} /> Active</label>
         <div className="workflow-actions"><Button type="submit" disabled={busy}>{busy ? "Saving…" : editId ? "Save changes" : "Create category"}</Button>{editId && <button className="text-button" type="button" onClick={reset}>Cancel</button>}</div>
       </form>
-      <div className="management-panel"><h2>Product categories</h2>{categories.length === 0 && <p className="muted">No categories yet. Create the first one here.</p>}{categories.map((category) => <div className="user-row category-row" key={category.id}><div><strong>{category.name}</strong><small>{category.slug} · Order {category.sortOrder}</small></div><div className="workflow-actions"><span className={`category-status ${category.isActive ? "category-status--active" : "category-status--inactive"}`}>{category.isActive ? "Active" : "Inactive"}</span><button className="text-button" onClick={() => edit(category)}>Edit</button><button className={`text-button ${category.isActive ? "danger-text" : ""}`} onClick={() => toggleActivation(category)}>{category.isActive ? "Deactivate" : "Activate"}</button><button className="text-button danger-text" onClick={() => remove(category)}>Delete</button></div></div>)}</div>
+      <div className="management-panel"><h2>Product categories</h2>{categories.length === 0 && <p className="muted">No categories yet. Create the first one here.</p>}{categories.map((category) => <div className="user-row category-row" key={category.id}><div><strong>{category.name}</strong><small>{category.slug} · Order {category.sortOrder}</small></div><div className="workflow-actions"><span className={`category-status ${category.isDeleted ? "category-status--deleted" : category.isActive ? "category-status--active" : "category-status--inactive"}`}>{category.isDeleted ? "Deleted" : category.isActive ? "Active" : "Inactive"}</span>{category.isDeleted ? <button className="text-button" onClick={() => restore(category)}>Restore</button> : <><button className="text-button" onClick={() => edit(category)}>Edit</button><button className={`text-button ${category.isActive ? "danger-text" : ""}`} onClick={() => toggleActivation(category)}>{category.isActive ? "Deactivate" : "Activate"}</button><button className="text-button danger-text" onClick={() => remove(category)}>Delete</button></>}</div></div>)}</div>
     </div>
     {error && <p className="field__error" role="alert">{error}</p>}{message && <p className="success-text" role="status">{message}</p>}
   </section>;

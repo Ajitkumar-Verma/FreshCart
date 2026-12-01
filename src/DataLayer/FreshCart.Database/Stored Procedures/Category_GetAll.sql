@@ -7,5 +7,5 @@ BEGIN
     FROM dbo.Categories
     WHERE IsDeleted = 0
       AND IsActive = 1
-    ORDER BY SortOrder, Name;
+    ORDER BY SortOrder, Name, Id;
 END;
