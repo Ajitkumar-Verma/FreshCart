@@ -1,5 +1,6 @@
-﻿CREATE TABLE dbo.Coupons
+CREATE TABLE dbo.Coupons
 (
+    TenantId UNIQUEIDENTIFIER NULL,
     Id            UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_Coupons_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId    BIGINT IDENTITY(1,1) NOT NULL,
     ShopId        UNIQUEIDENTIFIER NULL,
@@ -21,6 +22,7 @@
     DeletedBy     UNIQUEIDENTIFIER NULL,
     DeletedAt     DATETIME2(7) NULL,
     CONSTRAINT PK_Coupons PRIMARY KEY NONCLUSTERED (Id),
+    CONSTRAINT FK_Coupons_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_Coupons_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_Coupons_Shops_ShopId FOREIGN KEY (ShopId) REFERENCES dbo.Shops(Id),
     CONSTRAINT FK_Coupons_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),

@@ -39,5 +39,4 @@ CREATE UNIQUE INDEX IX_AspNetUsers_NormalizedEmail ON dbo.AspNetUsers(Normalized
 GO
 
 CREATE UNIQUE INDEX IX_AspNetUsers_NormalizedUserName ON dbo.AspNetUsers(NormalizedUserName) WHERE NormalizedUserName IS NOT NULL AND IsDeleted = 0;
-
-
+GO

@@ -1,5 +1,6 @@
 CREATE TABLE dbo.RefreshTokens
 (
+    TenantId UNIQUEIDENTIFIER NULL,
     Id            UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_RefreshTokens_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId    BIGINT IDENTITY(1,1) NOT NULL,
     UserId        UNIQUEIDENTIFIER NOT NULL,
@@ -16,6 +17,7 @@ CREATE TABLE dbo.RefreshTokens
     DeletedBy     UNIQUEIDENTIFIER NULL,
     DeletedAt     DATETIME2(7) NULL,
     CONSTRAINT PK_RefreshTokens PRIMARY KEY NONCLUSTERED (Id),
+    CONSTRAINT FK_RefreshTokens_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_RefreshTokens_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT UQ_RefreshTokens_TokenHash UNIQUE (TokenHash),
     CONSTRAINT FK_RefreshTokens_AspNetUsers_UserId FOREIGN KEY (UserId) REFERENCES dbo.AspNetUsers(Id),

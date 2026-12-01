@@ -1,5 +1,6 @@
-﻿CREATE TABLE dbo.Payments
+CREATE TABLE dbo.Payments
 (
+    TenantId UNIQUEIDENTIFIER NULL,
     Id               UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_Payments_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId       BIGINT IDENTITY(1,1) NOT NULL,
     OrderId          UNIQUEIDENTIFIER NOT NULL,
@@ -17,6 +18,7 @@
     DeletedBy        UNIQUEIDENTIFIER NULL,
     DeletedAt        DATETIME2(7) NULL,
     CONSTRAINT PK_Payments PRIMARY KEY NONCLUSTERED (Id),
+    CONSTRAINT FK_Payments_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_Payments_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_Payments_Orders_OrderId FOREIGN KEY (OrderId) REFERENCES dbo.Orders(Id),
     CONSTRAINT FK_Payments_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),

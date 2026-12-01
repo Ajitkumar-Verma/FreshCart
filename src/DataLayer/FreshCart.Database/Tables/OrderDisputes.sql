@@ -1,5 +1,6 @@
 CREATE TABLE dbo.OrderDisputes
 (
+    TenantId UNIQUEIDENTIFIER NULL,
     Id             UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_OrderDisputes_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId     BIGINT IDENTITY(1,1) NOT NULL,
     OrderId        UNIQUEIDENTIFIER NOT NULL,
@@ -19,6 +20,7 @@ CREATE TABLE dbo.OrderDisputes
     DeletedAt      DATETIME2(7) NULL,
     CONSTRAINT CK_OrderDisputes_Status CHECK (Status BETWEEN 0 AND 3),
     CONSTRAINT PK_OrderDisputes PRIMARY KEY NONCLUSTERED (Id),
+    CONSTRAINT FK_OrderDisputes_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_OrderDisputes_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_OrderDisputes_Orders_OrderId FOREIGN KEY (OrderId) REFERENCES dbo.Orders(Id),
     CONSTRAINT FK_OrderDisputes_AspNetUsers_RaisedBy FOREIGN KEY (RaisedByUserId) REFERENCES dbo.AspNetUsers(Id),

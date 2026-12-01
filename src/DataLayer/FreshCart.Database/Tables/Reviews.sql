@@ -1,5 +1,6 @@
-﻿CREATE TABLE dbo.Reviews
+CREATE TABLE dbo.Reviews
 (
+    TenantId UNIQUEIDENTIFIER NULL,
     Id          UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_Reviews_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId  BIGINT IDENTITY(1,1) NOT NULL,
     ProductId   UNIQUEIDENTIFIER NOT NULL,
@@ -19,6 +20,7 @@
     DeletedBy   UNIQUEIDENTIFIER NULL,
     DeletedAt   DATETIME2(7) NULL,
     CONSTRAINT PK_Reviews PRIMARY KEY NONCLUSTERED (Id),
+    CONSTRAINT FK_Reviews_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_Reviews_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_Reviews_Products_ProductId FOREIGN KEY (ProductId) REFERENCES dbo.Products(Id),
     CONSTRAINT FK_Reviews_AspNetUsers_UserId FOREIGN KEY (UserId) REFERENCES dbo.AspNetUsers(Id),

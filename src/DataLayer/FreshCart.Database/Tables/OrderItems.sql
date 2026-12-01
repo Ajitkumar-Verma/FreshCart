@@ -1,5 +1,6 @@
-﻿CREATE TABLE dbo.OrderItems
+CREATE TABLE dbo.OrderItems
 (
+    TenantId UNIQUEIDENTIFIER NULL,
     Id                               UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_OrderItems_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId                       BIGINT IDENTITY(1,1) NOT NULL,
     ShopOrderId                      UNIQUEIDENTIFIER NOT NULL,
@@ -19,6 +20,7 @@
     DeletedBy                        UNIQUEIDENTIFIER NULL,
     DeletedAt                        DATETIME2(7) NULL,
     CONSTRAINT PK_OrderItems PRIMARY KEY NONCLUSTERED (Id),
+    CONSTRAINT FK_OrderItems_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_OrderItems_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_OrderItems_ShopOrders_ShopOrderId FOREIGN KEY (ShopOrderId) REFERENCES dbo.ShopOrders(Id),
     CONSTRAINT FK_OrderItems_ProductVariants_ProductVariantId FOREIGN KEY (ProductVariantId) REFERENCES dbo.ProductVariants(Id),

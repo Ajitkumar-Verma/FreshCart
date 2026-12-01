@@ -18,4 +18,6 @@ CREATE TABLE dbo.Tenants
     CONSTRAINT UQ_Tenants_Slug UNIQUE (Slug)
 );
 
+GO
+
 CREATE INDEX IX_Tenants_Active ON dbo.Tenants (IsDeleted, IsActive, Slug);

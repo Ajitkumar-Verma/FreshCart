@@ -1,5 +1,6 @@
-﻿CREATE TABLE dbo.ShopBranches
+CREATE TABLE dbo.ShopBranches
 (
+    TenantId UNIQUEIDENTIFIER NULL,
     Id          UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_ShopBranches_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId  BIGINT IDENTITY(1,1) NOT NULL,
     ShopId      UNIQUEIDENTIFIER NOT NULL,
@@ -19,6 +20,7 @@
     DeletedBy   UNIQUEIDENTIFIER NULL,
     DeletedAt   DATETIME2(7) NULL,
     CONSTRAINT PK_ShopBranches PRIMARY KEY NONCLUSTERED (Id),
+    CONSTRAINT FK_ShopBranches_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_ShopBranches_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_ShopBranches_Shops_ShopId FOREIGN KEY (ShopId) REFERENCES dbo.Shops(Id),
     CONSTRAINT FK_ShopBranches_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),

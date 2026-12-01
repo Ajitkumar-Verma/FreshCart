@@ -1,5 +1,6 @@
-﻿CREATE TABLE dbo.Orders
+CREATE TABLE dbo.Orders
 (
+    TenantId UNIQUEIDENTIFIER NULL,
     Id             UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_Orders_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId     BIGINT IDENTITY(1,1) NOT NULL,
     OrderNumber    nvarchar(32) NOT NULL UNIQUE,
@@ -22,6 +23,7 @@
     DeletedBy      UNIQUEIDENTIFIER NULL,
     DeletedAt      DATETIME2(7) NULL,
     CONSTRAINT PK_Orders PRIMARY KEY NONCLUSTERED (Id),
+    CONSTRAINT FK_Orders_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_Orders_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_Orders_AspNetUsers_UserId FOREIGN KEY (UserId) REFERENCES dbo.AspNetUsers(Id),
     CONSTRAINT FK_Orders_Addresses_AddressId FOREIGN KEY (AddressId) REFERENCES dbo.Addresses(Id),

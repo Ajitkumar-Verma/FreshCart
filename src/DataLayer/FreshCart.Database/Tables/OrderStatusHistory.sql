@@ -1,5 +1,6 @@
-﻿CREATE TABLE dbo.OrderStatusHistory
+CREATE TABLE dbo.OrderStatusHistory
 (
+    TenantId UNIQUEIDENTIFIER NULL,
     Id              UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_OrderStatusHistory_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId      BIGINT IDENTITY(1,1) NOT NULL,
     OrderId         UNIQUEIDENTIFIER NOT NULL,
@@ -16,6 +17,7 @@
     DeletedBy       UNIQUEIDENTIFIER NULL,
     DeletedAt       DATETIME2(7) NULL,
     CONSTRAINT PK_OrderStatusHistory PRIMARY KEY NONCLUSTERED (Id),
+    CONSTRAINT FK_OrderStatusHistory_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_OrderStatusHistory_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_OrderStatusHistory_Orders_OrderId FOREIGN KEY (OrderId) REFERENCES dbo.Orders(Id),
     CONSTRAINT FK_OrderStatusHistory_ShopOrders_ShopOrderId FOREIGN KEY (ShopOrderId) REFERENCES dbo.ShopOrders(Id),

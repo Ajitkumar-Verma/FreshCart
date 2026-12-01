@@ -19,4 +19,5 @@ CREATE TABLE dbo.TenantDomains
     CONSTRAINT FK_TenantDomains_Tenants FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id)
  );
 
+GO
 CREATE INDEX IX_TenantDomains_Tenant ON dbo.TenantDomains (TenantId, IsDeleted);
