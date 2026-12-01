@@ -1,0 +1,21 @@
+import { apiRoutes } from "../constants/api";
+import { httpClient, authStorage } from "./httpClient";
+
+export { authStorage };
+
+export const freshcartApi = {
+  listProducts: (filters = {}) => {
+    const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== undefined && value !== "" && value !== false));
+    return httpClient.get(`${apiRoutes.products}${query.toString() ? `?${query}` : ""}`);
+  },
+  listCategories: () => httpClient.get(apiRoutes.categories),
+  listShops: () => httpClient.get(apiRoutes.shops),
+  getCart: () => httpClient.get(apiRoutes.cart),
+  checkout: (body) => httpClient.post(`${apiRoutes.orders}/checkout`, body),
+  listOrders: () => httpClient.get(apiRoutes.orders),
+  getProfile: () => httpClient.get(apiRoutes.profile),
+  updateProfile: (body) => httpClient.put(apiRoutes.profile, body),
+  login: async (body) => { const result = await httpClient.post(apiRoutes.login, body); authStorage.write(result.data); return result; },
+  register: async (body) => { const result = await httpClient.post(apiRoutes.register, body); authStorage.write(result.data); return result; },
+  logout: () => authStorage.clear(),
+};

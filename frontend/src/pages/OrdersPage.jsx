@@ -1,0 +1,4 @@
+import { useEffect, useState } from "react";
+import { freshcartApi } from "../apis/freshcartApi";
+import { Card } from "../components/ui/Card";
+export function OrdersPage() { const [orders, setOrders] = useState([]); useEffect(() => { freshcartApi.listOrders().then((result) => setOrders(result.data || [])).catch(() => {}); }, []); return <section className="section narrow"><p className="eyebrow">YOUR HISTORY</p><h1>Orders.</h1><div className="order-list">{orders.map((order) => <Card key={order.id}><div className="order-row"><div><strong>{order.orderNumber}</strong><small>{new Date(order.createdOn).toLocaleDateString()}</small></div><span className="status-pill">{order.orderStatus}</span><strong>₹{Number(order.grandTotal || 0).toFixed(2)}</strong></div></Card>)}</div>{!orders.length && <div className="empty-state">Your completed orders will appear here.</div>}</section>; }

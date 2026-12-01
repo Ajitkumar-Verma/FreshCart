@@ -53,6 +53,16 @@ builder.Services.AddFreshCartRepositories(connectionString);
 builder.Services.AddSingleton<IErrorLocalizer, ErrorLocalizer>();
 
 builder.Services.AddControllers();
+builder.Services.AddCors(options =>
+{
+    var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
+    options.AddPolicy("FreshCartFrontend", policy =>
+    {
+        policy.WithOrigins(allowedOrigins)
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -126,6 +136,7 @@ builder.Services.AddAuthorization(options =>
 var app = builder.Build();
 _ = app.Services.GetRequiredService<IErrorLocalizer>();
 app.UseMiddleware<ApiExceptionMiddleware>();
+app.UseCors("FreshCartFrontend");
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
