@@ -8,6 +8,9 @@ export const freshcartApi = {
     const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== undefined && value !== "" && value !== false));
     return httpClient.get(`${apiRoutes.products}${query.toString() ? `?${query}` : ""}`);
   },
+  createProduct: (body) => httpClient.post(apiRoutes.products, body),
+  updateProduct: (productId, body) => httpClient.put(`${apiRoutes.products}/${productId}`, body),
+  deleteProduct: (productId) => httpClient.delete(`${apiRoutes.products}/${productId}`),
   listCategories: () => httpClient.get(apiRoutes.categories),
   listShops: () => httpClient.get(apiRoutes.shops),
   getCart: () => httpClient.get(apiRoutes.cart),

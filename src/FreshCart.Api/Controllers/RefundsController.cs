@@ -12,6 +12,7 @@ namespace FreshCart.Api.Controllers;
 
 /// <summary>Allows customers to request refunds and platform staff to record external settlement.</summary>
 [ApiController]
+[Route(ApiRoutes.Refunds)]
 [Authorize]
 public sealed class RefundsController(
     IRefundService refunds,

@@ -6,4 +6,11 @@ export const routes = {
   orders: "orders",
   profile: "profile",
   management: "management",
+  adminUsers: "admin-users",
+  adminRefunds: "admin-refunds",
+  adminDisputes: "admin-disputes",
+  adminReviews: "admin-reviews",
+  adminProducts: "admin-products",
+  adminInventory: "admin-inventory",
+  adminReports: "admin-reports",
 };

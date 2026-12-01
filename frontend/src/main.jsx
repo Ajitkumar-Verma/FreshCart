@@ -10,8 +10,10 @@ import { ProductsPage } from "./pages/ProductsPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { ShopsPage } from "./pages/ShopsPage";
 import { ManagementPage } from "./pages/ManagementPage";
+import { AdminUsersPage, AdminRefundsPage, AdminDisputesPage, AdminReviewsPage, AdminProductsPage, AdminInventoryPage, AdminReportsPage } from "./pages/AdminPages";
 import "./style.css";
 import "./profile.css";
+import "./admin.css";
 
 class ErrorBoundary extends React.Component {
   state = { hasError: false };
@@ -20,7 +22,7 @@ class ErrorBoundary extends React.Component {
 }
 
 function App() {
-  const [route, setRoute] = useState(routes.home);
+  const [route, setRoute] = useState(() => window.location.hash.slice(1) || routes.home);
   const [auth, setAuth] = useState(() => authStorage.read());
   useEffect(() => { const onBack = () => setRoute(window.history.state?.route || routes.home); window.addEventListener("popstate", onBack); return () => window.removeEventListener("popstate", onBack); }, []);
   const navigate = (nextRoute) => { if (nextRoute === route) return; window.history.pushState({ route: nextRoute }, "", `#${nextRoute}`); setRoute(nextRoute); };
@@ -32,6 +34,13 @@ function App() {
     [routes.orders]: <OrdersPage />,
     [routes.profile]: auth ? <ProfilePage onSignedOut={() => { setAuth(null); navigate(routes.home); }} /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.home); }} />,
     [routes.management]: auth ? <ManagementPage roles={auth.roles || []} /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.home); }} />,
+    [routes.adminUsers]: auth ? <AdminUsersPage /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.home); }} />,
+    [routes.adminRefunds]: auth ? <AdminRefundsPage /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.home); }} />,
+    [routes.adminDisputes]: auth ? <AdminDisputesPage /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.home); }} />,
+    [routes.adminReviews]: auth ? <AdminReviewsPage /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.home); }} />,
+    [routes.adminProducts]: auth ? <AdminProductsPage /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.home); }} />,
+    [routes.adminInventory]: auth ? <AdminInventoryPage /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.home); }} />,
+    [routes.adminReports]: auth ? <AdminReportsPage /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.home); }} />,
   }[route] || <HomePage onNavigate={navigate} />), [route, auth]);
   return <AppShell route={route} onNavigate={navigate} isAuthenticated={Boolean(auth)} roles={auth?.roles || []} user={auth}>{page}</AppShell>;
 }
