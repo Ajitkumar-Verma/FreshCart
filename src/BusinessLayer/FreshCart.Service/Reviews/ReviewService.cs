@@ -51,9 +51,9 @@ public sealed class ReviewService(IReviewRepository reviews, IIdGenerator idGene
         if (review.ProductId != productId)
             throw new NotFoundAppException();
         if (review.UserId == actorUserId)
-            throw new ConflictAppException();
+            throw new ConflictAppException(AppErrorCodes.CannotReportOwnReview);
         if (await reviews.ReportExistsAsync(reviewId, actorUserId, cancellationToken))
-            throw new ConflictAppException();
+            throw new ConflictAppException(AppErrorCodes.ReviewAlreadyReported);
 
         return await reviews.CreateReportAsync(new ProductReviewReport
         {

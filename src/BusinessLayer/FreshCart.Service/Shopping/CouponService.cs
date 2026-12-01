@@ -1,4 +1,5 @@
 using FreshCart.Common.Exceptions;
+using FreshCart.Common.Constants;
 using FreshCart.Common.Persistence;
 using FreshCart.Common.Shopping;
 using FreshCart.IRepository.Marketplace;
@@ -21,9 +22,9 @@ public sealed class CouponService(ICouponRepository coupons, IShopRepository sho
         var coupon = await coupons.GetByCodeAsync(code.Trim().ToUpperInvariant(), cancellationToken) ?? throw new NotFoundAppException();
         var now = DateTime.UtcNow;
         if (!coupon.IsActive || coupon.StartsAt > now || coupon.EndsAt <= now || subtotal < coupon.MinimumOrder)
-            throw new ConflictAppException();
+            throw new ConflictAppException(AppErrorCodes.CouponNotValid);
         if (coupon.ShopId.HasValue && (shopId.HasValue ? coupon.ShopId != shopId : !allowShopSpecific))
-            throw new ConflictAppException();
+            throw new ConflictAppException(AppErrorCodes.CouponShopMismatch);
         return coupon;
     }
 
@@ -33,7 +34,7 @@ public sealed class CouponService(ICouponRepository coupons, IShopRepository sho
         ValidateRequest(request);
         var code = request.Code.Trim().ToUpperInvariant();
         if (await coupons.GetByCodeAsync(code, cancellationToken) is not null)
-            throw new ConflictAppException();
+            throw new ConflictAppException(AppErrorCodes.CouponCodeExists);
         return await coupons.CreateAsync(Map(request, idGenerator.NewId(), code), actorUserId, cancellationToken);
     }
 
@@ -46,7 +47,7 @@ public sealed class CouponService(ICouponRepository coupons, IShopRepository sho
         var code = request.Code.Trim().ToUpperInvariant();
         var existing = await coupons.GetByCodeAsync(code, cancellationToken);
         if (existing is not null && existing.Id != couponId)
-            throw new ConflictAppException();
+            throw new ConflictAppException(AppErrorCodes.CouponCodeExists);
         return await coupons.UpdateAsync(Map(request, couponId, code), actorUserId, cancellationToken) ?? throw new NotFoundAppException();
     }
 

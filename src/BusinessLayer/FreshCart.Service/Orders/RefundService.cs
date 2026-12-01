@@ -28,13 +28,13 @@ public sealed class RefundService(
             var order = await orders.GetByIdAsync(orderId, actorUserId, cancellationToken)
                 ?? throw new NotFoundAppException();
             if (order.PaymentStatus is not PaymentStatuses.Paid and not PaymentStatuses.PartiallyRefunded)
-                throw new ConflictAppException();
+                throw new ConflictAppException(AppErrorCodes.RefundPaymentRequired);
 
             var payment = await orders.GetPaymentByOrderIdAsync(orderId, cancellationToken)
                 ?? throw new NotFoundAppException();
             var reservedAmount = await refunds.GetReservedAmountAsync(payment.Id, cancellationToken);
             if (amount > payment.Amount - reservedAmount)
-                throw new ConflictAppException();
+                throw new ConflictAppException(AppErrorCodes.RefundAmountExceedsAvailable);
 
             var refund = new RefundRecord
             {
@@ -74,7 +74,7 @@ public sealed class RefundService(
             var existing = await refunds.GetByIdAsync(refundId, cancellationToken)
                 ?? throw new NotFoundAppException();
             if (existing.Status != RefundStatuses.Pending)
-                throw new ConflictAppException();
+                throw new ConflictAppException(AppErrorCodes.RefundNotPending);
 
             var settled = await refunds.SettleAsync(
                 refundId,
@@ -82,7 +82,7 @@ public sealed class RefundService(
                 request.GatewayReference?.Trim(),
                 actorUserId,
                 cancellationToken)
-                ?? throw new ConflictAppException();
+                ?? throw new ConflictAppException(AppErrorCodes.RefundSettlementConflict);
 
             if (request.Status == RefundStatuses.Completed)
             {
@@ -95,7 +95,7 @@ public sealed class RefundService(
 
                 if (!await orders.SetPaymentStatusAsync(existing.OrderId, paymentStatus, actorUserId, cancellationToken)
                     || !await orders.SetOrderPaymentStatusAsync(existing.OrderId, paymentStatus, actorUserId, cancellationToken))
-                    throw new ConflictAppException();
+                    throw new ConflictAppException(AppErrorCodes.RefundPaymentStatusConflict);
             }
 
             await unitOfWork.CommitAsync(cancellationToken);

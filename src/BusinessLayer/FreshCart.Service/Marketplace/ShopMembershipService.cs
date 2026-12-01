@@ -25,7 +25,7 @@ public sealed class ShopMembershipService(
         if (request.UserId == Guid.Empty)
             throw new ValidationAppException();
         if (await memberships.ExistsAsync(shopId, request.UserId, cancellationToken))
-            throw new ConflictAppException();
+            throw new ConflictAppException(AppErrorCodes.ShopMembershipExists);
 
         var membership = new ShopMembership
         {

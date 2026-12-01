@@ -66,9 +66,13 @@ public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
                     return connection.QuerySingleAsync<Guid>(command);
                 }, cancellationToken);
         }
-        catch (SqlException exception) when (exception.Number is 51020 or 51021)
+        catch (SqlException exception) when (exception.Number == 51020)
         {
-            throw new ConflictAppException();
+            throw new ConflictAppException(AppErrorCodes.DeliverySlotUnavailable);
+        }
+        catch (SqlException exception) when (exception.Number == 51021)
+        {
+            throw new ConflictAppException(AppErrorCodes.DeliverySlotCapacityReached);
         }
     }
 

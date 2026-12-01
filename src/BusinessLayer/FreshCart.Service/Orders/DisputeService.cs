@@ -17,9 +17,9 @@ public sealed class DisputeService(IDisputeRepository disputes, IOrderRepository
             throw new ValidationAppException();
         var order = await orders.GetByIdAsync(orderId, actorUserId, cancellationToken) ?? throw new ForbiddenAppException();
         if (order.OrderStatus != OrderStatuses.Delivered)
-            throw new ConflictAppException();
+            throw new ConflictAppException(AppErrorCodes.DisputeOrderNotDelivered);
         if (await disputes.ExistsForOrderAsync(orderId, actorUserId, cancellationToken))
-            throw new ConflictAppException();
+            throw new ConflictAppException(AppErrorCodes.DisputeAlreadyExists);
 
         return await disputes.CreateAsync(new OrderDispute
         {

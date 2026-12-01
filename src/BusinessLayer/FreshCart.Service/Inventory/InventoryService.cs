@@ -64,7 +64,7 @@ public sealed class InventoryService(
         {
             var changed = await inventory.UpdateQuantityAsync(inventoryId, request.Quantity, actorUserId, cancellationToken);
             if (!changed)
-                throw new ConflictAppException();
+                throw new ConflictAppException(AppErrorCodes.InventoryAdjustmentConflict);
 
             await inventory.CreateMovementAsync(idGenerator.NewId(), inventoryId, request.Quantity, reason, request.Notes?.Trim(), actorUserId, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);

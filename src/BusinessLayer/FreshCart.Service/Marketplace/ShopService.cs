@@ -31,7 +31,7 @@ public sealed class ShopService(IShopRepository shops, IIdGenerator idGenerator)
     {
         var shop = Map(request, idGenerator.NewId());
         if (await shops.GetBySlugAsync(shop.Slug, cancellationToken) is not null)
-            throw new ConflictAppException();
+            throw new ConflictAppException(AppErrorCodes.ShopSlugExists);
 
         shop.OwnerUserId = actorUserId;
         shop.Status = ShopStatus.PendingApproval;
@@ -47,7 +47,7 @@ public sealed class ShopService(IShopRepository shops, IIdGenerator idGenerator)
         var shop = Map(request, shopId);
         var slugOwner = await shops.GetBySlugAsync(shop.Slug, cancellationToken);
         if (slugOwner is not null && slugOwner.Id != shopId)
-            throw new ConflictAppException();
+            throw new ConflictAppException(AppErrorCodes.ShopSlugExists);
 
         shop.OwnerUserId = existing.OwnerUserId;
         shop.Status = existing.Status;

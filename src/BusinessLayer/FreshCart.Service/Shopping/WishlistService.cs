@@ -1,4 +1,5 @@
 using FreshCart.Common.Exceptions;
+using FreshCart.Common.Constants;
 using FreshCart.Common.Persistence;
 using FreshCart.Common.Shopping;
 using FreshCart.IRepository.Shopping;
@@ -21,7 +22,7 @@ public sealed class WishlistService(
     {
         var name = request.Name.Trim();
         if (await wishlists.GetByNameAsync(userId, name, cancellationToken) is not null)
-            throw new ConflictAppException();
+            throw new ConflictAppException(AppErrorCodes.WishlistNameExists);
         var wishlistId = idGenerator.NewId();
         await wishlists.CreateAsync(wishlistId, userId, name, cancellationToken);
         return await GetByIdAsync(userId, wishlistId, cancellationToken);
@@ -39,7 +40,7 @@ public sealed class WishlistService(
         var name = request.Name.Trim();
         var existing = await wishlists.GetByNameAsync(userId, name, cancellationToken);
         if (existing is not null && existing.Id != wishlistId)
-            throw new ConflictAppException();
+            throw new ConflictAppException(AppErrorCodes.WishlistNameExists);
         await wishlists.UpdateAsync(userId, wishlistId, name, cancellationToken);
         return await GetByIdAsync(userId, wishlistId, cancellationToken);
     }
