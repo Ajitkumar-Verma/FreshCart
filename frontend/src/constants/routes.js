@@ -5,4 +5,5 @@ export const routes = {
   cart: "cart",
   orders: "orders",
   profile: "profile",
+  management: "management",
 };

@@ -11,4 +11,8 @@ export const shopApi = {
   updateOrderStatus: (shopId, shopOrderId, body) => httpClient.put(`/api/shops/${shopId}/orders/${shopOrderId}/status`, body),
   salesReport: (shopId, fromDate, toDate) => httpClient.get(`/api/shops/${shopId}/reports/sales?fromDate=${encodeURIComponent(fromDate)}&toDate=${encodeURIComponent(toDate)}`),
   popularProducts: (shopId, fromDate, toDate, take = 10) => httpClient.get(`/api/shops/${shopId}/reports/popular-products?fromDate=${encodeURIComponent(fromDate)}&toDate=${encodeURIComponent(toDate)}&take=${take}`),
+  createProduct: (body) => httpClient.post("/api/products", body),
+  inventory: (shopId) => httpClient.get(`/api/shops/${shopId}/inventory`),
+  createInventory: (shopId, branchId, productVariantId) => httpClient.post(`/api/shops/${shopId}/inventory/branches/${branchId}/variants/${productVariantId}`, {}),
+  adjustInventory: (shopId, inventoryId, body) => httpClient.post(`/api/shops/${shopId}/inventory/${inventoryId}/adjustments`, body),
 };

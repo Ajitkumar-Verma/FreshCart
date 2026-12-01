@@ -9,6 +9,7 @@ import { OrdersPage } from "./pages/OrdersPage";
 import { ProductsPage } from "./pages/ProductsPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { ShopsPage } from "./pages/ShopsPage";
+import { ManagementPage } from "./pages/ManagementPage";
 import "./style.css";
 
 function App() {
@@ -22,8 +23,9 @@ function App() {
     [routes.cart]: <CartPage onNavigate={navigate} />,
     [routes.orders]: <OrdersPage />,
     [routes.profile]: auth ? <ProfilePage onSignedOut={() => { setAuth(null); navigate(routes.home); }} /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.home); }} />,
+    [routes.management]: auth ? <ManagementPage roles={auth.roles || []} /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.home); }} />,
   }[route] || <HomePage onNavigate={navigate} />), [route, auth]);
-  return <AppShell route={route} onNavigate={navigate} isAuthenticated={Boolean(auth)}>{page}</AppShell>;
+  return <AppShell route={route} onNavigate={navigate} isAuthenticated={Boolean(auth)} roles={auth?.roles || []}>{page}</AppShell>;
 }
 
 function AuthPage({ onAuthenticated }) {
