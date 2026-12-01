@@ -35,7 +35,8 @@ if (builder.Environment.IsDevelopment())
 var jwtSettings = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
     ?? throw new InvalidOperationException(ConfigurationErrorMessages.JwtSettingsMissing);
 if (string.IsNullOrWhiteSpace(jwtSettings.Issuer) || string.IsNullOrWhiteSpace(jwtSettings.Audience) ||
-    jwtSettings.ExpirationMinutes is < 1 or > 1440)
+    jwtSettings.ExpirationMinutes is < 1 or > 1440 ||
+    jwtSettings.RefreshTokenExpirationDays is < FreshCart.Common.Auth.RefreshTokenOptions.MinimumLifetimeDays or > FreshCart.Common.Auth.RefreshTokenOptions.MaximumLifetimeDays)
     throw new InvalidOperationException(ConfigurationErrorMessages.JwtSettingsInvalid);
 if (Encoding.UTF8.GetByteCount(jwtSettings.SigningKey) < AuthPolicy.MinimumJwtSigningKeyBytes)
     throw new InvalidOperationException(ConfigurationErrorMessages.JwtSigningKeyMissing);

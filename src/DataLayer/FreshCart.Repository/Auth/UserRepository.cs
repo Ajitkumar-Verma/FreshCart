@@ -8,6 +8,21 @@ namespace FreshCart.Repository.Auth;
 
 public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
 {
+    public Task<UserAccount?> GetByIdAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        return unitOfWork.WithConnectionAsync(
+            (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Auth.UserGetAccountById,
+                    parameters: new { UserId = userId },
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return connection.QuerySingleOrDefaultAsync<UserAccount>(command);
+            }, cancellationToken);
+    }
+
     public async Task<UserAccount?> GetByNormalizedEmailAsync(string normalizedEmail, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(

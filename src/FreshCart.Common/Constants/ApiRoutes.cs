@@ -5,6 +5,7 @@ public static class ApiRoutes
     public const string Auth = "api/auth";
     public const string AuthRegister = "register";
     public const string AuthLogin = "login";
+    public const string AuthRefresh = "refresh";
     public const string SuperUsers = "api/superusers";
     public const string BootstrapSuperUser = "bootstrap";
     public const string Products = "api/products";

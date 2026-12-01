@@ -7,6 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using System.Security.Cryptography;
 
 namespace FreshCart.Service.Auth;
 
@@ -28,8 +29,25 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
         var token = new JwtSecurityToken(settings.Issuer, settings.Audience, claims,
             expires: expires,
             signingCredentials: new SigningCredentials(new SymmetricSecurityKey(signingKey), SecurityAlgorithms.HmacSha256));
-        return new AuthResponse(user.Id, user.Email, user.DisplayName, roles,
-            new JwtSecurityTokenHandler().WriteToken(token), expires);
+        return new AuthResponse
+        {
+            UserId = user.Id,
+            Email = user.Email,
+            DisplayName = user.DisplayName,
+            Roles = roles,
+            AccessToken = new JwtSecurityTokenHandler().WriteToken(token),
+            ExpiresAtUtc = expires
+        };
+    }
+
+    public string CreateRefreshToken()
+    {
+        return Convert.ToBase64String(RandomNumberGenerator.GetBytes(RefreshTokenOptions.Bytes));
+    }
+
+    public string HashRefreshToken(string refreshToken)
+    {
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(refreshToken)));
     }
 }
 

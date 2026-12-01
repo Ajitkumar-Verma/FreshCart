@@ -72,6 +72,7 @@
     <Build Include="Tables\AspNetUserRoles.sql" />
     <Build Include="Tables\AspNetUsers.sql" />
     <Build Include="Tables\AspNetUserTokens.sql" />
+    <Build Include="Tables\RefreshTokens.sql" />
     <Build Include="Tables\AuditLogs.sql" />
     <Build Include="Tables\CartItems.sql" />
     <Build Include="Tables\Carts.sql" />
@@ -253,10 +254,14 @@
     <Build Include="Stored Procedures\Auth_RoleGetByNormalizedName.sql" />
     <Build Include="Stored Procedures\Auth_UserHasActiveRole.sql" />
     <Build Include="Stored Procedures\Auth_UserGetByEmail.sql" />
+    <Build Include="Stored Procedures\Auth_UserGetById.sql" />
+    <Build Include="Stored Procedures\Auth_UserGetAccountById.sql" />
+    <Build Include="Stored Procedures\Auth_RefreshTokenGetActive.sql" />
+    <Build Include="Stored Procedures\Auth_RefreshTokenCreate.sql" />
+    <Build Include="Stored Procedures\Auth_RefreshTokenRevoke.sql" />
     <Build Include="Stored Procedures\Auth_UserGetRoles.sql" />
     <Build Include="Stored Procedures\Auth_UserRoleCreate.sql" />
     <Build Include="Stored Procedures\Auth_UserGetAll.sql" />
-    <Build Include="Stored Procedures\Auth_UserGetById.sql" />
     <Build Include="Stored Procedures\Auth_UserGetRoleAssignments.sql" />
     <Build Include="Stored Procedures\Auth_UserGetActiveRoleUserCount.sql" />
     <Build Include="Stored Procedures\Auth_UserUpdate.sql" />

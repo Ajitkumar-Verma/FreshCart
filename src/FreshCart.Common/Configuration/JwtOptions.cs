@@ -7,4 +7,6 @@ public sealed class JwtOptions
     public string Audience { get; set; } = string.Empty;
     public string SigningKey { get; set; } = string.Empty;
     public int ExpirationMinutes { get; set; } = 30;
+
+    public int RefreshTokenExpirationDays { get; set; } = 30;
 }

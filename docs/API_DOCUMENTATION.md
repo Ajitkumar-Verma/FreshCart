@@ -6,12 +6,15 @@ Run `FreshCart.Api` with the Development environment, then open `/swagger` on th
 
 For protected operations, select **Authorize** in Swagger and enter the access token returned by login or registration. Swagger formats it as an HTTP Bearer token. Anonymous registration, login, bootstrap, and product catalog operations do not require a token.
 
+Registration and login now return both `accessToken` and `refreshToken`. Send the refresh token to `POST /api/auth/refresh` when the access token expires. Each successful refresh revokes the submitted token and returns a replacement pair; refresh tokens are opaque, expire after the configured `Jwt:RefreshTokenExpirationDays` value, and are stored only as SHA-256 hashes.
+
 ## Endpoints
 
 | Method | Route | Access | Parameters | Success | Other documented responses |
 | --- | --- | --- | --- | --- | --- |
 | POST | `/api/auth/register` | Anonymous | JSON `RegisterRequest` | 200 `ApiResponse<AuthResponse>` | 400 validation, 409 email conflict, 500 server error |
 | POST | `/api/auth/login` | Anonymous | JSON `LoginRequest` | 200 `ApiResponse<AuthResponse>` | 400 validation, 401 invalid credentials, 500 server error |
+| POST | `/api/auth/refresh` | Anonymous with a valid refresh token | JSON `RefreshTokenRequest` containing the refresh token returned by login or registration | 200 `ApiResponse<AuthResponse>` with rotated access and refresh tokens | 400 validation, 401 expired/revoked/invalid refresh token, 500 server error |
 | POST | `/api/superusers` | Platform administrator JWT | JSON `CreateSuperUserRequest` | 200 `ApiResponse<AuthResponse>` | 400 validation, 401 unauthenticated, 403 forbidden, 409 conflict, 500 server error |
 | POST | `/api/superusers/bootstrap` | Anonymous with deployment key | JSON `CreateSuperUserRequest`; `X-Bootstrap-Key` header | 200 `ApiResponse<AuthResponse>` | 400 validation, 403 invalid key, 409 bootstrap/email conflict, 500 server error |
 | GET | `/api/products` | Anonymous | Optional `shopId`, `categoryId`, `search`, `minimumPrice`, `maximumPrice`, `availableOnly` query parameters | 200 `ApiResponse<Product[]>` | 400 invalid filter, 500 server error |

@@ -82,4 +82,28 @@ public sealed class AuthController(
             return CreateInternalErrorResponse(exception);
         }
     }
+
+    /// <summary>Rotates a valid refresh token and returns a new access and refresh token pair.</summary>
+    /// <param name="request">The refresh token returned by registration or login.</param>
+    /// <param name="cancellationToken">Cancels the refresh request.</param>
+    /// <response code="200">A new token pair was issued and the supplied refresh token was revoked.</response>
+    /// <response code="400">The refresh token request is invalid.</response>
+    /// <response code="401">The refresh token is expired, revoked, or invalid.</response>
+    /// <response code="500">The server could not rotate the token.</response>
+    [AllowAnonymous]
+    [HttpPost(ApiRoutes.AuthRefresh)]
+    [ProducesResponseType(typeof(ApiResponse<AuthResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Refresh([FromBody] RefreshTokenRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return CreateSuccessResponse(await authService.RefreshAsync(request, cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
 }

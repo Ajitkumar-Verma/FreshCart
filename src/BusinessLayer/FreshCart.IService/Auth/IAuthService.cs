@@ -10,6 +10,9 @@ public interface IAuthService
     /// <summary>Verifies credentials and returns a signed access token for an active account.</summary>
     Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default);
 
+    /// <summary>Rotates a valid refresh token and returns a new access and refresh token pair.</summary>
+    Task<AuthResponse> RefreshAsync(RefreshTokenRequest request, CancellationToken cancellationToken = default);
+
     /// <summary>Creates a platform administrator when called by an existing platform administrator.</summary>
     Task<AuthResponse> CreatePlatformAdminAsync(CreateSuperUserRequest request, CancellationToken cancellationToken = default);
 

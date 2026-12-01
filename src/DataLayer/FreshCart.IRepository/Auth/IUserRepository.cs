@@ -7,6 +7,9 @@ public interface IUserRepository
     /// <summary>Finds a non-deleted account by normalized email for credential verification.</summary>
     Task<UserAccount?> GetByNormalizedEmailAsync(string normalizedEmail, CancellationToken cancellationToken = default);
 
+    /// <summary>Finds an active account by identifier for refresh-token rotation.</summary>
+    Task<UserAccount?> GetByIdAsync(Guid userId, CancellationToken cancellationToken = default);
+
     /// <summary>Returns role names assigned to an active account.</summary>
     Task<IReadOnlyList<string>> GetRolesAsync(Guid userId, CancellationToken cancellationToken = default);
 
