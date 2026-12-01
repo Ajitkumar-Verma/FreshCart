@@ -132,6 +132,7 @@ if (app.Environment.IsDevelopment())
 }
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<ApiAuditLogMiddleware>();
 app.MapControllers();
 app.Run();
 

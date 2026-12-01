@@ -7,6 +7,9 @@ public interface IInventoryRepository
     /// <summary>Lists inventory for all active branches of a shop.</summary>
     Task<IReadOnlyList<InventoryItem>> GetByShopAsync(Guid shopId, CancellationToken cancellationToken = default);
 
+    /// <summary>Lists active inventory rows at or below reorder level for a shop.</summary>
+    Task<IReadOnlyList<InventoryItem>> GetLowStockByShopAsync(Guid shopId, CancellationToken cancellationToken = default);
+
     /// <summary>Finds an active inventory row by identifier.</summary>
     Task<InventoryItem?> GetByIdAsync(Guid inventoryId, CancellationToken cancellationToken = default);
 

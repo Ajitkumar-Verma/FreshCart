@@ -10,6 +10,16 @@ public interface IReviewRepository
     /// <summary>Finds the review for a user and purchased order item.</summary>
     Task<ProductReview?> GetByOrderItemAsync(Guid userId, Guid orderItemId, CancellationToken cancellationToken = default);
 
+    Task<ProductReview?> GetByIdAsync(Guid reviewId, CancellationToken cancellationToken = default);
+
+    Task<bool> ReportExistsAsync(Guid reviewId, Guid reporterUserId, CancellationToken cancellationToken = default);
+
+    Task<ProductReviewReport> CreateReportAsync(ProductReviewReport report, Guid actorUserId, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<ProductReviewReport>> GetPendingReportsAsync(CancellationToken cancellationToken = default);
+
+    Task<ProductReviewReport?> ResolveReportAsync(Guid reportId, byte status, string? resolution, Guid actorUserId, CancellationToken cancellationToken = default);
+
     /// <summary>Validates ownership and product relationship for a completed purchased order item.</summary>
     Task<bool> CanReviewOrderItemAsync(Guid userId, Guid productId, Guid orderItemId, CancellationToken cancellationToken = default);
 

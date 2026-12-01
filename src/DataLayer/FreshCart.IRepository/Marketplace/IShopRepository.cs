@@ -19,6 +19,9 @@ public interface IShopRepository
     /// <summary>Checks whether the user owns the shop or has an active shop membership.</summary>
     Task<bool> CanManageAsync(Guid shopId, Guid userId, CancellationToken cancellationToken = default);
 
+    /// <summary>Checks whether the user owns the shop, has a manager membership, or is a platform administrator.</summary>
+    Task<bool> CanManageMembershipsAsync(Guid shopId, Guid userId, CancellationToken cancellationToken = default);
+
     /// <summary>Inserts a shop and returns the persisted shop row.</summary>
     Task<Shop> CreateAsync(Shop shop, Guid actorUserId, CancellationToken cancellationToken = default);
 
@@ -27,6 +30,9 @@ public interface IShopRepository
 
     /// <summary>Changes the approval status of one active shop.</summary>
     Task<Shop?> SetStatusAsync(Guid shopId, byte status, Guid actorUserId, CancellationToken cancellationToken = default);
+
+    /// <summary>Updates the platform commission rate for one active shop.</summary>
+    Task<Shop?> SetPlatformFeeAsync(Guid shopId, decimal platformFeePercent, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Soft-deletes one shop and preserves its data.</summary>
     Task<bool> SoftDeleteAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default);

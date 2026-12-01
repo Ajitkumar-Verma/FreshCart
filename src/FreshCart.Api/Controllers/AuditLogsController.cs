@@ -1,0 +1,46 @@
+using FreshCart.Common.Auditing;
+using FreshCart.Common.Constants;
+using FreshCart.Common.Contracts;
+using FreshCart.Common.Exceptions;
+using FreshCart.Common.Localization;
+using FreshCart.IService.Auditing;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace FreshCart.Api.Controllers;
+
+[ApiController]
+[Route(ApiRoutes.AuditLogs)]
+[Authorize(Roles = AppRoles.PlatformAdmin)]
+public sealed class AuditLogsController(IAuditLogService auditLogs, IErrorLocalizer localizer, ILogger<AuditLogsController> logger) : ApiControllerBase(localizer, logger)
+{
+    /// <summary>Searches audit history for platform administrators.</summary>
+    /// <param name="actorUserId">Optional actor user GUID filter.</param>
+    /// <param name="entityName">Optional entity name filter.</param>
+    /// <param name="action">Optional action filter.</param>
+    /// <param name="fromDate">Optional inclusive UTC date filter.</param>
+    /// <param name="toDate">Optional inclusive UTC date filter.</param>
+    /// <param name="take">Maximum rows to return, from 1 through 200.</param>
+    /// <param name="cancellationToken">Cancels the database query.</param>
+    /// <response code="200">Returns matching audit rows.</response>
+    /// <response code="400">A filter or result limit is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">Platform administrator access is required.</response>
+    /// <response code="500">The audit history could not be read.</response>
+    [HttpGet]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<AuditLogEntry>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Get([FromQuery] Guid? actorUserId, [FromQuery] string? entityName, [FromQuery] string? action, [FromQuery] DateTime? fromDate, [FromQuery] DateTime? toDate, [FromQuery] int take = 100, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return CreateSuccessResponse(await auditLogs.GetAsync(actorUserId, entityName, action, fromDate, toDate, take, cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+}

@@ -56,6 +56,7 @@ public static class StoredProcedure
         public const string UpdateQuantity = "dbo.Inventory_UpdateQuantity";
         public const string CreateStockMovement = "dbo.StockMovement_Create";
         public const string GetByShop = "dbo.Inventory_GetByShop";
+        public const string GetLowStockByShop = "dbo.Inventory_GetLowStockByShop";
         public const string GetById = "dbo.Inventory_GetById";
         public const string GetByBranchAndVariant = "dbo.Inventory_GetByBranchAndVariant";
         public const string Create = "dbo.Inventory_Create";
@@ -67,6 +68,7 @@ public static class StoredProcedure
         public const string GetById = "dbo.Order_GetById";
         public const string GetShopOrders = "dbo.Order_GetShopOrders";
         public const string GetShopOrdersByOrderId = "dbo.Order_GetShopOrdersByOrderId";
+        public const string GetItemsByShopOrderId = "dbo.OrderItem_GetByShopOrderId";
         public const string GetStockLinesByOrderId = "dbo.Order_GetStockLinesByOrderId";
         public const string GetStockLinesByShopOrderId = "dbo.Order_GetStockLinesByShopOrderId";
         public const string Create = "dbo.Order_Create";
@@ -94,8 +96,30 @@ public static class StoredProcedure
         public const string Settle = "dbo.Refund_Settle";
     }
 
+    public static class Disputes
+    {
+        public const string Exists = "dbo.OrderDispute_Exists";
+        public const string Create = "dbo.OrderDispute_Create";
+        public const string GetPending = "dbo.OrderDispute_GetPending";
+        public const string Resolve = "dbo.OrderDispute_Resolve";
+    }
+
+    public static class Auditing
+    {
+        public const string Get = "dbo.AuditLog_Get";
+        public const string Create = "dbo.AuditLog_Create";
+    }
+
+    public static class Reports
+    {
+        public const string GetPlatformSales = "dbo.Report_GetPlatformSales";
+        public const string GetShopSales = "dbo.Report_GetShopSales";
+        public const string GetPopularProducts = "dbo.Report_GetPopularProducts";
+    }
+
     public static class Reviews
     {
+        public const string GetById = "dbo.Review_GetById";
         public const string GetByProduct = "dbo.Review_GetByProduct";
         public const string GetByOrderItem = "dbo.Review_GetByOrderItem";
         public const string CanReviewOrderItem = "dbo.Review_CanReviewOrderItem";
@@ -103,6 +127,10 @@ public static class StoredProcedure
         public const string Update = "dbo.Review_Update";
         public const string SetPublished = "dbo.Review_SetPublished";
         public const string SoftDelete = "dbo.Review_SoftDelete";
+        public const string ReportExists = "dbo.ReviewReport_Exists";
+        public const string ReportCreate = "dbo.ReviewReport_Create";
+        public const string ReportGetPending = "dbo.ReviewReport_GetPending";
+        public const string ReportResolve = "dbo.ReviewReport_Resolve";
     }
 
     public static class Notifications
@@ -129,9 +157,11 @@ public static class StoredProcedure
         public const string ShopGetById = "dbo.Shop_GetById";
         public const string ShopGetBySlug = "dbo.Shop_GetBySlug";
         public const string ShopCanManage = "dbo.Shop_CanManage";
+        public const string ShopCanManageMemberships = "dbo.Shop_CanManageMemberships";
         public const string ShopCreate = "dbo.Shop_Create";
         public const string ShopUpdate = "dbo.Shop_Update";
         public const string ShopSetStatus = "dbo.Shop_SetStatus";
+        public const string ShopSetPlatformFee = "dbo.Shop_SetPlatformFee";
         public const string ShopSoftDelete = "dbo.Shop_SoftDelete";
         public const string ShopBranchGetPublic = "dbo.ShopBranch_GetPublic";
         public const string ShopBranchGetById = "dbo.ShopBranch_GetById";

@@ -7,6 +7,9 @@ public interface IInventoryService
     /// <summary>Lists inventory for branches managed by the caller's selected shop.</summary>
     Task<IReadOnlyList<InventoryItem>> GetByShopAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default);
 
+    /// <summary>Lists inventory rows at or below reorder level for the selected shop.</summary>
+    Task<IReadOnlyList<InventoryItem>> GetLowStockAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default);
+
     /// <summary>Creates or updates one branch and variant stock quantity and records its stock movement.</summary>
     Task<InventoryItem> AdjustAsync(Guid shopId, Guid inventoryId, InventoryAdjustmentRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
 

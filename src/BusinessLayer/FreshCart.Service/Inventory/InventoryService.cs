@@ -22,6 +22,12 @@ public sealed class InventoryService(
         return await inventory.GetByShopAsync(shopId, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<InventoryItem>> GetLowStockAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        await EnsureCanManageAsync(shopId, actorUserId, cancellationToken);
+        return await inventory.GetLowStockByShopAsync(shopId, cancellationToken);
+    }
+
     public async Task<InventoryItem> CreateAsync(Guid shopId, Guid branchId, Guid productVariantId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureCanManageAsync(shopId, actorUserId, cancellationToken);

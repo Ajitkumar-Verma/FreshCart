@@ -1,7 +1,10 @@
 ﻿CREATE PROCEDURE dbo.Product_GetAvailable
     @ShopId UNIQUEIDENTIFIER = NULL,
     @CategoryId UNIQUEIDENTIFIER = NULL,
-    @Search NVARCHAR(180) = NULL
+    @Search NVARCHAR(180) = NULL,
+    @MinimumPrice DECIMAL(10,2) = NULL,
+    @MaximumPrice DECIMAL(10,2) = NULL,
+    @AvailableOnly BIT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -48,5 +51,15 @@ BEGIN
       AND (@ShopId IS NULL OR p.ShopId = @ShopId)
       AND (@CategoryId IS NULL OR p.CategoryId = @CategoryId)
       AND (@Search IS NULL OR p.Name LIKE N'%' + @Search + N'%')
+      AND (@MinimumPrice IS NULL OR v.UnitPrice >= @MinimumPrice)
+      AND (@MaximumPrice IS NULL OR v.UnitPrice <= @MaximumPrice)
+      AND (@AvailableOnly = 0 OR EXISTS
+      (
+          SELECT 1
+          FROM dbo.Inventory AS availability
+          WHERE availability.ProductVariantId = v.Id
+            AND availability.QuantityOnHand > 0
+            AND availability.IsDeleted = 0
+      ))
     ORDER BY p.Name;
 END;

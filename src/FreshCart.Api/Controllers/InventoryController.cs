@@ -42,6 +42,29 @@ public sealed class InventoryController(
         catch (Exception exception) { return CreateInternalErrorResponse(exception); }
     }
 
+    /// <summary>Lists stock rows at or below their configured reorder levels.</summary>
+    /// <param name="shopId">Shop GUID.</param>
+    /// <param name="cancellationToken">Request cancellation token.</param>
+    /// <response code="200">Returns low-stock inventory rows.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">The caller cannot manage the shop.</response>
+    /// <response code="500">The low-stock list could not be retrieved.</response>
+    [HttpGet(ApiRoutes.ShopInventoryLowStock)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<InventoryItem>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetLowStock([FromRoute] Guid shopId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return CreateSuccessResponse(await inventory.GetLowStockAsync(shopId, GetActorId(), cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
     /// <summary>Creates an empty stock row for a branch and product variant.</summary>
     /// <param name="shopId">Owning shop GUID.</param>
     /// <param name="branchId">Branch GUID.</param>

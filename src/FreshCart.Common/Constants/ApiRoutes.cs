@@ -20,6 +20,7 @@ public static class ApiRoutes
     public const string ShopById = "{shopId:guid}";
     public const string ShopsMine = "mine";
     public const string ShopStatus = "{shopId:guid}/status";
+    public const string ShopPlatformFee = "{shopId:guid}/platform-fee";
     public const string Addresses = "api/addresses";
     public const string AddressById = "{addressId:guid}";
     public const string AddressDefault = "{addressId:guid}/default";
@@ -36,6 +37,11 @@ public static class ApiRoutes
     public const string InventoryById = "{inventoryId:guid}";
     public const string Orders = "api/orders";
     public const string OrderById = "{orderId:guid}";
+    public const string OrderReorder = "{orderId:guid}/reorder";
+    public const string OrderDisputes = "api/orders/{orderId:guid}/disputes";
+    public const string Disputes = "api/disputes";
+    public const string DisputesPending = "pending";
+    public const string DisputeResolve = "{disputeId:guid}/resolution";
     public const string ShopOrders = "api/shops/{shopId:guid}/orders";
     public const string ShopOrderStatus = "{shopOrderId:guid}/status";
     public const string ShopMemberships = "api/shops/{shopId:guid}/memberships";
@@ -43,6 +49,10 @@ public static class ApiRoutes
     public const string ProductReviews = "api/products/{productId:guid}/reviews";
     public const string ProductReviewByOrderItem = "order-items/{orderItemId:guid}";
     public const string ReviewById = "{reviewId:guid}";
+    public const string ProductReviewReport = "reports/{reviewId:guid}";
+    public const string ReviewReports = "api/reviews/reports";
+    public const string ReviewReportsPending = "pending";
+    public const string ReviewReportResolution = "{reportId:guid}/resolution";
     public const string Notifications = "api/notifications";
     public const string NotificationById = "{notificationId:guid}";
     public const string NotificationRead = "{notificationId:guid}/read";
@@ -71,4 +81,13 @@ public static class ApiRoutes
     public const string Refunds = "api/refunds";
     public const string RefundsPending = "pending";
     public const string RefundSettlement = "{refundId:guid}/settlement";
+    public const string Account = "api/account";
+    public const string AccountProfile = "profile";
+    public const string ShopInventoryLowStock = "low-stock";
+    public const string AuditLogs = "api/audit-logs";
+    public const string ShopReports = "api/shops/{shopId:guid}/reports";
+    public const string ShopSalesReport = "sales";
+    public const string ShopPopularProductsReport = "popular-products";
+    public const string PlatformReports = "api/reports/platform";
+    public const string PlatformSalesReport = "sales";
 }

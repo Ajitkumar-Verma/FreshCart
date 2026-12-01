@@ -15,4 +15,6 @@ public sealed class InventoryItem
     public decimal QuantityOnHand { get; set; }
 
     public decimal ReorderLevel { get; set; }
+
+    public bool IsLowStock { get; set; }
 }

@@ -1,4 +1,5 @@
 using FreshCart.Common.Exceptions;
+using FreshCart.Common.Constants;
 using FreshCart.Common.Persistence;
 using FreshCart.Common.Reviews;
 using FreshCart.IRepository.Reviews;
@@ -38,6 +39,44 @@ public sealed class ReviewService(IReviewRepository reviews, IIdGenerator idGene
             Comment = request.Comment?.Trim(),
             IsPublished = true
         }, actorUserId, cancellationToken);
+    }
+
+    public async Task<ProductReviewReport> ReportAsync(Guid productId, Guid reviewId, ReviewReportRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.Reason)
+            || request.Reason.Trim().Length < ReviewReportLimits.MinimumReasonLength
+            || request.Reason.Trim().Length > ReviewReportLimits.MaximumReasonLength)
+            throw new ValidationAppException();
+        var review = await reviews.GetByIdAsync(reviewId, cancellationToken) ?? throw new NotFoundAppException();
+        if (review.ProductId != productId)
+            throw new NotFoundAppException();
+        if (review.UserId == actorUserId)
+            throw new ConflictAppException();
+        if (await reviews.ReportExistsAsync(reviewId, actorUserId, cancellationToken))
+            throw new ConflictAppException();
+
+        return await reviews.CreateReportAsync(new ProductReviewReport
+        {
+            Id = idGenerator.NewId(),
+            ReviewId = reviewId,
+            ReporterUserId = actorUserId,
+            Reason = request.Reason.Trim(),
+            Status = ReviewReportStatuses.Pending
+        }, actorUserId, cancellationToken);
+    }
+
+    public Task<IReadOnlyList<ProductReviewReport>> GetPendingReportsAsync(CancellationToken cancellationToken = default)
+    {
+        return reviews.GetPendingReportsAsync(cancellationToken);
+    }
+
+    public async Task<ProductReviewReport> ResolveReportAsync(Guid reportId, ReviewReportResolutionRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        if (request.Status is not ReviewReportStatuses.Resolved and not ReviewReportStatuses.Dismissed
+            || request.Resolution?.Length > ReviewReportLimits.MaximumResolutionLength)
+            throw new ValidationAppException();
+        return await reviews.ResolveReportAsync(reportId, request.Status, request.Resolution?.Trim(), actorUserId, cancellationToken)
+            ?? throw new NotFoundAppException();
     }
 
     public async Task<ProductReview> SetPublishedAsync(Guid reviewId, bool isPublished, Guid actorUserId, CancellationToken cancellationToken = default)

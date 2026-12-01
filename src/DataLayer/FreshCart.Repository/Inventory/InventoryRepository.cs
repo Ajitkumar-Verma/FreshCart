@@ -38,6 +38,21 @@ public sealed class InventoryRepository(IUnitOfWork unitOfWork) : IInventoryRepo
             }, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<InventoryItem>> GetLowStockByShopAsync(Guid shopId, CancellationToken cancellationToken = default)
+    {
+        return await unitOfWork.WithConnectionAsync(
+            async (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Inventory.GetLowStockByShop,
+                    parameters: new { ShopId = shopId },
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return (await connection.QueryAsync<InventoryItem>(command)).AsList();
+            }, cancellationToken);
+    }
+
     public async Task<InventoryItem?> GetByBranchAndVariantAsync(Guid branchId, Guid productVariantId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(

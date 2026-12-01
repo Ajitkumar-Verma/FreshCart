@@ -232,6 +232,21 @@ public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
             }, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<OrderItemSummary>> GetItemsByShopOrderIdAsync(Guid shopOrderId, CancellationToken cancellationToken = default)
+    {
+        return await unitOfWork.WithConnectionAsync(
+            async (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Orders.GetItemsByShopOrderId,
+                    parameters: new { ShopOrderId = shopOrderId },
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return (await connection.QueryAsync<OrderItemSummary>(command)).AsList();
+            }, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<OrderStockLine>> GetStockLinesByOrderIdAsync(Guid orderId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(

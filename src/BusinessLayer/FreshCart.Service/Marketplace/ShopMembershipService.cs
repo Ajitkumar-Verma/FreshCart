@@ -57,7 +57,7 @@ public sealed class ShopMembershipService(
 
     private async Task EnsureCanManageAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken)
     {
-        if (!await shops.CanManageAsync(shopId, actorUserId, cancellationToken))
+        if (!await shops.CanManageMembershipsAsync(shopId, actorUserId, cancellationToken))
             throw new ForbiddenAppException();
     }
 

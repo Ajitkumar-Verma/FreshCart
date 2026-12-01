@@ -82,6 +82,21 @@ public sealed class ShopRepository(IUnitOfWork unitOfWork) : IShopRepository
             }, cancellationToken);
     }
 
+    public async Task<bool> CanManageMembershipsAsync(Guid shopId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        return await unitOfWork.WithConnectionAsync(
+            (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Marketplace.ShopCanManageMemberships,
+                    parameters: new { ShopId = shopId, UserId = userId },
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return connection.QuerySingleAsync<bool>(command);
+            }, cancellationToken);
+    }
+
     public async Task<Shop> CreateAsync(Shop shop, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(
@@ -120,6 +135,21 @@ public sealed class ShopRepository(IUnitOfWork unitOfWork) : IShopRepository
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Marketplace.ShopSetStatus,
                     parameters: new { ShopId = shopId, Status = status, UpdatedBy = actorUserId },
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return connection.QuerySingleOrDefaultAsync<Shop>(command);
+            }, cancellationToken);
+    }
+
+    public async Task<Shop?> SetPlatformFeeAsync(Guid shopId, decimal platformFeePercent, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        return await unitOfWork.WithConnectionAsync(
+            (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Marketplace.ShopSetPlatformFee,
+                    parameters: new { ShopId = shopId, PlatformFeePercent = platformFeePercent, UpdatedBy = actorUserId },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);

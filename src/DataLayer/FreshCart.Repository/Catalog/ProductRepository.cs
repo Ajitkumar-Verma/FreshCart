@@ -9,7 +9,7 @@ namespace FreshCart.Repository.Catalog;
 /// <summary>SQL Server implementation using Dapper and stored procedures only.</summary>
 public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductRepository
 {
-    public async Task<IReadOnlyList<Product>> GetAvailableAsync(Guid? shopId = null, Guid? categoryId = null, string? search = null, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Product>> GetAvailableAsync(Guid? shopId = null, Guid? categoryId = null, string? search = null, decimal? minimumPrice = null, decimal? maximumPrice = null, bool availableOnly = false, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(
             async (connection, transaction) =>
@@ -20,7 +20,10 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
                     {
                         ShopId = shopId,
                         CategoryId = categoryId,
-                        Search = string.IsNullOrWhiteSpace(search) ? null : search.Trim()
+                        Search = string.IsNullOrWhiteSpace(search) ? null : search.Trim(),
+                        MinimumPrice = minimumPrice,
+                        MaximumPrice = maximumPrice,
+                        AvailableOnly = availableOnly
                     },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,

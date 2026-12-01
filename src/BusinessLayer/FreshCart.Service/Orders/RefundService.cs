@@ -22,27 +22,38 @@ public sealed class RefundService(
         if (amount <= 0)
             throw new ValidationAppException();
 
-        var order = await orders.GetByIdAsync(orderId, actorUserId, cancellationToken)
-            ?? throw new NotFoundAppException();
-        if (order.PaymentStatus is not PaymentStatuses.Paid and not PaymentStatuses.PartiallyRefunded)
-            throw new ConflictAppException();
-
-        var payment = await orders.GetPaymentByOrderIdAsync(orderId, cancellationToken)
-            ?? throw new NotFoundAppException();
-        var reservedAmount = await refunds.GetReservedAmountAsync(payment.Id, cancellationToken);
-        if (amount > payment.Amount - reservedAmount)
-            throw new ConflictAppException();
-
-        var refund = new RefundRecord
+        await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        try
         {
-            Id = idGenerator.NewId(),
-            PaymentId = payment.Id,
-            OrderId = orderId,
-            Amount = amount,
-            Reason = request.Reason.Trim(),
-            Status = RefundStatuses.Pending
-        };
-        return await refunds.CreateAsync(refund, actorUserId, cancellationToken);
+            var order = await orders.GetByIdAsync(orderId, actorUserId, cancellationToken)
+                ?? throw new NotFoundAppException();
+            if (order.PaymentStatus is not PaymentStatuses.Paid and not PaymentStatuses.PartiallyRefunded)
+                throw new ConflictAppException();
+
+            var payment = await orders.GetPaymentByOrderIdAsync(orderId, cancellationToken)
+                ?? throw new NotFoundAppException();
+            var reservedAmount = await refunds.GetReservedAmountAsync(payment.Id, cancellationToken);
+            if (amount > payment.Amount - reservedAmount)
+                throw new ConflictAppException();
+
+            var refund = new RefundRecord
+            {
+                Id = idGenerator.NewId(),
+                PaymentId = payment.Id,
+                OrderId = orderId,
+                Amount = amount,
+                Reason = request.Reason.Trim(),
+                Status = RefundStatuses.Pending
+            };
+            var created = await refunds.CreateAsync(refund, actorUserId, cancellationToken);
+            await unitOfWork.CommitAsync(cancellationToken);
+            return created;
+        }
+        catch
+        {
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+            throw;
+        }
     }
 
     public async Task<IReadOnlyList<RefundRecord>> GetPendingAsync(CancellationToken cancellationToken = default)

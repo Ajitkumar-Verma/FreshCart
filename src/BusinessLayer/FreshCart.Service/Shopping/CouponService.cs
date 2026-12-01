@@ -14,7 +14,7 @@ public sealed class CouponService(ICouponRepository coupons, IShopRepository sho
         return await coupons.GetAllAsync(cancellationToken);
     }
 
-    public async Task<Coupon> ValidateAsync(string code, decimal subtotal, Guid? shopId, CancellationToken cancellationToken = default)
+    public async Task<Coupon> ValidateAsync(string code, decimal subtotal, Guid? shopId, CancellationToken cancellationToken = default, bool allowShopSpecific = false)
     {
         if (string.IsNullOrWhiteSpace(code) || subtotal < 0)
             throw new ValidationAppException();
@@ -22,7 +22,7 @@ public sealed class CouponService(ICouponRepository coupons, IShopRepository sho
         var now = DateTime.UtcNow;
         if (!coupon.IsActive || coupon.StartsAt > now || coupon.EndsAt <= now || subtotal < coupon.MinimumOrder)
             throw new ConflictAppException();
-        if (coupon.ShopId.HasValue && coupon.ShopId != shopId)
+        if (coupon.ShopId.HasValue && (shopId.HasValue ? coupon.ShopId != shopId : !allowShopSpecific))
             throw new ConflictAppException();
         return coupon;
     }

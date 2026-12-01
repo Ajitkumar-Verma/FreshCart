@@ -22,4 +22,14 @@
     CONSTRAINT FK_AuditLogs_AspNetUsers_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
     CONSTRAINT FK_AuditLogs_AspNetUsers_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id)
 );
+GO
+
+CREATE INDEX IX_AuditLogs_CreatedOn
+    ON dbo.AuditLogs(CreatedOn DESC)
+    INCLUDE (ActorUserId, Action, EntityName, EntityId)
+    WHERE IsDeleted = 0;
+
+CREATE INDEX IX_AuditLogs_Actor_CreatedOn
+    ON dbo.AuditLogs(ActorUserId, CreatedOn DESC)
+    WHERE IsDeleted = 0;
 

@@ -8,6 +8,80 @@ namespace FreshCart.Repository.Reviews;
 
 public sealed class ReviewRepository(IUnitOfWork unitOfWork) : IReviewRepository
 {
+    public async Task<ProductReview?> GetByIdAsync(Guid reviewId, CancellationToken cancellationToken = default)
+    {
+        return await unitOfWork.WithConnectionAsync(
+            (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Reviews.GetById,
+                    parameters: new { ReviewId = reviewId },
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return connection.QuerySingleOrDefaultAsync<ProductReview>(command);
+            }, cancellationToken);
+    }
+
+    public async Task<bool> ReportExistsAsync(Guid reviewId, Guid reporterUserId, CancellationToken cancellationToken = default)
+    {
+        return await unitOfWork.WithConnectionAsync(
+            (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Reviews.ReportExists,
+                    parameters: new { ReviewId = reviewId, ReporterUserId = reporterUserId },
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return connection.QuerySingleAsync<bool>(command);
+            }, cancellationToken);
+    }
+
+    public async Task<ProductReviewReport> CreateReportAsync(ProductReviewReport report, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        return await unitOfWork.WithConnectionAsync(
+            (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Reviews.ReportCreate,
+                    parameters: new { report.Id, report.ReviewId, report.ReporterUserId, report.Reason, CreatedBy = actorUserId },
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return connection.QuerySingleAsync<ProductReviewReport>(command);
+            }, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<ProductReviewReport>> GetPendingReportsAsync(CancellationToken cancellationToken = default)
+    {
+        return await unitOfWork.WithConnectionAsync(
+            async (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Reviews.ReportGetPending,
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return (await connection.QueryAsync<ProductReviewReport>(command)).AsList();
+            }, cancellationToken);
+    }
+
+    public async Task<ProductReviewReport?> ResolveReportAsync(Guid reportId, byte status, string? resolution, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        return await unitOfWork.WithConnectionAsync(
+            (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Reviews.ReportResolve,
+                    parameters: new { ReportId = reportId, Status = status, Resolution = resolution, ReviewedBy = actorUserId },
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return connection.QuerySingleOrDefaultAsync<ProductReviewReport>(command);
+            }, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<ProductReview>> GetByProductAsync(Guid productId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(

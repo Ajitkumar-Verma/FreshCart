@@ -1,6 +1,6 @@
 namespace FreshCart.Common.Orders;
 
-public sealed class ShopOrderSummary
+public class ShopOrderSummary
 {
     public Guid Id { get; set; }
 

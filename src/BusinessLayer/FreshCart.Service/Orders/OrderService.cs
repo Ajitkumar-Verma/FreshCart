@@ -22,6 +22,7 @@ public sealed class OrderService(
     IShopBranchRepository branches,
     IDeliveryConfigurationRepository delivery,
     ICouponService coupons,
+    ICartService customerCarts,
     IUnitOfWork unitOfWork,
     IIdGenerator idGenerator) : IOrderService
 {
@@ -97,11 +98,18 @@ public sealed class OrderService(
             Coupon? appliedCoupon = null;
             if (!string.IsNullOrWhiteSpace(request.CouponCode))
             {
-                appliedCoupon = await coupons.ValidateAsync(request.CouponCode, subtotal, null, cancellationToken);
+                appliedCoupon = await coupons.ValidateAsync(request.CouponCode, subtotal, null, cancellationToken, allowShopSpecific: true);
+                var eligibleSubtotal = appliedCoupon.ShopId.HasValue
+                    ? checkoutLines.Where(line => line.ShopId == appliedCoupon.ShopId.Value).SelectMany(line => line.Items).Sum(item => RoundMoney(item.UnitPrice * item.Quantity))
+                    : subtotal;
+                if (appliedCoupon.ShopId.HasValue && eligibleSubtotal == 0)
+                    throw new ConflictAppException();
+                if (eligibleSubtotal < appliedCoupon.MinimumOrder)
+                    throw new ConflictAppException();
                 discount = appliedCoupon.DiscountType == DiscountTypes.Percentage
-                    ? RoundMoney(subtotal * appliedCoupon.DiscountValue / 100m)
+                    ? RoundMoney(eligibleSubtotal * appliedCoupon.DiscountValue / 100m)
                     : appliedCoupon.DiscountValue;
-                discount = Math.Min(discount, subtotal);
+                discount = Math.Min(discount, eligibleSubtotal);
             }
 
             var grandTotal = RoundMoney(subtotal + deliveryFee - discount);
@@ -198,16 +206,95 @@ public sealed class OrderService(
         return await orders.GetByIdAsync(createdOrderId, actorUserId, cancellationToken) ?? throw new NotFoundAppException();
     }
 
-    public async Task<OrderSummary> GetByIdAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default)
+    public async Task<OrderDetail> GetByIdAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, bool isShopOperator, CancellationToken cancellationToken = default)
     {
         var order = await orders.GetByIdAsync(orderId, isPlatformAdmin ? null : actorUserId, cancellationToken);
+        if (order is null && isShopOperator)
+        {
+            var shopOrders = await orders.GetShopOrdersByOrderIdAsync(orderId, cancellationToken);
+            foreach (var shopOrder in shopOrders)
+            {
+                if (await shops.CanManageAsync(shopOrder.ShopId, actorUserId, cancellationToken))
+                {
+                    order = await orders.GetByIdAsync(orderId, null, cancellationToken);
+                    break;
+                }
+            }
+        }
         if (order is not null)
-            return order;
+        {
+            var detail = new OrderDetail
+            {
+                Id = order.Id,
+                OrderNumber = order.OrderNumber,
+                OrderStatus = order.OrderStatus,
+                PaymentStatus = order.PaymentStatus,
+                Subtotal = order.Subtotal,
+                DeliveryFee = order.DeliveryFee,
+                DiscountAmount = order.DiscountAmount,
+                GrandTotal = order.GrandTotal,
+                CurrencyCode = order.CurrencyCode,
+                CreatedOn = order.CreatedOn
+            };
+            var shopOrders = await orders.GetShopOrdersByOrderIdAsync(orderId, cancellationToken);
+            var shopDetails = new List<ShopOrderDetail>();
+            foreach (var shopOrder in shopOrders)
+            {
+                shopDetails.Add(new ShopOrderDetail
+                {
+                    Id = shopOrder.Id,
+                    OrderId = shopOrder.OrderId,
+                    ShopId = shopOrder.ShopId,
+                    ShopBranchId = shopOrder.ShopBranchId,
+                    Status = shopOrder.Status,
+                    DeliveryFee = shopOrder.DeliveryFee,
+                    OrderNumber = shopOrder.OrderNumber,
+                    ShopOrderTotal = shopOrder.ShopOrderTotal,
+                    CreatedOn = shopOrder.CreatedOn,
+                    Items = await orders.GetItemsByShopOrderIdAsync(shopOrder.Id, cancellationToken)
+                });
+            }
+            detail.ShopOrders = shopDetails;
+            return detail;
+        }
 
         if (!isPlatformAdmin)
             throw new ForbiddenAppException();
 
         throw new NotFoundAppException();
+    }
+
+    public async Task<ReorderResult> ReorderAsync(Guid orderId, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        var order = await GetByIdAsync(orderId, actorUserId, isPlatformAdmin: false, isShopOperator: false, cancellationToken);
+        var unavailableProducts = new List<string>();
+        foreach (var item in order.ShopOrders.SelectMany(shopOrder => shopOrder.Items))
+        {
+            if (!item.ProductVariantId.HasValue)
+            {
+                unavailableProducts.Add(item.ProductName);
+                continue;
+            }
+
+            try
+            {
+                await customerCarts.AddItemAsync(
+                    actorUserId,
+                    item.ProductVariantId.Value,
+                    new CartItemRequest { Quantity = item.Quantity },
+                    cancellationToken);
+            }
+            catch (NotFoundAppException)
+            {
+                unavailableProducts.Add(item.ProductName);
+            }
+        }
+
+        return new ReorderResult
+        {
+            Cart = await customerCarts.GetAsync(actorUserId, cancellationToken),
+            UnavailableProducts = unavailableProducts
+        };
     }
 
     public async Task<PaymentRecord> GetPaymentAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default)

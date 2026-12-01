@@ -21,7 +21,6 @@ BEGIN
                   WHERE membership.ShopId = shop.Id
                     AND membership.UserId = @UserId
                     AND membership.IsActive = 1
-                    AND membership.RoleName = N'Manager'
                     AND membership.IsDeleted = 0
               )
               OR EXISTS

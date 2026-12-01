@@ -1,4 +1,5 @@
 using FreshCart.Common.Exceptions;
+using FreshCart.Common.Constants;
 using FreshCart.Common.Marketplace;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Marketplace;
@@ -60,6 +61,14 @@ public sealed class ShopService(IShopRepository shops, IIdGenerator idGenerator)
         if (status is not ShopStatus.PendingApproval and not ShopStatus.Approved and not ShopStatus.Suspended)
             throw new ValidationAppException();
         return await shops.SetStatusAsync(shopId, status, actorUserId, cancellationToken)
+            ?? throw new NotFoundAppException();
+    }
+
+    public async Task<Shop> SetPlatformFeeAsync(Guid shopId, decimal platformFeePercent, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        if (platformFeePercent < PlatformFeeLimits.MinimumPercent || platformFeePercent > PlatformFeeLimits.MaximumPercent)
+            throw new ValidationAppException();
+        return await shops.SetPlatformFeeAsync(shopId, platformFeePercent, actorUserId, cancellationToken)
             ?? throw new NotFoundAppException();
     }
 

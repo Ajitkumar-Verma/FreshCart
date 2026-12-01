@@ -17,11 +17,13 @@ public sealed class ProductService(
     IIdGenerator idGenerator,
     IUnitOfWork unitOfWork) : IProductService
 {
-    public Task<IReadOnlyList<Product>> GetAvailableAsync(Guid? shopId = null, Guid? categoryId = null, string? search = null, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<Product>> GetAvailableAsync(Guid? shopId = null, Guid? categoryId = null, string? search = null, decimal? minimumPrice = null, decimal? maximumPrice = null, bool availableOnly = false, CancellationToken cancellationToken = default)
     {
         if (shopId == Guid.Empty) throw new ValidationAppException(AppErrorCodes.ShopIdInvalid);
         if (categoryId == Guid.Empty) throw new ValidationAppException(AppErrorCodes.CategoryIdInvalid);
-        return products.GetAvailableAsync(shopId, categoryId, search, cancellationToken);
+        if (minimumPrice < 0 || maximumPrice < 0 || minimumPrice.HasValue && maximumPrice.HasValue && minimumPrice > maximumPrice)
+            throw new ValidationAppException();
+        return products.GetAvailableAsync(shopId, categoryId, search, minimumPrice, maximumPrice, availableOnly, cancellationToken);
     }
 
     public Task<Product?> GetByIdAsync(Guid productId, CancellationToken cancellationToken = default)

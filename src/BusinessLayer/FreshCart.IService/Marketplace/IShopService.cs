@@ -22,6 +22,9 @@ public interface IShopService
     /// <summary>Changes shop approval status; only a platform administrator may call this operation.</summary>
     Task<Shop> SetStatusAsync(Guid shopId, byte status, Guid actorUserId, CancellationToken cancellationToken = default);
 
+    /// <summary>Changes the platform commission rate for a shop; only a platform administrator may call this operation.</summary>
+    Task<Shop> SetPlatformFeeAsync(Guid shopId, decimal platformFeePercent, Guid actorUserId, CancellationToken cancellationToken = default);
+
     /// <summary>Soft-deletes a shop after verifying the caller manages it.</summary>
     Task DeleteAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default);
 }

@@ -135,7 +135,7 @@ public sealed class OrdersController(
     /// <response code="404">The order does not exist.</response>
     /// <response code="500">The order could not be retrieved.</response>
     [HttpGet(ApiRoutes.OrderById)]
-    [ProducesResponseType(typeof(ApiResponse<OrderSummary>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<OrderDetail>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
@@ -144,7 +144,37 @@ public sealed class OrdersController(
     {
         try
         {
-            return CreateSuccessResponse(await orders.GetByIdAsync(orderId, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), cancellationToken));
+            return CreateSuccessResponse(await orders.GetByIdAsync(
+                orderId,
+                GetActorId(),
+                User.IsInRole(AppRoles.PlatformAdmin),
+                User.IsInRole(AppRoles.ShopOwner) || User.IsInRole(AppRoles.ShopStaff),
+                cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
+    /// <summary>Copies still-available products from a previous order into the current cart.</summary>
+    /// <param name="orderId">GUID of the previous order.</param>
+    /// <param name="cancellationToken">Request cancellation token.</param>
+    /// <response code="200">Returns the updated cart and any products that are no longer available.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">The current user does not own the order.</response>
+    /// <response code="404">The order does not exist.</response>
+    /// <response code="500">The cart could not be updated.</response>
+    [HttpPost(ApiRoutes.OrderReorder)]
+    [ProducesResponseType(typeof(ApiResponse<ReorderResult>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Reorder([FromRoute] Guid orderId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return CreateSuccessResponse(await orders.ReorderAsync(orderId, GetActorId(), cancellationToken));
         }
         catch (OperationCanceledException) { throw; }
         catch (AppException exception) { return CreateErrorResponse(exception); }
@@ -160,7 +190,7 @@ public sealed class OrdersController(
     /// <response code="409">The order is too far along to cancel.</response>
     /// <response code="500">The order could not be cancelled.</response>
     [HttpPost(ApiRoutes.OrderById + "/cancel")]
-    [ProducesResponseType(typeof(ApiResponse<OrderSummary>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<OrderDetail>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]

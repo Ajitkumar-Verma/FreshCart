@@ -17,7 +17,10 @@ public interface IOrderService
     Task<PaymentRecord> ConfirmCashPaymentAsync(Guid orderId, CashPaymentConfirmationRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Gets one order after confirming customer or platform administrator access.</summary>
-    Task<OrderSummary> GetByIdAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default);
+    Task<OrderDetail> GetByIdAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, bool isShopOperator, CancellationToken cancellationToken = default);
+
+    /// <summary>Copies available products from a customer's previous order into their current cart.</summary>
+    Task<ReorderResult> ReorderAsync(Guid orderId, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Lists customer orders routed to a shop managed by the authenticated user.</summary>
     Task<IReadOnlyList<ShopOrderSummary>> GetShopOrdersAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default);

@@ -2,19 +2,23 @@
 using FreshCart.Common.Constants;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Auth;
+using FreshCart.IRepository.Auditing;
 using FreshCart.IRepository.Catalog;
 using FreshCart.IRepository.Inventory;
 using FreshCart.IRepository.Marketplace;
 using FreshCart.IRepository.Orders;
 using FreshCart.IRepository.Reviews;
+using FreshCart.IRepository.Reports;
 using FreshCart.IRepository.Notifications;
 using FreshCart.IRepository.Shopping;
 using FreshCart.Repository.Auth;
+using FreshCart.Repository.Auditing;
 using FreshCart.Repository.Catalog;
 using FreshCart.Repository.Inventory;
 using FreshCart.Repository.Marketplace;
 using FreshCart.Repository.Orders;
 using FreshCart.Repository.Reviews;
+using FreshCart.Repository.Reports;
 using FreshCart.Repository.Notifications;
 using FreshCart.Repository.Shopping;
 using FreshCart.Repository.Persistence;
@@ -43,6 +47,7 @@ public static class DependencyInjection
         services.AddScoped<IDeliveryConfigurationRepository, DeliveryConfigurationRepository>();
         services.AddScoped<IInventoryRepository, InventoryRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IDisputeRepository, DisputeRepository>();
         services.AddScoped<IRefundRepository, RefundRepository>();
         services.AddScoped<IReviewRepository, ReviewRepository>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
@@ -51,6 +56,8 @@ public static class DependencyInjection
         services.AddScoped<IWishlistRepository, WishlistRepository>();
         services.AddScoped<ICouponRepository, CouponRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+        services.AddScoped<IReportRepository, ReportRepository>();
         
         return services;
     }

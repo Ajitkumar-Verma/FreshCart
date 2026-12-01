@@ -22,6 +22,9 @@ public sealed class ProductsController(
     /// <param name="shopId">Optional shop GUID used to limit results.</param>
     /// <param name="categoryId">Optional category GUID used to limit results.</param>
     /// <param name="search">Optional text searched against product names and descriptions.</param>
+    /// <param name="minimumPrice">Optional inclusive minimum unit price.</param>
+    /// <param name="maximumPrice">Optional inclusive maximum unit price.</param>
+    /// <param name="availableOnly">Set true to include only products with positive branch inventory.</param>
     /// <param name="cancellationToken">Cancels the catalog query.</param>
     /// <response code="200">Returns the matching active products.</response>
     /// <response code="400">A supplied filter is invalid.</response>
@@ -35,11 +38,14 @@ public sealed class ProductsController(
         [FromQuery] Guid? shopId,
         [FromQuery] Guid? categoryId,
         [FromQuery] string? search,
+        [FromQuery] decimal? minimumPrice,
+        [FromQuery] decimal? maximumPrice,
+        [FromQuery] bool availableOnly,
         CancellationToken cancellationToken)
     {
         try
         {
-            var result = await products.GetAvailableAsync(shopId, categoryId, search, cancellationToken);
+            var result = await products.GetAvailableAsync(shopId, categoryId, search, minimumPrice, maximumPrice, availableOnly, cancellationToken);
             return CreateSuccessResponse(result);
         }
         catch (OperationCanceledException)

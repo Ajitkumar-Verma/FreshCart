@@ -37,6 +37,9 @@ public interface IOrderRepository
     /// <summary>Lists child shop orders for one customer order.</summary>
     Task<IReadOnlyList<ShopOrderSummary>> GetShopOrdersByOrderIdAsync(Guid orderId, CancellationToken cancellationToken = default);
 
+    /// <summary>Returns immutable line item snapshots for one shop order.</summary>
+    Task<IReadOnlyList<OrderItemSummary>> GetItemsByShopOrderIdAsync(Guid shopOrderId, CancellationToken cancellationToken = default);
+
     /// <summary>Returns branch and variant quantities to restore if a customer cancels their order.</summary>
     Task<IReadOnlyList<OrderStockLine>> GetStockLinesByOrderIdAsync(Guid orderId, CancellationToken cancellationToken = default);
 

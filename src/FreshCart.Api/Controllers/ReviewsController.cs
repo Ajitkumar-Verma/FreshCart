@@ -66,6 +66,36 @@ public sealed class ReviewsController(
         catch (Exception exception) { return CreateInternalErrorResponse(exception); }
     }
 
+    /// <summary>Reports another customer's review for platform moderation.</summary>
+    /// <param name="productId">Product GUID.</param>
+    /// <param name="reviewId">Review GUID.</param>
+    /// <param name="request">Reason this review should be checked.</param>
+    /// <param name="cancellationToken">Request cancellation token.</param>
+    /// <response code="201">The report was submitted.</response>
+    /// <response code="400">The report reason is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="404">The review does not exist for this product.</response>
+    /// <response code="409">The caller cannot report their own review or has already reported it.</response>
+    /// <response code="500">The report could not be submitted.</response>
+    [HttpPost(ApiRoutes.ProductReviewReport)]
+    [Authorize]
+    [ProducesResponseType(typeof(ApiResponse<ProductReviewReport>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Report([FromRoute] Guid productId, [FromRoute] Guid reviewId, [FromBody] ReviewReportRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return CreateSuccessResponse(await reviews.ReportAsync(productId, reviewId, request, GetActorId(), cancellationToken), StatusCodes.Status201Created);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
     /// <summary>Changes review visibility for platform moderation.</summary>
     /// <param name="reviewId">Review GUID.</param>
     /// <param name="isPublished">Whether the review is visible publicly.</param>

@@ -177,6 +177,35 @@ public sealed class ShopsController(
         catch (Exception exception) { return CreateInternalErrorResponse(exception); }
     }
 
+    /// <summary>Sets the platform commission percentage for one shop.</summary>
+    /// <param name="shopId">GUID of the shop to update.</param>
+    /// <param name="request">The new commission percentage, between 0 and 100.</param>
+    /// <param name="cancellationToken">Cancels the update.</param>
+    /// <response code="200">The commission percentage was updated.</response>
+    /// <response code="400">The percentage is outside the supported range.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">Platform administrator access is required.</response>
+    /// <response code="404">The shop does not exist.</response>
+    /// <response code="500">The fee could not be updated.</response>
+    [Authorize(Roles = AppRoles.PlatformAdmin)]
+    [HttpPut(ApiRoutes.ShopPlatformFee)]
+    [ProducesResponseType(typeof(ApiResponse<Shop>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> SetPlatformFee([FromRoute] Guid shopId, [FromBody] PlatformFeeRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return CreateSuccessResponse(await shops.SetPlatformFeeAsync(shopId, request.PlatformFeePercent, GetActorId(), cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
     /// <summary>Soft-deletes a shop managed by the authenticated user.</summary>
     /// <param name="shopId">GUID of the shop to deactivate.</param>
     /// <param name="cancellationToken">Cancels the request.</param>

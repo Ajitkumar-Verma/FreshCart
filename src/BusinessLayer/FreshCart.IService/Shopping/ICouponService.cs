@@ -8,7 +8,7 @@ public interface ICouponService
     Task<IReadOnlyList<Coupon>> GetAllAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Validates one active coupon code against order subtotal and optional shop context.</summary>
-    Task<Coupon> ValidateAsync(string code, decimal subtotal, Guid? shopId, CancellationToken cancellationToken = default);
+    Task<Coupon> ValidateAsync(string code, decimal subtotal, Guid? shopId, CancellationToken cancellationToken = default, bool allowShopSpecific = false);
 
     /// <summary>Creates a coupon after verifying platform or owning-shop permissions.</summary>
     Task<Coupon> CreateAsync(CouponRequest request, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default);
