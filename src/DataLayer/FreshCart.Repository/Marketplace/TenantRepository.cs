@@ -36,4 +36,19 @@ public sealed class TenantRepository(IUnitOfWork unitOfWork) : ITenantRepository
                 return await connection.QuerySingleOrDefaultAsync<TenantDescriptor>(command);
             }, cancellationToken);
     }
+
+    public Task<TenantDescriptor?> GetByIdAsync(Guid tenantId, CancellationToken cancellationToken = default)
+    {
+        return unitOfWork.WithConnectionAsync(
+            async (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    StoredProcedure.Marketplace.TenantGetById,
+                    new { TenantId = tenantId },
+                    transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return await connection.QuerySingleOrDefaultAsync<TenantDescriptor>(command);
+            }, cancellationToken);
+    }
 }

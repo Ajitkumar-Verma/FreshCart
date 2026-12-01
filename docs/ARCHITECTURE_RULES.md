@@ -65,3 +65,16 @@ CONSTRAINT FK_Addresses_AspNetUsers FOREIGN KEY (UserId) REFERENCES dbo.AspNetUs
 ```
 
 Do not put inline `REFERENCES` clauses on column definitions. Keep the column and its named foreign-key constraint in the same table file. Apply this style to all relationships, including audit-user fields.
+
+## Tenant isolation rules
+
+- Resolve every request to one active tenant from its configured hostname/domain. Development may use `X-Tenant-Id` as a local override only.
+- Tenant JWTs include `tenant_id`. Authentication and refresh reject a mismatch between the resolved tenant and the token claim. Never trust a tenant ID from a body or query string.
+- Every tenant-owned table has `TenantId`, a named foreign key to `dbo.Tenants(Id)`, and tenant access indexes declared in that table's SQL file.
+- Every stored procedure that accesses tenant-owned data accepts required `@TenantId UNIQUEIDENTIFIER`, constrains reads, joins, and writes to it, and persists it on insert. Tenant-scoped procedures fail closed if `@TenantId` is null. Do not use optional predicates that disable tenant filtering.
+- Every repository call passes the scoped `ITenantContext.TenantId`. Service authorization alone is not sufficient tenant isolation.
+- Public catalog and delivery reads remain scoped to the tenant resolved from the hostname.
+- Cross-tenant PlatformAdmin access is allowed only through explicitly documented platform-wide operations. It must not weaken tenant-scoped procedures.
+- Hostnames are normalized and unique. Tenant lookup procedures are the only initial lookup exception because tenant context does not exist before host resolution.
+- Keep backfills in post-deployment scripts, but declare schema columns, foreign keys, and indexes in individual table scripts so SSDT sees them before procedure compilation.
+- Isolation is complete only after auditing every procedure and Dapper call, checking insert tenant persistence, and verifying cross-tenant reads and writes are denied.

@@ -112,6 +112,7 @@
     <Build Include="Stored Procedures\AuditLog_Create.sql" />
     <Build Include="Stored Procedures\Tenant_GetByHostName.sql" />
     <Build Include="Stored Procedures\Tenant_GetBySlug.sql" />
+    <Build Include="Stored Procedures\Tenant_GetById.sql" />
     <Build Include="Stored Procedures\Report_GetPlatformSales.sql" />
     <Build Include="Stored Procedures\Report_GetShopSales.sql" />
     <Build Include="Stored Procedures\Report_GetPopularProducts.sql" />

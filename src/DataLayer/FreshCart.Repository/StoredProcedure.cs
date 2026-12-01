@@ -158,6 +158,7 @@ public static class StoredProcedure
     {
         public const string TenantGetByHostName = "dbo.Tenant_GetByHostName";
         public const string TenantGetBySlug = "dbo.Tenant_GetBySlug";
+        public const string TenantGetById = "dbo.Tenant_GetById";
         public const string ShopGetApproved = "dbo.Shop_GetApproved";
         public const string ShopGetManaged = "dbo.Shop_GetManaged";
         public const string ShopGetById = "dbo.Shop_GetById";

@@ -1,4 +1,5 @@
 using FreshCart.Common.Persistence;
+using FreshCart.Common.Exceptions;
 using FreshCart.IRepository.Marketplace;
 using System.Security.Claims;
 
@@ -32,13 +33,19 @@ public sealed class TenantResolutionMiddleware(
             var tenantValue = context.Request.Headers["X-Tenant-Id"].FirstOrDefault();
             if (Guid.TryParse(tenantValue, out var tenantId))
             {
-                tenant = new TenantDescriptor { Id = tenantId, HostName = hostName };
+                tenant = await tenants.GetByIdAsync(tenantId, context.RequestAborted);
             }
             else if (!string.IsNullOrWhiteSpace(tenantValue))
             {
                 tenant = await tenants.GetBySlugAsync(tenantValue.Trim(), context.RequestAborted);
             }
         }
+
+        if (tenant is null && environment.IsDevelopment() && IsSharedHost(hostName, environment))
+            tenant = await tenants.GetBySlugAsync("default", context.RequestAborted);
+
+        if (tenant is null)
+            throw new NotFoundAppException();
 
         if (tenant is not null)
         {
