@@ -13,6 +13,7 @@ using Microsoft.IdentityModel.Tokens;
 using System.Security.Claims;
 using System.Reflection;
 using System.Text;
+using FreshCart.Common.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -45,6 +46,7 @@ builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptio
 builder.Services.Configure<BootstrapOptions>(builder.Configuration.GetSection(BootstrapOptions.SectionName));
 
 builder.Services.AddFreshCartServices();
+builder.Services.AddScoped<ITenantContext, TenantContext>();
 
 var connectionString = builder.Configuration.GetConnectionString("FreshCart")
     ?? throw new InvalidOperationException(ConfigurationErrorMessages.DatabaseConnectionMissing);
@@ -143,6 +145,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 app.UseAuthentication();
+app.UseMiddleware<TenantResolutionMiddleware>();
 app.UseAuthorization();
 app.UseMiddleware<ApiAuditLogMiddleware>();
 app.MapControllers();

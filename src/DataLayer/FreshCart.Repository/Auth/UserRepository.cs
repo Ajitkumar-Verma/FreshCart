@@ -109,6 +109,7 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
                     parameters: new
                     {
                         user.Id,
+                        user.TenantId,
                         user.Email,
                         user.NormalizedEmail,
                         user.UserName,

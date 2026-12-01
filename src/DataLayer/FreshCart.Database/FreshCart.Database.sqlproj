@@ -71,6 +71,8 @@
     <Build Include="Tables\AspNetUserLogins.sql" />
     <Build Include="Tables\AspNetUserRoles.sql" />
     <Build Include="Tables\AspNetUsers.sql" />
+    <Build Include="Tables\Tenants.sql" />
+    <Build Include="Tables\TenantDomains.sql" />
     <Build Include="Tables\AspNetUserTokens.sql" />
     <Build Include="Tables\RefreshTokens.sql" />
     <Build Include="Tables\AuditLogs.sql" />
@@ -108,6 +110,8 @@
     <Build Include="Stored Procedures\Inventory_GetLowStockByShop.sql" />
     <Build Include="Stored Procedures\AuditLog_Get.sql" />
     <Build Include="Stored Procedures\AuditLog_Create.sql" />
+    <Build Include="Stored Procedures\Tenant_GetByHostName.sql" />
+    <Build Include="Stored Procedures\Tenant_GetBySlug.sql" />
     <Build Include="Stored Procedures\Report_GetPlatformSales.sql" />
     <Build Include="Stored Procedures\Report_GetShopSales.sql" />
     <Build Include="Stored Procedures\Report_GetPopularProducts.sql" />
@@ -272,6 +276,7 @@
     <PostDeploy Include="Scripts\Script.PostDeployment.sql" />
     <None Include="Scripts\001_SeedRoles.sql" />
     <None Include="Scripts\002_GrantApplicationRolePermissions.sql" />
+    <None Include="Scripts\003_Tenant_Backfill.sql" />
     <None Include="Scripts\README.md" />
   </ItemGroup>
 </Project>

@@ -7,6 +7,7 @@
     @DisplayName NVARCHAR(160),
     @PhoneNumber NVARCHAR(30) = NULL,
     @PasswordHash NVARCHAR(MAX)
+    ,@TenantId UNIQUEIDENTIFIER = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -15,12 +16,12 @@ BEGIN
     (
         Id, UserName, NormalizedUserName, Email, NormalizedEmail,
         EmailConfirmed, PasswordHash, SecurityStamp, ConcurrencyStamp,
-        PhoneNumber, DisplayName
+        PhoneNumber, DisplayName, TenantId
     )
     VALUES
     (
         @Id, @UserName, @NormalizedUserName, @Email, @NormalizedEmail,
         0, @PasswordHash, CONVERT(NVARCHAR(36), NEWID()), CONVERT(NVARCHAR(36), NEWID()),
-        @PhoneNumber, @DisplayName
+        @PhoneNumber, @DisplayName, @TenantId
     );
 END;

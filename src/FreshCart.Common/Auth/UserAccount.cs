@@ -3,6 +3,8 @@
 public sealed class UserAccount
 {
     public Guid Id { get; init; }
+
+    public Guid? TenantId { get; init; }
     public string Email { get; init; } = string.Empty;
     public string NormalizedEmail { get; init; } = string.Empty;
     public string UserName { get; init; } = string.Empty;

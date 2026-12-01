@@ -5,6 +5,7 @@ CREATE PROCEDURE dbo.Shop_Create
     @Description NVARCHAR(1000) = NULL,
     @OwnerUserId UNIQUEIDENTIFIER,
     @CreatedBy UNIQUEIDENTIFIER
+    ,@TenantId UNIQUEIDENTIFIER = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -16,6 +17,7 @@ BEGIN
         Slug,
         Description,
         OwnerUserId,
+        TenantId,
         CreatedBy
     )
     VALUES
@@ -25,10 +27,11 @@ BEGIN
         @Slug,
         @Description,
         @OwnerUserId,
+        @TenantId,
         @CreatedBy
     );
 
-    SELECT Id, Name, Slug, Description, OwnerUserId, Status, PlatformFeePercent
+    SELECT Id, Name, Slug, Description, OwnerUserId, TenantId, Status, PlatformFeePercent
     FROM dbo.Shops
     WHERE Id = @Id;
 END;

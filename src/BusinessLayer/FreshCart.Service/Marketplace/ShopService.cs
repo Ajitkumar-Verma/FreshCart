@@ -7,7 +7,7 @@ using FreshCart.IService.Marketplace;
 
 namespace FreshCart.Service.Marketplace;
 
-public sealed class ShopService(IShopRepository shops, IIdGenerator idGenerator) : IShopService
+public sealed class ShopService(IShopRepository shops, IIdGenerator idGenerator, ITenantContext tenantContext) : IShopService
 {
     public async Task<IReadOnlyList<Shop>> GetApprovedAsync(CancellationToken cancellationToken = default)
     {
@@ -34,6 +34,7 @@ public sealed class ShopService(IShopRepository shops, IIdGenerator idGenerator)
             throw new ConflictAppException();
 
         shop.OwnerUserId = actorUserId;
+        shop.TenantId = tenantContext.TenantId;
         shop.Status = ShopStatus.PendingApproval;
         return await shops.CreateAsync(shop, actorUserId, cancellationToken);
     }
@@ -50,6 +51,7 @@ public sealed class ShopService(IShopRepository shops, IIdGenerator idGenerator)
             throw new ConflictAppException();
 
         shop.OwnerUserId = existing.OwnerUserId;
+        shop.TenantId = existing.TenantId;
         shop.Status = existing.Status;
         shop.PlatformFeePercent = existing.PlatformFeePercent;
         return await shops.UpdateAsync(shop, actorUserId, cancellationToken)

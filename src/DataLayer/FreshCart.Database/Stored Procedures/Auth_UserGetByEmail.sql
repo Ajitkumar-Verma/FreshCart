@@ -12,7 +12,8 @@ BEGIN
         NormalizedUserName,
         DisplayName,
         PhoneNumber,
-        PasswordHash
+        PasswordHash,
+        TenantId
     FROM dbo.AspNetUsers
     WHERE NormalizedEmail = @NormalizedEmail
       AND IsDeleted = 0;

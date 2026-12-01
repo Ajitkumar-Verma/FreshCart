@@ -42,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<IProductImageRepository, ProductImageRepository>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<IShopRepository, ShopRepository>();
+        services.AddScoped<ITenantRepository, TenantRepository>();
         services.AddScoped<IShopBranchRepository, ShopBranchRepository>();
         services.AddScoped<IShopMembershipRepository, ShopMembershipRepository>();
         services.AddScoped<IDeliveryConfigurationRepository, DeliveryConfigurationRepository>();
