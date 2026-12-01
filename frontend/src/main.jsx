@@ -9,6 +9,7 @@ import { OrdersPage } from "./pages/OrdersPage";
 import { ProductsPage } from "./pages/ProductsPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { ShopsPage } from "./pages/ShopsPage";
+import { AddressesPage } from "./pages/AddressesPage";
 import { ManagementPage } from "./pages/ManagementPage";
 import { AdminUsersPage, AdminRefundsPage, AdminDisputesPage, AdminReviewsPage, AdminProductsPage, AdminInventoryPage, AdminReportsPage } from "./pages/AdminPages";
 import "./style.css";
@@ -31,16 +32,18 @@ function App() {
     [routes.products]: <ProductsPage onAddToCart={() => navigate(routes.cart)} />,
     [routes.shops]: <ShopsPage />,
     [routes.cart]: <CartPage onNavigate={navigate} />,
-    [routes.orders]: <OrdersPage />,
+    [routes.orders]: <OrdersPage roles={auth?.roles || []} />,
+    [routes.addresses]: auth ? <AddressesPage /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.addresses); }} />,
     [routes.profile]: auth ? <ProfilePage onSignedOut={() => { setAuth(null); navigate(routes.home); }} /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.home); }} />,
     [routes.management]: auth ? <ManagementPage roles={auth.roles || []} /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.home); }} />,
-    [routes.adminUsers]: auth ? <AdminUsersPage /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.home); }} />,
-    [routes.adminRefunds]: auth ? <AdminRefundsPage /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.home); }} />,
-    [routes.adminDisputes]: auth ? <AdminDisputesPage /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.home); }} />,
-    [routes.adminReviews]: auth ? <AdminReviewsPage /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.home); }} />,
-    [routes.adminProducts]: auth ? <AdminProductsPage /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.home); }} />,
-    [routes.adminInventory]: auth ? <AdminInventoryPage /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.home); }} />,
-    [routes.adminReports]: auth ? <AdminReportsPage /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.home); }} />,
+    [routes.adminUsers]: auth ? <ManagementPage roles={auth.roles || []} initialTab="users" /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.adminUsers); }} />,
+    [routes.adminRefunds]: auth ? <ManagementPage roles={auth.roles || []} initialTab="refunds" /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.adminRefunds); }} />,
+    [routes.adminDisputes]: auth ? <ManagementPage roles={auth.roles || []} initialTab="disputes" /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.adminDisputes); }} />,
+    [routes.adminReviews]: auth ? <ManagementPage roles={auth.roles || []} initialTab="reviews" /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.adminReviews); }} />,
+    [routes.adminProducts]: auth ? <ManagementPage roles={auth.roles || []} initialTab="catalog" /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.adminProducts); }} />,
+    [routes.adminInventory]: auth ? <ManagementPage roles={auth.roles || []} initialTab="inventory" /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.adminInventory); }} />,
+    [routes.adminReports]: auth ? <AdminReportsPage /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.adminReports); }} />,
+    [routes.adminAudit]: auth ? <ManagementPage roles={auth.roles || []} initialTab="audit" /> : <AuthPage onAuthenticated={(value) => { setAuth(value); navigate(routes.adminAudit); }} />,
   }[route] || <HomePage onNavigate={navigate} />), [route, auth]);
   return <AppShell route={route} onNavigate={navigate} isAuthenticated={Boolean(auth)} roles={auth?.roles || []} user={auth}>{page}</AppShell>;
 }
