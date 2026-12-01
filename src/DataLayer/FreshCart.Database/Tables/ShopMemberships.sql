@@ -1,6 +1,5 @@
 CREATE TABLE dbo.ShopMemberships
 (
-    TenantId UNIQUEIDENTIFIER NULL,
     Id          UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_ShopMemberships_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId  BIGINT IDENTITY(1,1) NOT NULL,
     ShopId      UNIQUEIDENTIFIER NOT NULL,
@@ -17,7 +16,6 @@ CREATE TABLE dbo.ShopMemberships
     DeletedBy   UNIQUEIDENTIFIER NULL,
     DeletedAt   DATETIME2(7) NULL,
     CONSTRAINT PK_ShopMemberships PRIMARY KEY NONCLUSTERED (Id),
-    CONSTRAINT FK_ShopMemberships_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_ShopMemberships_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_ShopMemberships_Shops_ShopId FOREIGN KEY (ShopId) REFERENCES dbo.Shops(Id),
     CONSTRAINT FK_ShopMemberships_AspNetUsers_UserId FOREIGN KEY (UserId) REFERENCES dbo.AspNetUsers(Id),

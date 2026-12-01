@@ -25,10 +25,6 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
             new(JwtRegisteredClaimNames.Email, user.Email),
             new(TokenClaimNames.Name, user.DisplayName)
         };
-        if (user.TenantId.HasValue)
-        {
-            claims.Add(new Claim(TokenClaimNames.TenantId, user.TenantId.Value.ToString()));
-        }
         claims.AddRange(roles.Select(role => new Claim(TokenClaimNames.Role, role)));
         var token = new JwtSecurityToken(settings.Issuer, settings.Audience, claims,
             expires: expires,

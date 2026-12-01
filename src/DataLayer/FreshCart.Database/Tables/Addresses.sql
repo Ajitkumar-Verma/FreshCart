@@ -1,6 +1,5 @@
 CREATE TABLE dbo.Addresses
 (
-    TenantId UNIQUEIDENTIFIER NULL,
     Id            UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_Addresses_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId    BIGINT IDENTITY(1,1) NOT NULL,
     UserId        UNIQUEIDENTIFIER NOT NULL,
@@ -20,7 +19,6 @@ CREATE TABLE dbo.Addresses
     DeletedBy     UNIQUEIDENTIFIER NULL,
     DeletedAt     DATETIME2(7) NULL,
     CONSTRAINT PK_Addresses PRIMARY KEY NONCLUSTERED (Id),
-    CONSTRAINT FK_Addresses_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_Addresses_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_Addresses_AspNetUsers_UserId FOREIGN KEY (UserId) REFERENCES dbo.AspNetUsers(Id),
     CONSTRAINT FK_Addresses_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),

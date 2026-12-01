@@ -1,6 +1,5 @@
 CREATE TABLE dbo.ReviewReports
 (
-    TenantId UNIQUEIDENTIFIER NULL,
     Id             UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_ReviewReports_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId     BIGINT IDENTITY(1,1) NOT NULL,
     ReviewId       UNIQUEIDENTIFIER NOT NULL,
@@ -20,7 +19,6 @@ CREATE TABLE dbo.ReviewReports
     DeletedAt      DATETIME2(7) NULL,
     CONSTRAINT CK_ReviewReports_Status CHECK (Status BETWEEN 0 AND 2),
     CONSTRAINT PK_ReviewReports PRIMARY KEY NONCLUSTERED (Id),
-    CONSTRAINT FK_ReviewReports_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_ReviewReports_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_ReviewReports_Reviews_ReviewId FOREIGN KEY (ReviewId) REFERENCES dbo.Reviews(Id),
     CONSTRAINT FK_ReviewReports_AspNetUsers_ReporterUserId FOREIGN KEY (ReporterUserId) REFERENCES dbo.AspNetUsers(Id),

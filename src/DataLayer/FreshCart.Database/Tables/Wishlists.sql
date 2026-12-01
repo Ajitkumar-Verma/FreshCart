@@ -3,7 +3,6 @@
     Id          UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_Wishlists_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId  BIGINT IDENTITY(1,1) NOT NULL,
     UserId      UNIQUEIDENTIFIER NOT NULL,
-    TenantId    UNIQUEIDENTIFIER NULL,
     Name        nvarchar(100) NOT NULL DEFAULT 'Favorites',
     UNIQUE(UserId, Name),
     CreatedBy   UNIQUEIDENTIFIER NULL,
@@ -17,7 +16,6 @@
     CONSTRAINT PK_Wishlists PRIMARY KEY NONCLUSTERED (Id),
     CONSTRAINT UQ_Wishlists_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_Wishlists_AspNetUsers_UserId FOREIGN KEY (UserId) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_Wishlists_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT FK_Wishlists_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
     CONSTRAINT FK_Wishlists_AspNetUsers_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
     CONSTRAINT FK_Wishlists_AspNetUsers_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id)

@@ -1,6 +1,5 @@
 CREATE TABLE dbo.Notifications
 (
-    TenantId UNIQUEIDENTIFIER NULL,
     Id          UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_Notifications_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId  BIGINT IDENTITY(1,1) NOT NULL,
     UserId      UNIQUEIDENTIFIER NOT NULL,
@@ -16,7 +15,6 @@ CREATE TABLE dbo.Notifications
     DeletedBy   UNIQUEIDENTIFIER NULL,
     DeletedAt   DATETIME2(7) NULL,
     CONSTRAINT PK_Notifications PRIMARY KEY NONCLUSTERED (Id),
-    CONSTRAINT FK_Notifications_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_Notifications_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_Notifications_AspNetUsers_UserId FOREIGN KEY (UserId) REFERENCES dbo.AspNetUsers(Id),
     CONSTRAINT FK_Notifications_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),

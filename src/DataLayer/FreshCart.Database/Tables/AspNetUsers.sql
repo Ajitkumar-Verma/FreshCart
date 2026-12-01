@@ -17,7 +17,6 @@
     LockoutEnabled       bit NOT NULL DEFAULT 0,
     AccessFailedCount    int NOT NULL DEFAULT 0,
     DisplayName          nvarchar(160) NULL,
-    TenantId             UNIQUEIDENTIFIER NULL,
     CreatedBy            UNIQUEIDENTIFIER NULL,
     CreatedOn            DATETIME2(7) NOT NULL CONSTRAINT DF_AspNetUsers_CreatedOn DEFAULT (SYSUTCDATETIME()),
     CreatedDate          DATE NOT NULL CONSTRAINT DF_AspNetUsers_CreatedDate DEFAULT (CONVERT(date, SYSUTCDATETIME())),
@@ -29,7 +28,6 @@
     CONSTRAINT PK_AspNetUsers PRIMARY KEY NONCLUSTERED (Id),
     CONSTRAINT UQ_AspNetUsers_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_AspNetUsers_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_AspNetUsers_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT FK_AspNetUsers_AspNetUsers_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
     CONSTRAINT FK_AspNetUsers_AspNetUsers_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id)
 );

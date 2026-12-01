@@ -130,26 +130,6 @@ The user creation API assigns `Customer` when no role is supplied. It also accep
 
 All endpoints use a consistent `ApiResponse<T>` envelope. It contains the HTTP `status`, a `success` flag, an optional error `code`, a localized `message`, `data`, `traceId`, and `path`. Success responses put the operation result in `data`; error responses set `success` to `false`, provide an error code, and set `data` to `null`. Validation, application, authentication, and authorization errors use this same shape. For example, a missing user returns HTTP 404 and a body containing `"status": 404`.
 
-## Tenant resolution and isolation status
-
-The intended design resolves production tenants from the request hostname/subdomain and allows a Development-only `X-Tenant-Id` override. Authenticated requests must match the resolved tenant with the `tenant_id` JWT claim. Tenant-owned database operations must require the scoped tenant ID. Explicit platform-wide administration remains separate from tenant-scoped operations.
-
-Tenant registry/domain lookup and initial tenant schema columns are present. Full data isolation is not complete: most procedures and repository calls still need required `@TenantId` parameters and tenant predicates. Do not deploy this API as a multi-tenant service until the audit below is complete.
-
-### Stored-procedure audit scope
-
-Review every procedure that touches tenant-owned data:
-
-- Catalog: `Product_*`, `ProductVariant_*`, `ProductImage_*`, and `Category_*`.
-- Marketplace: `Shop_*`, `ShopBranch_*`, `ShopMembership_*`, `DeliveryZone_*`, `DeliverySlot_*`, and `Inventory_*`.
-- Shopping: `Address_*`, `Cart_*`, `CartItem_*`, `Wishlist_*`, `WishlistItem_*`, and `Coupon_*`.
-- Orders: `Order_*`, `ShopOrder_*`, `OrderItem_*`, `Payment_*`, `Refund_*`, `OrderDispute_*`, `OrderStatusHistory_*`, and `CouponUsage_*`.
-- Engagement and auditing: `Review_*`, `ReviewReport_*`, `Notification_*`, and `AuditLog_*`.
-- Reports: shop reports must be tenant-scoped; platform-wide reports need an explicit platform-only contract.
-- Identity: account lookups, user management, role assignment, and refresh-token procedures must enforce user tenant ownership, except designated superuser/platform administration.
-
-`Tenant_GetByHostName` and `Tenant_GetBySlug` are lookup exceptions because they run before tenant context exists. Every other affected procedure must fail closed on a missing tenant, constrain joins and mutations, and persist `TenantId` on inserts. Each Dapper call must pass the request-scoped tenant context. Verify procedure signatures against repository callers before enabling tenant claims broadly.
-
 ## Current schema-backed scope and gaps
 
 - Checkout creates customer, shop, item, payment, coupon-use, and status-history rows in a single unit-of-work transaction. It computes totals from current cart prices, validates the customer's saved address, per-shop delivery zone and active slot template, deducts inventory at the selected branch, and clears cart rows only after all writes succeed. The current slot table has no delivery date or capacity reservation counter, so date-specific availability and overbooking prevention remain unavailable; payment checkout currently supports cash on delivery only.
@@ -157,7 +137,7 @@ Review every procedure that touches tenant-owned data:
 - Delivery branch, zone, and recurring slot-template management endpoints are implemented. The current slot table does not describe a service date or booked quantity, so date-specific slot availability and booking remain unavailable.
 - Product image URL metadata endpoints are implemented. Binary image upload/storage needs a configured storage provider; the table only stores URLs. Shop sales, popular product, and platform sales report endpoints are implemented from order snapshots. Successful authenticated non-read API operations are recorded in `AuditLogs` with actor, route action, entity identifier when present, response status, and path. Coupon use is validated and recorded during checkout. Low-stock items are available through the shop inventory endpoint; push/email alerts are not configured.
 - Customer disputes and review reports are persisted and can be resolved by platform administrators. Disputes currently apply to delivered orders and are limited to one active dispute per customer order.
-- Multiple shops are supported. The database has no tenant registry or tenant isolation key, so hosting multiple independent FreshCart tenants is not yet implemented.
+- Multiple shops can operate in one FreshCart deployment with a shared database. Independent tenant isolation is not supported.
 - ASP.NET Identity claims, login, role assignment, and token tables are intentionally accessed through authentication and administration workflows rather than generic CRUD endpoints.
 
 ## Keeping the reference accurate

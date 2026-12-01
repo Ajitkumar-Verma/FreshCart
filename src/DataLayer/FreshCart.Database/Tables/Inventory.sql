@@ -1,6 +1,5 @@
 CREATE TABLE dbo.Inventory
 (
-    TenantId UNIQUEIDENTIFIER NULL,
     Id                               UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_Inventory_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId                       BIGINT IDENTITY(1,1) NOT NULL,
     ShopBranchId                     UNIQUEIDENTIFIER NOT NULL,
@@ -18,7 +17,6 @@ CREATE TABLE dbo.Inventory
     DeletedBy                        UNIQUEIDENTIFIER NULL,
     DeletedAt                        DATETIME2(7) NULL,
     CONSTRAINT PK_Inventory PRIMARY KEY NONCLUSTERED (Id),
-    CONSTRAINT FK_Inventory_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_Inventory_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_Inventory_ShopBranches_ShopBranchId FOREIGN KEY (ShopBranchId) REFERENCES dbo.ShopBranches(Id),
     CONSTRAINT FK_Inventory_ProductVariants_ProductVariantId FOREIGN KEY (ProductVariantId) REFERENCES dbo.ProductVariants(Id),

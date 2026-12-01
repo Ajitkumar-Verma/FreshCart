@@ -1,6 +1,5 @@
 CREATE TABLE dbo.Categories
 (
-    TenantId UNIQUEIDENTIFIER NULL,
     Id                               UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_Categories_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId                       BIGINT IDENTITY(1,1) NOT NULL,
     ParentCategoryId                 UNIQUEIDENTIFIER NULL,
@@ -17,7 +16,6 @@ CREATE TABLE dbo.Categories
     DeletedBy                        UNIQUEIDENTIFIER NULL,
     DeletedAt                        DATETIME2(7) NULL,
     CONSTRAINT PK_Categories PRIMARY KEY NONCLUSTERED (Id),
-    CONSTRAINT FK_Categories_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_Categories_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_Categories_Categories_ParentCategoryId FOREIGN KEY (ParentCategoryId) REFERENCES dbo.Categories(Id),
     CONSTRAINT FK_Categories_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),

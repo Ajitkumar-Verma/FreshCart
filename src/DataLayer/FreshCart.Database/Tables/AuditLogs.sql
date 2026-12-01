@@ -1,6 +1,5 @@
 CREATE TABLE dbo.AuditLogs
 (
-    TenantId UNIQUEIDENTIFIER NULL,
     Id          UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_AuditLogs_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId  BIGINT IDENTITY(1,1) NOT NULL,
     ActorUserId UNIQUEIDENTIFIER NOT NULL,
@@ -17,7 +16,6 @@ CREATE TABLE dbo.AuditLogs
     DeletedBy   UNIQUEIDENTIFIER NULL,
     DeletedAt   DATETIME2(7) NULL,
     CONSTRAINT PK_AuditLogs PRIMARY KEY NONCLUSTERED (Id),
-    CONSTRAINT FK_AuditLogs_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_AuditLogs_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_AuditLogs_AspNetUsers_ActorUserId FOREIGN KEY (ActorUserId) REFERENCES dbo.AspNetUsers(Id),
     CONSTRAINT FK_AuditLogs_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),

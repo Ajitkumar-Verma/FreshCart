@@ -104,7 +104,7 @@ public sealed class ShopRepository(IUnitOfWork unitOfWork) : IShopRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Marketplace.ShopCreate,
-                    parameters: new { shop.Id, shop.Name, shop.Slug, shop.Description, shop.OwnerUserId, shop.TenantId, CreatedBy = actorUserId },
+                    parameters: new { shop.Id, shop.Name, shop.Slug, shop.Description, shop.OwnerUserId, CreatedBy = actorUserId },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);

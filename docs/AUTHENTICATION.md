@@ -29,8 +29,6 @@ Use secret management or environment variables in production. After the first Pl
 
 Run the database project first so the auth tables, roles, indexes, and stored procedures exist. The post-deployment script seeds the role names used by the API.
 
-## Multi-tenant status
-
-The current schema supports multiple shops in one deployment, but it is **not yet a tenant-isolated SaaS API**: there are no tenant/domain tables, no tenant context resolver, and auth tokens do not yet contain a tenant claim. See [MULTITENANCY.md](MULTITENANCY.md) for the recommended next step before onboarding independent vendors.
+FreshCart currently uses one shared database per deployment. Multiple shops can operate within that deployment, but independent tenant isolation is not supported.
 
 

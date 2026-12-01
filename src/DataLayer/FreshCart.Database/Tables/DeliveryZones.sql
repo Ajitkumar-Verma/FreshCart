@@ -1,6 +1,5 @@
 CREATE TABLE dbo.DeliveryZones
 (
-    TenantId UNIQUEIDENTIFIER NULL,
     Id           UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_DeliveryZones_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId   BIGINT IDENTITY(1,1) NOT NULL,
     ShopBranchId UNIQUEIDENTIFIER NOT NULL,
@@ -18,7 +17,6 @@ CREATE TABLE dbo.DeliveryZones
     DeletedBy    UNIQUEIDENTIFIER NULL,
     DeletedAt    DATETIME2(7) NULL,
     CONSTRAINT PK_DeliveryZones PRIMARY KEY NONCLUSTERED (Id),
-    CONSTRAINT FK_DeliveryZones_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_DeliveryZones_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_DeliveryZones_ShopBranches_ShopBranchId FOREIGN KEY (ShopBranchId) REFERENCES dbo.ShopBranches(Id),
     CONSTRAINT FK_DeliveryZones_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),

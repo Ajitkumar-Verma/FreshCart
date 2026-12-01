@@ -1,6 +1,5 @@
 CREATE TABLE dbo.ShopOrders
 (
-    TenantId UNIQUEIDENTIFIER NULL,
     Id             UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_ShopOrders_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId     BIGINT IDENTITY(1,1) NOT NULL,
     OrderId        UNIQUEIDENTIFIER NOT NULL,
@@ -19,7 +18,6 @@ CREATE TABLE dbo.ShopOrders
     DeletedBy      UNIQUEIDENTIFIER NULL,
     DeletedAt      DATETIME2(7) NULL,
     CONSTRAINT PK_ShopOrders PRIMARY KEY NONCLUSTERED (Id),
-    CONSTRAINT FK_ShopOrders_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_ShopOrders_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_ShopOrders_Orders_OrderId FOREIGN KEY (OrderId) REFERENCES dbo.Orders(Id),
     CONSTRAINT FK_ShopOrders_Shops_ShopId FOREIGN KEY (ShopId) REFERENCES dbo.Shops(Id),

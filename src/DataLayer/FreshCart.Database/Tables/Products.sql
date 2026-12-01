@@ -1,6 +1,5 @@
 CREATE TABLE dbo.Products
 (
-    TenantId UNIQUEIDENTIFIER NULL,
     Id          UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_Products_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId  BIGINT IDENTITY(1,1) NOT NULL,
     ShopId      UNIQUEIDENTIFIER NOT NULL,
@@ -17,7 +16,6 @@ CREATE TABLE dbo.Products
     DeletedBy   UNIQUEIDENTIFIER NULL,
     DeletedAt   DATETIME2(7) NULL,
     CONSTRAINT PK_Products PRIMARY KEY NONCLUSTERED (Id),
-    CONSTRAINT FK_Products_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_Products_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_Products_Shops_ShopId FOREIGN KEY (ShopId) REFERENCES dbo.Shops(Id),
     CONSTRAINT FK_Products_Categories_CategoryId FOREIGN KEY (CategoryId) REFERENCES dbo.Categories(Id),

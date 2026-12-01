@@ -1,6 +1,5 @@
 CREATE TABLE dbo.CartItems
 (
-    TenantId UNIQUEIDENTIFIER NULL,
     Id                               UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_CartItems_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId                       BIGINT IDENTITY(1,1) NOT NULL,
     CartId                           UNIQUEIDENTIFIER NOT NULL,
@@ -17,7 +16,6 @@ CREATE TABLE dbo.CartItems
     DeletedBy                        UNIQUEIDENTIFIER NULL,
     DeletedAt                        DATETIME2(7) NULL,
     CONSTRAINT PK_CartItems PRIMARY KEY NONCLUSTERED (Id),
-    CONSTRAINT FK_CartItems_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_CartItems_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_CartItems_Carts_CartId FOREIGN KEY (CartId) REFERENCES dbo.Carts(Id),
     CONSTRAINT FK_CartItems_ProductVariants_ProductVariantId FOREIGN KEY (ProductVariantId) REFERENCES dbo.ProductVariants(Id),

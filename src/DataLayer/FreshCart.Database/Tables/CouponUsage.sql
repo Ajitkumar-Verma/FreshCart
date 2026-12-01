@@ -1,6 +1,5 @@
 CREATE TABLE dbo.CouponUsage
 (
-    TenantId UNIQUEIDENTIFIER NULL,
     Id             UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_CouponUsage_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId     BIGINT IDENTITY(1,1) NOT NULL,
     CouponId       UNIQUEIDENTIFIER NOT NULL,
@@ -18,7 +17,6 @@ CREATE TABLE dbo.CouponUsage
     DeletedBy      UNIQUEIDENTIFIER NULL,
     DeletedAt      DATETIME2(7) NULL,
     CONSTRAINT PK_CouponUsage PRIMARY KEY NONCLUSTERED (Id),
-    CONSTRAINT FK_CouponUsage_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_CouponUsage_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_CouponUsage_Coupons_CouponId FOREIGN KEY (CouponId) REFERENCES dbo.Coupons(Id),
     CONSTRAINT FK_CouponUsage_Orders_OrderId FOREIGN KEY (OrderId) REFERENCES dbo.Orders(Id),

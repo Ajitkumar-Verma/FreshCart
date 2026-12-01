@@ -1,6 +1,5 @@
 CREATE TABLE dbo.Refunds
 (
-    TenantId UNIQUEIDENTIFIER NULL,
     Id               UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_Refunds_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId       BIGINT IDENTITY(1,1) NOT NULL,
     PaymentId        UNIQUEIDENTIFIER NOT NULL,
@@ -17,7 +16,6 @@ CREATE TABLE dbo.Refunds
     DeletedBy        UNIQUEIDENTIFIER NULL,
     DeletedAt        DATETIME2(7) NULL,
     CONSTRAINT PK_Refunds PRIMARY KEY NONCLUSTERED (Id),
-    CONSTRAINT FK_Refunds_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_Refunds_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_Refunds_Payments_PaymentId FOREIGN KEY (PaymentId) REFERENCES dbo.Payments(Id),
     CONSTRAINT FK_Refunds_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),

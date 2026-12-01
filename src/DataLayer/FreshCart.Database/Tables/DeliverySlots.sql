@@ -1,6 +1,5 @@
 CREATE TABLE dbo.DeliverySlots
 (
-    TenantId UNIQUEIDENTIFIER NULL,
     Id           UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_DeliverySlots_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId   BIGINT IDENTITY(1,1) NOT NULL,
     ShopBranchId UNIQUEIDENTIFIER NOT NULL,
@@ -19,7 +18,6 @@ CREATE TABLE dbo.DeliverySlots
     DeletedBy    UNIQUEIDENTIFIER NULL,
     DeletedAt    DATETIME2(7) NULL,
     CONSTRAINT PK_DeliverySlots PRIMARY KEY NONCLUSTERED (Id),
-    CONSTRAINT FK_DeliverySlots_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_DeliverySlots_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_DeliverySlots_ShopBranches_ShopBranchId FOREIGN KEY (ShopBranchId) REFERENCES dbo.ShopBranches(Id),
     CONSTRAINT FK_DeliverySlots_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),

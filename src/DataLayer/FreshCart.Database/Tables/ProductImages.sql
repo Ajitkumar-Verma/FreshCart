@@ -1,6 +1,5 @@
 CREATE TABLE dbo.ProductImages
 (
-    TenantId UNIQUEIDENTIFIER NULL,
     Id          UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_ProductImages_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId  BIGINT IDENTITY(1,1) NOT NULL,
     ProductId   UNIQUEIDENTIFIER NOT NULL,
@@ -16,7 +15,6 @@ CREATE TABLE dbo.ProductImages
     DeletedBy   UNIQUEIDENTIFIER NULL,
     DeletedAt   DATETIME2(7) NULL,
     CONSTRAINT PK_ProductImages PRIMARY KEY NONCLUSTERED (Id),
-    CONSTRAINT FK_ProductImages_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_ProductImages_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_ProductImages_Products_ProductId FOREIGN KEY (ProductId) REFERENCES dbo.Products(Id),
     CONSTRAINT FK_ProductImages_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),

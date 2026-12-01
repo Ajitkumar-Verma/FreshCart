@@ -1,6 +1,5 @@
 CREATE TABLE dbo.ProductPriceHistory
 (
-    TenantId UNIQUEIDENTIFIER NULL,
     Id                               UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_ProductPriceHistory_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId                       BIGINT IDENTITY(1,1) NOT NULL,
     ProductVariantId                 UNIQUEIDENTIFIER NOT NULL,
@@ -17,7 +16,6 @@ CREATE TABLE dbo.ProductPriceHistory
     DeletedBy                        UNIQUEIDENTIFIER NULL,
     DeletedAt                        DATETIME2(7) NULL,
     CONSTRAINT PK_ProductPriceHistory PRIMARY KEY NONCLUSTERED (Id),
-    CONSTRAINT FK_ProductPriceHistory_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_ProductPriceHistory_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_ProductPriceHistory_ProductVariants_ProductVariantId FOREIGN KEY (ProductVariantId) REFERENCES dbo.ProductVariants(Id),
     CONSTRAINT FK_ProductPriceHistory_AspNetUsers_ChangedByUserId FOREIGN KEY (ChangedByUserId) REFERENCES dbo.AspNetUsers(Id),

@@ -1,6 +1,5 @@
 CREATE TABLE dbo.StockMovements
 (
-    TenantId UNIQUEIDENTIFIER NULL,
     Id              UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_StockMovements_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId      BIGINT IDENTITY(1,1) NOT NULL,
     InventoryId     UNIQUEIDENTIFIER NOT NULL,
@@ -17,7 +16,6 @@ CREATE TABLE dbo.StockMovements
     DeletedBy       UNIQUEIDENTIFIER NULL,
     DeletedAt       DATETIME2(7) NULL,
     CONSTRAINT PK_StockMovements PRIMARY KEY NONCLUSTERED (Id),
-    CONSTRAINT FK_StockMovements_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_StockMovements_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_StockMovements_Inventory_InventoryId FOREIGN KEY (InventoryId) REFERENCES dbo.Inventory(Id),
     CONSTRAINT FK_StockMovements_AspNetUsers_ChangedByUserId FOREIGN KEY (ChangedByUserId) REFERENCES dbo.AspNetUsers(Id),

@@ -20,13 +20,11 @@ public sealed class AuthService(
     IOptions<BootstrapOptions> bootstrapOptions,
     IOptions<JwtOptions> jwtOptions,
     FreshCart.Common.Persistence.IIdGenerator idGenerator,
-    FreshCart.Common.Persistence.IUnitOfWork unitOfWork,
-    FreshCart.Common.Persistence.ITenantContext tenantContext) : IAuthService
+    FreshCart.Common.Persistence.IUnitOfWork unitOfWork) : IAuthService
 {
     public async Task<AuthResponse> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default)
     {
         var user = MakeUser(request.Email, request.DisplayName, request.PhoneNumber, request.Password);
-        user = WithTenant(user);
         return await CreateAccountAsync(user, AppRoles.Customer, false, cancellationToken);
     }
 
@@ -34,8 +32,6 @@ public sealed class AuthService(
     {
         var user = await users.GetByNormalizedEmailAsync(NormalizeEmail(request.Email), cancellationToken);
         if (user is null || passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.Password) == PasswordVerificationResult.Failed)
-            throw new UnauthorizedAppException(AppErrorCodes.InvalidCredentials);
-        if (tenantContext.TenantId.HasValue && user.TenantId != tenantContext.TenantId)
             throw new UnauthorizedAppException(AppErrorCodes.InvalidCredentials);
         var roles = await users.GetRolesAsync(user.Id, cancellationToken);
         return await IssueTokenPairAsync(user, roles, cancellationToken);
@@ -70,7 +66,6 @@ public sealed class AuthService(
     public async Task<AuthResponse> CreatePlatformAdminAsync(CreateSuperUserRequest request, CancellationToken cancellationToken = default)
     {
         var user = MakeUser(request.Email, request.DisplayName, null, request.Password);
-        user = WithTenant(user);
         return await CreateAccountAsync(user, AppRoles.PlatformAdmin, false, cancellationToken);
     }
 
@@ -82,7 +77,6 @@ public sealed class AuthService(
             throw new ForbiddenAppException(AppErrorCodes.BootstrapKeyInvalid);
 
         var user = MakeUser(request.Email, request.DisplayName, null, request.Password);
-        user = WithTenant(user);
         return await CreateAccountAsync(user, AppRoles.PlatformAdmin, true, cancellationToken);
     }
 
@@ -138,22 +132,6 @@ public sealed class AuthService(
             UserName = account.UserName, NormalizedUserName = account.NormalizedUserName,
             DisplayName = account.DisplayName, PhoneNumber = account.PhoneNumber,
             PasswordHash = passwordHasher.HashPassword(account, password)
-        };
-    }
-
-    private UserAccount WithTenant(UserAccount user)
-    {
-        return new UserAccount
-        {
-            Id = user.Id,
-            TenantId = tenantContext.TenantId,
-            Email = user.Email,
-            NormalizedEmail = user.NormalizedEmail,
-            UserName = user.UserName,
-            NormalizedUserName = user.NormalizedUserName,
-            DisplayName = user.DisplayName,
-            PhoneNumber = user.PhoneNumber,
-            PasswordHash = user.PasswordHash
         };
     }
 

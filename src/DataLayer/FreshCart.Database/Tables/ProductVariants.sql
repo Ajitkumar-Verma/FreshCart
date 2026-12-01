@@ -1,6 +1,5 @@
 CREATE TABLE dbo.ProductVariants
 (
-    TenantId UNIQUEIDENTIFIER NULL,
     Id           UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_ProductVariants_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId   BIGINT IDENTITY(1,1) NOT NULL,
     ProductId    UNIQUEIDENTIFIER NOT NULL,
@@ -22,7 +21,6 @@ CREATE TABLE dbo.ProductVariants
     DeletedBy    UNIQUEIDENTIFIER NULL,
     DeletedAt    DATETIME2(7) NULL,
     CONSTRAINT PK_ProductVariants PRIMARY KEY NONCLUSTERED (Id),
-    CONSTRAINT FK_ProductVariants_Tenants_TenantId FOREIGN KEY (TenantId) REFERENCES dbo.Tenants(Id),
     CONSTRAINT UQ_ProductVariants_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_ProductVariants_Products_ProductId FOREIGN KEY (ProductId) REFERENCES dbo.Products(Id),
     CONSTRAINT FK_ProductVariants_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
