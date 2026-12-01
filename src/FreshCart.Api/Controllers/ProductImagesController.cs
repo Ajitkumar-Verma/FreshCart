@@ -76,7 +76,7 @@ public sealed class ProductImagesController(
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(5 * 1024 * 1024 + 64 * 1024)]
     [ProducesResponseType(typeof(ApiResponse<ProductImage>), StatusCodes.Status201Created)]
-    public async Task<IActionResult> Upload(Guid productId, [FromForm] IFormFile file, [FromForm] string? altText, [FromForm] int sortOrder, CancellationToken cancellationToken)
+    public async Task<IActionResult> Upload(Guid productId, IFormFile file, [FromForm] string? altText, [FromForm] int sortOrder, CancellationToken cancellationToken)
     {
         if (file is null || file.Length <= 0 || file.Length > 5 * 1024 * 1024 || sortOrder < 0 || altText?.Length > 250)
             return CreateErrorResponse(new ValidationAppException());

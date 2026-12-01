@@ -62,6 +62,7 @@
     <Folder Include="UserDefinedTypes\" />
     <Folder Include="Scripts\" />
     <Folder Include="Tables\" />
+    <Folder Include="Properties\PublishProfiles\" />
   </ItemGroup>
   <ItemGroup>
     <Build Include="Tables\Addresses.sql" />
