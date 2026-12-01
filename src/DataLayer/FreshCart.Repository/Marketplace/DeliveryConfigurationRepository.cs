@@ -3,6 +3,7 @@ using FreshCart.Common.Marketplace;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Marketplace;
 using System.Data;
+using System.Globalization;
 
 namespace FreshCart.Repository.Marketplace;
 
@@ -22,7 +23,14 @@ public sealed class DeliveryConfigurationRepository(IUnitOfWork unitOfWork) : ID
 
     public Task<IReadOnlyList<DeliverySlot>> GetSlotsByBranchAsync(Guid branchId, CancellationToken cancellationToken = default) => QueryManyAsync<DeliverySlot>(StoredProcedure.Marketplace.DeliverySlotGetByBranch, new { ShopBranchId = branchId }, cancellationToken);
 
-    public Task<IReadOnlyList<DeliverySlotAvailability>> GetAvailableSlotsAsync(Guid branchId, DateOnly deliveryDate, CancellationToken cancellationToken = default) => QueryManyAsync<DeliverySlotAvailability>(StoredProcedure.Marketplace.DeliverySlotGetAvailability, new { ShopBranchId = branchId, DeliveryDate = deliveryDate }, cancellationToken);
+
+    public Task<IReadOnlyList<DeliverySlotAvailability>> GetAvailableSlotsAsync(Guid branchId, DateOnly deliveryDate, CancellationToken cancellationToken = default)
+    {
+        var parameters = new DynamicParameters();
+        parameters.Add("ShopBranchId", branchId, DbType.Guid);
+        parameters.Add("DeliveryDate", deliveryDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), DbType.AnsiString, size: 10);
+        return QueryManyAsync<DeliverySlotAvailability>(StoredProcedure.Marketplace.DeliverySlotGetAvailability, parameters, cancellationToken);
+    }
 
     public Task<DeliverySlot?> GetSlotByIdAsync(Guid branchId, Guid slotId, CancellationToken cancellationToken = default) => QuerySingleAsync<DeliverySlot>(StoredProcedure.Marketplace.DeliverySlotGetById, new { ShopBranchId = branchId, SlotId = slotId }, cancellationToken);
 

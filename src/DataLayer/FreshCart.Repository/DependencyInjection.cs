@@ -1,4 +1,5 @@
-﻿using FreshCart.Common.Configuration;
+using Dapper;
+using FreshCart.Common.Configuration;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Auth;
@@ -31,6 +32,7 @@ public static class DependencyInjection
     public static IServiceCollection AddFreshCartRepositories(this IServiceCollection services, string connectionString)
     {
         if (string.IsNullOrWhiteSpace(connectionString)) throw new ArgumentException(ConfigurationErrorMessages.DatabaseConnectionMissing, nameof(connectionString));
+        SqlMapper.AddTypeHandler(new DateOnlyTypeHandler());
         
         services.AddSingleton(new DatabaseOptions { FreshCart = connectionString });
         services.AddSingleton<IDbConnectionFactory, SqlServerConnectionFactory>();
