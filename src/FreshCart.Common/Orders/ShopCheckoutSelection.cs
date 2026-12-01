@@ -7,4 +7,6 @@ public sealed class ShopCheckoutSelection
     public Guid BranchId { get; set; }
 
     public Guid DeliverySlotId { get; set; }
+
+    public DateOnly DeliveryDate { get; set; }
 }

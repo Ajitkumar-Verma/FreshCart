@@ -28,9 +28,12 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddFreshCartServices(this IServiceCollection services)
     {
+        services.AddHttpClient<IRazorpayGateway, RazorpayGateway>();
+        services.AddScoped<IEmailSender, SmtpEmailSender>();
         // Business services are scoped so they share request-scoped repositories and unit of work.
         services.AddScoped<IProductService, ProductService>();
         services.AddScoped<IProductImageService, ProductImageService>();
+        services.AddScoped<IProductImageStorage, LocalProductImageStorage>();
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<IShopService, ShopService>();
         services.AddScoped<IShopBranchService, ShopBranchService>();

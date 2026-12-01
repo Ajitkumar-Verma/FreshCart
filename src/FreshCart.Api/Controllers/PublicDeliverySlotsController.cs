@@ -1,0 +1,37 @@
+using FreshCart.Common.Constants;
+using FreshCart.Common.Contracts;
+using FreshCart.Common.Exceptions;
+using FreshCart.Common.Localization;
+using FreshCart.Common.Marketplace;
+using FreshCart.IService.Marketplace;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace FreshCart.Api.Controllers;
+
+[ApiController]
+[AllowAnonymous]
+[Route(ApiRoutes.DeliverySlotsPublic)]
+public sealed class PublicDeliverySlotsController(
+    IDeliveryConfigurationService delivery,
+    IErrorLocalizer localizer,
+    ILogger<PublicDeliverySlotsController> logger) : ApiControllerBase(localizer, logger)
+{
+    /// <summary>Lists dated delivery slots and their remaining order capacity for a branch.</summary>
+    /// <param name="branchId">Branch GUID.</param>
+    /// <param name="date">UTC service date.</param>
+    /// <param name="cancellationToken">Request cancellation token.</param>
+    [HttpGet]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<DeliverySlotAvailability>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> Get(Guid branchId, DateOnly date, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var slots = await delivery.GetAvailableSlotsAsync(branchId, date, cancellationToken);
+            return CreateSuccessResponse(slots.Where(slot => slot.AvailableCapacity > 0).ToArray());
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+}

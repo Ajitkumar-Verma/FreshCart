@@ -3,6 +3,8 @@ using FreshCart.Common.Constants;
 using FreshCart.Common.Orders;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Orders;
+using FreshCart.Common.Exceptions;
+using Microsoft.Data.SqlClient;
 using System.Data;
 
 namespace FreshCart.Repository.Orders;
@@ -40,10 +42,12 @@ public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
 
     public async Task<Guid> CreateShopOrderAsync(ShopOrderCreateCommand shopOrder, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync(
-            (connection, transaction) =>
-            {
-                var command = new CommandDefinition(
+        try
+        {
+            return await unitOfWork.WithConnectionAsync(
+                (connection, transaction) =>
+                {
+                    var command = new CommandDefinition(
                     commandText: StoredProcedure.Orders.CreateShopOrder,
                     parameters: new
                     {
@@ -52,14 +56,20 @@ public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
                         shopOrder.ShopId,
                         ShopBranchId = shopOrder.BranchId,
                         shopOrder.DeliverySlotId,
+                        shopOrder.DeliveryDate,
                         shopOrder.DeliveryFee,
                         CreatedBy = actorUserId
                     },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
-                return connection.QuerySingleAsync<Guid>(command);
-            }, cancellationToken);
+                    return connection.QuerySingleAsync<Guid>(command);
+                }, cancellationToken);
+        }
+        catch (SqlException exception) when (exception.Number is 51020 or 51021)
+        {
+            throw new ConflictAppException();
+        }
     }
 
     public async Task CreateItemAsync(OrderItemCreateCommand item, Guid actorUserId, CancellationToken cancellationToken = default)
@@ -102,6 +112,7 @@ public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
                         payment.Method,
                         payment.Status,
                         payment.Amount,
+                        payment.GatewayReference,
                         CreatedBy = actorUserId
                     },
                     transaction: transaction,
@@ -142,6 +153,21 @@ public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
                         PendingStatus = PaymentStatuses.Pending,
                         UpdatedBy = actorUserId
                     },
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return connection.QuerySingleOrDefaultAsync<PaymentRecord>(command);
+            }, cancellationToken);
+    }
+
+    public async Task<PaymentRecord?> ConfirmRazorpayPaymentAsync(Guid orderId, string paymentId, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        return await unitOfWork.WithConnectionAsync(
+            (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Orders.ConfirmRazorpayPayment,
+                    parameters: new { OrderId = orderId, PaymentId = paymentId, PaidStatus = PaymentStatuses.Paid, PendingStatus = PaymentStatuses.Pending, RazorpayMethod = PaymentMethods.Razorpay, UpdatedBy = actorUserId },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);

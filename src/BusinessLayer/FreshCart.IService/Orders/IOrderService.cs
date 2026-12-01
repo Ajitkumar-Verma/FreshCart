@@ -16,6 +16,8 @@ public interface IOrderService
     /// <summary>Confirms a delivered cash-on-delivery payment using an administrator-entered receipt reference.</summary>
     Task<PaymentRecord> ConfirmCashPaymentAsync(Guid orderId, CashPaymentConfirmationRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
 
+    Task<PaymentRecord> ConfirmRazorpayPaymentAsync(Guid orderId, RazorpayVerificationRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
+
     /// <summary>Gets one order after confirming customer or platform administrator access.</summary>
     Task<OrderDetail> GetByIdAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, bool isShopOperator, CancellationToken cancellationToken = default);
 

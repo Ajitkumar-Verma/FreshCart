@@ -43,6 +43,9 @@ if (Encoding.UTF8.GetByteCount(jwtSettings.SigningKey) < AuthPolicy.MinimumJwtSi
 
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
 builder.Services.Configure<BootstrapOptions>(builder.Configuration.GetSection(BootstrapOptions.SectionName));
+builder.Services.Configure<FreshCart.Common.Configuration.RazorpayOptions>(builder.Configuration.GetSection(FreshCart.Common.Configuration.RazorpayOptions.SectionName));
+builder.Services.Configure<FreshCart.Common.Configuration.SmtpOptions>(builder.Configuration.GetSection(FreshCart.Common.Configuration.SmtpOptions.SectionName));
+builder.Services.Configure<FreshCart.Common.Configuration.ImageStorageOptions>(builder.Configuration.GetSection(FreshCart.Common.Configuration.ImageStorageOptions.SectionName));
 
 builder.Services.AddFreshCartServices();
 
@@ -137,6 +140,14 @@ var app = builder.Build();
 _ = app.Services.GetRequiredService<IErrorLocalizer>();
 app.UseMiddleware<ApiExceptionMiddleware>();
 app.UseCors("FreshCartFrontend");
+var imageStorageOptions = app.Configuration.GetSection(FreshCart.Common.Configuration.ImageStorageOptions.SectionName).Get<FreshCart.Common.Configuration.ImageStorageOptions>() ?? new();
+var imageStorageRoot = Path.GetFullPath(Path.IsPathRooted(imageStorageOptions.Directory) ? imageStorageOptions.Directory : Path.Combine(app.Environment.ContentRootPath, imageStorageOptions.Directory));
+Directory.CreateDirectory(imageStorageRoot);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(imageStorageRoot),
+    RequestPath = "/uploads"
+});
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();

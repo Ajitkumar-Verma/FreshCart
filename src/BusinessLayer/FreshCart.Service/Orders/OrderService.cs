@@ -7,8 +7,11 @@ using FreshCart.IRepository.Marketplace;
 using FreshCart.IRepository.Orders;
 using FreshCart.IRepository.Inventory;
 using FreshCart.IRepository.Shopping;
+using FreshCart.IRepository.Auth;
 using FreshCart.IService.Orders;
 using FreshCart.IService.Shopping;
+using FreshCart.IService.Notifications;
+using Microsoft.Extensions.Logging;
 using System.Data;
 
 namespace FreshCart.Service.Orders;
@@ -24,7 +27,11 @@ public sealed class OrderService(
     ICouponService coupons,
     ICartService customerCarts,
     IUnitOfWork unitOfWork,
-    IIdGenerator idGenerator) : IOrderService
+    IIdGenerator idGenerator,
+    IRazorpayGateway razorpay,
+    IUserRepository users,
+    IEmailSender emailSender,
+    ILogger<OrderService> logger) : IOrderService
 {
     public async Task<IReadOnlyList<OrderSummary>> GetMineAsync(Guid actorUserId, CancellationToken cancellationToken = default)
     {
@@ -33,7 +40,7 @@ public sealed class OrderService(
 
     public async Task<OrderSummary> CheckoutAsync(CheckoutRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        if (request.AddressId == Guid.Empty || request.PaymentMethod != PaymentMethods.CashOnDelivery)
+        if (request.AddressId == Guid.Empty || request.PaymentMethod is not (PaymentMethods.CashOnDelivery or PaymentMethods.Razorpay))
             throw new ValidationAppException();
 
         Guid createdOrderId;
@@ -71,6 +78,10 @@ public sealed class OrderService(
                 var slot = await delivery.GetSlotByIdAsync(selection.BranchId, selection.DeliverySlotId, cancellationToken)
                     ?? throw new ValidationAppException();
                 if (!slot.IsActive)
+                    throw new ConflictAppException();
+                var utcToday = DateOnly.FromDateTime(DateTime.UtcNow);
+                if (selection.DeliveryDate < utcToday || selection.DeliveryDate > utcToday.AddDays(14) ||
+                    selection.DeliveryDate == utcToday && slot.StartsAt <= DateTime.UtcNow.TimeOfDay)
                     throw new ConflictAppException();
 
                 var zone = (await delivery.GetZonesByPostalCodeAsync(address.PostalCode, cancellationToken))
@@ -113,6 +124,8 @@ public sealed class OrderService(
             }
 
             var grandTotal = RoundMoney(subtotal + deliveryFee - discount);
+            if (request.PaymentMethod == PaymentMethods.Razorpay && grandTotal <= 0)
+                throw new ValidationAppException();
             var orderId = idGenerator.NewId();
             createdOrderId = orderId;
             var orderNumber = CreateOrderNumber(orderId);
@@ -132,7 +145,7 @@ public sealed class OrderService(
             };
 
             _ = await orders.CreateAsync(order, actorUserId, cancellationToken);
-            foreach (var line in checkoutLines)
+            foreach (var line in checkoutLines.OrderBy(line => line.Selection.DeliverySlotId))
             {
                 var shopOrderId = await orders.CreateShopOrderAsync(new ShopOrderCreateCommand
                 {
@@ -141,6 +154,7 @@ public sealed class OrderService(
                     ShopId = line.ShopId,
                     BranchId = line.Selection.BranchId,
                     DeliverySlotId = line.Selection.DeliverySlotId,
+                    DeliveryDate = line.Selection.DeliveryDate,
                     DeliveryFee = line.DeliveryFee
                 }, actorUserId, cancellationToken);
 
@@ -173,13 +187,23 @@ public sealed class OrderService(
                 }
             }
 
+            string? razorpayOrderId = null;
+            string? razorpayKeyId = null;
+            if (request.PaymentMethod == PaymentMethods.Razorpay)
+            {
+                var gatewayOrder = await razorpay.CreateOrderAsync(grandTotal, currencyCodes[0], orderNumber, cancellationToken);
+                razorpayOrderId = gatewayOrder.Id;
+                razorpayKeyId = gatewayOrder.KeyId;
+            }
+
             await orders.CreatePaymentAsync(new PaymentCreateCommand
             {
                 Id = idGenerator.NewId(),
                 OrderId = orderId,
-                Method = PaymentMethods.CashOnDelivery,
+                Method = request.PaymentMethod,
                 Status = PaymentStatuses.Pending,
-                Amount = grandTotal
+                Amount = grandTotal,
+                GatewayReference = razorpayOrderId
             }, actorUserId, cancellationToken);
 
             if (appliedCoupon is not null)
@@ -196,6 +220,15 @@ public sealed class OrderService(
 
             await orders.CreateStatusHistoryAsync(idGenerator.NewId(), orderId, null, OrderStatuses.New, null, actorUserId, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
+
+            await SendOrderEmailAsync(actorUserId, orderNumber, $"FreshCart order {orderNumber} placed",
+                $"Your order {orderNumber} has been placed. Total: {order.CurrencyCode} {grandTotal:0.00}.", cancellationToken);
+
+            var createdOrder = await orders.GetByIdAsync(createdOrderId, actorUserId, cancellationToken)
+                ?? throw new NotFoundAppException();
+            createdOrder.RazorpayOrderId = razorpayOrderId;
+            createdOrder.RazorpayKeyId = razorpayKeyId;
+            return createdOrder;
         }
         catch
         {
@@ -203,7 +236,51 @@ public sealed class OrderService(
             throw;
         }
 
-        return await orders.GetByIdAsync(createdOrderId, actorUserId, cancellationToken) ?? throw new NotFoundAppException();
+    }
+
+    public async Task<PaymentRecord> ConfirmRazorpayPaymentAsync(Guid orderId, RazorpayVerificationRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        if (request is null || string.IsNullOrWhiteSpace(request.RazorpayOrderId) || string.IsNullOrWhiteSpace(request.RazorpayPaymentId) ||
+            !razorpay.VerifyPaymentSignature(request.RazorpayOrderId, request.RazorpayPaymentId, request.RazorpaySignature))
+            throw new ValidationAppException();
+
+        await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        try
+        {
+            var order = await orders.GetByIdAsync(orderId, actorUserId, cancellationToken)
+                ?? throw new NotFoundAppException();
+            if (order.PaymentStatus != PaymentStatuses.Pending)
+                throw new ConflictAppException();
+            var payment = await orders.GetPaymentByOrderIdAsync(orderId, cancellationToken)
+                ?? throw new NotFoundAppException();
+            if (payment.Method != PaymentMethods.Razorpay || payment.Status != PaymentStatuses.Pending || payment.GatewayReference != request.RazorpayOrderId)
+                throw new ConflictAppException();
+
+            var confirmed = await orders.ConfirmRazorpayPaymentAsync(orderId, request.RazorpayPaymentId, actorUserId, cancellationToken)
+                ?? throw new ConflictAppException();
+            if (!await orders.SetOrderPaymentStatusAsync(orderId, PaymentStatuses.Paid, actorUserId, cancellationToken))
+                throw new ConflictAppException();
+            await unitOfWork.CommitAsync(cancellationToken);
+            await SendOrderEmailAsync(actorUserId, order.OrderNumber, $"Payment received for {order.OrderNumber}",
+                $"Your Razorpay payment for order {order.OrderNumber} has been verified.", cancellationToken);
+            return confirmed;
+        }
+        catch
+        {
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+            throw;
+        }
+    }
+
+    private async Task SendOrderEmailAsync(Guid userId, string orderNumber, string subject, string body, CancellationToken cancellationToken)
+    {
+        var customer = await users.GetByIdAsync(userId, cancellationToken);
+        if (customer is null || string.IsNullOrWhiteSpace(customer.Email)) return;
+        try { await emailSender.SendAsync(customer.Email, subject, body, cancellationToken); }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogError(exception, "Unable to send email for order {OrderNumber}.", orderNumber);
+        }
     }
 
     public async Task<OrderDetail> GetByIdAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, bool isShopOperator, CancellationToken cancellationToken = default)
@@ -246,6 +323,7 @@ public sealed class OrderService(
                     OrderId = shopOrder.OrderId,
                     ShopId = shopOrder.ShopId,
                     ShopBranchId = shopOrder.ShopBranchId,
+                    DeliveryDate = shopOrder.DeliveryDate,
                     Status = shopOrder.Status,
                     DeliveryFee = shopOrder.DeliveryFee,
                     OrderNumber = shopOrder.OrderNumber,
@@ -537,7 +615,7 @@ public sealed class OrderService(
 
     private static void ValidateShopSelections(IEnumerable<Guid> shopIds, IReadOnlyList<ShopCheckoutSelection> selections)
     {
-        if (selections is null || selections.Count == 0 || selections.Any(selection => selection.ShopId == Guid.Empty || selection.BranchId == Guid.Empty || selection.DeliverySlotId == Guid.Empty)
+        if (selections is null || selections.Count == 0 || selections.Any(selection => selection.ShopId == Guid.Empty || selection.BranchId == Guid.Empty || selection.DeliverySlotId == Guid.Empty || selection.DeliveryDate == default)
             || selections.Select(selection => selection.ShopId).Distinct().Count() != selections.Count
             || !shopIds.Order().SequenceEqual(selections.Select(selection => selection.ShopId).Order()))
             throw new ValidationAppException();

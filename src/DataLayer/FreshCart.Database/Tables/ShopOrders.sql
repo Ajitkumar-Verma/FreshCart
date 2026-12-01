@@ -6,6 +6,7 @@ CREATE TABLE dbo.ShopOrders
     ShopId         UNIQUEIDENTIFIER NOT NULL,
     ShopBranchId   UNIQUEIDENTIFIER NOT NULL,
     DeliverySlotId UNIQUEIDENTIFIER NULL,
+    DeliveryDate   DATE NULL,
     Status         tinyint NOT NULL DEFAULT 0,
     DeliveryFee    decimal(10,2) NOT NULL DEFAULT 0,
     UNIQUE(OrderId, ShopId),
@@ -30,4 +31,6 @@ CREATE TABLE dbo.ShopOrders
 GO
 
 CREATE INDEX IX_ShopOrders_Shop_Status ON dbo.ShopOrders(ShopId, Status);
+GO
+CREATE INDEX IX_ShopOrders_DeliverySlot_Date_Status ON dbo.ShopOrders(DeliverySlotId, DeliveryDate, Status) WHERE IsDeleted = 0;
 

@@ -25,6 +25,8 @@ public interface IOrderRepository
     /// <summary>Marks a pending COD payment received and records the external receipt reference.</summary>
     Task<PaymentRecord?> ConfirmCashPaymentAsync(Guid orderId, string receiptReference, Guid actorUserId, CancellationToken cancellationToken = default);
 
+    Task<PaymentRecord?> ConfirmRazorpayPaymentAsync(Guid orderId, string paymentId, Guid actorUserId, CancellationToken cancellationToken = default);
+
     /// <summary>Records coupon use for one successfully created order.</summary>
     Task CreateCouponUsageAsync(CouponUsageCreateCommand usage, Guid actorUserId, CancellationToken cancellationToken = default);
 

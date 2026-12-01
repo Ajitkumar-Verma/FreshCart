@@ -12,5 +12,7 @@ public sealed class ShopOrderCreateCommand
 
     public Guid DeliverySlotId { get; set; }
 
+    public DateOnly DeliveryDate { get; set; }
+
     public decimal DeliveryFee { get; set; }
 }

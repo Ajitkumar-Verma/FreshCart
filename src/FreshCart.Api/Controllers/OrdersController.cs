@@ -75,6 +75,24 @@ public sealed class OrdersController(
         catch (Exception exception) { return CreateInternalErrorResponse(exception); }
     }
 
+    /// <summary>Verifies the Razorpay checkout signature and marks an owned order as paid.</summary>
+    /// <param name="orderId">Order GUID.</param>
+    /// <param name="request">Razorpay order, payment, and signature values returned by Checkout.</param>
+    /// <param name="cancellationToken">Request cancellation token.</param>
+    [HttpPost(ApiRoutes.OrderRazorpayVerify)]
+    [ProducesResponseType(typeof(ApiResponse<PaymentRecord>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> VerifyRazorpayPayment(Guid orderId, [FromBody] RazorpayVerificationRequest request, CancellationToken cancellationToken)
+    {
+        try { return CreateSuccessResponse(await orders.ConfirmRazorpayPaymentAsync(orderId, request, GetActorId(), cancellationToken)); }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
     /// <summary>Creates an order from the authenticated customer's cart.</summary>
     /// <param name="request">Address, one branch and slot per shop, optional global coupon, and COD payment method.</param>
     /// <param name="cancellationToken">Request cancellation token.</param>

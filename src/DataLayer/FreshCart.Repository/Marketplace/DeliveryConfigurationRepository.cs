@@ -22,6 +22,8 @@ public sealed class DeliveryConfigurationRepository(IUnitOfWork unitOfWork) : ID
 
     public Task<IReadOnlyList<DeliverySlot>> GetSlotsByBranchAsync(Guid branchId, CancellationToken cancellationToken = default) => QueryManyAsync<DeliverySlot>(StoredProcedure.Marketplace.DeliverySlotGetByBranch, new { ShopBranchId = branchId }, cancellationToken);
 
+    public Task<IReadOnlyList<DeliverySlotAvailability>> GetAvailableSlotsAsync(Guid branchId, DateOnly deliveryDate, CancellationToken cancellationToken = default) => QueryManyAsync<DeliverySlotAvailability>(StoredProcedure.Marketplace.DeliverySlotGetAvailability, new { ShopBranchId = branchId, DeliveryDate = deliveryDate }, cancellationToken);
+
     public Task<DeliverySlot?> GetSlotByIdAsync(Guid branchId, Guid slotId, CancellationToken cancellationToken = default) => QuerySingleAsync<DeliverySlot>(StoredProcedure.Marketplace.DeliverySlotGetById, new { ShopBranchId = branchId, SlotId = slotId }, cancellationToken);
 
     public Task<DeliverySlot> CreateSlotAsync(DeliverySlot slot, Guid actorUserId, CancellationToken cancellationToken = default) => QuerySingleAsync<DeliverySlot>(StoredProcedure.Marketplace.DeliverySlotCreate, new { slot.Id, slot.ShopBranchId, slot.StartsAt, slot.EndsAt, slot.Capacity, slot.IsActive, CreatedBy = actorUserId }, cancellationToken)!;

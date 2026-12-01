@@ -19,4 +19,6 @@ public class ShopOrderSummary
     public decimal ShopOrderTotal { get; set; }
 
     public DateTime CreatedOn { get; set; }
+
+    public DateOnly? DeliveryDate { get; set; }
 }

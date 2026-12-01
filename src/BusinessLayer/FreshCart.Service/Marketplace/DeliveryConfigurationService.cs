@@ -53,6 +53,14 @@ public sealed class DeliveryConfigurationService(
         return await delivery.GetSlotsByBranchAsync(branchId, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<DeliverySlotAvailability>> GetAvailableSlotsAsync(Guid branchId, DateOnly deliveryDate, CancellationToken cancellationToken = default)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        if (branchId == Guid.Empty || deliveryDate < today || deliveryDate > today.AddDays(14))
+            throw new ValidationAppException();
+        return await delivery.GetAvailableSlotsAsync(branchId, deliveryDate, cancellationToken);
+    }
+
     public async Task<DeliverySlot> CreateSlotAsync(Guid shopId, Guid branchId, DeliverySlotRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureBranchAccessAsync(shopId, branchId, actorUserId, cancellationToken);

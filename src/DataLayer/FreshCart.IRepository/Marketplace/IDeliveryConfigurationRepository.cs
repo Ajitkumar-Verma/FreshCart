@@ -25,6 +25,8 @@ public interface IDeliveryConfigurationRepository
     /// <summary>Lists slot templates for one branch.</summary>
     Task<IReadOnlyList<DeliverySlot>> GetSlotsByBranchAsync(Guid branchId, CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<DeliverySlotAvailability>> GetAvailableSlotsAsync(Guid branchId, DateOnly deliveryDate, CancellationToken cancellationToken = default);
+
     /// <summary>Finds one slot template for a branch.</summary>
     Task<DeliverySlot?> GetSlotByIdAsync(Guid branchId, Guid slotId, CancellationToken cancellationToken = default);
 

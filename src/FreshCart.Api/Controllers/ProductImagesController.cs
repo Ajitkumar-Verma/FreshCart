@@ -15,6 +15,7 @@ namespace FreshCart.Api.Controllers;
 [Route(ApiRoutes.ProductImages)]
 public sealed class ProductImagesController(
     IProductImageService images,
+    IProductImageStorage storage,
     IErrorLocalizer localizer,
     ILogger<ProductImagesController> logger) : ApiControllerBase(localizer, logger)
 {
@@ -56,6 +57,57 @@ public sealed class ProductImagesController(
         catch (OperationCanceledException) { throw; }
         catch (AppException exception) { return CreateErrorResponse(exception); }
         catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
+    /// <summary>Uploads an image file to local storage and attaches it to a managed product.</summary>
+    /// <param name="productId">Product GUID.</param>
+    /// <param name="file">PNG, JPEG, GIF, or WebP image file, up to 5 MiB.</param>
+    /// <param name="altText">Optional accessible image description.</param>
+    /// <param name="sortOrder">Non-negative position within the product gallery.</param>
+    /// <param name="cancellationToken">Request cancellation token.</param>
+    /// <response code="201">Image uploaded and attached.</response>
+    /// <response code="400">Unsupported image or invalid upload details.</response>
+    /// <response code="401">Authentication required.</response>
+    /// <response code="403">Product access denied.</response>
+    /// <response code="404">Product not found.</response>
+    /// <response code="500">Image upload failed.</response>
+    [HttpPost(ApiRoutes.ProductImageUpload)]
+    [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(5 * 1024 * 1024 + 64 * 1024)]
+    [ProducesResponseType(typeof(ApiResponse<ProductImage>), StatusCodes.Status201Created)]
+    public async Task<IActionResult> Upload(Guid productId, [FromForm] IFormFile file, [FromForm] string? altText, [FromForm] int sortOrder, CancellationToken cancellationToken)
+    {
+        if (file is null || file.Length <= 0 || file.Length > 5 * 1024 * 1024 || sortOrder < 0 || altText?.Length > 250)
+            return CreateErrorResponse(new ValidationAppException());
+        FreshCart.Common.Catalog.StoredProductImage? stored = null;
+        try
+        {
+            await using var stream = file.OpenReadStream();
+            stored = await storage.StoreAsync(stream, file.FileName, file.ContentType, cancellationToken);
+            var image = await images.CreateAsync(productId, new ProductImageRequest
+            {
+                ImageUrl = stored.Url,
+                AltText = altText,
+                SortOrder = sortOrder
+            }, GetActorId(), cancellationToken);
+            return StatusCode(StatusCodes.Status201Created, CreateSuccessEnvelope(image, StatusCodes.Status201Created));
+        }
+        catch (OperationCanceledException)
+        {
+            if (stored is not null) await storage.DeleteAsync(stored.Url, CancellationToken.None);
+            throw;
+        }
+        catch (AppException exception)
+        {
+            if (stored is not null) await storage.DeleteAsync(stored.Url, CancellationToken.None);
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            if (stored is not null) await storage.DeleteAsync(stored.Url, CancellationToken.None);
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Updates image URL metadata for a managed product.</summary>

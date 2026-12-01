@@ -11,4 +11,6 @@ public sealed class PaymentCreateCommand
     public byte Status { get; set; }
 
     public decimal Amount { get; set; }
+
+    public string? GatewayReference { get; set; }
 }

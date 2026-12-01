@@ -81,6 +81,7 @@ public static class StoredProcedure
         public const string CreatePayment = "dbo.Payment_Create";
         public const string GetPaymentByOrderId = "dbo.Payment_GetByOrderId";
         public const string ConfirmCashPayment = "dbo.Payment_ConfirmCash";
+        public const string ConfirmRazorpayPayment = "dbo.Payment_ConfirmRazorpay";
         public const string CreateCouponUsage = "dbo.CouponUsage_Create";
         public const string GetShopId = "dbo.ShopOrder_GetShopId";
         public const string UpdateShopStatus = "dbo.ShopOrder_UpdateStatus";
@@ -185,6 +186,7 @@ public static class StoredProcedure
         public const string DeliveryZoneUpdate = "dbo.DeliveryZone_Update";
         public const string DeliveryZoneSoftDelete = "dbo.DeliveryZone_SoftDelete";
         public const string DeliverySlotGetByBranch = "dbo.DeliverySlot_GetByBranch";
+        public const string DeliverySlotGetAvailability = "dbo.DeliverySlot_GetAvailability";
         public const string DeliverySlotGetById = "dbo.DeliverySlot_GetById";
         public const string DeliverySlotCreate = "dbo.DeliverySlot_Create";
         public const string DeliverySlotUpdate = "dbo.DeliverySlot_Update";

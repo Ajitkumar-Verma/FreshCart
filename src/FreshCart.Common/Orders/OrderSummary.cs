@@ -21,4 +21,8 @@ public class OrderSummary
     public string CurrencyCode { get; set; } = string.Empty;
 
     public DateTime CreatedOn { get; set; }
+
+    public string? RazorpayOrderId { get; set; }
+
+    public string? RazorpayKeyId { get; set; }
 }

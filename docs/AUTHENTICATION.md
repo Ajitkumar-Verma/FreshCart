@@ -29,6 +29,3 @@ Use secret management or environment variables in production. After the first Pl
 
 Run the database project first so the auth tables, roles, indexes, and stored procedures exist. The post-deployment script seeds the role names used by the API.
 
-FreshCart currently uses one shared database per deployment. Multiple shops can operate within that deployment, but independent tenant isolation is not supported.
-
-

@@ -8,6 +8,7 @@ BEGIN
            shopOrder.OrderId,
            shopOrder.ShopId,
            shopOrder.ShopBranchId,
+           shopOrder.DeliveryDate,
            shopOrder.Status,
            shopOrder.DeliveryFee,
            customerOrder.OrderNumber,

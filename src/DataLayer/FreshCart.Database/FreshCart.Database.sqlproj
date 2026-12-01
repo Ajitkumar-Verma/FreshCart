@@ -129,6 +129,7 @@
     <Build Include="Stored Procedures\ShopOrder_Create.sql" />
     <Build Include="Stored Procedures\OrderItem_Create.sql" />
     <Build Include="Stored Procedures\Payment_Create.sql" />
+    <Build Include="Stored Procedures\Payment_ConfirmRazorpay.sql" />
     <Build Include="Stored Procedures\CouponUsage_Create.sql" />
     <Build Include="Stored Procedures\Order_GetStockLinesByOrderId.sql" />
     <Build Include="Stored Procedures\Order_GetStockLinesByShopOrderId.sql" />
@@ -172,6 +173,7 @@
     <Build Include="Stored Procedures\DeliveryZone_Update.sql" />
     <Build Include="Stored Procedures\DeliveryZone_SoftDelete.sql" />
     <Build Include="Stored Procedures\DeliverySlot_GetByBranch.sql" />
+    <Build Include="Stored Procedures\DeliverySlot_GetAvailability.sql" />
     <Build Include="Stored Procedures\DeliverySlot_GetById.sql" />
     <Build Include="Stored Procedures\DeliverySlot_Create.sql" />
     <Build Include="Stored Procedures\DeliverySlot_Update.sql" />

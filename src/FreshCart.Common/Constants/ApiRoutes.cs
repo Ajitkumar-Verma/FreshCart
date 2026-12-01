@@ -65,12 +65,14 @@ public static class ApiRoutes
     public const string DeliverySlots = "api/shops/{shopId:guid}/branches/{branchId:guid}/delivery-slots";
     public const string DeliverySlotById = "{slotId:guid}";
     public const string ProductImages = "api/products/{productId:guid}/images";
+    public const string ProductImageUpload = "upload";
     public const string ProductImageById = "{imageId:guid}";
     public const string BranchDeliveryZones = "delivery-zones";
     public const string BranchDeliveryZoneById = "delivery-zones/{zoneId:guid}";
     public const string BranchDeliverySlots = "delivery-slots";
     public const string BranchDeliverySlotById = "delivery-slots/{slotId:guid}";
     public const string DeliveryZonesPublic = "api/delivery-zones";
+    public const string DeliverySlotsPublic = "api/delivery-slots";
     public const string InventoryCreateForVariant = "branches/{branchId:guid}/variants/{productVariantId:guid}";
     public const string ReviewModeration = "moderation/{reviewId:guid}";
     public const string ReviewMineById = "mine/{reviewId:guid}";
@@ -78,6 +80,7 @@ public static class ApiRoutes
     public const string Checkout = "checkout";
     public const string OrderPayment = "{orderId:guid}/payment";
     public const string OrderCashPaymentConfirm = "{orderId:guid}/payment/cash-received";
+    public const string OrderRazorpayVerify = "{orderId:guid}/payment/razorpay/verify";
     public const string OrderRefunds = "{orderId:guid}/refunds";
     public const string Refunds = "api/refunds";
     public const string RefundsPending = "pending";
