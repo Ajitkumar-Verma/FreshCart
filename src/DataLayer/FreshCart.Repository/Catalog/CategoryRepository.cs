@@ -22,6 +22,20 @@ public sealed class CategoryRepository(IUnitOfWork unitOfWork) : ICategoryReposi
             }, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Category>> GetAllForManagementAsync(CancellationToken cancellationToken = default)
+    {
+        return await unitOfWork.WithConnectionAsync(
+            async (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Catalog.CategoryGetAllForManagement,
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return (await connection.QueryAsync<Category>(command)).AsList();
+            }, cancellationToken);
+    }
+
     public async Task<Category?> GetByIdAsync(Guid categoryId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(
@@ -45,6 +59,36 @@ public sealed class CategoryRepository(IUnitOfWork unitOfWork) : ICategoryReposi
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Catalog.CategoryGetBySlug,
                     parameters: new { Slug = slug },
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return connection.QuerySingleOrDefaultAsync<Category>(command);
+            }, cancellationToken);
+    }
+
+    public async Task<Category?> RestoreAsync(Category category, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        return await unitOfWork.WithConnectionAsync(
+            (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Catalog.CategoryRestore,
+                    parameters: new { category.Id, category.ParentCategoryId, category.Name, category.Slug, category.IsActive, category.SortOrder, UpdatedBy = actorUserId },
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return connection.QuerySingleOrDefaultAsync<Category>(command);
+            }, cancellationToken);
+    }
+
+    public async Task<Category?> SetActivationAsync(Guid categoryId, bool isActive, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        return await unitOfWork.WithConnectionAsync(
+            (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Catalog.CategorySetActivation,
+                    parameters: new { CategoryId = categoryId, IsActive = isActive, UpdatedBy = actorUserId },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);

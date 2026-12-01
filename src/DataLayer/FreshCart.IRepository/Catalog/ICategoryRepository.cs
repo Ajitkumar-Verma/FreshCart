@@ -7,6 +7,9 @@ public interface ICategoryRepository
     /// <summary>Returns active categories in display order.</summary>
     Task<IReadOnlyList<Category>> GetAllAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>Returns all non-deleted categories for the admin catalog.</summary>
+    Task<IReadOnlyList<Category>> GetAllForManagementAsync(CancellationToken cancellationToken = default);
+
     /// <summary>Finds an active category by identifier.</summary>
     Task<Category?> GetByIdAsync(Guid categoryId, CancellationToken cancellationToken = default);
 
@@ -18,6 +21,12 @@ public interface ICategoryRepository
 
     /// <summary>Inserts one category and returns the persisted row.</summary>
     Task<Category> CreateAsync(Category category, Guid actorUserId, CancellationToken cancellationToken = default);
+
+    /// <summary>Restores a soft-deleted category and updates its details.</summary>
+    Task<Category?> RestoreAsync(Category category, Guid actorUserId, CancellationToken cancellationToken = default);
+
+    /// <summary>Sets the active state of a non-deleted category.</summary>
+    Task<Category?> SetActivationAsync(Guid categoryId, bool isActive, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Updates one category and returns the persisted row.</summary>
     Task<Category?> UpdateAsync(Category category, Guid actorUserId, CancellationToken cancellationToken = default);

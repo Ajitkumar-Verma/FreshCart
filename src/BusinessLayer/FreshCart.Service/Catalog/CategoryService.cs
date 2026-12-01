@@ -1,4 +1,5 @@
 using FreshCart.Common.Catalog;
+using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Catalog;
@@ -13,6 +14,11 @@ public sealed class CategoryService(ICategoryRepository categories, IIdGenerator
         return await categories.GetAllAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Category>> GetAllForManagementAsync(CancellationToken cancellationToken = default)
+    {
+        return await categories.GetAllForManagementAsync(cancellationToken);
+    }
+
     public async Task<Category> GetByIdAsync(Guid categoryId, CancellationToken cancellationToken = default)
     {
         return await categories.GetByIdAsync(categoryId, cancellationToken)
@@ -22,6 +28,24 @@ public sealed class CategoryService(ICategoryRepository categories, IIdGenerator
     public async Task<Category> CreateAsync(CategoryRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         var category = Map(request, idGenerator.NewId());
+        var existing = await categories.GetBySlugAsync(category.Slug, cancellationToken);
+        if (existing is not null)
+        {
+            if (!existing.IsDeleted && !existing.IsActive)
+                throw new ConflictAppException(AppErrorCodes.CategoryInactive);
+            if (!existing.IsDeleted)
+                throw new ConflictAppException();
+
+            category.Id = existing.Id;
+            await ValidateAsync(category, existing.Id, cancellationToken);
+            if (!existing.IsDeleted)
+                return await categories.UpdateAsync(category, actorUserId, cancellationToken)
+                    ?? throw new NotFoundAppException();
+
+            return await categories.RestoreAsync(category, actorUserId, cancellationToken)
+                ?? throw new NotFoundAppException();
+        }
+
         await ValidateAsync(category, null, cancellationToken);
         return await categories.CreateAsync(category, actorUserId, cancellationToken);
     }
@@ -32,6 +56,12 @@ public sealed class CategoryService(ICategoryRepository categories, IIdGenerator
         var category = Map(request, categoryId);
         await ValidateAsync(category, categoryId, cancellationToken);
         return await categories.UpdateAsync(category, actorUserId, cancellationToken)
+            ?? throw new NotFoundAppException();
+    }
+
+    public async Task<Category> SetActivationAsync(Guid categoryId, bool isActive, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        return await categories.SetActivationAsync(categoryId, isActive, actorUserId, cancellationToken)
             ?? throw new NotFoundAppException();
     }
 

@@ -37,6 +37,21 @@ public sealed class CategoriesController(
         catch (Exception exception) { return CreateInternalErrorResponse(exception); }
     }
 
+    /// <summary>Lists active and inactive categories for platform administration.</summary>
+    [Authorize(Roles = AppRoles.PlatformAdmin)]
+    [HttpGet(ApiRoutes.CategoryManagement)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Category>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAllForManagement(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return CreateSuccessResponse(await categories.GetAllForManagementAsync(cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
     /// <summary>Returns one active category by identifier.</summary>
     /// <param name="categoryId">GUID of the category to retrieve.</param>
     /// <param name="cancellationToken">Cancels the category query.</param>
@@ -116,6 +131,24 @@ public sealed class CategoriesController(
         try
         {
             return CreateSuccessResponse(await categories.UpdateAsync(categoryId, request, GetActorId(), cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
+    /// <summary>Activates or deactivates an existing category.</summary>
+    [Authorize(Roles = AppRoles.PlatformAdmin)]
+    [HttpPut(ApiRoutes.CategoryActivation)]
+    [ProducesResponseType(typeof(ApiResponse<Category>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> SetActivation([FromRoute] Guid categoryId, [FromBody] CategoryActivationRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return CreateSuccessResponse(await categories.SetActivationAsync(categoryId, request.IsActive, GetActorId(), cancellationToken));
         }
         catch (OperationCanceledException) { throw; }
         catch (AppException exception) { return CreateErrorResponse(exception); }

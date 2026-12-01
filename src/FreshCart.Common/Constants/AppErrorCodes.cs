@@ -21,6 +21,7 @@ public static class AppErrorCodes
     public const string LastPlatformAdmin = "last_platform_admin";
     public const string ShopIdInvalid = "shop_id_invalid";
     public const string CategoryIdInvalid = "category_id_invalid";
+    public const string CategoryInactive = "category_inactive";
     public const string ProductIdInvalid = "product_id_invalid";
     public const string RequestSucceeded = "request_succeeded";
 }

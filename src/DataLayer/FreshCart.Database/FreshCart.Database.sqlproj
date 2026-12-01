@@ -201,10 +201,13 @@
     <Build Include="Stored Procedures\ProductVariant_Update.sql" />
     <Build Include="Stored Procedures\ProductVariant_SoftDelete.sql" />
     <Build Include="Stored Procedures\Category_GetAll.sql" />
+    <Build Include="Stored Procedures\Category_GetAllForManagement.sql" />
     <Build Include="Stored Procedures\Category_GetById.sql" />
     <Build Include="Stored Procedures\Category_GetBySlug.sql" />
     <Build Include="Stored Procedures\Category_Exists.sql" />
     <Build Include="Stored Procedures\Category_Create.sql" />
+    <Build Include="Stored Procedures\Category_Restore.sql" />
+    <Build Include="Stored Procedures\Category_SetActivation.sql" />
     <Build Include="Stored Procedures\Category_Update.sql" />
     <Build Include="Stored Procedures\Category_SoftDelete.sql" />
     <Build Include="Stored Procedures\Shop_GetApproved.sql" />

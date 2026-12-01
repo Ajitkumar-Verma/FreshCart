@@ -6,10 +6,13 @@ public static class StoredProcedure
     public static class Catalog
     {
         public const string CategoryGetAll = "dbo.Category_GetAll";
+        public const string CategoryGetAllForManagement = "dbo.Category_GetAllForManagement";
         public const string CategoryGetById = "dbo.Category_GetById";
         public const string CategoryGetBySlug = "dbo.Category_GetBySlug";
         public const string CategoryExists = "dbo.Category_Exists";
         public const string CategoryCreate = "dbo.Category_Create";
+        public const string CategoryRestore = "dbo.Category_Restore";
+        public const string CategorySetActivation = "dbo.Category_SetActivation";
         public const string CategoryUpdate = "dbo.Category_Update";
         public const string CategorySoftDelete = "dbo.Category_SoftDelete";
         public const string ProductGetAvailable = "dbo.Product_GetAvailable";

@@ -16,7 +16,9 @@ public static class ApiRoutes
     public const string Users = "api/users";
     public const string UserById = "{userId:guid}";
     public const string Categories = "api/categories";
+    public const string CategoryManagement = "management";
     public const string CategoryById = "{categoryId:guid}";
+    public const string CategoryActivation = "{categoryId:guid}/activation";
     public const string Shops = "api/shops";
     public const string ShopById = "{shopId:guid}";
     public const string ShopsMine = "mine";

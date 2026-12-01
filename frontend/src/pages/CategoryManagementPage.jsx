@@ -21,7 +21,7 @@ export function CategoryManagementPage({ roles = [], embedded = false, onChanged
 
   const load = async () => {
     try {
-      const result = await allApi.categories.list();
+      const result = await allApi.categories.manage();
       setCategories(result.data || []);
     } catch (exception) {
       setError(exception.message);
@@ -71,7 +71,7 @@ export function CategoryManagementPage({ roles = [], embedded = false, onChanged
   };
 
   const remove = async (category) => {
-    if (!window.confirm(`Deactivate category “${category.name}”?`)) return;
+    if (!window.confirm(`Delete category “${category.name}”? This keeps existing product history but removes it from the category list.`)) return;
     setError("");
     setMessage("");
     try {
@@ -79,6 +79,19 @@ export function CategoryManagementPage({ roles = [], embedded = false, onChanged
       await load();
       await onChanged?.();
       setMessage("Category deactivated.");
+    } catch (exception) {
+      setError(exception.message);
+    }
+  };
+
+  const toggleActivation = async (category) => {
+    setError("");
+    setMessage("");
+    try {
+      await allApi.categories.setActivation(category.id, !category.isActive);
+      await load();
+      await onChanged?.();
+      setMessage(`Category ${category.isActive ? "deactivated" : "activated"}.`);
     } catch (exception) {
       setError(exception.message);
     }
@@ -98,7 +111,7 @@ export function CategoryManagementPage({ roles = [], embedded = false, onChanged
         <label className="check-row"><input type="checkbox" checked={form.isActive} onChange={(event) => setForm((current) => ({ ...current, isActive: event.target.checked }))} /> Active</label>
         <div className="workflow-actions"><Button type="submit" disabled={busy}>{busy ? "Saving…" : editId ? "Save changes" : "Create category"}</Button>{editId && <button className="text-button" type="button" onClick={reset}>Cancel</button>}</div>
       </form>
-      <div className="management-panel"><h2>Product categories</h2>{categories.length === 0 && <p className="muted">No categories yet. Create the first one here.</p>}{categories.map((category) => <div className="user-row" key={category.id}><div><strong>{category.name}</strong><small>{category.slug} · {category.isActive ? "Active" : "Inactive"} · Order {category.sortOrder}</small></div><div className="workflow-actions"><button className="text-button" onClick={() => edit(category)}>Edit</button><button className="text-button danger-text" onClick={() => remove(category)}>Deactivate</button></div></div>)}</div>
+      <div className="management-panel"><h2>Product categories</h2>{categories.length === 0 && <p className="muted">No categories yet. Create the first one here.</p>}{categories.map((category) => <div className="user-row category-row" key={category.id}><div><strong>{category.name}</strong><small>{category.slug} · Order {category.sortOrder}</small></div><div className="workflow-actions"><span className={`category-status ${category.isActive ? "category-status--active" : "category-status--inactive"}`}>{category.isActive ? "Active" : "Inactive"}</span><button className="text-button" onClick={() => edit(category)}>Edit</button><button className={`text-button ${category.isActive ? "danger-text" : ""}`} onClick={() => toggleActivation(category)}>{category.isActive ? "Deactivate" : "Activate"}</button><button className="text-button danger-text" onClick={() => remove(category)}>Delete</button></div></div>)}</div>
     </div>
     {error && <p className="field__error" role="alert">{error}</p>}{message && <p className="success-text" role="status">{message}</p>}
   </section>;
