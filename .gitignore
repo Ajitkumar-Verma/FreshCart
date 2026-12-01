@@ -184,6 +184,7 @@ publish/
 
 # Publish Web Output
 *.[Pp]ublish.xml
+!src/DataLayer/FreshCart.Database/Properties/PublishProfiles/FreshCart.TenantRemoval.publish.xml
 *.azurePubxml
 # Note: Comment the next line if you want to checkin your web deploy settings,
 # but database connection strings (with potential passwords) will be unencrypted

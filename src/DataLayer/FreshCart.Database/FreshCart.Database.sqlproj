@@ -273,6 +273,8 @@
     <PostDeploy Include="Scripts\Script.PostDeployment.sql" />
     <None Include="Scripts\001_SeedRoles.sql" />
     <None Include="Scripts\002_GrantApplicationRolePermissions.sql" />
+    <None Include="Scripts\003_RemoveTenantObjects.sql" />
     <None Include="Scripts\README.md" />
+    <None Include="Properties\PublishProfiles\FreshCart.TenantRemoval.publish.xml" />
   </ItemGroup>
 </Project>
