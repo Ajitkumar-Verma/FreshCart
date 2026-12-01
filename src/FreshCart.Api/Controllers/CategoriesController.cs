@@ -155,6 +155,25 @@ public sealed class CategoriesController(
         catch (Exception exception) { return CreateInternalErrorResponse(exception); }
     }
 
+    /// <summary>Restores a soft-deleted category.</summary>
+    [Authorize(Roles = AppRoles.PlatformAdmin)]
+    [HttpPut(ApiRoutes.CategoryRestore)]
+    [ProducesResponseType(typeof(ApiResponse<Category>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Restore([FromRoute] Guid categoryId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return CreateSuccessResponse(await categories.RestoreAsync(categoryId, GetActorId(), cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
     /// <summary>Soft-deletes a category without removing historical data.</summary>
     /// <param name="categoryId">GUID of the category to deactivate.</param>
     /// <param name="cancellationToken">Cancels the category delete request.</param>

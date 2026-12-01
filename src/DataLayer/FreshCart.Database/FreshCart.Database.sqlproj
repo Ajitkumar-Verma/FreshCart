@@ -203,6 +203,7 @@
     <Build Include="Stored Procedures\Category_GetAll.sql" />
     <Build Include="Stored Procedures\Category_GetAllForManagement.sql" />
     <Build Include="Stored Procedures\Category_GetById.sql" />
+    <Build Include="Stored Procedures\Category_GetByIdForManagement.sql" />
     <Build Include="Stored Procedures\Category_GetBySlug.sql" />
     <Build Include="Stored Procedures\Category_Exists.sql" />
     <Build Include="Stored Procedures\Category_Create.sql" />

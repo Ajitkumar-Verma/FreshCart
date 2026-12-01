@@ -51,6 +51,21 @@ public sealed class CategoryRepository(IUnitOfWork unitOfWork) : ICategoryReposi
             }, cancellationToken);
     }
 
+    public async Task<Category?> GetByIdForManagementAsync(Guid categoryId, CancellationToken cancellationToken = default)
+    {
+        return await unitOfWork.WithConnectionAsync(
+            (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Catalog.CategoryGetByIdForManagement,
+                    parameters: new { CategoryId = categoryId },
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return connection.QuerySingleOrDefaultAsync<Category>(command);
+            }, cancellationToken);
+    }
+
     public async Task<Category?> GetBySlugAsync(string slug, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(

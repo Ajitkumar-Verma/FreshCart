@@ -58,11 +58,35 @@ function CatalogPanel({ shops, categories }) {
 }
 
 function InventoryPanel({ shops }) {
-  const action = useAction(); const [shopId, setShopId] = useState(shops[0]?.id || ""); const [items, setItems] = useState([]); const [branches, setBranches] = useState([]); const [branchId, setBranchId] = useState(""); const [variantId, setVariantId] = useState(""); const [adjustments, setAdjustments] = useState({});
+  const action = useAction(); const [shopId, setShopId] = useState(shops[0]?.id || ""); const [items, setItems] = useState([]); const [branches, setBranches] = useState([]); const [variants, setVariants] = useState([]); const [branchId, setBranchId] = useState(""); const [variantId, setVariantId] = useState(""); const [adjustments, setAdjustments] = useState({});
   useEffect(() => { if (!shopId && shops[0]) setShopId(shops[0].id); }, [shops]);
-  const load = async () => { if (!shopId) return; try { const [stock, branchList] = await Promise.all([allApi.inventory.list(shopId), allApi.branches.list(shopId)]); setItems(stock.data || []); setBranches(branchList.data || []); } catch (e) { action.setError(e.message); } };
+  const load = async () => {
+    if (!shopId) return;
+    try {
+      const [stock, branchList, productList] = await Promise.all([
+        allApi.inventory.list(shopId), allApi.branches.list(shopId),
+        allApi.products.list(`shopId=${encodeURIComponent(shopId)}`),
+      ]);
+      const products = [...new Map((productList.data || []).map((product) => [product.productId, product])).values()];
+      const variantGroups = await Promise.all(products.map(async (product) => {
+        const result = await allApi.variants.list(product.productId);
+        return (result.data || []).map((variant) => ({ ...variant, productName: product.name }));
+      }));
+      setItems(stock.data || []);
+      setBranches(branchList.data || []);
+      setVariants(variantGroups.flat());
+    } catch (e) { action.setError(e.message); }
+  };
   useEffect(() => { load(); }, [shopId]);
-  return <div className="management-panel"><div className="panel-heading"><h3>Stock control</h3><Select value={shopId} onChange={(e) => setShopId(e.target.value)} options={shops.map((s) => ({ value: s.id, label: s.name }))} /></div><form className="inventory-create" onSubmit={async (e) => { e.preventDefault(); if (await action.run(() => allApi.inventory.create(shopId, branchId, variantId), "Inventory row created.")) { setBranchId(""); setVariantId(""); load(); } }}><Select required value={branchId} onChange={(e) => setBranchId(e.target.value)} options={branches.map((b) => ({ value: b.id, label: b.name }))} placeholder="Choose branch"/><TextInput required placeholder="Product variant GUID" value={variantId} onChange={(e) => setVariantId(e.target.value)} /><Button type="submit">Create stock row</Button></form>{items.map((item) => <div className="user-row" key={item.id}><div><strong>{item.productName || item.variantName}</strong><small>{item.branchName || "Branch"} · Current: {item.quantityOnHand ?? item.quantity ?? 0}</small></div><form className="inline-adjust" onSubmit={async (e) => { e.preventDefault(); const value = adjustments[item.id] || {}; const ok = await action.run(() => allApi.inventory.adjust(shopId, item.id, { quantity: Number(value.quantity), reason: value.reason || "Manual adjustment", notes: value.notes || null }), "Stock adjusted."); if (ok) { setAdjustments({ ...adjustments, [item.id]: { ...value, quantity: "" } }); load(); } }}><TextInput required type="number" step="any" aria-label="Adjustment quantity" placeholder="+/- qty" value={adjustments[item.id]?.quantity || ""} onChange={(e) => setAdjustments({ ...adjustments, [item.id]: { ...adjustments[item.id], quantity: e.target.value } })} /><TextInput required maxLength={40} aria-label="Adjustment reason" placeholder="Reason" value={adjustments[item.id]?.reason || ""} onChange={(e) => setAdjustments({ ...adjustments, [item.id]: { ...adjustments[item.id], reason: e.target.value } })} /><Button type="submit">Adjust</Button></form></div>)}{action.alert}</div>;
+  return <div className="management-panel"><div className="panel-heading"><h3>Stock control</h3><Select value={shopId} onChange={(e) => { setShopId(e.target.value); setBranchId(""); setVariantId(""); }} options={shops.map((s) => ({ value: s.id, label: s.name }))} placeholder="Choose shop" /></div>
+    <form className="inventory-create" onSubmit={async (e) => { e.preventDefault(); if (await action.run(() => allApi.inventory.create(shopId, branchId, variantId), "Inventory row created.")) { setBranchId(""); setVariantId(""); load(); } }}>
+      <Select required value={branchId} onChange={(e) => setBranchId(e.target.value)} options={branches.map((b) => ({ value: b.id, label: b.name }))} placeholder={branches.length ? "Choose branch" : "No active branches"} />
+      <Select required value={variantId} onChange={(e) => setVariantId(e.target.value)} options={variants.map((variant) => ({ value: variant.id, label: `${variant.productName} · ${variant.sku || variant.SKU} · ${variant.unitQuantity} ${variant.unitName}` }))} placeholder={variants.length ? "Choose product variant" : "No active product variants"} />
+      <Button type="submit" disabled={!shopId || !branchId || !variantId}>Create stock row</Button>
+    </form>
+    {!branches.length && shopId && <p className="muted">Create and activate a branch before adding inventory.</p>}
+    {!variants.length && shopId && <p className="muted">No active product variants are available for this shop yet. Create an active product first.</p>}
+    {items.map((item) => <div className="user-row" key={item.id}><div><strong>{item.productName || item.variantName}</strong><small>{item.branchName || "Branch"} · Current: {item.quantityOnHand ?? item.quantity ?? 0}</small></div><form className="inline-adjust" onSubmit={async (e) => { e.preventDefault(); const value = adjustments[item.id] || {}; const ok = await action.run(() => allApi.inventory.adjust(shopId, item.id, { quantity: Number(value.quantity), reason: value.reason || "Manual adjustment", notes: value.notes || null }), "Stock adjusted."); if (ok) { setAdjustments({ ...adjustments, [item.id]: { ...value, quantity: "" } }); load(); } }}><TextInput required type="number" step="any" aria-label="Adjustment quantity" placeholder="+/- qty" value={adjustments[item.id]?.quantity || ""} onChange={(e) => setAdjustments({ ...adjustments, [item.id]: { ...adjustments[item.id], quantity: e.target.value } })} /><TextInput required maxLength={40} aria-label="Adjustment reason" placeholder="Reason" value={adjustments[item.id]?.reason || ""} onChange={(e) => setAdjustments({ ...adjustments, [item.id]: { ...adjustments[item.id], reason: e.target.value } })} /><Button type="submit">Adjust</Button></form></div>)}{action.alert}</div>;
 }
 
 function DeliveryPanel({ shops }) {

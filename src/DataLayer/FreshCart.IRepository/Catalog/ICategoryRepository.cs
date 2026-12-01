@@ -13,6 +13,9 @@ public interface ICategoryRepository
     /// <summary>Finds an active category by identifier.</summary>
     Task<Category?> GetByIdAsync(Guid categoryId, CancellationToken cancellationToken = default);
 
+    /// <summary>Finds a category including inactive and soft-deleted rows.</summary>
+    Task<Category?> GetByIdForManagementAsync(Guid categoryId, CancellationToken cancellationToken = default);
+
     /// <summary>Finds a category by slug to detect duplicate category URLs.</summary>
     Task<Category?> GetBySlugAsync(string slug, CancellationToken cancellationToken = default);
 

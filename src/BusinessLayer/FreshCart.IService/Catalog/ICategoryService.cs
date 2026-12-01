@@ -22,6 +22,9 @@ public interface ICategoryService
     /// <summary>Activates or deactivates a category without deleting it.</summary>
     Task<Category> SetActivationAsync(Guid categoryId, bool isActive, Guid actorUserId, CancellationToken cancellationToken = default);
 
+    /// <summary>Restores a soft-deleted category.</summary>
+    Task<Category> RestoreAsync(Guid categoryId, Guid actorUserId, CancellationToken cancellationToken = default);
+
     /// <summary>Soft-deletes a category so historical product references remain intact.</summary>
     Task DeleteAsync(Guid categoryId, Guid actorUserId, CancellationToken cancellationToken = default);
 }

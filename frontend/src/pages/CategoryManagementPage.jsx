@@ -88,13 +88,7 @@ export function CategoryManagementPage({ roles = [], embedded = false, onChanged
     setError("");
     setMessage("");
     try {
-      await allApi.categories.create({
-        name: category.name,
-        slug: category.slug,
-        parentCategoryId: category.parentCategoryId || null,
-        sortOrder: category.sortOrder,
-        isActive: category.isActive,
-      });
+      await allApi.categories.restore(category.id);
       await load();
       await onChanged?.();
       setMessage("Category restored.");

@@ -8,6 +8,7 @@ public static class StoredProcedure
         public const string CategoryGetAll = "dbo.Category_GetAll";
         public const string CategoryGetAllForManagement = "dbo.Category_GetAllForManagement";
         public const string CategoryGetById = "dbo.Category_GetById";
+        public const string CategoryGetByIdForManagement = "dbo.Category_GetByIdForManagement";
         public const string CategoryGetBySlug = "dbo.Category_GetBySlug";
         public const string CategoryExists = "dbo.Category_Exists";
         public const string CategoryCreate = "dbo.Category_Create";

@@ -65,6 +65,17 @@ public sealed class CategoryService(ICategoryRepository categories, IIdGenerator
             ?? throw new NotFoundAppException();
     }
 
+    public async Task<Category> RestoreAsync(Guid categoryId, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        var category = await categories.GetByIdForManagementAsync(categoryId, cancellationToken)
+            ?? throw new NotFoundAppException();
+        if (!category.IsDeleted)
+            throw new ConflictAppException();
+
+        return await categories.RestoreAsync(category, actorUserId, cancellationToken)
+            ?? throw new NotFoundAppException();
+    }
+
     public async Task DeleteAsync(Guid categoryId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         _ = await GetByIdAsync(categoryId, cancellationToken);
