@@ -84,7 +84,7 @@ public static class ApiRoutes
     public const string OrderPayment = "{orderId:guid}/payment";
     public const string OrderCashPaymentConfirm = "{orderId:guid}/payment/cash-received";
     public const string OrderRazorpayVerify = "{orderId:guid}/payment/razorpay/verify";
-    public const string OrderRefunds = "{orderId:guid}/refunds";
+    public const string OrderRefunds = "~/api/orders/{orderId:guid}/refunds";
     public const string Refunds = "api/refunds";
     public const string RefundsPending = "pending";
     public const string RefundSettlement = "{refundId:guid}/settlement";
