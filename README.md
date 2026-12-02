@@ -8,6 +8,8 @@ FreshCart is a multi-shop fresh-produce marketplace with a React/Vite frontend, 
 
 ## Start here
 
+Read the [illustrated project tour](docs/PROJECT_TOUR.md) for the page map and a hands-on walkthrough from shop setup to delivery.
+
 Follow the [Windows setup and smoke checks](docs/GETTING_STARTED.md) to publish a local database and run the API and storefront. Swagger is available in Development at `http://localhost:5089/swagger`.
 
 ## Project layout
