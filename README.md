@@ -1,23 +1,32 @@
-﻿# FreshCart
+# FreshCart
 
-Multi-shop fresh-produce marketplace starter using React, ASP.NET Core 8, and SQL Server.
+FreshCart is a multi-shop fresh-produce marketplace with a React/Vite frontend, an ASP.NET Core API, and a SQL Server database.
 
-## Projects
-- `src/FreshCart.Api`: controllers and application composition.
-- `src/FreshCart.Service`: business rules and DTO mapping.
-- `src/FreshCart.Repository`: database access.
-- `src/FreshCart.Common`: shared entities and DTOs.
-- `frontend`: React + Vite client.
-- `database`: SQL Server schema and seed scripts.
+- Customers browse the catalog, manage addresses and a cart, place orders, and request refunds.
+- Shop owners and authorized staff manage their shops’ catalog, stock, delivery setup, and orders.
+- Platform administrators approve shops and manage users, categories, reports, and refund settlement records.
 
-This is a starter implementation. Payment gateway integration, full authentication flows, fulfillment, refunds, reviews, coupons, staff management, and complete CRUD remain to be implemented. Do not deploy publicly before those workflows and authorization policies are finished.
+## Start here
 
-.NET 8 reached end of support on November 10, 2026. The requested target is retained; upgrade to a supported release before production deployment.
+Follow the [Windows setup and smoke checks](docs/GETTING_STARTED.md) to publish a local database and run the API and storefront. Swagger is available in Development at `http://localhost:5089/swagger`.
+
+## Project layout
+
+| Location | Responsibility |
+| --- | --- |
+| [`frontend/`](frontend/) | React storefront and management screens |
+| [`src/FreshCart.Api/`](src/FreshCart.Api/) | HTTP endpoints, authentication, and application startup |
+| [`src/FreshCart.Common/`](src/FreshCart.Common/) | Shared models, API contracts, and infrastructure interfaces |
+| [`src/BusinessLayer/`](src/BusinessLayer/) | Service contracts and business rules |
+| [`src/DataLayer/`](src/DataLayer/) | Repository contracts, SQL Server access, and the SSDT database project |
+
+The API targets .NET 8, which reached end of support on November 10, 2026. Upgrade to a supported release before public deployment. [Microsoft .NET support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)
 
 ## Developer guides
 
-- [Architecture](docs/ARCHITECTURE.md)
+- [Architecture and shop access](docs/ARCHITECTURE.md)
 - [Architecture rules](docs/ARCHITECTURE_RULES.md)
-- [Authentication setup](docs/AUTHENTICATION.md)
-- [Multi-tenancy direction](docs/MULTITENANCY.md)
-
+- [API and Swagger reference](docs/API_DOCUMENTATION.md)
+- [Authentication and local secrets](docs/AUTHENTICATION.md)
+- [Database source of truth](database/README.md)
+- [Project review and improvement priorities](docs/PROJECT_REVIEW.md)

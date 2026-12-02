@@ -1,4 +1,4 @@
-﻿# FreshCart Architecture Guide
+# FreshCart Architecture Guide
 
 This guide explains the current FreshCart solution structure and how an API request reaches SQL Server. It is written for developers who are new to the repository.
 
@@ -31,11 +31,11 @@ The active C# projects are under `src/`. The root-level `BusinessLayer` and `Dat
 
 The API is the HTTP boundary. Controllers translate HTTP requests into service calls and translate service results into HTTP responses. `Program.cs` configures dependency injection, controllers, Swagger, and middleware.
 
-Keep database queries and business rules out of controllers. Add one controller per area as the API grows, for example `UsersController`, `OrdersController`, and `ShopsController`.
+Keep database queries and business rules out of controllers. Organize controllers by feature.
 
 ### `FreshCart.Common`
 
-Contains types shared between layers, currently the catalog `Product` record. Place shared domain models and request/response DTOs here when more features are added. Keep database-specific connection code out of this project.
+Contains shared domain models, request and response types, configuration options, and persistence contracts. Keep SQL Server implementation code in the data layer.
 
 ### `FreshCart.IService`
 
@@ -59,7 +59,7 @@ The SQL Server Database Project contains schema, stored procedures, roles, user-
 
 ### `frontend`
 
-The current React/Vite entry point is `frontend/src/main.jsx`; styles are in `frontend/src/style.css`. It is currently a storefront UI shell and is not yet wired to the API.
+The React/Vite entry point is `frontend/src/main.jsx`. The storefront and management screens call the API through modules under `frontend/src/apis` using `VITE_API_BASE_URL`. Setup and component conventions are in the [frontend README](../frontend/README.md).
 
 ## 3. Example request flow: list available products
 
@@ -91,7 +91,7 @@ For local development, update the connection string for the SQL Server instance 
 
 - `Tables/` — one table definition per table-named SQL file, with its indexes in the same file.
 - `Stored Procedures/` — one stored procedure per procedure-named SQL file.
-- `Security/Roles.sql` — database role/security setup.
+- `Scripts/001_SeedRoles.sql` and `Scripts/002_GrantApplicationRolePermissions.sql` — application-role seed and SQL permission setup.
 - `UserDefinedTypes/OrderItemInput.sql` — table-valued type for order-item input.
 - `Scripts/Script.PostDeployment.sql` — post-deployment seed script.
 
@@ -99,7 +99,7 @@ For local development, update the connection string for the SQL Server instance 
 
 ## 6. How to add another API feature
 
-For a new feature such as user registration or orders, keep the same separation:
+Use these layers when adding a feature:
 
 1. Add shared model/DTO types in `FreshCart.Common` when multiple layers need them.
 2. Add the service interface in `FreshCart.IService/<Feature>`.
@@ -113,27 +113,18 @@ For a new feature such as user registration or orders, keep the same separation:
 
 Keep one primary class or interface per file, named after the type (for example, `IUserService.cs`, `UserService.cs`, `IUserRepository.cs`, `UserRepository.cs`, and `UsersController.cs`).
 
-## 7. Current implementation boundaries
+## 7. Shop access and data boundaries
 
-The current API implements read-only product listing and product detail retrieval. The database includes a broader marketplace schema draft, but most of its features do not yet have API/service/repository implementations. User registration/login, JWT authentication and authorization, order placement, payments, owner management, and React-to-API integration are not currently implemented. Do not assume a database table or stored procedure automatically means its feature is available through the API.
+FreshCart uses a shared SQL Server database with shop-scoped records. The API validates the access token and applies route-level role checks. For shop management operations, the service also checks the caller's access to the specific shop.
 
-The API currently calls `UseAuthorization()` but does not configure authentication or JWT validation. Protected endpoints should not be added until authentication and authorization middleware, token validation, and role/policy configuration are implemented and verified.
+- **Catalog management.** Product changes use the product's shop and call the [shop access check](../src/DataLayer/FreshCart.Database/Stored%20Procedures/Shop_CanManage.sql). It allows the shop owner, an active shop member, or a platform administrator.
+- **Membership management.** The [membership access check](../src/DataLayer/FreshCart.Database/Stored%20Procedures/Shop_CanManageMemberships.sql) allows editing memberships for the shop owner, an active member with the shop-level Manager role, or a platform administrator. Global roles and shop membership roles are checked at different layers.
+- **Order management.** A customer order can contain one shop order per participating shop. The customer uses the order endpoints for their own order. Shop staff use the shop order endpoints within the shops they manage. See the [API reference](API_DOCUMENTATION.md#endpoints).
 
 ## 8. Build and run
 
-From the repository root:
+Follow the [Windows setup](GETTING_STARTED.md) to publish the SQL project with SSDT, build and run the API, and connect the storefront.
 
-```powershell
-dotnet build FreshCart.sln
-```
-
-The SQL project requires Visual Studio SSDT targets and may not build with a plain `dotnet` CLI installation. To run the API, configure the SQL Server connection string first, then run:
-
-```powershell
-dotnet run --project src/FreshCart.Api/FreshCart.Api.csproj
-```
-
-Swagger is enabled in the Development environment. The React app uses Vite; install Node.js and npm, then run `npm install` and `npm run dev` from `frontend/`.
 
 ## 9. Repository SQL conventions
 
@@ -156,14 +147,8 @@ The API exception middleware translates known application exceptions into a safe
 
 The concrete SQL Server connection factory and `UnitOfWork` are in `FreshCart.Repository`. Repositories receive the scoped `IUnitOfWork`, so multiple repositories resolved in one request can share its connection and active transaction. Use `BeginTransactionAsync`, pass `Transaction` into Dapper commands, then call `SaveChangesAsync`/`CommitAsync`; call `RollbackAsync` on failure. Disposing an uncommitted unit of work rolls back its active transaction.
 
-A GUID and a unit of work solve different problems: the GUID identifies a new row, while the unit of work makes several writes atomic. The current marketplace SQL tables mostly use integer identity keys. `GuidIdGenerator` is available for new GUID-keyed entities, but changing existing tables to GUID keys requires a deliberate schema migration and matching stored procedure/repository changes.
+The GUID identifies a row. The unit of work groups related writes in one transaction. Business tables use GUID primary keys and internal identity values, and foreign keys reference GUIDs. See the [architecture rules](ARCHITECTURE_RULES.md) for schema and application conventions.
 
-For method/interface conventions and feature-addition rules, see [ARCHITECTURE_RULES.md](ARCHITECTURE_RULES.md).
-
-
-
-
-All persisted tables now use GUID `Id` primary keys and `InternalId` identity alternate keys. Business tables include create/update audit metadata and soft-delete metadata. Foreign keys reference target GUID `Id` columns. The ASP.NET Identity schema therefore expects GUID-based Identity types in the eventual authentication implementation.
 
 Authentication setup and endpoint behavior are documented in [AUTHENTICATION.md](AUTHENTICATION.md).
 

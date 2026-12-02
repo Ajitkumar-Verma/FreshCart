@@ -2,9 +2,9 @@
 
 ## Open the API reference
 
-Run `FreshCart.Api` with the Development environment, then open `/swagger` on the API's local base address. Swagger reads the XML comments generated from the controller source and displays endpoint summaries, parameters, request schemas, and response codes. The application currently enables Swagger only in Development.
+Follow the [Windows setup](GETTING_STARTED.md) to start the API in Development, then open `http://localhost:5089/swagger`. Swagger reads the XML comments generated from the controller source and displays endpoint summaries, parameters, request schemas, and response codes. The application currently enables Swagger only in Development.
 
-For protected operations, select **Authorize** in Swagger and enter the access token returned by login or registration. Swagger formats it as an HTTP Bearer token. Anonymous registration, login, bootstrap, and product catalog operations do not require a token.
+For protected operations, select **Authorize** in Swagger and enter the access token returned by login or registration. Swagger formats it as an HTTP Bearer token. Registration, login, refresh, bootstrap, and public catalog operations accept requests without an access token. Refresh requires a valid refresh token in the body, and bootstrap requires its configured key in the header.
 
 Registration and login now return both `accessToken` and `refreshToken`. Send the refresh token to `POST /api/auth/refresh` when the access token expires. Each successful refresh revokes the submitted token and returns a replacement pair; refresh tokens are opaque, expire after the configured `Jwt:RefreshTokenExpirationDays` value, and are stored only as SHA-256 hashes.
 
@@ -133,9 +133,15 @@ The user creation API assigns `Customer` when no role is supplied. It also accep
 
 All endpoints use a consistent `ApiResponse<T>` envelope. It contains the HTTP `status`, a `success` flag, an optional error `code`, a localized `message`, `data`, `traceId`, and `path`. Success responses put the operation result in `data`; error responses set `success` to `false`, provide an error code, and set `data` to `null`. Validation, application, authentication, and authorization errors use this same shape. For example, a missing user returns HTTP 404 and a body containing `"status": 404`.
 
+## Checkout, payments, and refunds
+
+1. Send `POST /api/orders/checkout` with the customer token, an owned `addressId`, and one `shops` entry per cart shop. Each entry supplies `shopId`, `branchId`, `deliverySlotId`, and `deliveryDate` (`YYYY-MM-DD`). Set `paymentMethod` to `0` for cash on delivery or `1` for Razorpay. The `couponCode` is optional.
+2. **Cash on delivery.** The payment stays pending until a platform administrator confirms receipt after delivery through `POST /api/orders/{orderId}/payment/cash-received`.
+3. **Razorpay.** Configure `Razorpay:KeyId` and `Razorpay:KeySecret` in User Secrets or environment variables. Checkout returns `data.razorpayOrderId` and `data.razorpayKeyId`. After the customer completes Razorpay Checkout, send `razorpayOrderId`, `razorpayPaymentId`, and `razorpaySignature` to `POST /api/orders/{orderId}/payment/razorpay/verify`. The API verifies the signature before marking the payment paid.
+4. **Refunds.** A customer with an eligible payment can open a request at `POST /api/orders/{orderId}/refunds`. A platform administrator processes the refund externally, then records the result at `PUT /api/refunds/{refundId}/settlement`.
+
 ## Backend capabilities and configuration
 
-- Checkout accepts COD and Razorpay. For Razorpay, configure `Razorpay:KeyId` and `Razorpay:KeySecret` with User Secrets or environment variables. The checkout response includes the gateway order id and public key id; the client completes Razorpay Checkout and posts its returned order/payment/signature values to the verification endpoint. Payment status changes only after HMAC signature verification. Refund settlement remains an external platform-admin workflow.
 - Configured delivery time windows are offered as dated slots for the requested day. Availability counts non-cancelled shop orders for that slot and date. Checkout creates the dated reservation under a SQL lock and rejects a full slot; cancellation releases capacity by changing the shop order status. Dates are accepted from today through 14 days ahead.
 - Product images may be entered as URLs or uploaded as PNG, JPEG, GIF, or WebP files up to 5 MiB. Uploads are stored in `ImageStorage:Directory` (default `App_Data/ProductImages`) and served under `/uploads`. Set `ImageStorage:MaximumBytes` to configure a lower upload limit.
 - SMTP order-confirmation emails use `Smtp:Host`, `Smtp:Port`, `Smtp:EnableSsl`, `Smtp:UserName`, `Smtp:Password`, `Smtp:FromAddress`, and `Smtp:FromName`. SMTP credentials belong in User Secrets or environment variables. If SMTP is not configured, email sending is skipped and logged. Shop sales, popular product, and platform sales reports use order snapshots. Successful authenticated non-read API operations are recorded in `AuditLogs`; coupon use is recorded during checkout; low-stock items are available through the shop inventory endpoint.
