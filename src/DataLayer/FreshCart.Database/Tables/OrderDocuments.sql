@@ -1,0 +1,24 @@
+CREATE TABLE dbo.OrderDocuments
+(
+    Id UNIQUEIDENTIFIER NOT NULL DEFAULT NEWSEQUENTIALID(),
+    InternalId BIGINT IDENTITY(1,1) NOT NULL,
+    OrderId UNIQUEIDENTIFIER NOT NULL,
+    SnapshotJson NVARCHAR(MAX) NOT NULL,
+    CreatedBy UNIQUEIDENTIFIER NULL,
+    CreatedOn DATETIME2(7) NOT NULL DEFAULT SYSUTCDATETIME(),
+    CreatedDate DATE NOT NULL DEFAULT CONVERT(date, SYSUTCDATETIME()),
+    UpdatedBy UNIQUEIDENTIFIER NULL,
+    UpdatedOn DATETIME2(7) NULL,
+    IsDeleted BIT NOT NULL DEFAULT 0,
+    DeletedBy UNIQUEIDENTIFIER NULL,
+    DeletedAt DATETIME2(7) NULL,
+    CONSTRAINT PK_OrderDocuments PRIMARY KEY NONCLUSTERED (Id),
+    CONSTRAINT UQ_OrderDocuments_InternalId UNIQUE CLUSTERED (InternalId),
+    CONSTRAINT FK_OrderDocuments_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_OrderDocuments_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_OrderDocuments_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_OrderDocuments_Orders FOREIGN KEY (OrderId) REFERENCES dbo.Orders(Id),
+    CONSTRAINT UQ_OrderDocuments_OrderId UNIQUE (OrderId),
+    CONSTRAINT CK_OrderDocuments_Json CHECK (ISJSON(SnapshotJson) = 1)
+);
+

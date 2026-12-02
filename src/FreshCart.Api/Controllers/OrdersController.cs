@@ -224,6 +224,34 @@ public sealed class OrdersController(
         catch (Exception exception) { return CreateInternalErrorResponse(exception); }
     }
 
+    /// <summary>Previews current checkout totals without placing an order.</summary>
+    /// <param name="request">Address, delivery selections, coupon, and payment method.</param>
+    /// <param name="cancellationToken">Request cancellation token.</param>
+    /// <response code="200">Current checkout totals, subject to revalidation on purchase.</response>
+    /// <response code="400">Invalid checkout selections.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="404">The customer's address is missing.</response>
+    /// <response code="409">Cart, stock, delivery, or coupon is unavailable.</response>
+    /// <response code="500">Preview could not be calculated.</response>
+    [HttpPost(ApiRoutes.CheckoutPreview)]
+    [ProducesResponseType(typeof(ApiResponse<CheckoutQuote>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Preview([FromBody] CheckoutRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return CreateSuccessResponse(await orders.PreviewAsync(request, GetActorId(), cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
+
     private Guid GetActorId()
     {
         var subject = User.FindFirstValue(TokenClaimNames.Subject);

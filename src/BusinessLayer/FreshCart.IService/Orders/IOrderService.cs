@@ -4,6 +4,9 @@ namespace FreshCart.IService.Orders;
 
 public interface IOrderService
 {
+    /// <summary>Calculates checkout totals and validates current availability without reserving stock or charging the customer.</summary>
+    Task<CheckoutQuote> PreviewAsync(CheckoutRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
+
     /// <summary>Lists orders belonging to the authenticated customer.</summary>
     Task<IReadOnlyList<OrderSummary>> GetMineAsync(Guid actorUserId, CancellationToken cancellationToken = default);
 

@@ -5,6 +5,7 @@ using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Orders;
 using FreshCart.IService.Orders;
 using System.Data;
+using FreshCart.IService.Notifications;
 
 namespace FreshCart.Service.Orders;
 
@@ -12,7 +13,8 @@ public sealed class RefundService(
     IRefundRepository refunds,
     IOrderRepository orders,
     IUnitOfWork unitOfWork,
-    IIdGenerator idGenerator) : IRefundService
+    IIdGenerator idGenerator,
+    IOrderNotificationService notifications) : IRefundService
 {
     public async Task<RefundRecord> RequestAsync(Guid orderId, RefundRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
@@ -98,6 +100,9 @@ public sealed class RefundService(
                     throw new ConflictAppException(AppErrorCodes.RefundPaymentStatusConflict);
             }
 
+            await notifications.QueueAsync(existing.OrderId, "FreshCart refund updated",
+                $"Refund {existing.Id}: {(request.Status == RefundStatuses.Completed ? "Completed" : "Rejected")}. Amount: {existing.Amount:0.00}.",
+                actorUserId, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
             return settled;
         }

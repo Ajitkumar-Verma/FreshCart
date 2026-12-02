@@ -1,0 +1,43 @@
+using FreshCart.Common.Constants;
+using FreshCart.Common.Contracts;
+using FreshCart.Common.Exceptions;
+using FreshCart.Common.Localization;
+using FreshCart.Common.Notifications;
+using FreshCart.IService.Notifications;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace FreshCart.Api.Controllers;
+
+/// <summary>Monitors queued order emails for platform administrators.</summary>
+[ApiController]
+[Authorize(Roles = AppRoles.PlatformAdmin)]
+[Route(ApiRoutes.OrderEmails)]
+public sealed class OrderEmailsController(
+    IOrderNotificationService notifications,
+    IErrorLocalizer localizer,
+    ILogger<OrderEmailsController> logger) : ApiControllerBase(localizer, logger)
+{
+    /// <summary>Lists the latest 200 email delivery records.</summary>
+    /// <param name="cancellationToken">Request cancellation token.</param>
+    /// <response code="200">Delivery records with status and attempt count.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">Platform administrator role is required.</response>
+    /// <response code="500">Delivery records could not be retrieved.</response>
+    [HttpGet]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<OrderEmail>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Get(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return CreateSuccessResponse(await notifications.GetRecentAsync(cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+}
+

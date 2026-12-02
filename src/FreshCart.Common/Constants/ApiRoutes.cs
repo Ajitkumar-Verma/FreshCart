@@ -1,7 +1,10 @@
-﻿namespace FreshCart.Common.Constants;
+namespace FreshCart.Common.Constants;
 
 public static class ApiRoutes
 {
+    public const string OrderInvoice = "{orderId:guid}/invoice";
+    public const string OrderInvoicePdf = "{orderId:guid}/invoice/pdf";
+    public const string OrderEmails = "api/order-emails";
     public const string Auth = "api/auth";
     public const string AuthRegister = "register";
     public const string AuthLogin = "login";
@@ -80,6 +83,7 @@ public static class ApiRoutes
     public const string ReviewModeration = "moderation/{reviewId:guid}";
     public const string ReviewMineById = "mine/{reviewId:guid}";
     public const string ShopBranchRoute = "api/shops/{shopId:guid}/branches/{branchId:guid}";
+    public const string CheckoutPreview = "checkout/preview";
     public const string Checkout = "checkout";
     public const string OrderPayment = "{orderId:guid}/payment";
     public const string OrderCashPaymentConfirm = "{orderId:guid}/payment/cash-received";

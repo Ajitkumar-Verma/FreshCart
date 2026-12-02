@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
@@ -277,6 +277,17 @@
     <Build Include="Security\FreshCartApp.sql" />
     <Build Include="Security\FreshCartReadOnly.sql" />
     <Build Include="UserDefinedTypes\OrderItemInput.sql" />
+    <Build Include="Tables\OrderDocuments.sql" />
+    <Build Include="Stored Procedures\OrderDocument_Get.sql" />
+    <Build Include="Stored Procedures\OrderDocument_Create.sql" />
+    <Build Include="Stored Procedures\OrderRecipient_Get.sql" />
+    <Build Include="Stored Procedures\OrderTimeline_Get.sql" />
+    <Build Include="Tables\OrderEmails.sql" />
+    <Build Include="Stored Procedures\OrderEmail_Create.sql" />
+    <Build Include="Stored Procedures\Notification_Create.sql" />
+    <Build Include="Stored Procedures\OrderEmail_Claim.sql" />
+    <Build Include="Stored Procedures\OrderEmail_Complete.sql" />
+    <Build Include="Stored Procedures\OrderEmail_GetRecent.sql" />
     <PreDeploy Include="Scripts\PreDeployment.sql" />
     <PostDeploy Include="Scripts\Script.PostDeployment.sql" />
     <None Include="Scripts\001_SeedRoles.sql" />

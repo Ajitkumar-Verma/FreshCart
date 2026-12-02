@@ -1,4 +1,4 @@
-﻿using FreshCart.Common.Auth;
+using FreshCart.Common.Auth;
 using FreshCart.IService.Auth;
 using FreshCart.IService.Auditing;
 using FreshCart.IService.Catalog;
@@ -41,6 +41,9 @@ public static class DependencyInjection
         services.AddScoped<IDeliveryConfigurationService, DeliveryConfigurationService>();
         services.AddScoped<IInventoryService, InventoryService>();
         services.AddScoped<IOrderService, OrderService>();
+        services.AddScoped<IOrderDocumentService, OrderDocumentService>();
+        services.AddScoped<IOrderNotificationService, OrderNotificationService>();
+        services.AddHostedService<OrderEmailWorker>();
         services.AddScoped<IDisputeService, DisputeService>();
         services.AddScoped<IRefundService, RefundService>();
         services.AddScoped<IReviewService, ReviewService>();

@@ -1,0 +1,75 @@
+using FreshCart.Common.Constants;
+using FreshCart.Common.Contracts;
+using FreshCart.Common.Exceptions;
+using FreshCart.Common.Localization;
+using FreshCart.Common.Orders;
+using FreshCart.IService.Orders;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+
+namespace FreshCart.Api.Controllers;
+
+/// <summary>Returns purchase documents for the order owner or a platform administrator.</summary>
+[ApiController]
+[Authorize]
+[Route(ApiRoutes.Orders)]
+public sealed class OrderDocumentsController(
+    IOrderDocumentService documents,
+    IErrorLocalizer localizer,
+    ILogger<OrderDocumentsController> logger) : ApiControllerBase(localizer, logger)
+{
+    /// <summary>Gets immutable checkout details and current payment and shipment status.</summary>
+    /// <param name="orderId">Order identifier.</param>
+    /// <param name="cancellationToken">Request cancellation token.</param>
+    /// <response code="200">Purchase document including the order timeline.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="404">The order is missing or inaccessible.</response>
+    /// <response code="500">The document could not be loaded.</response>
+    [HttpGet(ApiRoutes.OrderInvoice)]
+    [ProducesResponseType(typeof(ApiResponse<OrderDocument>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Get([FromRoute] Guid orderId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return CreateSuccessResponse(await documents.GetAsync(orderId, ActorId(), User.IsInRole(AppRoles.PlatformAdmin), cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
+    /// <summary>Downloads a printable PDF purchase invoice.</summary>
+    /// <param name="orderId">Order identifier.</param>
+    /// <param name="cancellationToken">Request cancellation token.</param>
+    /// <response code="200">PDF attachment.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="404">The order is missing or inaccessible.</response>
+    /// <response code="500">The PDF could not be generated.</response>
+    [HttpGet(ApiRoutes.OrderInvoicePdf)]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK, "application/pdf")]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Download([FromRoute] Guid orderId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var pdf = await documents.GetPdfAsync(orderId, ActorId(), User.IsInRole(AppRoles.PlatformAdmin), cancellationToken);
+            Response.Headers.CacheControl = "private, no-store";
+            return File(pdf.Content, "application/pdf", pdf.FileName);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
+    private Guid ActorId()
+    {
+        return Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var actorId) ? actorId : throw new UnauthorizedAppException();
+    }
+}
+

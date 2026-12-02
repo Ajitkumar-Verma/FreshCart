@@ -32,3 +32,5 @@ The API targets .NET 8, which reached end of support on November 10, 2026. Upgra
 - [Authentication and local secrets](docs/AUTHENTICATION.md)
 - [Database source of truth](database/README.md)
 - [Project review and improvement priorities](docs/PROJECT_REVIEW.md)
+
+- [Invoice, order tracking, and notification roadmap](docs/FEATURE_ROADMAP.md)

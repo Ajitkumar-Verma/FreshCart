@@ -1,8 +1,25 @@
-﻿namespace FreshCart.Repository;
+namespace FreshCart.Repository;
 
 /// <summary>Canonical names for SQL Server stored procedures called by repositories.</summary>
 public static class StoredProcedure
 {
+    public static class OrderDocuments
+    {
+        public const string DocumentGet = "dbo.OrderDocument_Get";
+        public const string DocumentCreate = "dbo.OrderDocument_Create";
+        public const string RecipientGet = "dbo.OrderRecipient_Get";
+        public const string TimelineGet = "dbo.OrderTimeline_Get";
+    }
+
+    public static class OrderEmails
+    {
+        public const string Create = "dbo.OrderEmail_Create";
+        public const string CreateInbox = "dbo.Notification_Create";
+        public const string Claim = "dbo.OrderEmail_Claim";
+        public const string Complete = "dbo.OrderEmail_Complete";
+        public const string GetRecent = "dbo.OrderEmail_GetRecent";
+    }
+
     public static class Catalog
     {
         public const string CategoryGetAll = "dbo.Category_GetAll";

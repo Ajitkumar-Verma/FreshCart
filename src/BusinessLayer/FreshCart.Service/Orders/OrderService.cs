@@ -7,11 +7,9 @@ using FreshCart.IRepository.Marketplace;
 using FreshCart.IRepository.Orders;
 using FreshCart.IRepository.Inventory;
 using FreshCart.IRepository.Shopping;
-using FreshCart.IRepository.Auth;
 using FreshCart.IService.Orders;
 using FreshCart.IService.Shopping;
 using FreshCart.IService.Notifications;
-using Microsoft.Extensions.Logging;
 using System.Data;
 
 namespace FreshCart.Service.Orders;
@@ -29,9 +27,8 @@ public sealed class OrderService(
     IUnitOfWork unitOfWork,
     IIdGenerator idGenerator,
     IRazorpayGateway razorpay,
-    IUserRepository users,
-    IEmailSender emailSender,
-    ILogger<OrderService> logger) : IOrderService
+    IOrderDocumentService documents,
+    IOrderNotificationService notifications) : IOrderService
 {
     public async Task<IReadOnlyList<OrderSummary>> GetMineAsync(Guid actorUserId, CancellationToken cancellationToken = default)
     {
@@ -47,85 +44,15 @@ public sealed class OrderService(
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
-            var cart = await carts.GetByUserIdAsync(actorUserId, cancellationToken)
-                ?? throw new ConflictAppException(AppErrorCodes.CheckoutCartUnavailable);
-            var items = await carts.GetItemsAsync(cart.Id, cancellationToken);
-            if (items.Count == 0 || items.Any(item => !item.IsAvailable || item.Quantity <= 0 || item.ShopId == Guid.Empty))
-                throw new ConflictAppException(AppErrorCodes.CheckoutItemsUnavailable);
-
-            var address = await addresses.GetByIdAsync(actorUserId, request.AddressId, cancellationToken)
-                ?? throw new NotFoundAppException();
-            var groups = items.GroupBy(item => item.ShopId).ToList();
-            ValidateShopSelections(groups.Select(group => group.Key), request.Shops);
-
-            var currencyCodes = items.Select(item => item.CurrencyCode).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-            if (currencyCodes.Length != 1 || string.IsNullOrWhiteSpace(currencyCodes[0]))
-                throw new ConflictAppException(AppErrorCodes.CheckoutCurrencyMismatch);
-
-            var shopSelections = request.Shops.ToDictionary(selection => selection.ShopId);
-            var checkoutLines = new List<CheckoutLine>();
-            decimal subtotal = 0;
-            decimal deliveryFee = 0;
-
-            foreach (var group in groups)
-            {
-                var selection = shopSelections[group.Key];
-                var branch = await branches.GetByIdAsync(group.Key, selection.BranchId, cancellationToken)
-                    ?? throw new ValidationAppException();
-                if (!branch.IsActive)
-                    throw new ConflictAppException(AppErrorCodes.CheckoutBranchInactive);
-
-                var slot = await delivery.GetSlotByIdAsync(selection.BranchId, selection.DeliverySlotId, cancellationToken)
-                    ?? throw new ValidationAppException();
-                if (!slot.IsActive)
-                    throw new ConflictAppException(AppErrorCodes.CheckoutDeliverySlotInactive);
-                var utcToday = DateOnly.FromDateTime(DateTime.UtcNow);
-                if (selection.DeliveryDate < utcToday || selection.DeliveryDate > utcToday.AddDays(14) ||
-                    selection.DeliveryDate == utcToday && slot.StartsAt <= DateTime.UtcNow.TimeOfDay)
-                    throw new ConflictAppException(AppErrorCodes.CheckoutDeliveryTimeUnavailable);
-
-                var zone = (await delivery.GetZonesByPostalCodeAsync(address.PostalCode, cancellationToken))
-                    .SingleOrDefault(candidate => candidate.ShopBranchId == selection.BranchId)
-                    ?? throw new ConflictAppException(AppErrorCodes.CheckoutAddressNotServed);
-
-                var shopSubtotal = group.Sum(item => RoundMoney(item.UnitPrice * item.Quantity));
-                if (shopSubtotal < zone.MinimumOrder)
-                    throw new ConflictAppException(AppErrorCodes.CheckoutMinimumOrderNotMet);
-
-                subtotal += shopSubtotal;
-                deliveryFee += zone.DeliveryFee;
-                checkoutLines.Add(new CheckoutLine(group.Key, selection, zone.DeliveryFee, group.ToList()));
-
-                foreach (var item in group)
-                {
-                    var stock = await inventory.GetByBranchAndVariantAsync(selection.BranchId, item.ProductVariantId, cancellationToken)
-                        ?? throw new ConflictAppException(AppErrorCodes.CheckoutInventoryNotConfigured);
-                    if (stock.QuantityOnHand < item.Quantity)
-                        throw new ConflictAppException(AppErrorCodes.CheckoutInsufficientStock);
-                }
-            }
-
-            var discount = 0m;
-            Coupon? appliedCoupon = null;
-            if (!string.IsNullOrWhiteSpace(request.CouponCode))
-            {
-                appliedCoupon = await coupons.ValidateAsync(request.CouponCode, subtotal, null, cancellationToken, allowShopSpecific: true);
-                var eligibleSubtotal = appliedCoupon.ShopId.HasValue
-                    ? checkoutLines.Where(line => line.ShopId == appliedCoupon.ShopId.Value).SelectMany(line => line.Items).Sum(item => RoundMoney(item.UnitPrice * item.Quantity))
-                    : subtotal;
-                if (appliedCoupon.ShopId.HasValue && eligibleSubtotal == 0)
-                    throw new ConflictAppException(AppErrorCodes.CheckoutCouponNotApplicable);
-                if (eligibleSubtotal < appliedCoupon.MinimumOrder)
-                    throw new ConflictAppException(AppErrorCodes.CheckoutCouponMinimumNotMet);
-                discount = appliedCoupon.DiscountType == DiscountTypes.Percentage
-                    ? RoundMoney(eligibleSubtotal * appliedCoupon.DiscountValue / 100m)
-                    : appliedCoupon.DiscountValue;
-                discount = Math.Min(discount, eligibleSubtotal);
-            }
-
-            var grandTotal = RoundMoney(subtotal + deliveryFee - discount);
-            if (request.PaymentMethod == PaymentMethods.Razorpay && grandTotal <= 0)
-                throw new ValidationAppException();
+            var prepared = await PrepareCheckoutAsync(request, actorUserId, cancellationToken);
+            var cart = prepared.Cart;
+            var checkoutLines = prepared.Lines;
+            var appliedCoupon = prepared.Coupon;
+            var subtotal = prepared.Quote.Subtotal;
+            var deliveryFee = prepared.Quote.DeliveryFee;
+            var discount = prepared.Quote.DiscountAmount;
+            var grandTotal = prepared.Quote.GrandTotal;
+            var currencyCodes = new[] { prepared.Quote.CurrencyCode };
             var orderId = idGenerator.NewId();
             createdOrderId = orderId;
             var orderNumber = CreateOrderNumber(orderId);
@@ -219,10 +146,10 @@ public sealed class OrderService(
             }
 
             await orders.CreateStatusHistoryAsync(idGenerator.NewId(), orderId, null, OrderStatuses.New, null, actorUserId, cancellationToken);
+            await documents.CaptureAsync(orderId, request, appliedCoupon?.ShopId, actorUserId, cancellationToken);
+            await notifications.QueueAsync(orderId, $"FreshCart order {orderNumber} placed",
+                $"Your order {orderNumber} has been placed. Total: {order.CurrencyCode} {grandTotal:0.00}.", actorUserId, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
-
-            await SendOrderEmailAsync(actorUserId, orderNumber, $"FreshCart order {orderNumber} placed",
-                $"Your order {orderNumber} has been placed. Total: {order.CurrencyCode} {grandTotal:0.00}.", cancellationToken);
 
             var createdOrder = await orders.GetByIdAsync(createdOrderId, actorUserId, cancellationToken)
                 ?? throw new NotFoundAppException();
@@ -260,9 +187,9 @@ public sealed class OrderService(
                 ?? throw new ConflictAppException(AppErrorCodes.PaymentConfirmationConflict);
             if (!await orders.SetOrderPaymentStatusAsync(orderId, PaymentStatuses.Paid, actorUserId, cancellationToken))
                 throw new ConflictAppException(AppErrorCodes.PaymentConfirmationConflict);
+            await notifications.QueueAsync(orderId, $"Payment received for {order.OrderNumber}",
+                $"Your Razorpay payment for order {order.OrderNumber} has been verified.", actorUserId, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
-            await SendOrderEmailAsync(actorUserId, order.OrderNumber, $"Payment received for {order.OrderNumber}",
-                $"Your Razorpay payment for order {order.OrderNumber} has been verified.", cancellationToken);
             return confirmed;
         }
         catch
@@ -272,75 +199,74 @@ public sealed class OrderService(
         }
     }
 
-    private async Task SendOrderEmailAsync(Guid userId, string orderNumber, string subject, string body, CancellationToken cancellationToken)
-    {
-        var customer = await users.GetByIdAsync(userId, cancellationToken);
-        if (customer is null || string.IsNullOrWhiteSpace(customer.Email)) return;
-        try { await emailSender.SendAsync(customer.Email, subject, body, cancellationToken); }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            logger.LogError(exception, "Unable to send email for order {OrderNumber}.", orderNumber);
-        }
-    }
-
     public async Task<OrderDetail> GetByIdAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, bool isShopOperator, CancellationToken cancellationToken = default)
     {
         var order = await orders.GetByIdAsync(orderId, isPlatformAdmin ? null : actorUserId, cancellationToken);
-        if (order is null && isShopOperator)
+        var fullAccess = order is not null;
+        var shopOrders = await orders.GetShopOrdersByOrderIdAsync(orderId, cancellationToken);
+        var visibleShops = new List<ShopOrderSummary>();
+        foreach (var shopOrder in shopOrders)
         {
-            var shopOrders = await orders.GetShopOrdersByOrderIdAsync(orderId, cancellationToken);
-            foreach (var shopOrder in shopOrders)
-            {
-                if (await shops.CanManageAsync(shopOrder.ShopId, actorUserId, cancellationToken))
-                {
-                    order = await orders.GetByIdAsync(orderId, null, cancellationToken);
-                    break;
-                }
-            }
+            if (fullAccess || isShopOperator && await shops.CanManageAsync(shopOrder.ShopId, actorUserId, cancellationToken))
+                visibleShops.Add(shopOrder);
         }
-        if (order is not null)
+        if (!fullAccess)
         {
-            var detail = new OrderDetail
-            {
-                Id = order.Id,
-                OrderNumber = order.OrderNumber,
-                OrderStatus = order.OrderStatus,
-                PaymentStatus = order.PaymentStatus,
-                Subtotal = order.Subtotal,
-                DeliveryFee = order.DeliveryFee,
-                DiscountAmount = order.DiscountAmount,
-                GrandTotal = order.GrandTotal,
-                CurrencyCode = order.CurrencyCode,
-                CreatedOn = order.CreatedOn
-            };
-            var shopOrders = await orders.GetShopOrdersByOrderIdAsync(orderId, cancellationToken);
-            var shopDetails = new List<ShopOrderDetail>();
-            foreach (var shopOrder in shopOrders)
-            {
-                shopDetails.Add(new ShopOrderDetail
-                {
-                    Id = shopOrder.Id,
-                    OrderId = shopOrder.OrderId,
-                    ShopId = shopOrder.ShopId,
-                    ShopBranchId = shopOrder.ShopBranchId,
-                    DeliveryDate = shopOrder.DeliveryDate,
-                    Status = shopOrder.Status,
-                    DeliveryFee = shopOrder.DeliveryFee,
-                    OrderNumber = shopOrder.OrderNumber,
-                    ShopOrderTotal = shopOrder.ShopOrderTotal,
-                    CreatedOn = shopOrder.CreatedOn,
-                    Items = await orders.GetItemsByShopOrderIdAsync(shopOrder.Id, cancellationToken)
-                });
-            }
-            detail.ShopOrders = shopDetails;
-            return detail;
+            if (visibleShops.Count == 0)
+                throw new NotFoundAppException();
+            order = await orders.GetByIdAsync(orderId, null, cancellationToken)
+                ?? throw new NotFoundAppException();
         }
 
-        if (!isPlatformAdmin)
-            throw new ForbiddenAppException();
-
-        throw new NotFoundAppException();
+        var detail = new OrderDetail
+        {
+            Id = order!.Id,
+            OrderNumber = order.OrderNumber,
+            OrderStatus = order.OrderStatus,
+            PaymentStatus = order.PaymentStatus,
+            Subtotal = order.Subtotal,
+            DeliveryFee = order.DeliveryFee,
+            DiscountAmount = order.DiscountAmount,
+            GrandTotal = order.GrandTotal,
+            CurrencyCode = order.CurrencyCode,
+            CreatedOn = order.CreatedOn
+        };
+        var shopDetails = new List<ShopOrderDetail>();
+        foreach (var shopOrder in visibleShops)
+        {
+            shopDetails.Add(new ShopOrderDetail
+            {
+                Id = shopOrder.Id,
+                OrderId = shopOrder.OrderId,
+                ShopId = shopOrder.ShopId,
+                ShopBranchId = shopOrder.ShopBranchId,
+                DeliveryDate = shopOrder.DeliveryDate,
+                Status = shopOrder.Status,
+                DeliveryFee = shopOrder.DeliveryFee,
+                OrderNumber = shopOrder.OrderNumber,
+                ShopOrderTotal = shopOrder.ShopOrderTotal,
+                CreatedOn = shopOrder.CreatedOn,
+                Items = await orders.GetItemsByShopOrderIdAsync(shopOrder.Id, cancellationToken)
+            });
+        }
+        detail.ShopOrders = shopDetails;
+        if (fullAccess)
+        {
+            detail.Document = await documents.GetAsync(orderId, actorUserId, isPlatformAdmin, cancellationToken);
+        }
+        else
+        {
+            // Shop operators receive only their fulfillment rows and pre-discount amounts.
+            // Customer-wide coupon and payment totals are available to the owner and platform admin.
+            detail.Subtotal = shopDetails.SelectMany(shop => shop.Items).Sum(item => item.LineTotal);
+            detail.DeliveryFee = shopDetails.Sum(shop => shop.DeliveryFee);
+            detail.DiscountAmount = 0;
+            detail.GrandTotal = detail.Subtotal + detail.DeliveryFee;
+            detail.IsShopScoped = true;
+        }
+        return detail;
     }
+
 
     public async Task<ReorderResult> ReorderAsync(Guid orderId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
@@ -417,6 +343,8 @@ public sealed class OrderService(
             if (!await orders.SetOrderPaymentStatusAsync(orderId, PaymentStatuses.Paid, actorUserId, cancellationToken))
                 throw new ConflictAppException(AppErrorCodes.CashPaymentConfirmationConflict);
 
+            await notifications.QueueAsync(orderId, $"Cash payment received for {order.OrderNumber}",
+                $"Cash payment for order {order.OrderNumber} has been recorded.", actorUserId, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
             return updatedPayment;
         }
@@ -443,6 +371,11 @@ public sealed class OrderService(
                 ?? throw new NotFoundAppException();
             if (shopOrder.ShopId != shopId)
                 throw new NotFoundAppException();
+            if (shopOrder.Status == request.Status)
+            {
+                await unitOfWork.CommitAsync(cancellationToken);
+                return shopOrder;
+            }
             if (!IsAllowedTransition(shopOrder.Status, request.Status))
                 throw new ConflictAppException(AppErrorCodes.OrderStatusTransitionInvalid);
 
@@ -458,6 +391,10 @@ public sealed class OrderService(
 
             await orders.CreateStatusHistoryAsync(idGenerator.NewId(), shopOrder.OrderId, shopOrderId, request.Status, request.Note?.Trim(), actorUserId, cancellationToken);
             await SynchronizeOrderStatusAsync(shopOrder.OrderId, request.Note?.Trim(), actorUserId, cancellationToken);
+            var shop = await shops.GetByIdAsync(shopId, cancellationToken) ?? throw new NotFoundAppException();
+            await notifications.QueueAsync(shopOrder.OrderId, $"Order {shopOrder.OrderNumber} updated",
+                $"{shop.Name}: {OrderStatusNames.Get(shopOrder.Status)} to {OrderStatusNames.Get(request.Status)}. Delivery date: {shopOrder.DeliveryDate:yyyy-MM-dd}. Updated {DateTime.UtcNow:yyyy-MM-dd HH:mm} UTC.",
+                actorUserId, cancellationToken);
 
             await unitOfWork.CommitAsync(cancellationToken);
         }
@@ -501,6 +438,9 @@ public sealed class OrderService(
             var stockLines = await orders.GetStockLinesByOrderIdAsync(orderId, cancellationToken);
             await RestoreStockAsync(stockLines, OrderNotes.CancelledByCustomer, actorUserId, cancellationToken);
             await orders.CreateStatusHistoryAsync(idGenerator.NewId(), orderId, null, OrderStatuses.Cancelled, OrderNotes.CancelledByCustomer, actorUserId, cancellationToken);
+            await notifications.QueueAsync(orderId, $"Order {order.OrderNumber} cancelled",
+                $"Order {order.OrderNumber} changed from {OrderStatusNames.Get(order.OrderStatus)} to Cancelled at {DateTime.UtcNow:yyyy-MM-dd HH:mm} UTC.",
+                actorUserId, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
         }
         catch
@@ -630,6 +570,101 @@ public sealed class OrderService(
     {
         return OrderNumberSettings.Prefix + orderId.ToString("N")[..OrderNumberSettings.IdentifierLength].ToUpperInvariant();
     }
+
+    public async Task<CheckoutQuote> PreviewAsync(CheckoutRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        return (await PrepareCheckoutAsync(request, actorUserId, cancellationToken)).Quote;
+    }
+
+    private async Task<PreparedCheckout> PrepareCheckoutAsync(CheckoutRequest request, Guid actorUserId, CancellationToken cancellationToken)
+    {
+        if (request.AddressId == Guid.Empty || request.PaymentMethod is not (PaymentMethods.CashOnDelivery or PaymentMethods.Razorpay))
+            throw new ValidationAppException();
+
+        var cart = await carts.GetByUserIdAsync(actorUserId, cancellationToken)
+            ?? throw new ConflictAppException(AppErrorCodes.CheckoutCartUnavailable);
+        var items = await carts.GetItemsAsync(cart.Id, cancellationToken);
+        if (items.Count == 0 || items.Any(item => !item.IsAvailable || item.Quantity <= 0 || item.ShopId == Guid.Empty))
+            throw new ConflictAppException(AppErrorCodes.CheckoutItemsUnavailable);
+
+        var address = await addresses.GetByIdAsync(actorUserId, request.AddressId, cancellationToken)
+            ?? throw new NotFoundAppException();
+        var groups = items.GroupBy(item => item.ShopId).ToList();
+        ValidateShopSelections(groups.Select(group => group.Key), request.Shops);
+
+        var currencyCodes = items.Select(item => item.CurrencyCode).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (currencyCodes.Length != 1 || string.IsNullOrWhiteSpace(currencyCodes[0]))
+            throw new ConflictAppException(AppErrorCodes.CheckoutCurrencyMismatch);
+
+        var shopSelections = request.Shops.ToDictionary(selection => selection.ShopId);
+        var checkoutLines = new List<CheckoutLine>();
+        decimal subtotal = 0;
+        decimal deliveryFee = 0;
+
+        foreach (var group in groups)
+        {
+            var selection = shopSelections[group.Key];
+            var branch = await branches.GetByIdAsync(group.Key, selection.BranchId, cancellationToken)
+                ?? throw new ValidationAppException();
+            if (!branch.IsActive)
+                throw new ConflictAppException(AppErrorCodes.CheckoutBranchInactive);
+
+            var slot = await delivery.GetSlotByIdAsync(selection.BranchId, selection.DeliverySlotId, cancellationToken)
+                ?? throw new ValidationAppException();
+            if (!slot.IsActive)
+                throw new ConflictAppException(AppErrorCodes.CheckoutDeliverySlotInactive);
+            var utcToday = DateOnly.FromDateTime(DateTime.UtcNow);
+            if (selection.DeliveryDate < utcToday || selection.DeliveryDate > utcToday.AddDays(14) ||
+                selection.DeliveryDate == utcToday && slot.StartsAt <= DateTime.UtcNow.TimeOfDay)
+                throw new ConflictAppException(AppErrorCodes.CheckoutDeliveryTimeUnavailable);
+
+            var zone = (await delivery.GetZonesByPostalCodeAsync(address.PostalCode, cancellationToken))
+                .SingleOrDefault(candidate => candidate.ShopBranchId == selection.BranchId)
+                ?? throw new ConflictAppException(AppErrorCodes.CheckoutAddressNotServed);
+
+            var shopSubtotal = group.Sum(item => RoundMoney(item.UnitPrice * item.Quantity));
+            if (shopSubtotal < zone.MinimumOrder)
+                throw new ConflictAppException(AppErrorCodes.CheckoutMinimumOrderNotMet);
+
+            subtotal += shopSubtotal;
+            deliveryFee += zone.DeliveryFee;
+            checkoutLines.Add(new CheckoutLine(group.Key, selection, zone.DeliveryFee, group.ToList()));
+
+            foreach (var item in group)
+            {
+                var stock = await inventory.GetByBranchAndVariantAsync(selection.BranchId, item.ProductVariantId, cancellationToken)
+                    ?? throw new ConflictAppException(AppErrorCodes.CheckoutInventoryNotConfigured);
+                if (stock.QuantityOnHand < item.Quantity)
+                    throw new ConflictAppException(AppErrorCodes.CheckoutInsufficientStock);
+            }
+        }
+
+        var discount = 0m;
+        Coupon? appliedCoupon = null;
+        if (!string.IsNullOrWhiteSpace(request.CouponCode))
+        {
+            appliedCoupon = await coupons.ValidateAsync(request.CouponCode, subtotal, null, cancellationToken, allowShopSpecific: true);
+            var eligibleSubtotal = appliedCoupon.ShopId.HasValue
+                ? checkoutLines.Where(line => line.ShopId == appliedCoupon.ShopId.Value).SelectMany(line => line.Items).Sum(item => RoundMoney(item.UnitPrice * item.Quantity))
+                : subtotal;
+            if (appliedCoupon.ShopId.HasValue && eligibleSubtotal == 0)
+                throw new ConflictAppException(AppErrorCodes.CheckoutCouponNotApplicable);
+            if (eligibleSubtotal < appliedCoupon.MinimumOrder)
+                throw new ConflictAppException(AppErrorCodes.CheckoutCouponMinimumNotMet);
+            discount = appliedCoupon.DiscountType == DiscountTypes.Percentage
+                ? RoundMoney(eligibleSubtotal * appliedCoupon.DiscountValue / 100m)
+                : appliedCoupon.DiscountValue;
+            discount = Math.Min(discount, eligibleSubtotal);
+        }
+
+        var grandTotal = RoundMoney(subtotal + deliveryFee - discount);
+        if (request.PaymentMethod == PaymentMethods.Razorpay && grandTotal <= 0)
+            throw new ValidationAppException();
+        return new PreparedCheckout(cart, checkoutLines, appliedCoupon,
+            new CheckoutQuote(subtotal, deliveryFee, discount, grandTotal, currencyCodes[0].ToUpperInvariant()));
+    }
+
+    private sealed record PreparedCheckout(Cart Cart, List<CheckoutLine> Lines, Coupon? Coupon, CheckoutQuote Quote);
 
     private sealed class CheckoutLine(Guid shopId, ShopCheckoutSelection selection, decimal deliveryFee, IReadOnlyList<CartItem> items)
     {
