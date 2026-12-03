@@ -1,5 +1,6 @@
 import { API_BASE_URL, apiRoutes } from "../constants/api";
 import { ApiError } from "../types/api";
+import { signInFlow, signInMessages } from "../features/signInFlow";
 
 const tokenKey = "freshcart.auth";
 const authEvent = "freshcart:auth";
@@ -42,8 +43,12 @@ async function refreshSession(auth) {
 }
 
 async function request(path, options = {}, canRetry = true) {
-  const { anonymous = false, responseType = "json", ...fetchOptions } = options;
+  const { anonymous = false, responseType = "json", requiresAuth = false, signInIntent, ...fetchOptions } = options;
   const auth = anonymous ? null : authStorage.read();
+  if (requiresAuth && !auth?.accessToken) {
+    signInFlow.request({ ...signInIntent, message: signInIntent?.message || signInMessages.required });
+    throw new ApiError(signInMessages.required, 401, "sign_in_required");
+  }
   const headers = {
     Accept: responseType === "blob" ? "application/pdf" : "application/json",
     ...(fetchOptions.body && !(fetchOptions.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
@@ -51,10 +56,22 @@ async function request(path, options = {}, canRetry = true) {
   };
   if (auth?.accessToken) headers.Authorization = `Bearer ${auth.accessToken}`;
   const response = await fetch(`${API_BASE_URL}${path}`, { ...fetchOptions, headers });
+  if (response.status === 401 && !anonymous && canRetry) {
+    const current = authStorage.read();
+    if (current?.accessToken && current.accessToken !== auth?.accessToken) return request(path, options, false);
+  }
   if (response.status === 401 && canRetry && auth?.refreshToken && path !== apiRoutes.refresh) {
     const current = authStorage.read();
     if (current?.accessToken !== auth.accessToken && current?.accessToken) return request(path, options, false);
     if (await refreshSession(auth)) return request(path, options, false);
+  }
+  if (response.status === 401 && !anonymous) {
+    const current = authStorage.read();
+    if (!current?.accessToken || current.accessToken === auth?.accessToken) {
+      authStorage.clear();
+      signInFlow.request({ ...signInIntent, message: auth ? signInMessages.expired : signInMessages.required });
+    }
+    throw new ApiError(signInMessages.expired, 401, "sign_in_required");
   }
   if (responseType === "blob" && response.ok) {
     if (!response.headers.get("content-type")?.includes("application/pdf")) throw new ApiError("The server did not return a PDF invoice.", response.status);

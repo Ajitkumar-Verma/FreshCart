@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { authStorage } from "./apis/freshcartApi";
+import { customerApi } from "./apis/customerApi";
+import { signInFlow, signInMessages } from "./features/signInFlow";
 import { AppShell } from "./components/layout/AppShell";
 import { routes } from "./constants/routes";
 import { CartPage } from "./pages/CartPage";
@@ -39,22 +41,65 @@ function App() {
   const [route, setRoute] = useState(readRoute);
   const [auth, setAuth] = useState(() => authStorage.read());
   const [notice, setNotice] = useState("");
-  const notifications = useNotifications(auth?.userId);
+  const [signInRequest, setSignInRequest] = useState(() => signInFlow.read());
+  const completingSignIn = useRef(false);
+  const isAuthenticated = Boolean(auth?.accessToken);
+  const notifications = useNotifications(isAuthenticated ? auth.userId : null);
   useEffect(() => authStorage.subscribe(setAuth), []);
+  useEffect(() => signInFlow.subscribe((intent) => {
+    setSignInRequest(intent);
+    setNotice("");
+    if (readRoute() !== routes.signIn) window.history.pushState({ route: routes.signIn }, "", "#" + routes.signIn);
+    setRoute(routes.signIn);
+  }), []);
   useEffect(() => {
-    const update = () => setRoute(readRoute());
+    const update = () => {
+      const next = readRoute();
+      if (!signInFlow.isAuthRoute(next)) { signInFlow.clear(); setSignInRequest(null); }
+      setRoute(next);
+    };
     window.addEventListener("popstate", update);
     window.addEventListener("hashchange", update);
     return () => { window.removeEventListener("popstate", update); window.removeEventListener("hashchange", update); };
   }, []);
   const navigate = (next) => {
     if (next === route) return;
+    if (!signInFlow.isAuthRoute(next)) { signInFlow.clear(); setSignInRequest(null); }
     window.history.pushState({ route: next }, "", "#" + next);
     setRoute(next);
   };
-  const signedOut = (message = "") => { setNotice(message); authStorage.clear(); navigate(routes.signIn); };
-  const signIn = (target = routes.home) => <AuthPage onNavigate={navigate} onAuthenticated={() => { setNotice(""); navigate(target); }} />;
-  const protect = (content) => auth ? content : signIn(route);
+  const signedOut = (message = "") => { signInFlow.clear(); setSignInRequest(null); setNotice(message); authStorage.clear(); navigate(routes.signIn); };
+  const completeSignIn = async (fallback) => {
+    if (completingSignIn.current) return;
+    completingSignIn.current = true;
+    // Consume before sending: reload, token refresh and repeated callbacks cannot replay the add.
+    const intent = signInFlow.consume();
+    setSignInRequest(null);
+    setNotice("");
+    try {
+      if (intent?.cartItem) {
+        try {
+          await customerApi.addCartItem(intent.cartItem.variantId, { quantity: intent.cartItem.quantity });
+          setNotice("Item added to your cart.");
+        } catch (exception) {
+          if (exception.code === "sign_in_required") return;
+          setNotice(`You’re signed in, but the item could not be added. ${exception.message}`);
+        }
+      }
+      navigate(intent?.returnTo || fallback);
+    } finally { completingSignIn.current = false; }
+  };
+  const signIn = (target = routes.home, required = false) => <AuthPage
+    message={signInRequest?.message || (required ? signInMessages.required : "")}
+    onNavigate={(next) => {
+      if (signInFlow.isAuthRoute(next) && !signInFlow.read()) {
+        setSignInRequest(signInFlow.remember({ returnTo: target, message: required ? signInMessages.required : "" }));
+      }
+      navigate(next);
+    }}
+    onAuthenticated={() => completeSignIn(target)}
+  />;
+  const protect = (content) => isAuthenticated ? content : signIn(route, true);
   const management = (initialTab) => protect(<ManagementPage key={initialTab} roles={auth?.roles || []} initialTab={initialTab} />);
   const pages = {
     [routes.home]: <HomePage onNavigate={navigate} />,
@@ -80,7 +125,7 @@ function App() {
   const page = pages[route] || (route.startsWith(routes.productPagePrefix) ? <ProductDetailPage key={route} productId={route.slice(routes.productPagePrefix.length)} onNavigate={navigate} /> : route.startsWith(routes.categoryPagePrefix)
     ? <CategoryProductsPage categoryId={route.slice(routes.categoryPagePrefix.length)} onNavigate={navigate} />
     : <HomePage onNavigate={navigate} />);
-  return <AppShell route={route} onNavigate={navigate} isAuthenticated={Boolean(auth)} roles={auth?.roles || []} user={auth} unreadCount={notifications.unread}>
+  return <AppShell route={route} onNavigate={navigate} isAuthenticated={isAuthenticated} roles={auth?.roles || []} user={auth} unreadCount={notifications.unread}>
     {notice && <div className="app-notice" role="status">{notice}<button className="text-button" onClick={() => setNotice("")}>Dismiss</button></div>}{page}
   </AppShell>;
 }

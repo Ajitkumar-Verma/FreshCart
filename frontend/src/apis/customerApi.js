@@ -1,11 +1,16 @@
 import { httpClient } from "./httpClient";
+import { signInMessages } from "../features/signInFlow";
+import { routes } from "../constants/routes";
 
 export const customerApi = {
   addresses: () => httpClient.get("/api/addresses"),
   createAddress: (body) => httpClient.post("/api/addresses", body),
   updateAddress: (addressId, body) => httpClient.put(`/api/addresses/${addressId}`, body),
   deleteAddress: (addressId) => httpClient.delete(`/api/addresses/${addressId}`),
-  addCartItem: (variantId, body) => httpClient.post(`/api/cart/items/${variantId}`, body),
+  addCartItem: (variantId, body) => httpClient.post(`/api/cart/items/${variantId}`, body, {
+    requiresAuth: true,
+    signInIntent: { returnTo: routes.cart, message: signInMessages.cart, cartItem: { variantId, quantity: body.quantity } },
+  }),
   updateCartItem: (variantId, body) => httpClient.put(`/api/cart/items/${variantId}`, body),
   removeCartItem: (variantId) => httpClient.delete(`/api/cart/items/${variantId}`),
   orderDetail: (orderId) => httpClient.get(`/api/orders/${orderId}`),

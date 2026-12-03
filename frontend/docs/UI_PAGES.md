@@ -37,3 +37,8 @@ The backend remains authoritative for offer eligibility, amounts, stock, capacit
 Configure the existing SMTP settings and `PasswordRecovery:ResetUrl` (for example `https://shop.example.com/reset-password`) for recovery mail. The reset page removes email/token query parameters from the address bar after reading them into memory, and the page sets a no-referrer policy. Reloading after removal requires opening the original email link again or requesting a new link. Password changes end existing sessions and return the customer to sign-in.
 
 Only features exposed by the API are represented. Tracking numbers, tax configuration, automatic external refund execution, and other unimplemented backend features are not simulated. The first administrator bootstrap remains a deployment task through the documented API, rather than an anonymous storefront control. Browser interaction still needs a local hands-on check; the frontend production build and component rendering checks passed.
+## Sign-in required while shopping
+
+A signed-out Add to cart action opens sign-in with a friendly explanation before calling the cart API. The selected variant and quantity are kept for up to 15 minutes in the current tab. A successful login or registration adds the item once and opens Cart. Incorrect credentials keep the selection. Continue browsing, navigating away, or signing out cancels the pending add.
+
+When a session expires, the client first attempts the existing refresh flow. If authentication cannot be renewed, the UI opens sign-in and keeps the intended internal destination. A cart add can resume after login; checkout/payment submission is never replayed automatically. The API continues returning 401 for unauthenticated protected requests.
