@@ -8,6 +8,9 @@ using FreshCart.IRepository.Orders;
 using FreshCart.IService.Notifications;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using FreshCart.Common.Localization;
+using System.Globalization;
+using System.Data;
 
 namespace FreshCart.Service.Notifications;
 
@@ -15,14 +18,31 @@ public sealed class OrderNotificationService(
     IOrderEmailRepository emails,
     IOrderDocumentRepository documents,
     IIdGenerator idGenerator,
+    IUnitOfWork unitOfWork,
     IEmailSender sender,
     IOptions<SmtpOptions> options,
+    IOptions<OrderNotificationOptions> notificationOptions,
+    IErrorLocalizer localizer,
     ILogger<OrderNotificationService> logger) : IOrderNotificationService
 {
-    public async Task QueueAsync(Guid orderId, string title, string message, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task QueueAsync(Guid orderId, string titleCode, string messageCode, object?[] arguments, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         var purchaser = await documents.GetRecipientAsync(orderId, cancellationToken)
             ?? throw new NotFoundAppException();
+        var settings = notificationOptions.Value;
+        var culture = CultureInfo.GetCultureInfo(settings.Language);
+        var localizedArguments = arguments.Select(argument => argument switch
+        {
+            OrderNotificationStatus status => localizer.GetMessage(status.ResourceKey, settings.Language),
+            _ => argument
+        }).ToArray();
+        var title = string.Format(culture, localizer.GetMessage(titleCode, settings.Language), localizedArguments);
+        var message = string.Format(culture, localizer.GetMessage(messageCode, settings.Language), localizedArguments);
+        if (!string.IsNullOrWhiteSpace(settings.FrontendUrl))
+        {
+            var orderLink = new Uri(new Uri(settings.FrontendUrl), "#orders").AbsoluteUri;
+            message += Environment.NewLine + string.Format(culture, localizer.GetMessage(OrderNotificationMessages.OrderLink, settings.Language), orderLink);
+        }
         var email = new OrderEmail
         {
             Id = idGenerator.NewId(),
@@ -42,7 +62,7 @@ public sealed class OrderNotificationService(
             return false;
 
         var leaseToken = idGenerator.NewId();
-        var email = await emails.ClaimAsync(leaseToken, OrderEmailPolicy.LeaseSeconds, cancellationToken);
+        var email = await ClaimNextAsync(leaseToken, cancellationToken);
         if (email is null)
             return false;
 
@@ -72,6 +92,24 @@ public sealed class OrderNotificationService(
     public async Task<IReadOnlyList<OrderEmail>> GetRecentAsync(CancellationToken cancellationToken = default)
     {
         return await emails.GetRecentAsync(OrderEmailPolicy.MaximumListSize, cancellationToken);
+    }
+
+    private async Task<OrderEmail?> ClaimNextAsync(Guid leaseToken, CancellationToken cancellationToken)
+    {
+        // Pooled SQL connections can retain the isolation level used by checkout.
+        // READPAST requires an explicit read-committed claim transaction.
+        await unitOfWork.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
+        try
+        {
+            var email = await emails.ClaimAsync(leaseToken, OrderEmailPolicy.LeaseSeconds, cancellationToken);
+            await unitOfWork.CommitAsync(cancellationToken);
+            return email;
+        }
+        catch
+        {
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+            throw;
+        }
     }
 }
 

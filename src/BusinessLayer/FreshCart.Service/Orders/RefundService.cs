@@ -5,6 +5,7 @@ using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Orders;
 using FreshCart.IService.Orders;
 using System.Data;
+using FreshCart.Common.Notifications;
 using FreshCart.IService.Notifications;
 
 namespace FreshCart.Service.Orders;
@@ -100,9 +101,8 @@ public sealed class RefundService(
                     throw new ConflictAppException(AppErrorCodes.RefundPaymentStatusConflict);
             }
 
-            await notifications.QueueAsync(existing.OrderId, "FreshCart refund updated",
-                $"Refund {existing.Id}: {(request.Status == RefundStatuses.Completed ? "Completed" : "Rejected")}. Amount: {existing.Amount:0.00}.",
-                actorUserId, cancellationToken);
+            await notifications.QueueAsync(existing.OrderId, OrderNotificationMessages.RefundTitle, OrderNotificationMessages.RefundBody,
+                [existing.Id, OrderNotificationStatus.Refund(request.Status), existing.Amount], actorUserId, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
             return settled;
         }

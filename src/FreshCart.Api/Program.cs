@@ -1,4 +1,4 @@
-﻿using FreshCart.Common.Configuration;
+using FreshCart.Common.Configuration;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Localization;
 using FreshCart.Repository;
@@ -46,6 +46,15 @@ builder.Services.Configure<BootstrapOptions>(builder.Configuration.GetSection(Bo
 builder.Services.Configure<FreshCart.Common.Configuration.RazorpayOptions>(builder.Configuration.GetSection(FreshCart.Common.Configuration.RazorpayOptions.SectionName));
 builder.Services.Configure<FreshCart.Common.Configuration.SmtpOptions>(builder.Configuration.GetSection(FreshCart.Common.Configuration.SmtpOptions.SectionName));
 builder.Services.Configure<FreshCart.Common.Configuration.ImageStorageOptions>(builder.Configuration.GetSection(FreshCart.Common.Configuration.ImageStorageOptions.SectionName));
+
+builder.Services.AddOptions<OrderNotificationOptions>()
+    .Bind(builder.Configuration.GetSection(OrderNotificationOptions.SectionName))
+    .Validate(options => options.Language is "en" or "fr", "OrderNotifications:Language must be en or fr.")
+    .Validate(options => string.IsNullOrWhiteSpace(options.FrontendUrl)
+        || Uri.TryCreate(options.FrontendUrl, UriKind.Absolute, out var url)
+            && url.Scheme is "http" or "https" && options.FrontendUrl.Length <= 300,
+        "OrderNotifications:FrontendUrl must be an absolute HTTP(S) URL of at most 300 characters.")
+    .ValidateOnStart();
 
 builder.Services.AddFreshCartServices();
 

@@ -35,6 +35,7 @@ public sealed class OrderDocumentsController(
     {
         try
         {
+            Response.Headers.CacheControl = "private, no-store";
             return CreateSuccessResponse(await documents.GetAsync(orderId, ActorId(), User.IsInRole(AppRoles.PlatformAdmin), cancellationToken));
         }
         catch (OperationCanceledException) { throw; }

@@ -83,7 +83,7 @@ Registration and login now return both `accessToken` and `refreshToken`. Send th
 | POST | `/api/shops/{shopId}/inventory/{inventoryId}/adjustments` | Shop owner, shop staff, shop manager, or platform administrator JWT | GUID `inventoryId`; JSON `InventoryAdjustmentRequest` | 200 updated inventory and movement | 400 validation, 401 unauthenticated, 403 forbidden, 404 inventory not found, 409 insufficient stock, 500 server error |
 | GET | `/api/orders` | Authenticated customer | None | 200 customer's orders | 401 unauthenticated, 500 server error |
 | POST | `/api/orders/checkout` | Authenticated customer | JSON `CheckoutRequest` with owned address, one branch/slot/date per cart shop, optional global coupon, and COD or Razorpay method | 201 server-priced order; dated capacity reserved atomically, inventory adjusted, cart cleared; Razorpay orders include `razorpayOrderId` and `razorpayKeyId` | 400 invalid request/payment method, 401 unauthenticated, 404 address not found, 409 stock/delivery/coupon/cart/capacity conflict, 500 server error |
-| GET | `/api/orders/{orderId}` | Order owner or platform administrator JWT | GUID `orderId` | 200 order, shop deliveries, and purchased line items | 401 unauthenticated, 403 forbidden, 404 order not found, 500 server error |
+| GET | `/api/orders/{orderId}` | Order owner, platform administrator, or operator of a participating shop JWT | GUID `orderId` | 200 order, shop deliveries, and purchased line items | 401 unauthenticated, 403 forbidden, 404 order not found, 500 server error |
 | POST | `/api/orders/{orderId}/reorder` | Authenticated order owner | GUID `orderId` | 200 updated cart and list of products that are no longer available | 401 unauthenticated, 403 forbidden, 404 order not found, 500 server error |
 | POST | `/api/orders/{orderId}/disputes` | Authenticated owner of a delivered order | GUID `orderId`; JSON `DisputeRequest` | 201 dispute created | 400 invalid reason, 401 unauthenticated, 403 not order owner, 409 order not delivered/already disputed, 500 server error |
 | GET | `/api/orders/{orderId}/payment` | Order owner or platform administrator JWT | GUID `orderId` | 200 payment record and status | 401 unauthenticated, 403 forbidden, 404 order/payment not found, 500 server error |
@@ -144,7 +144,7 @@ All endpoints use a consistent `ApiResponse<T>` envelope. It contains the HTTP `
 
 - Configured delivery time windows are offered as dated slots for the requested day. Availability counts non-cancelled shop orders for that slot and date. Checkout creates the dated reservation under a SQL lock and rejects a full slot; cancellation releases capacity by changing the shop order status. Dates are accepted from today through 14 days ahead.
 - Product images may be entered as URLs or uploaded as PNG, JPEG, GIF, or WebP files up to 5 MiB. Uploads are stored in `ImageStorage:Directory` (default `App_Data/ProductImages`) and served under `/uploads`. Set `ImageStorage:MaximumBytes` to configure a lower upload limit.
-- SMTP order-confirmation emails use `Smtp:Host`, `Smtp:Port`, `Smtp:EnableSsl`, `Smtp:UserName`, `Smtp:Password`, `Smtp:FromAddress`, and `Smtp:FromName`. SMTP credentials belong in User Secrets or environment variables. If SMTP is not configured, email sending is skipped and logged. Shop sales, popular product, and platform sales reports use order snapshots. Successful authenticated non-read API operations are recorded in `AuditLogs`; coupon use is recorded during checkout; low-stock items are available through the shop inventory endpoint.
+- SMTP order-confirmation emails use `Smtp:Host`, `Smtp:Port`, `Smtp:EnableSsl`, `Smtp:UserName`, `Smtp:Password`, `Smtp:FromAddress`, and `Smtp:FromName`. SMTP credentials belong in User Secrets or environment variables. If SMTP is not configured, order emails remain in the durable queue until delivery is configured. Shop sales, popular product, and platform sales reports use order snapshots. Successful authenticated non-read API operations are recorded in `AuditLogs`; coupon use is recorded during checkout; low-stock items are available through the shop inventory endpoint.
 - Customer disputes and review reports are persisted and can be resolved by platform administrators. Disputes currently apply to delivered orders and are limited to one active dispute per customer order.
 - ASP.NET Identity claims, login, role assignment, and token tables are intentionally accessed through authentication and administration workflows rather than generic CRUD endpoints.
 
@@ -155,3 +155,59 @@ All endpoints use a consistent `ApiResponse<T>` envelope. It contains the HTTP `
 - Bind request values explicitly with `[FromBody]`, `[FromQuery]`, `[FromRoute]`, and `[FromHeader]` so Swagger shows where each value comes from.
 - Keep endpoint behavior in the service layer. Controllers handle HTTP binding, status mapping, and localized error responses.
 - Update this guide whenever a route, authorization requirement, parameter, or status response changes.
+
+## Order documents, checkout preview, and queued notifications
+
+The order API supports these operations.
+
+| Method | Route | Access | Result |
+| --- | --- | --- | --- |
+| POST | `/api/orders/checkout/preview` | Authenticated customer | Current subtotal, delivery fee, discount, grand total, and currency |
+| GET | `/api/orders/{orderId}/invoice` | Order owner or platform administrator | Purchase details, delivery snapshots, per-shop amounts, payment, refunds, and timeline |
+| GET | `/api/orders/{orderId}/invoice/pdf` | Order owner or platform administrator | Printable PDF attachment |
+| GET | `/api/order-emails` | Platform administrator | Latest 200 email delivery records |
+
+Preview accepts the same `CheckoutRequest` as checkout. It validates current stock, delivery selections and capacity, and coupon eligibility. It reserves no capacity or stock. Checkout repeats those validations within its transaction.
+
+### Purchase documents
+
+New checkouts save the purchaser name and email, delivery recipient and address, shop and dispatch branch details, delivery date/time window, items, and per-shop discount allocation. The document number uses the order GUID to remain unique. Discounts are allocated only to eligible shops, with rounding reconciled to the customer order total.
+
+The JSON document includes `historicalDetailsAvailable`. Older orders return `false` and omit unavailable purchaser/address snapshots. Their per-shop discount and grand total are nullable because the original allocation was not saved. Their recorded item prices and parent totals remain available.
+
+Payment and fulfillment status are refreshed when a document is requested. `amountPaid` is the originally collected amount, `amountRefunded` is the completed refund total, and `amountDue` is the remaining collectible balance. Cancelled orders have zero amount due. Refunds preserve the original billed total. Cancelling an already paid order preserves its payment record for refund processing.
+
+Invoice JSON and PDF responses use a private, no-store cache policy. PDF downloads use `application/pdf` with a download filename. JSON success and error responses retain `ApiResponse<T>`; successful file downloads return PDF bytes. Clients can open the download in their PDF viewer to print it. These purchase documents use the existing recorded amounts. Seller tax registration and tax breakdown remain future business configuration.
+
+The existing order-detail response includes `document` for customers and platform administrators. Shop operators receive only shop orders they can manage, with `isShopScoped: true`, pre-discount totals for the visible shops, and no customer-wide document. The dedicated invoice endpoints return 404 for inaccessible orders.
+
+### Order email delivery
+
+Placement, Razorpay payment verification, cash receipt, shop fulfillment changes, customer cancellation, and refund settlement create an inbox entry and email queue record inside the same transaction as the business change. Repeating the current shop-order status returns the existing state without creating another status event.
+
+Configure the existing `Smtp` settings to enable delivery. With SMTP unconfigured, email records remain queued. A scoped background worker uses a short read-committed claim transaction, commits before SMTP delivery, and claims messages using a five-minute lease and sends them with a 30-second timeout. Failed attempts retry with increasing delays and become failed after five unsuccessful sends. Messages for the same order are processed in sequence. SMTP transport can deliver a duplicate if the worker stops after sending and before recording success.
+
+Optional settings use the `OrderNotifications` configuration section.
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `Language` | `en` | Select `en` or `fr` notification templates |
+| `FrontendUrl` | Empty | Absolute HTTP(S) storefront URL, up to 300 characters, used for a link to the Orders page |
+
+Environment variable equivalents are `OrderNotifications__Language` and `OrderNotifications__FrontendUrl`. The configured language applies to all order notifications. Customer-specific language preferences can be added later.
+
+The administrator email list reports `status` as 0 for pending, 1 for processing, 2 for sent, or 3 for failed. It also exposes attempt count and send time. Existing customer notification endpoints can list, mark read, and delete the generated inbox entries.
+
+### Deploying and verifying
+
+Build and publish the SSDT project before deploying the API. It adds `OrderDocuments`, `OrderEmails`, and their focused stored procedures. Existing order rows do not require historical data reconstruction. The API embeds a licensed Noto Sans font for PDF output. PDF labels currently use English; email and inbox templates support the configured English or French language.
+
+Run the regression script from `src` after building the API and SQL project.
+
+```powershell
+./tests/Test-OrderDocuments.ps1
+```
+
+The script uses a uniquely named temporary LocalDB database, disposable accounts, and a local SMTP receiver. It verifies combined checkout totals, historical details, ownership, scoped shop access, payment preservation on cancellation, refunds, duplicate status handling, temporary SMTP failure retries, long multipage invoices, and legacy fallback. It removes its database on completion. SQL Server, SSDT/SqlPackage, PowerShell 7, and free local API/SMTP ports are required. Parameters allow a different server, ports, or SqlPackage path.
+
+Coupon API values are 0 for percentage and 1 for fixed amount. The current frontend Coupons panel labels these values in reverse and needs a corresponding UI correction.

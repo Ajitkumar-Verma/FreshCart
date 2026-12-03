@@ -20,7 +20,7 @@ function Assert-OrderTest($Condition, [string] $Message) {
 function Invoke-OrderApi([string] $Method, [string] $Path, $Body = $null, [string] $Token = '', [int] $Expected = 200, $ExtraHeaders = @{}) {
     $headers = @{} + $ExtraHeaders
     if ($Token) { $headers.Authorization = "Bearer $Token" }
-    $parameters = @{Method=$Method; Uri="$freshCartApiUrl/api/$Path"; Headers=$headers; SkipHttpErrorCheck=$true}
+    $parameters = @{Method=$Method; Uri="$freshCartApiUrl/api/$Path"; Headers=$headers; SkipHttpErrorCheck=$true; TimeoutSec=30}
     if ($null -ne $Body) {
         $parameters.ContentType = 'application/json'
         $parameters.Body = $Body | ConvertTo-Json -Depth 12 -Compress
@@ -33,7 +33,9 @@ function Invoke-OrderApi([string] $Method, [string] $Path, $Body = $null, [strin
     return ($response.Content | ConvertFrom-Json).data
 }
 function Invoke-TestSql([string] $Query) {
-    $result = & sqlcmd -S $Server -d $freshCartDatabase -E -C -b -h -1 -W -Q "SET NOCOUNT ON; $Query"
+    $queryPath = Join-Path $freshCartOutput 'query.sql'
+    Set-Content -LiteralPath $queryPath -Value "SET NOCOUNT ON; $Query" -Encoding utf8BOM
+    $result = & sqlcmd -S $Server -d $freshCartDatabase -E -C -b -h -1 -W -i $queryPath
     if ($LASTEXITCODE -ne 0) { throw 'Test database query failed.' }
     return ($result -join '').Trim()
 }
@@ -58,36 +60,9 @@ try {
         $freshCartEnvironment[$name] = [Environment]::GetEnvironmentVariable($name)
         [Environment]::SetEnvironmentVariable($name, $freshCartSettings[$name])
     }
-    $freshCartSmtpJob = Start-Job -ArgumentList $SmtpPort -ScriptBlock {
-        param($Port)
-        $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $Port)
-        $listener.Start()
-        try {
-            while ($true) {
-                $client = $listener.AcceptTcpClient()
-                try {
-                    $stream = $client.GetStream()
-                    $reader = [IO.StreamReader]::new($stream)
-                    $writer = [IO.StreamWriter]::new($stream)
-                    $writer.NewLine = [string][char]13 + [char]10
-                    $writer.AutoFlush = $true
-                    $writer.WriteLine('220 localhost test SMTP')
-                    while ($null -ne ($line = $reader.ReadLine())) {
-                        if ($line -eq 'DATA') {
-                            $writer.WriteLine('354 End with a dot')
-                            while ($null -ne ($body = $reader.ReadLine()) -and $body -ne '.') {}
-                            $writer.WriteLine('250 Accepted')
-                        } elseif ($line -eq 'QUIT') {
-                            $writer.WriteLine('221 Bye')
-                            break
-                        } else {
-                            $writer.WriteLine('250 OK')
-                        }
-                    }
-                } finally { $client.Dispose() }
-            }
-        } finally { $listener.Stop() }
-    }
+    $freshCartSmtpExecutable = (Get-Process -Id $PID).Path
+    $freshCartSmtpScript = Join-Path $PSScriptRoot 'Start-TestSmtp.ps1'
+    $freshCartSmtpJob = Start-Process $freshCartSmtpExecutable -ArgumentList '-NoProfile', '-File', ('"' + $freshCartSmtpScript + '"'), '-Port', "$SmtpPort" -WindowStyle Hidden -PassThru
     $freshCartProcess = Start-Process dotnet -ArgumentList 'bin/Debug/net8.0/FreshCart.Api.dll' -WorkingDirectory (Join-Path $freshCartSource 'FreshCart.Api') -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $freshCartOutput 'api.log') -RedirectStandardError (Join-Path $freshCartOutput 'api-error.log')
     $ready = $false
     for ($attempt = 0; $attempt -lt 30; $attempt++) {
@@ -95,6 +70,7 @@ try {
         try { $null = Invoke-WebRequest "$freshCartApiUrl/swagger/v1/swagger.json"; $ready = $true; break } catch { Start-Sleep -Milliseconds 500 }
     }
     Assert-OrderTest $ready 'Test API did not start.'
+    Write-Host 'Testing account setup and checkout.'
     $admin = Invoke-OrderApi POST 'superusers/bootstrap' @{email='admin@example.test'; password=$freshCartPassword; displayName='Test Administrator'} '' 200 @{'X-Bootstrap-Key'=$freshCartSettings.Bootstrap__SuperUserKey}
     $customer = Invoke-OrderApi POST 'auth/register' @{email='buyer@example.test'; password=$freshCartPassword; displayName='Test Purchaser'; phoneNumber='9999999999'}
     $other = Invoke-OrderApi POST 'auth/register' @{email='other@example.test'; password=$freshCartPassword; displayName='Other Purchaser'; phoneNumber='9999999999'}
@@ -119,7 +95,7 @@ try {
     }
     $addressBody = @{label='Home'; recipientName='Delivery Recipient'; phone='9999999999'; addressLine='Original street'; city='Pune'; postalCode='411001'; isDefault=$true}
     $address = Invoke-OrderApi POST 'addresses' $addressBody $customer.accessToken 201
-    $null = Invoke-OrderApi POST 'coupons' @{code='TEN'; discountType=1; discountValue=10; minimumOrder=0; startsAt=[DateTime]::UtcNow.AddDays(-1).ToString('o'); endsAt=[DateTime]::UtcNow.AddDays(2).ToString('o')} $admin.accessToken 201
+    $null = Invoke-OrderApi POST 'coupons' @{code='TEN'; discountType=0; discountValue=10; minimumOrder=0; startsAt=[DateTime]::UtcNow.AddDays(-1).ToString('o'); endsAt=[DateTime]::UtcNow.AddDays(2).ToString('o')} $admin.accessToken 201
     $checkout = @{addressId=$address.id; shops=$selections; paymentMethod=0; couponCode='TEN'}
     $quote = Invoke-OrderApi POST 'orders/checkout/preview' $checkout $customer.accessToken
     Assert-OrderTest ($quote.grandTotal -eq 410) 'Preview must include two shops, delivery and coupon.'
@@ -149,9 +125,17 @@ try {
     Assert-OrderTest ((Invoke-TestSql 'SELECT COUNT(*) FROM dbo.OrderEmails') -eq $before) 'Invalid status generated an email.'
     $notifications = @(Invoke-OrderApi GET 'notifications' $null $customer.accessToken)
     Assert-OrderTest ($notifications.Count -ge 2) 'Order events did not create inbox entries.'
+    $null = Invoke-TestSql "UPDATE dbo.Payments SET Status = 1, PaidAt = SYSUTCDATETIME() WHERE OrderId = '$($order.id)'; UPDATE dbo.Orders SET PaymentStatus = 1 WHERE Id = '$($order.id)';"
     $null = Invoke-OrderApi POST "orders/$($order.id)/cancel" $null $customer.accessToken
     $invoice = Invoke-OrderApi GET "orders/$($order.id)/invoice" $null $customer.accessToken
     Assert-OrderTest ($invoice.amountDue -eq 0 -and $invoice.timeline.Count -gt 2) 'Cancellation or timeline is incorrect.'
+    Assert-OrderTest ($invoice.payment.status -eq 1 -and $invoice.amountPaid -eq 410) 'Cancellation lost the paid payment record.'
+    $refund = Invoke-OrderApi POST "orders/$($order.id)/refunds" @{amount=10; reason='Test refund'} $customer.accessToken 201
+    $null = Invoke-OrderApi PUT "refunds/$($refund.id)/settlement" @{status=1; gatewayReference='test-refund-receipt'} $admin.accessToken
+    $refundedInvoice = Invoke-OrderApi GET "orders/$($order.id)/invoice" $null $customer.accessToken
+    Assert-OrderTest ($refundedInvoice.amountRefunded -eq 10 -and $refundedInvoice.totals.grandTotal -eq 410) 'Refund changed billed amount or was omitted.'
+    $null = Invoke-OrderApi GET 'order-emails' $null $customer.accessToken 403
+    Write-Host 'Checking queued email delivery.'
     $deadline = [DateTime]::UtcNow.AddSeconds(90)
     do {
         $pending = Invoke-TestSql 'SELECT COUNT(*) FROM dbo.OrderEmails WHERE Status <> 2'
@@ -159,13 +143,19 @@ try {
         Start-Sleep -Seconds 2
     } while ([DateTime]::UtcNow -lt $deadline)
     Assert-OrderTest ($pending -eq '0') 'Outbox emails were not delivered to local SMTP.'
+    Assert-OrderTest ((Invoke-TestSql 'SELECT COUNT(*) FROM dbo.OrderEmails WHERE Attempts > 1') -ge 1) 'Temporary SMTP failure was not retried.'
+    $longItem = @{Id=[guid]::NewGuid().ToString(); ProductName=('Seasonal apples from the orchard with a long descriptive product name. ' * 2); UnitName='pack'; Quantity=1; UnitPrice=0; LineTotal=0} | ConvertTo-Json -Compress
+    $escapedItem = $longItem.Replace("'", "''")
+    $null = Invoke-TestSql "DECLARE @i INT = 0; WHILE @i < 20 BEGIN UPDATE dbo.OrderDocuments SET SnapshotJson = JSON_MODIFY(SnapshotJson, 'append $.Shipments[0].Items', JSON_QUERY(N'$escapedItem')) WHERE OrderId = '$($order.id)'; SET @i += 1; END"
+    Invoke-WebRequest "$freshCartApiUrl/api/orders/$($order.id)/invoice/pdf" -Headers @{Authorization="Bearer $($customer.accessToken)"} -OutFile (Join-Path $freshCartOutput 'invoice-multipage.pdf')
+
     $null = Invoke-TestSql "UPDATE dbo.OrderDocuments SET IsDeleted = 1 WHERE OrderId = '$($order.id)'"
     $legacy = Invoke-OrderApi GET "orders/$($order.id)/invoice" $null $customer.accessToken
     Assert-OrderTest (-not $legacy.historicalDetailsAvailable -and $null -eq $legacy.deliveryAddress) 'Legacy data was presented as historical.'
     'PASS: preview, checkout, discount allocation, snapshots, PDF, access isolation, status events, cancellation, SMTP and legacy fallback.'
 } finally {
     if ($freshCartProcess -and -not $freshCartProcess.HasExited) { Stop-Process -Id $freshCartProcess.Id }
-    if ($freshCartSmtpJob) { Stop-Job $freshCartSmtpJob; Remove-Job $freshCartSmtpJob }
+    if ($freshCartSmtpJob -and -not $freshCartSmtpJob.HasExited) { Stop-Process -Id $freshCartSmtpJob.Id }
     foreach ($name in $freshCartEnvironment.Keys) { [Environment]::SetEnvironmentVariable($name,$freshCartEnvironment[$name]) }
     if ($freshCartDatabase -match '^FreshCartOrderTest_[0-9a-f]{32}$') {
         & sqlcmd -S $Server -d master -E -C -b -Q "IF DB_ID(N'$freshCartDatabase') IS NOT NULL BEGIN ALTER DATABASE [$freshCartDatabase] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [$freshCartDatabase]; END"

@@ -19,9 +19,10 @@ public interface IOrderService
     /// <summary>Confirms a delivered cash-on-delivery payment using an administrator-entered receipt reference.</summary>
     Task<PaymentRecord> ConfirmCashPaymentAsync(Guid orderId, CashPaymentConfirmationRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
 
+    /// <summary>Verifies a Razorpay payment and atomically records its customer notification.</summary>
     Task<PaymentRecord> ConfirmRazorpayPaymentAsync(Guid orderId, RazorpayVerificationRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
 
-    /// <summary>Gets one order after confirming customer or platform administrator access.</summary>
+    /// <summary>Gets full purchase details for the owner or administrator, or only managed shop rows for an operator.</summary>
     Task<OrderDetail> GetByIdAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, bool isShopOperator, CancellationToken cancellationToken = default);
 
     /// <summary>Copies available products from a customer's previous order into their current cart.</summary>
@@ -30,7 +31,7 @@ public interface IOrderService
     /// <summary>Lists customer orders routed to a shop managed by the authenticated user.</summary>
     Task<IReadOnlyList<ShopOrderSummary>> GetShopOrdersAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default);
 
-    /// <summary>Updates one shop order state and records its status history.</summary>
+    /// <summary>Updates a shop order, records history and queues customer updates; repeating the current state creates no event.</summary>
     Task<ShopOrderSummary> UpdateShopOrderStatusAsync(Guid shopId, Guid shopOrderId, OrderStatusRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Cancels an eligible customer order without deleting its history.</summary>

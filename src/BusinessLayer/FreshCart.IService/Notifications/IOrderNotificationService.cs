@@ -5,7 +5,7 @@ namespace FreshCart.IService.Notifications;
 public interface IOrderNotificationService
 {
     /// <summary>Creates an inbox entry and queued customer email inside the caller's transaction.</summary>
-    Task QueueAsync(Guid orderId, string title, string message, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task QueueAsync(Guid orderId, string titleCode, string messageCode, object?[] arguments, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Attempts one leased email and records success or a bounded retry when SMTP is configured.</summary>
     Task<bool> DispatchNextAsync(CancellationToken cancellationToken = default);

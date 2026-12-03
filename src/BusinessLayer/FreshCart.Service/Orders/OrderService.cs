@@ -11,6 +11,7 @@ using FreshCart.IService.Orders;
 using FreshCart.IService.Shopping;
 using FreshCart.IService.Notifications;
 using System.Data;
+using FreshCart.Common.Notifications;
 
 namespace FreshCart.Service.Orders;
 
@@ -147,8 +148,8 @@ public sealed class OrderService(
 
             await orders.CreateStatusHistoryAsync(idGenerator.NewId(), orderId, null, OrderStatuses.New, null, actorUserId, cancellationToken);
             await documents.CaptureAsync(orderId, request, appliedCoupon?.ShopId, actorUserId, cancellationToken);
-            await notifications.QueueAsync(orderId, $"FreshCart order {orderNumber} placed",
-                $"Your order {orderNumber} has been placed. Total: {order.CurrencyCode} {grandTotal:0.00}.", actorUserId, cancellationToken);
+            await notifications.QueueAsync(orderId, OrderNotificationMessages.PlacedTitle, OrderNotificationMessages.PlacedBody,
+                [orderNumber, order.CurrencyCode, grandTotal], actorUserId, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
 
             var createdOrder = await orders.GetByIdAsync(createdOrderId, actorUserId, cancellationToken)
@@ -187,8 +188,8 @@ public sealed class OrderService(
                 ?? throw new ConflictAppException(AppErrorCodes.PaymentConfirmationConflict);
             if (!await orders.SetOrderPaymentStatusAsync(orderId, PaymentStatuses.Paid, actorUserId, cancellationToken))
                 throw new ConflictAppException(AppErrorCodes.PaymentConfirmationConflict);
-            await notifications.QueueAsync(orderId, $"Payment received for {order.OrderNumber}",
-                $"Your Razorpay payment for order {order.OrderNumber} has been verified.", actorUserId, cancellationToken);
+            await notifications.QueueAsync(orderId, OrderNotificationMessages.PaymentTitle, OrderNotificationMessages.PaymentBody,
+                [order.OrderNumber], actorUserId, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
             return confirmed;
         }
@@ -343,8 +344,8 @@ public sealed class OrderService(
             if (!await orders.SetOrderPaymentStatusAsync(orderId, PaymentStatuses.Paid, actorUserId, cancellationToken))
                 throw new ConflictAppException(AppErrorCodes.CashPaymentConfirmationConflict);
 
-            await notifications.QueueAsync(orderId, $"Cash payment received for {order.OrderNumber}",
-                $"Cash payment for order {order.OrderNumber} has been recorded.", actorUserId, cancellationToken);
+            await notifications.QueueAsync(orderId, OrderNotificationMessages.PaymentTitle, OrderNotificationMessages.PaymentBody,
+                [order.OrderNumber], actorUserId, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
             return updatedPayment;
         }
@@ -392,8 +393,8 @@ public sealed class OrderService(
             await orders.CreateStatusHistoryAsync(idGenerator.NewId(), shopOrder.OrderId, shopOrderId, request.Status, request.Note?.Trim(), actorUserId, cancellationToken);
             await SynchronizeOrderStatusAsync(shopOrder.OrderId, request.Note?.Trim(), actorUserId, cancellationToken);
             var shop = await shops.GetByIdAsync(shopId, cancellationToken) ?? throw new NotFoundAppException();
-            await notifications.QueueAsync(shopOrder.OrderId, $"Order {shopOrder.OrderNumber} updated",
-                $"{shop.Name}: {OrderStatusNames.Get(shopOrder.Status)} to {OrderStatusNames.Get(request.Status)}. Delivery date: {shopOrder.DeliveryDate:yyyy-MM-dd}. Updated {DateTime.UtcNow:yyyy-MM-dd HH:mm} UTC.",
+            await notifications.QueueAsync(shopOrder.OrderId, OrderNotificationMessages.StatusTitle, OrderNotificationMessages.StatusBody,
+                [shopOrder.OrderNumber, shop.Name, OrderNotificationStatus.Order(shopOrder.Status), OrderNotificationStatus.Order(request.Status), shopOrder.DeliveryDate, DateTime.UtcNow],
                 actorUserId, cancellationToken);
 
             await unitOfWork.CommitAsync(cancellationToken);
@@ -431,16 +432,16 @@ public sealed class OrderService(
                 await orders.CreateStatusHistoryAsync(idGenerator.NewId(), orderId, shopOrder.Id, OrderStatuses.Cancelled, OrderNotes.CancelledByCustomer, actorUserId, cancellationToken);
             }
 
-            if (!await orders.SetPaymentStatusAsync(orderId, PaymentStatuses.Cancelled, actorUserId, cancellationToken)
-                || !await orders.SetOrderPaymentStatusAsync(orderId, PaymentStatuses.Cancelled, actorUserId, cancellationToken))
+            if (order.PaymentStatus == PaymentStatuses.Pending
+                && (!await orders.SetPaymentStatusAsync(orderId, PaymentStatuses.Cancelled, actorUserId, cancellationToken)
+                    || !await orders.SetOrderPaymentStatusAsync(orderId, PaymentStatuses.Cancelled, actorUserId, cancellationToken)))
                 throw new ConflictAppException(AppErrorCodes.OrderCancellationConflict);
 
             var stockLines = await orders.GetStockLinesByOrderIdAsync(orderId, cancellationToken);
             await RestoreStockAsync(stockLines, OrderNotes.CancelledByCustomer, actorUserId, cancellationToken);
             await orders.CreateStatusHistoryAsync(idGenerator.NewId(), orderId, null, OrderStatuses.Cancelled, OrderNotes.CancelledByCustomer, actorUserId, cancellationToken);
-            await notifications.QueueAsync(orderId, $"Order {order.OrderNumber} cancelled",
-                $"Order {order.OrderNumber} changed from {OrderStatusNames.Get(order.OrderStatus)} to Cancelled at {DateTime.UtcNow:yyyy-MM-dd HH:mm} UTC.",
-                actorUserId, cancellationToken);
+            await notifications.QueueAsync(orderId, OrderNotificationMessages.CancelledTitle, OrderNotificationMessages.CancelledBody,
+                [order.OrderNumber, OrderNotificationStatus.Order(order.OrderStatus), DateTime.UtcNow], actorUserId, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
         }
         catch
@@ -510,7 +511,7 @@ public sealed class OrderService(
         if (!await orders.SetOrderStatusAsync(orderId, desiredStatus.Value, actorUserId, cancellationToken))
             throw new ConflictAppException(AppErrorCodes.OrderStatusSyncConflict);
 
-        if (desiredStatus == OrderStatuses.Cancelled
+        if (desiredStatus == OrderStatuses.Cancelled && customerOrder.PaymentStatus == PaymentStatuses.Pending
             && (!await orders.SetPaymentStatusAsync(orderId, PaymentStatuses.Cancelled, actorUserId, cancellationToken)
                 || !await orders.SetOrderPaymentStatusAsync(orderId, PaymentStatuses.Cancelled, actorUserId, cancellationToken)))
             throw new ConflictAppException(AppErrorCodes.OrderStatusSyncConflict);
@@ -555,7 +556,7 @@ public sealed class OrderService(
 
     private static void ValidateShopSelections(IEnumerable<Guid> shopIds, IReadOnlyList<ShopCheckoutSelection> selections)
     {
-        if (selections is null || selections.Count == 0 || selections.Any(selection => selection.ShopId == Guid.Empty || selection.BranchId == Guid.Empty || selection.DeliverySlotId == Guid.Empty || selection.DeliveryDate == default)
+        if (selections is null || selections.Count == 0 || selections.Any(selection => selection is null || selection.ShopId == Guid.Empty || selection.BranchId == Guid.Empty || selection.DeliverySlotId == Guid.Empty || selection.DeliveryDate == default)
             || selections.Select(selection => selection.ShopId).Distinct().Count() != selections.Count
             || !shopIds.Order().SequenceEqual(selections.Select(selection => selection.ShopId).Order()))
             throw new ValidationAppException();
@@ -617,6 +618,10 @@ public sealed class OrderService(
             if (selection.DeliveryDate < utcToday || selection.DeliveryDate > utcToday.AddDays(14) ||
                 selection.DeliveryDate == utcToday && slot.StartsAt <= DateTime.UtcNow.TimeOfDay)
                 throw new ConflictAppException(AppErrorCodes.CheckoutDeliveryTimeUnavailable);
+
+            var availableSlots = await delivery.GetAvailableSlotsAsync(selection.BranchId, selection.DeliveryDate, cancellationToken);
+            if (!availableSlots.Any(candidate => candidate.Id == selection.DeliverySlotId && candidate.AvailableCapacity > 0))
+                throw new ConflictAppException(AppErrorCodes.DeliverySlotCapacityReached);
 
             var zone = (await delivery.GetZonesByPostalCodeAsync(address.PostalCode, cancellationToken))
                 .SingleOrDefault(candidate => candidate.ShopBranchId == selection.BranchId)

@@ -19,6 +19,7 @@ public static class OrderStatusNames
         PaymentStatuses.Pending => "Pending",
         PaymentStatuses.Paid => "Paid",
         PaymentStatuses.Cancelled => "Cancelled",
+        PaymentStatuses.Failed => "Failed",
         PaymentStatuses.PartiallyRefunded => "Partially refunded",
         PaymentStatuses.Refunded => "Refunded",
         _ => "Unknown"

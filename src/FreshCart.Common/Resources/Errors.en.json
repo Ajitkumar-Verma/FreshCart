@@ -1,4 +1,4 @@
-﻿{
+{
   "validation_error": "The request contains invalid data.",
   "unauthorized": "Authentication is required.",
   "forbidden": "You do not have permission to perform this action.",
@@ -68,5 +68,25 @@
   "order_status_sync_conflict": "The order or payment status changed during the update. Refresh and try again.",
   "dispute_order_not_delivered": "A dispute can be opened only after the order is delivered.",
   "dispute_already_exists": "A dispute has already been opened for this order.",
-  "request_succeeded": "The request completed successfully."
+  "request_succeeded": "The request completed successfully.",
+  "order_email_placed_title": "FreshCart order {0} placed",
+  "order_email_placed_body": "Your order {0} has been placed. Total: {1} {2:0.00}.",
+  "order_email_payment_title": "Payment received for {0}",
+  "order_email_payment_body": "Payment for order {0} has been recorded.",
+  "order_email_status_title": "Order {0} updated",
+  "order_email_status_body": "Order {0}, {1}: {2} to {3}. Delivery date: {4:yyyy-MM-dd}. Updated {5:yyyy-MM-dd HH:mm} UTC.",
+  "order_email_cancelled_title": "Order {0} cancelled",
+  "order_email_cancelled_body": "Order {0} changed from {1} to Cancelled at {2:yyyy-MM-dd HH:mm} UTC.",
+  "order_email_refund_title": "FreshCart refund updated",
+  "order_email_refund_body": "Refund {0}: {1}. Amount: {2:0.00}.",
+  "order_email_link": "View your orders: {0}",
+  "order_status_0": "New",
+  "order_status_1": "Confirmed",
+  "order_status_2": "Preparing",
+  "order_status_3": "Ready",
+  "order_status_4": "Out for delivery",
+  "order_status_5": "Delivered",
+  "order_status_6": "Cancelled",
+  "refund_status_1": "Completed",
+  "refund_status_2": "Rejected"
 }

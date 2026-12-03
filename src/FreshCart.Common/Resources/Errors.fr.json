@@ -1,4 +1,4 @@
-﻿{
+{
   "validation_error": "La requête contient des données invalides.",
   "unauthorized": "Une authentification est requise.",
   "forbidden": "Vous n’êtes pas autorisé à effectuer cette action.",
@@ -68,5 +68,25 @@
   "order_status_sync_conflict": "Le statut de la commande ou du paiement a changé pendant la mise à jour. Actualisez puis réessayez.",
   "dispute_order_not_delivered": "Un litige ne peut être ouvert qu’après la livraison de la commande.",
   "dispute_already_exists": "Un litige a déjà été ouvert pour cette commande.",
-  "request_succeeded": "La requête a été effectuée avec succès."
+  "request_succeeded": "La requête a été effectuée avec succès.",
+  "order_email_placed_title": "Commande FreshCart {0} passée",
+  "order_email_placed_body": "Votre commande {0} a été passée. Total : {1} {2:0.00}.",
+  "order_email_payment_title": "Paiement reçu pour {0}",
+  "order_email_payment_body": "Le paiement de la commande {0} a été enregistré.",
+  "order_email_status_title": "Commande {0} mise à jour",
+  "order_email_status_body": "Commande {0}, {1} : de {2} à {3}. Livraison : {4:yyyy-MM-dd}. Mise à jour le {5:yyyy-MM-dd HH:mm} UTC.",
+  "order_email_cancelled_title": "Commande {0} annulée",
+  "order_email_cancelled_body": "Commande {0} passée de {1} à Annulée le {2:yyyy-MM-dd HH:mm} UTC.",
+  "order_email_refund_title": "Remboursement FreshCart mis à jour",
+  "order_email_refund_body": "Remboursement {0} : {1}. Montant : {2:0.00}.",
+  "order_email_link": "Consulter vos commandes : {0}",
+  "order_status_0": "Nouvelle",
+  "order_status_1": "Confirmée",
+  "order_status_2": "En préparation",
+  "order_status_3": "Prête",
+  "order_status_4": "En cours de livraison",
+  "order_status_5": "Livrée",
+  "order_status_6": "Annulée",
+  "refund_status_1": "Effectué",
+  "refund_status_2": "Rejeté"
 }
