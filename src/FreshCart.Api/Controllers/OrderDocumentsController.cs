@@ -35,7 +35,7 @@ public sealed class OrderDocumentsController(
     {
         try
         {
-            Response.Headers.CacheControl = "private, no-store";
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
             return CreateSuccessResponse(await documents.GetAsync(orderId, ActorId(), User.IsInRole(AppRoles.PlatformAdmin), cancellationToken));
         }
         catch (OperationCanceledException) { throw; }
@@ -51,7 +51,7 @@ public sealed class OrderDocumentsController(
     /// <response code="404">The order is missing or inaccessible.</response>
     /// <response code="500">The PDF could not be generated.</response>
     [HttpGet(ApiRoutes.OrderInvoicePdf)]
-    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK, "application/pdf")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK, HttpResponsePolicy.PdfContentType)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
@@ -60,8 +60,8 @@ public sealed class OrderDocumentsController(
         try
         {
             var pdf = await documents.GetPdfAsync(orderId, ActorId(), User.IsInRole(AppRoles.PlatformAdmin), cancellationToken);
-            Response.Headers.CacheControl = "private, no-store";
-            return File(pdf.Content, "application/pdf", pdf.FileName);
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+            return File(pdf.Content, HttpResponsePolicy.PdfContentType, pdf.FileName);
         }
         catch (OperationCanceledException) { throw; }
         catch (AppException exception) { return CreateErrorResponse(exception); }

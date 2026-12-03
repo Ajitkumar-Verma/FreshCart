@@ -15,7 +15,10 @@ public sealed class ShopBranchRepository(IUnitOfWork unitOfWork) : IShopBranchRe
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Marketplace.ShopBranchGetPublic,
-                    parameters: new { ShopId = shopId },
+                    parameters: new
+                    {
+                        ShopId = shopId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -30,7 +33,11 @@ public sealed class ShopBranchRepository(IUnitOfWork unitOfWork) : IShopBranchRe
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Marketplace.ShopBranchGetById,
-                    parameters: new { ShopId = shopId, BranchId = branchId },
+                    parameters: new
+                    {
+                        ShopId = shopId,
+                        BranchId = branchId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -99,7 +106,12 @@ public sealed class ShopBranchRepository(IUnitOfWork unitOfWork) : IShopBranchRe
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Marketplace.ShopBranchSoftDelete,
-                    parameters: new { ShopId = shopId, BranchId = branchId, DeletedBy = actorUserId },
+                    parameters: new
+                    {
+                        ShopId = shopId,
+                        BranchId = branchId,
+                        DeletedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);

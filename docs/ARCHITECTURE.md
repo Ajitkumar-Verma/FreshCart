@@ -152,3 +152,7 @@ The GUID identifies a row. The unit of work groups related writes in one transac
 
 Authentication setup and endpoint behavior are documented in [AUTHENTICATION.md](AUTHENTICATION.md).
 
+
+## C# contract conventions
+
+Shared requests, responses, and models use classes with public get/set properties. Validation annotations belong on request properties; JSON names and limits remain stable when a model is refactored. The service and repository projects expose interfaces, while shared DTOs such as `RazorpayOrder` live under `FreshCart.Common`. Dapper maps database rows into those classes. See the [coding and architecture rules](ARCHITECTURE_RULES.md#c-model-and-dto-conventions) and run `src/tests/Test-CodingStandards.ps1` after building the API.

@@ -3,6 +3,7 @@ namespace FreshCart.Common.Constants;
 public static class PasswordPolicy
 {
     public const string TokenPurpose = "FreshCart.PasswordReset.v1";
+    public const string ProtectionApplicationName = "FreshCart";
     public const int TokenLifetimeMinutes = 30;
     public const int EmailTimeoutSeconds = 30;
     public const string RateLimitPolicy = "password-operations";

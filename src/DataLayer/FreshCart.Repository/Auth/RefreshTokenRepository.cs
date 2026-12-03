@@ -15,7 +15,10 @@ public sealed class RefreshTokenRepository(IUnitOfWork unitOfWork) : IRefreshTok
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Auth.RefreshTokenRevokeAll,
-                    parameters: new { UserId = userId },
+                    parameters: new
+                    {
+                        UserId = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -30,7 +33,10 @@ public sealed class RefreshTokenRepository(IUnitOfWork unitOfWork) : IRefreshTok
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Auth.RefreshTokenGetActive,
-                    parameters: new { TokenHash = tokenHash },
+                    parameters: new
+                    {
+                        TokenHash = tokenHash
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -68,7 +74,11 @@ public sealed class RefreshTokenRepository(IUnitOfWork unitOfWork) : IRefreshTok
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Auth.RefreshTokenRevoke,
-                    parameters: new { TokenId = tokenId, UpdatedBy = actorUserId },
+                    parameters: new
+                    {
+                        TokenId = tokenId,
+                        UpdatedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);

@@ -60,7 +60,7 @@ builder.Services.AddOptions<OrderNotificationOptions>()
     .ValidateOnStart();
 
 builder.Services.AddFreshCartServices();
-builder.Services.AddDataProtection().SetApplicationName("FreshCart");
+builder.Services.AddDataProtection().SetApplicationName(PasswordPolicy.ProtectionApplicationName);
 builder.Services.AddOptions<PasswordRecoveryOptions>()
     .Bind(builder.Configuration.GetSection(PasswordRecoveryOptions.SectionName))
     .Validate(options => options.Language is "en" or "fr", "PasswordRecovery:Language must be en or fr.")

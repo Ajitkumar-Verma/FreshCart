@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Net.Http.Json;
 using FreshCart.Common.Configuration;
+using FreshCart.Common.Orders;
 using FreshCart.IService.Orders;
 using Microsoft.Extensions.Options;
 
@@ -29,7 +30,11 @@ public sealed class RazorpayGateway(HttpClient httpClient, IOptions<RazorpayOpti
         using var payload = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
         var id = payload.RootElement.GetProperty("id").GetString();
         if (string.IsNullOrWhiteSpace(id)) throw new InvalidOperationException("Razorpay returned an empty order id.");
-        return new RazorpayOrder(id, settings.KeyId);
+        return new RazorpayOrder
+        {
+            Id = id,
+            KeyId = settings.KeyId
+        };
     }
 
     public bool VerifyPaymentSignature(string orderId, string paymentId, string signature)

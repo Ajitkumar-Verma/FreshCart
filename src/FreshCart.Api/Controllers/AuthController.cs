@@ -106,7 +106,7 @@ public sealed class AuthController(
 
     private IActionResult PasswordSuccess(string messageCode)
     {
-        Response.Headers.CacheControl = "no-store";
+        Response.Headers.CacheControl = HttpResponsePolicy.NoStore;
         return CreateSuccessResponse(new { message = passwordLocalizer.GetMessage(messageCode,
             Request.Headers[HttpHeaderNames.AcceptLanguage].FirstOrDefault()) });
     }

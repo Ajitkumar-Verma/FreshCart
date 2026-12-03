@@ -59,7 +59,10 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Catalog.ProductGetForManagement,
-                    parameters: new { ProductId = productId },
+                    parameters: new
+                    {
+                        ProductId = productId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -74,7 +77,10 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Catalog.ProductGetShopId,
-                    parameters: new { ProductId = productId },
+                    parameters: new
+                    {
+                        ProductId = productId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -183,7 +189,11 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Catalog.ProductSoftDelete,
-                    parameters: new { ProductId = productId, DeletedBy = actorUserId },
+                    parameters: new
+                    {
+                        ProductId = productId,
+                        DeletedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -198,7 +208,10 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Catalog.ProductVariantGetAll,
-                    parameters: new { ProductId = productId },
+                    parameters: new
+                    {
+                        ProductId = productId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -213,7 +226,10 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Catalog.ProductVariantGetForManagement,
-                    parameters: new { ProductId = productId },
+                    parameters: new
+                    {
+                        ProductId = productId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -228,7 +244,10 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Catalog.ProductVariantGetById,
-                    parameters: new { VariantId = variantId },
+                    parameters: new
+                    {
+                        VariantId = variantId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -243,7 +262,10 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Catalog.ProductVariantGetProductId,
-                    parameters: new { VariantId = variantId },
+                    parameters: new
+                    {
+                        VariantId = variantId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -258,7 +280,11 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Catalog.ProductVariantSkuExists,
-                    parameters: new { Sku = sku, ExceptVariantId = exceptVariantId },
+                    parameters: new
+                    {
+                        Sku = sku,
+                        ExceptVariantId = exceptVariantId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -273,7 +299,10 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Catalog.ProductVariantClearDefault,
-                    parameters: new { ProductId = productId },
+                    parameters: new
+                    {
+                        ProductId = productId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -315,7 +344,11 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Catalog.ProductVariantSoftDelete,
-                    parameters: new { VariantId = variantId, DeletedBy = actorUserId },
+                    parameters: new
+                    {
+                        VariantId = variantId,
+                        DeletedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);

@@ -25,7 +25,13 @@ public sealed class ReportRepository(IUnitOfWork unitOfWork) : IReportRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Reports.GetPopularProducts,
-                    parameters: new { ShopId = shopId, FromDate = fromDate, ToDate = toDate, Take = take },
+                    parameters: new
+                    {
+                        ShopId = shopId,
+                        FromDate = fromDate,
+                        ToDate = toDate,
+                        Take = take
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);

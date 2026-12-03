@@ -15,7 +15,10 @@ public sealed class InventoryRepository(IUnitOfWork unitOfWork) : IInventoryRepo
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Inventory.GetByShop,
-                    parameters: new { ShopId = shopId },
+                    parameters: new
+                    {
+                        ShopId = shopId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -30,7 +33,10 @@ public sealed class InventoryRepository(IUnitOfWork unitOfWork) : IInventoryRepo
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Inventory.GetById,
-                    parameters: new { InventoryId = inventoryId },
+                    parameters: new
+                    {
+                        InventoryId = inventoryId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -45,7 +51,10 @@ public sealed class InventoryRepository(IUnitOfWork unitOfWork) : IInventoryRepo
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Inventory.GetLowStockByShop,
-                    parameters: new { ShopId = shopId },
+                    parameters: new
+                    {
+                        ShopId = shopId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -60,7 +69,11 @@ public sealed class InventoryRepository(IUnitOfWork unitOfWork) : IInventoryRepo
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Inventory.GetByBranchAndVariant,
-                    parameters: new { ShopBranchId = branchId, ProductVariantId = productVariantId },
+                    parameters: new
+                    {
+                        ShopBranchId = branchId,
+                        ProductVariantId = productVariantId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -75,7 +88,13 @@ public sealed class InventoryRepository(IUnitOfWork unitOfWork) : IInventoryRepo
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Inventory.Create,
-                    parameters: new { Id = id, ShopBranchId = branchId, ProductVariantId = productVariantId, CreatedBy = actorUserId },
+                    parameters: new
+                    {
+                        Id = id,
+                        ShopBranchId = branchId,
+                        ProductVariantId = productVariantId,
+                        CreatedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -90,7 +109,12 @@ public sealed class InventoryRepository(IUnitOfWork unitOfWork) : IInventoryRepo
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Inventory.UpdateQuantity,
-                    parameters: new { InventoryId = inventoryId, QuantityChange = quantityChange, ChangedByUserId = actorUserId },
+                    parameters: new
+                    {
+                        InventoryId = inventoryId,
+                        QuantityChange = quantityChange,
+                        ChangedByUserId = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -105,7 +129,15 @@ public sealed class InventoryRepository(IUnitOfWork unitOfWork) : IInventoryRepo
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Inventory.CreateStockMovement,
-                    parameters: new { Id = movementId, InventoryId = inventoryId, QuantityChange = quantityChange, Reason = reason, Notes = notes, ChangedByUserId = actorUserId },
+                    parameters: new
+                    {
+                        Id = movementId,
+                        InventoryId = inventoryId,
+                        QuantityChange = quantityChange,
+                        Reason = reason,
+                        Notes = notes,
+                        ChangedByUserId = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);

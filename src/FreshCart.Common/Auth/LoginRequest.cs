@@ -3,6 +3,11 @@ using System.ComponentModel.DataAnnotations;
 
 namespace FreshCart.Common.Auth;
 
-public sealed record LoginRequest(
-    [Required, EmailAddress, MaxLength(256)] string Email,
-    [Required, MaxLength(AuthPolicy.MaximumPasswordLength)] string Password);
+public sealed class LoginRequest
+{
+    [Required, EmailAddress, MaxLength(256)]
+    public string Email { get; set; } = string.Empty;
+
+    [Required, MaxLength(AuthPolicy.MaximumPasswordLength)]
+    public string Password { get; set; } = string.Empty;
+}

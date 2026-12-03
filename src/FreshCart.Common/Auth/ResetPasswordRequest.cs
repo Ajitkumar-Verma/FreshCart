@@ -3,7 +3,14 @@ using System.ComponentModel.DataAnnotations;
 
 namespace FreshCart.Common.Auth;
 
-public sealed record ResetPasswordRequest(
-    [Required, EmailAddress, MaxLength(256)] string Email,
-    [Required, MaxLength(4096)] string Token,
-    [Required, MinLength(AuthPolicy.MinimumPasswordLength), MaxLength(AuthPolicy.MaximumPasswordLength)] string NewPassword);
+public sealed class ResetPasswordRequest
+{
+    [Required, EmailAddress, MaxLength(256)]
+    public string Email { get; set; } = string.Empty;
+
+    [Required, MaxLength(4096)]
+    public string Token { get; set; } = string.Empty;
+
+    [Required, MinLength(AuthPolicy.MinimumPasswordLength), MaxLength(AuthPolicy.MaximumPasswordLength)]
+    public string NewPassword { get; set; } = string.Empty;
+}

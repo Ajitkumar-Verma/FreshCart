@@ -21,17 +21,17 @@ public sealed class ApiResponse<T>
         Path = path;
     }
 
-    public int Status { get; }
+    public int Status { get; set; }
 
-    public bool Success { get; }
+    public bool Success { get; set; }
 
-    public string? Code { get; }
+    public string? Code { get; set; }
 
-    public string Message { get; }
+    public string Message { get; set; }
 
-    public T? Data { get; }
+    public T? Data { get; set; }
 
-    public string? TraceId { get; }
+    public string? TraceId { get; set; }
 
-    public string? Path { get; }
+    public string? Path { get; set; }
 }

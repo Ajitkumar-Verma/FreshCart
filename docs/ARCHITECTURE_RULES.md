@@ -1,4 +1,4 @@
-﻿# FreshCart Architecture Rules
+# FreshCart Architecture Rules
 
 Apply these rules whenever you add or change a feature. The goal is to keep contracts visible and implementation details in the correct layer.
 
@@ -65,3 +65,28 @@ CONSTRAINT FK_Addresses_AspNetUsers FOREIGN KEY (UserId) REFERENCES dbo.AspNetUs
 ```
 
 Do not put inline `REFERENCES` clauses on column definitions. Keep the column and its named foreign-key constraint in the same table file. Apply this style to all relationships, including audit-user fields.
+
+## C# model and DTO conventions
+
+- Use `class` declarations with public `{ get; set; }` properties for requests, responses, DTOs, shared models, and internal data holders. Do not use positional records, `record class`, `record struct`, or `init` accessors for these types.
+- Put validation attributes on request properties. Preserve property names, nullability, JSON field names, and existing validation limits when refactoring a contract.
+- Initialize non-nullable strings and collections. Prefer object initializers when mapping data into DTOs instead of positional constructors or copying an entire model only to change one property.
+- Keep shared DTOs in `FreshCart.Common`, one primary type per matching file. Service/repository interface files contain their interface, with XML-documented operations separated by blank lines. Small implementation-only data holders may remain private nested classes with get/set properties.
+- Constructor injection in controllers, services, and repositories remains appropriate; those classes are implementation types rather than DTO declarations.
+- Exception metadata and infrastructure contracts such as `IUnitOfWork.Transaction` may remain read-only. They represent failure information and connection ownership, not editable DTOs.
+
+## File responses
+
+The standard JSON envelope applies to API JSON responses and errors. A documented successful file-download endpoint returns its declared file content type and attachment; its errors still use the localized envelope. The invoice PDF endpoint follows this explicit file-response contract.
+
+## Checking these conventions
+
+Build the API, then run these commands from `src`:
+
+```powershell
+./tests/Test-CodingStandards.ps1
+./tests/Test-Passwords.ps1
+./tests/Test-OrderDocuments.ps1
+```
+
+The standards check scans active C# source for record/init declarations, mutable DTO properties, interface documentation, layer imports, and repository parameter formatting. It checks SQL object filenames and project includes, resource-key parity, request-property validation, and JSON compatibility. It covers these selected rules; code review is still required for business rules, authorization, transaction scope, and SQL workflow design. The API regressions exercise password recovery/session revocation and combined checkout/documents/email delivery using temporary databases.

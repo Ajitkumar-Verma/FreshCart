@@ -16,7 +16,10 @@ public sealed class RefundRepository(IUnitOfWork unitOfWork) : IRefundRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Refunds.GetById,
-                    parameters: new { RefundId = refundId },
+                    parameters: new
+                    {
+                        RefundId = refundId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -45,7 +48,11 @@ public sealed class RefundRepository(IUnitOfWork unitOfWork) : IRefundRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Refunds.GetReservedAmount,
-                    parameters: new { PaymentId = paymentId, RejectedStatus = RefundStatuses.Rejected },
+                    parameters: new
+                    {
+                        PaymentId = paymentId,
+                        RejectedStatus = RefundStatuses.Rejected
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -60,7 +67,11 @@ public sealed class RefundRepository(IUnitOfWork unitOfWork) : IRefundRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Refunds.GetCompletedAmount,
-                    parameters: new { PaymentId = paymentId, CompletedStatus = RefundStatuses.Completed },
+                    parameters: new
+                    {
+                        PaymentId = paymentId,
+                        CompletedStatus = RefundStatuses.Completed
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);

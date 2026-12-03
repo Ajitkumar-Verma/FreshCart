@@ -15,7 +15,10 @@ public sealed class NotificationRepository(IUnitOfWork unitOfWork) : INotificati
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Notifications.GetByUser,
-                    parameters: new { UserId = userId },
+                    parameters: new
+                    {
+                        UserId = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -30,7 +33,11 @@ public sealed class NotificationRepository(IUnitOfWork unitOfWork) : INotificati
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Notifications.MarkRead,
-                    parameters: new { NotificationId = notificationId, UserId = userId },
+                    parameters: new
+                    {
+                        NotificationId = notificationId,
+                        UserId = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -45,7 +52,11 @@ public sealed class NotificationRepository(IUnitOfWork unitOfWork) : INotificati
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Notifications.SoftDelete,
-                    parameters: new { NotificationId = notificationId, UserId = userId },
+                    parameters: new
+                    {
+                        NotificationId = notificationId,
+                        UserId = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);

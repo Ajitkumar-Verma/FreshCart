@@ -139,13 +139,8 @@ public sealed class AuthService(
             UserName = email, NormalizedUserName = normalized, DisplayName = displayName,
             PhoneNumber = phoneNumber?.Trim()
         };
-        return new UserAccount
-        {
-            Id = account.Id, Email = account.Email, NormalizedEmail = account.NormalizedEmail,
-            UserName = account.UserName, NormalizedUserName = account.NormalizedUserName,
-            DisplayName = account.DisplayName, PhoneNumber = account.PhoneNumber,
-            PasswordHash = passwordHasher.HashPassword(account, password)
-        };
+        account.PasswordHash = passwordHasher.HashPassword(account, password);
+        return account;
     }
 
     private static string NormalizeEmail(string email) => email.Trim().ToUpperInvariant();

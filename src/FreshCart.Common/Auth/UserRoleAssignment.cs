@@ -1,3 +1,8 @@
 namespace FreshCart.Common.Auth;
 
-public sealed record UserRoleAssignment(Guid UserId, string RoleName);
+public sealed class UserRoleAssignment
+{
+    public Guid UserId { get; set; }
+
+    public string RoleName { get; set; } = string.Empty;
+}

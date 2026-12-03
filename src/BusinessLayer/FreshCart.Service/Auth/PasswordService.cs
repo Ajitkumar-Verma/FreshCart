@@ -43,7 +43,12 @@ public sealed class PasswordService(
         var user = await users.GetByNormalizedEmailAsync(request.Email.Trim().ToUpperInvariant(), cancellationToken);
         if (user is null) return;
 
-        var token = protector.Protect(JsonSerializer.Serialize(new ResetTicket(user.Id, user.NormalizedEmail, user.SecurityStamp)),
+        var token = protector.Protect(JsonSerializer.Serialize(new ResetTicket
+        {
+            UserId = user.Id,
+            NormalizedEmail = user.NormalizedEmail,
+            SecurityStamp = user.SecurityStamp
+        }),
             TimeSpan.FromMinutes(PasswordPolicy.TokenLifetimeMinutes));
         var separator = settings.ResetUrl.Contains('?') ? "&" : "?";
         var link = settings.ResetUrl + separator + "email=" + Uri.EscapeDataString(user.Email) + "&token=" + Uri.EscapeDataString(token);
@@ -135,5 +140,12 @@ public sealed class PasswordService(
             throw new ValidationAppException(AppErrorCodes.PasswordTooShort);
     }
 
-    private sealed record ResetTicket(Guid UserId, string NormalizedEmail, string? SecurityStamp);
+    private sealed class ResetTicket
+    {
+        public Guid UserId { get; set; }
+
+        public string NormalizedEmail { get; set; } = string.Empty;
+
+        public string? SecurityStamp { get; set; }
+    }
 }

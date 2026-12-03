@@ -1,4 +1,5 @@
 using FreshCart.Common.Exceptions;
+using FreshCart.Common.Constants;
 using FreshCart.Common.Marketplace;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Marketplace;
@@ -56,7 +57,7 @@ public sealed class DeliveryConfigurationService(
     public async Task<IReadOnlyList<DeliverySlotAvailability>> GetAvailableSlotsAsync(Guid branchId, DateOnly deliveryDate, CancellationToken cancellationToken = default)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        if (branchId == Guid.Empty || deliveryDate < today || deliveryDate > today.AddDays(14))
+        if (branchId == Guid.Empty || deliveryDate < today || deliveryDate > today.AddDays(DeliveryPolicy.MaximumAdvanceDays))
             throw new ValidationAppException();
         return await delivery.GetAvailableSlotsAsync(branchId, deliveryDate, cancellationToken);
     }

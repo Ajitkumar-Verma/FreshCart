@@ -8,7 +8,7 @@ public sealed class UserDeletionResponse
         IsDeleted = isDeleted;
     }
 
-    public Guid UserId { get; }
+    public Guid UserId { get; set; }
 
-    public bool IsDeleted { get; }
+    public bool IsDeleted { get; set; }
 }

@@ -62,7 +62,12 @@ public sealed class AccountController(
         try
         {
             var actorUserId = GetActorId();
-            var update = new UpdateManagedUserRequest(request.Email, request.DisplayName, request.PhoneNumber);
+            var update = new UpdateManagedUserRequest
+            {
+                Email = request.Email,
+                DisplayName = request.DisplayName,
+                PhoneNumber = request.PhoneNumber
+            };
             return CreateSuccessResponse(await users.UpdateAsync(actorUserId, update, actorUserId, cancellationToken));
         }
         catch (OperationCanceledException) { throw; }

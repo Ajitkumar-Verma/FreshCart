@@ -40,7 +40,7 @@ public sealed class OrderNotificationService(
         var message = string.Format(culture, localizer.GetMessage(messageCode, settings.Language), localizedArguments);
         if (!string.IsNullOrWhiteSpace(settings.FrontendUrl))
         {
-            var orderLink = new Uri(new Uri(settings.FrontendUrl), "#orders").AbsoluteUri;
+            var orderLink = new Uri(new Uri(settings.FrontendUrl), OrderEmailPolicy.OrdersPageFragment).AbsoluteUri;
             message += Environment.NewLine + string.Format(culture, localizer.GetMessage(OrderNotificationMessages.OrderLink, settings.Language), orderLink);
         }
         var email = new OrderEmail
@@ -84,7 +84,8 @@ public sealed class OrderNotificationService(
             logger.LogWarning(exception, "Email {EmailId} failed on attempt {Attempt}.", email.Id, email.Attempts);
         }
 
-        var nextAttempt = DateTime.UtcNow.AddSeconds(Math.Min(3600, 30 * Math.Pow(2, Math.Min(email.Attempts, 7))));
+        var nextAttempt = DateTime.UtcNow.AddSeconds(Math.Min(OrderEmailPolicy.MaximumRetryDelaySeconds,
+            OrderEmailPolicy.InitialRetryDelaySeconds * Math.Pow(2, Math.Min(email.Attempts, OrderEmailPolicy.MaximumRetryExponent))));
         await emails.CompleteAsync(email.Id, leaseToken, status, nextAttempt, cancellationToken);
         return true;
     }

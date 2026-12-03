@@ -1,9 +1,13 @@
+using FreshCart.Common.Constants;
+
 namespace FreshCart.Common.Notifications;
 
-public sealed record OrderNotificationStatus(string ResourceKey)
+public sealed class OrderNotificationStatus
 {
-    public static OrderNotificationStatus Order(byte status) => new($"order_status_{status}");
+    public string ResourceKey { get; set; } = string.Empty;
 
-    public static OrderNotificationStatus Refund(byte status) => new($"refund_status_{status}");
+    public static OrderNotificationStatus Order(byte status) => new() { ResourceKey = OrderNotificationMessages.OrderStatusPrefix + status };
+
+    public static OrderNotificationStatus Refund(byte status) => new() { ResourceKey = OrderNotificationMessages.RefundStatusPrefix + status };
 }
 

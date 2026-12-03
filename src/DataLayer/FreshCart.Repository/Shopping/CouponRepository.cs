@@ -29,7 +29,10 @@ public sealed class CouponRepository(IUnitOfWork unitOfWork) : ICouponRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Coupons.GetByCode,
-                    parameters: new { Code = code },
+                    parameters: new
+                    {
+                        Code = code
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -44,7 +47,10 @@ public sealed class CouponRepository(IUnitOfWork unitOfWork) : ICouponRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Coupons.GetById,
-                    parameters: new { CouponId = couponId },
+                    parameters: new
+                    {
+                        CouponId = couponId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -59,7 +65,20 @@ public sealed class CouponRepository(IUnitOfWork unitOfWork) : ICouponRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Coupons.Create,
-                    parameters: new { coupon.Id, coupon.ShopId, coupon.Code, coupon.DiscountType, coupon.DiscountValue, coupon.MinimumOrder, coupon.StartsAt, coupon.EndsAt, coupon.UsageLimit, coupon.IsActive, CreatedBy = actorUserId },
+                    parameters: new
+                    {
+                        coupon.Id,
+                        coupon.ShopId,
+                        coupon.Code,
+                        coupon.DiscountType,
+                        coupon.DiscountValue,
+                        coupon.MinimumOrder,
+                        coupon.StartsAt,
+                        coupon.EndsAt,
+                        coupon.UsageLimit,
+                        coupon.IsActive,
+                        CreatedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -74,7 +93,20 @@ public sealed class CouponRepository(IUnitOfWork unitOfWork) : ICouponRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Coupons.Update,
-                    parameters: new { coupon.Id, coupon.ShopId, coupon.Code, coupon.DiscountType, coupon.DiscountValue, coupon.MinimumOrder, coupon.StartsAt, coupon.EndsAt, coupon.UsageLimit, coupon.IsActive, UpdatedBy = actorUserId },
+                    parameters: new
+                    {
+                        coupon.Id,
+                        coupon.ShopId,
+                        coupon.Code,
+                        coupon.DiscountType,
+                        coupon.DiscountValue,
+                        coupon.MinimumOrder,
+                        coupon.StartsAt,
+                        coupon.EndsAt,
+                        coupon.UsageLimit,
+                        coupon.IsActive,
+                        UpdatedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -89,7 +121,11 @@ public sealed class CouponRepository(IUnitOfWork unitOfWork) : ICouponRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Coupons.SoftDelete,
-                    parameters: new { CouponId = couponId, DeletedBy = actorUserId },
+                    parameters: new
+                    {
+                        CouponId = couponId,
+                        DeletedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);

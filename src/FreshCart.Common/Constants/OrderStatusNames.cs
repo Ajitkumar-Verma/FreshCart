@@ -2,27 +2,20 @@ namespace FreshCart.Common.Constants;
 
 public static class OrderStatusNames
 {
-    public static string Get(byte status) => status switch
+    public static string GetResourceKey(byte status) => status switch
     {
-        OrderStatuses.New => "New",
-        OrderStatuses.Confirmed => "Confirmed",
-        OrderStatuses.Preparing => "Preparing",
-        OrderStatuses.Ready => "Ready",
-        OrderStatuses.OutForDelivery => "Out for delivery",
-        OrderStatuses.Delivered => "Delivered",
-        OrderStatuses.Cancelled => "Cancelled",
-        _ => "Unknown"
+        OrderStatuses.New or OrderStatuses.Confirmed or OrderStatuses.Preparing or OrderStatuses.Ready
+            or OrderStatuses.OutForDelivery or OrderStatuses.Delivered or OrderStatuses.Cancelled
+            => OrderNotificationMessages.OrderStatusPrefix + status,
+        _ => OrderDocumentMessages.Unknown
     };
 
-    public static string Payment(byte status) => status switch
+    public static string PaymentResourceKey(byte status) => status switch
     {
-        PaymentStatuses.Pending => "Pending",
-        PaymentStatuses.Paid => "Paid",
-        PaymentStatuses.Cancelled => "Cancelled",
-        PaymentStatuses.Failed => "Failed",
-        PaymentStatuses.PartiallyRefunded => "Partially refunded",
-        PaymentStatuses.Refunded => "Refunded",
-        _ => "Unknown"
+        PaymentStatuses.Pending or PaymentStatuses.Paid or PaymentStatuses.Cancelled or PaymentStatuses.Failed
+            or PaymentStatuses.PartiallyRefunded or PaymentStatuses.Refunded
+            => OrderNotificationMessages.PaymentStatusPrefix + status,
+        _ => OrderDocumentMessages.Unknown
     };
 }
 

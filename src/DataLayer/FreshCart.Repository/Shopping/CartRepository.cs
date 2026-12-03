@@ -15,7 +15,10 @@ public sealed class CartRepository(IUnitOfWork unitOfWork) : ICartRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Shopping.CartGetByUser,
-                    parameters: new { UserId = userId },
+                    parameters: new
+                    {
+                        UserId = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -30,7 +33,12 @@ public sealed class CartRepository(IUnitOfWork unitOfWork) : ICartRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Shopping.CartCreate,
-                    parameters: new { CartId = cartId, UserId = userId, CreatedBy = userId },
+                    parameters: new
+                    {
+                        CartId = cartId,
+                        UserId = userId,
+                        CreatedBy = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -45,7 +53,10 @@ public sealed class CartRepository(IUnitOfWork unitOfWork) : ICartRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Shopping.CartItemGetAll,
-                    parameters: new { CartId = cartId },
+                    parameters: new
+                    {
+                        CartId = cartId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -60,7 +71,11 @@ public sealed class CartRepository(IUnitOfWork unitOfWork) : ICartRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Shopping.CartItemGetByVariant,
-                    parameters: new { CartId = cartId, ProductVariantId = productVariantId },
+                    parameters: new
+                    {
+                        CartId = cartId,
+                        ProductVariantId = productVariantId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -97,7 +112,12 @@ public sealed class CartRepository(IUnitOfWork unitOfWork) : ICartRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Shopping.CartItemUpdate,
-                    parameters: new { ItemId = itemId, Quantity = quantity, UpdatedBy = userId },
+                    parameters: new
+                    {
+                        ItemId = itemId,
+                        Quantity = quantity,
+                        UpdatedBy = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -112,7 +132,12 @@ public sealed class CartRepository(IUnitOfWork unitOfWork) : ICartRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Shopping.CartItemSoftDelete,
-                    parameters: new { CartId = cartId, ProductVariantId = productVariantId, DeletedBy = userId },
+                    parameters: new
+                    {
+                        CartId = cartId,
+                        ProductVariantId = productVariantId,
+                        DeletedBy = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);

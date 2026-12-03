@@ -43,7 +43,10 @@ public sealed class CategoryRepository(IUnitOfWork unitOfWork) : ICategoryReposi
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Catalog.CategoryGetById,
-                    parameters: new { CategoryId = categoryId },
+                    parameters: new
+                    {
+                        CategoryId = categoryId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -58,7 +61,10 @@ public sealed class CategoryRepository(IUnitOfWork unitOfWork) : ICategoryReposi
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Catalog.CategoryGetByIdForManagement,
-                    parameters: new { CategoryId = categoryId },
+                    parameters: new
+                    {
+                        CategoryId = categoryId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -73,7 +79,10 @@ public sealed class CategoryRepository(IUnitOfWork unitOfWork) : ICategoryReposi
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Catalog.CategoryGetBySlug,
-                    parameters: new { Slug = slug },
+                    parameters: new
+                    {
+                        Slug = slug
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -88,7 +97,16 @@ public sealed class CategoryRepository(IUnitOfWork unitOfWork) : ICategoryReposi
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Catalog.CategoryRestore,
-                    parameters: new { category.Id, category.ParentCategoryId, category.Name, category.Slug, category.IsActive, category.SortOrder, UpdatedBy = actorUserId },
+                    parameters: new
+                    {
+                        category.Id,
+                        category.ParentCategoryId,
+                        category.Name,
+                        category.Slug,
+                        category.IsActive,
+                        category.SortOrder,
+                        UpdatedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -103,7 +121,12 @@ public sealed class CategoryRepository(IUnitOfWork unitOfWork) : ICategoryReposi
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Catalog.CategorySetActivation,
-                    parameters: new { CategoryId = categoryId, IsActive = isActive, UpdatedBy = actorUserId },
+                    parameters: new
+                    {
+                        CategoryId = categoryId,
+                        IsActive = isActive,
+                        UpdatedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -118,7 +141,10 @@ public sealed class CategoryRepository(IUnitOfWork unitOfWork) : ICategoryReposi
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Catalog.CategoryExists,
-                    parameters: new { CategoryId = categoryId },
+                    parameters: new
+                    {
+                        CategoryId = categoryId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -133,7 +159,16 @@ public sealed class CategoryRepository(IUnitOfWork unitOfWork) : ICategoryReposi
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Catalog.CategoryCreate,
-                    parameters: new { category.Id, category.ParentCategoryId, category.Name, category.Slug, category.IsActive, category.SortOrder, CreatedBy = actorUserId },
+                    parameters: new
+                    {
+                        category.Id,
+                        category.ParentCategoryId,
+                        category.Name,
+                        category.Slug,
+                        category.IsActive,
+                        category.SortOrder,
+                        CreatedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -148,7 +183,16 @@ public sealed class CategoryRepository(IUnitOfWork unitOfWork) : ICategoryReposi
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Catalog.CategoryUpdate,
-                    parameters: new { category.Id, category.ParentCategoryId, category.Name, category.Slug, category.IsActive, category.SortOrder, UpdatedBy = actorUserId },
+                    parameters: new
+                    {
+                        category.Id,
+                        category.ParentCategoryId,
+                        category.Name,
+                        category.Slug,
+                        category.IsActive,
+                        category.SortOrder,
+                        UpdatedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -163,7 +207,11 @@ public sealed class CategoryRepository(IUnitOfWork unitOfWork) : ICategoryReposi
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Catalog.CategorySoftDelete,
-                    parameters: new { CategoryId = categoryId, DeletedBy = actorUserId },
+                    parameters: new
+                    {
+                        CategoryId = categoryId,
+                        DeletedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);

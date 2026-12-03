@@ -15,7 +15,10 @@ public sealed class AddressRepository(IUnitOfWork unitOfWork) : IAddressReposito
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Shopping.AddressGetAll,
-                    parameters: new { UserId = userId },
+                    parameters: new
+                    {
+                        UserId = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -30,7 +33,11 @@ public sealed class AddressRepository(IUnitOfWork unitOfWork) : IAddressReposito
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Shopping.AddressGetById,
-                    parameters: new { UserId = userId, AddressId = addressId },
+                    parameters: new
+                    {
+                        UserId = userId,
+                        AddressId = addressId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -97,7 +104,12 @@ public sealed class AddressRepository(IUnitOfWork unitOfWork) : IAddressReposito
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Shopping.AddressSetDefault,
-                    parameters: new { UserId = userId, AddressId = addressId, UpdatedBy = userId },
+                    parameters: new
+                    {
+                        UserId = userId,
+                        AddressId = addressId,
+                        UpdatedBy = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -112,7 +124,12 @@ public sealed class AddressRepository(IUnitOfWork unitOfWork) : IAddressReposito
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Shopping.AddressSoftDelete,
-                    parameters: new { UserId = userId, AddressId = addressId, DeletedBy = userId },
+                    parameters: new
+                    {
+                        UserId = userId,
+                        AddressId = addressId,
+                        DeletedBy = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);

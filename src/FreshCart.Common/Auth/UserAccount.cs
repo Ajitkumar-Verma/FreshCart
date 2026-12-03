@@ -2,15 +2,15 @@ namespace FreshCart.Common.Auth;
 
 public sealed class UserAccount
 {
-    public Guid Id { get; init; }
+    public Guid Id { get; set; }
 
-    public string Email { get; init; } = string.Empty;
-    public string NormalizedEmail { get; init; } = string.Empty;
-    public string UserName { get; init; } = string.Empty;
-    public string NormalizedUserName { get; init; } = string.Empty;
-    public string DisplayName { get; init; } = string.Empty;
-    public string? PhoneNumber { get; init; }
-    public string? SecurityStamp { get; init; }
+    public string Email { get; set; } = string.Empty;
+    public string NormalizedEmail { get; set; } = string.Empty;
+    public string UserName { get; set; } = string.Empty;
+    public string NormalizedUserName { get; set; } = string.Empty;
+    public string DisplayName { get; set; } = string.Empty;
+    public string? PhoneNumber { get; set; }
+    public string? SecurityStamp { get; set; }
 
-    public string PasswordHash { get; init; } = string.Empty;
+    public string PasswordHash { get; set; } = string.Empty;
 }

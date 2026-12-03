@@ -15,7 +15,10 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Shopping.WishlistGetAll,
-                    parameters: new { UserId = userId },
+                    parameters: new
+                    {
+                        UserId = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -30,7 +33,11 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Shopping.WishlistGetById,
-                    parameters: new { UserId = userId, WishlistId = wishlistId },
+                    parameters: new
+                    {
+                        UserId = userId,
+                        WishlistId = wishlistId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -45,7 +52,11 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Shopping.WishlistGetByName,
-                    parameters: new { UserId = userId, Name = name },
+                    parameters: new
+                    {
+                        UserId = userId,
+                        Name = name
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -60,7 +71,13 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Shopping.WishlistCreate,
-                    parameters: new { WishlistId = wishlistId, UserId = userId, Name = name, CreatedBy = userId },
+                    parameters: new
+                    {
+                        WishlistId = wishlistId,
+                        UserId = userId,
+                        Name = name,
+                        CreatedBy = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -75,7 +92,13 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Shopping.WishlistUpdate,
-                    parameters: new { UserId = userId, WishlistId = wishlistId, Name = name, UpdatedBy = userId },
+                    parameters: new
+                    {
+                        UserId = userId,
+                        WishlistId = wishlistId,
+                        Name = name,
+                        UpdatedBy = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -90,7 +113,12 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Shopping.WishlistSoftDelete,
-                    parameters: new { UserId = userId, WishlistId = wishlistId, DeletedBy = userId },
+                    parameters: new
+                    {
+                        UserId = userId,
+                        WishlistId = wishlistId,
+                        DeletedBy = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -105,7 +133,10 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Shopping.WishlistItemGetAll,
-                    parameters: new { WishlistId = wishlistId },
+                    parameters: new
+                    {
+                        WishlistId = wishlistId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -120,7 +151,11 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Shopping.WishlistItemGetId,
-                    parameters: new { WishlistId = wishlistId, ProductId = productId },
+                    parameters: new
+                    {
+                        WishlistId = wishlistId,
+                        ProductId = productId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -135,7 +170,13 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Shopping.WishlistItemCreate,
-                    parameters: new { ItemId = itemId, WishlistId = wishlistId, ProductId = productId, CreatedBy = userId },
+                    parameters: new
+                    {
+                        ItemId = itemId,
+                        WishlistId = wishlistId,
+                        ProductId = productId,
+                        CreatedBy = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -150,7 +191,12 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Shopping.WishlistItemRestore,
-                    parameters: new { WishlistId = wishlistId, ProductId = productId, UpdatedBy = userId },
+                    parameters: new
+                    {
+                        WishlistId = wishlistId,
+                        ProductId = productId,
+                        UpdatedBy = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -165,7 +211,12 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Shopping.WishlistItemSoftDelete,
-                    parameters: new { WishlistId = wishlistId, ProductId = productId, DeletedBy = userId },
+                    parameters: new
+                    {
+                        WishlistId = wishlistId,
+                        ProductId = productId,
+                        DeletedBy = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);

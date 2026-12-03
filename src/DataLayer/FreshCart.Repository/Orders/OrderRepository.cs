@@ -133,7 +133,10 @@ public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Orders.GetPaymentByOrderId,
-                    parameters: new { OrderId = orderId },
+                    parameters: new
+                    {
+                        OrderId = orderId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -171,7 +174,15 @@ public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Orders.ConfirmRazorpayPayment,
-                    parameters: new { OrderId = orderId, PaymentId = paymentId, PaidStatus = PaymentStatuses.Paid, PendingStatus = PaymentStatuses.Pending, RazorpayMethod = PaymentMethods.Razorpay, UpdatedBy = actorUserId },
+                    parameters: new
+                    {
+                        OrderId = orderId,
+                        PaymentId = paymentId,
+                        PaidStatus = PaymentStatuses.Paid,
+                        PendingStatus = PaymentStatuses.Pending,
+                        RazorpayMethod = PaymentMethods.Razorpay,
+                        UpdatedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -209,7 +220,10 @@ public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Orders.GetByUser,
-                    parameters: new { UserId = userId },
+                    parameters: new
+                    {
+                        UserId = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -224,7 +238,11 @@ public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Orders.GetById,
-                    parameters: new { OrderId = orderId, UserId = userId },
+                    parameters: new
+                    {
+                        OrderId = orderId,
+                        UserId = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -239,7 +257,10 @@ public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Orders.GetShopOrders,
-                    parameters: new { ShopId = shopId },
+                    parameters: new
+                    {
+                        ShopId = shopId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -254,7 +275,10 @@ public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Orders.GetShopOrdersByOrderId,
-                    parameters: new { OrderId = orderId },
+                    parameters: new
+                    {
+                        OrderId = orderId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -269,7 +293,10 @@ public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Orders.GetItemsByShopOrderId,
-                    parameters: new { ShopOrderId = shopOrderId },
+                    parameters: new
+                    {
+                        ShopOrderId = shopOrderId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -284,7 +311,10 @@ public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Orders.GetStockLinesByOrderId,
-                    parameters: new { OrderId = orderId },
+                    parameters: new
+                    {
+                        OrderId = orderId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -299,7 +329,10 @@ public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Orders.GetStockLinesByShopOrderId,
-                    parameters: new { ShopOrderId = shopOrderId },
+                    parameters: new
+                    {
+                        ShopOrderId = shopOrderId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -314,7 +347,10 @@ public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Orders.GetShopId,
-                    parameters: new { ShopOrderId = shopOrderId },
+                    parameters: new
+                    {
+                        ShopOrderId = shopOrderId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -329,7 +365,12 @@ public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Orders.UpdateShopStatus,
-                    parameters: new { ShopOrderId = shopOrderId, Status = status, UpdatedBy = actorUserId },
+                    parameters: new
+                    {
+                        ShopOrderId = shopOrderId,
+                        Status = status,
+                        UpdatedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -344,7 +385,12 @@ public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Orders.SetOrderStatus,
-                    parameters: new { OrderId = orderId, Status = status, UpdatedBy = actorUserId },
+                    parameters: new
+                    {
+                        OrderId = orderId,
+                        Status = status,
+                        UpdatedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -359,7 +405,12 @@ public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Orders.SetPaymentStatus,
-                    parameters: new { OrderId = orderId, Status = status, UpdatedBy = actorUserId },
+                    parameters: new
+                    {
+                        OrderId = orderId,
+                        Status = status,
+                        UpdatedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -374,7 +425,12 @@ public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Orders.SetOrderPaymentStatus,
-                    parameters: new { OrderId = orderId, Status = status, UpdatedBy = actorUserId },
+                    parameters: new
+                    {
+                        OrderId = orderId,
+                        Status = status,
+                        UpdatedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -389,7 +445,15 @@ public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Orders.AddStatusHistory,
-                    parameters: new { Id = historyId, OrderId = orderId, ShopOrderId = shopOrderId, Status = status, Note = note, ChangedByUserId = actorUserId },
+                    parameters: new
+                    {
+                        Id = historyId,
+                        OrderId = orderId,
+                        ShopOrderId = shopOrderId,
+                        Status = status,
+                        Note = note,
+                        ChangedByUserId = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);

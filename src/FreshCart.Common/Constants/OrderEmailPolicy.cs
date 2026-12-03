@@ -11,5 +11,9 @@ public static class OrderEmailPolicy
     public const int SendTimeoutSeconds = 30;
     public const int PollSeconds = 10;
     public const int MaximumListSize = 200;
+    public const int InitialRetryDelaySeconds = 30;
+    public const int MaximumRetryDelaySeconds = 3600;
+    public const int MaximumRetryExponent = 7;
+    public const string OrdersPageFragment = "#orders";
 }
 

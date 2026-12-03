@@ -15,7 +15,12 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Auth.UserPasswordUpdate,
-                    parameters: new { UserId = userId, PasswordHash = passwordHash, SecurityStamp = securityStamp },
+                    parameters: new
+                    {
+                        UserId = userId,
+                        PasswordHash = passwordHash,
+                        SecurityStamp = securityStamp
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -30,7 +35,10 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Auth.UserGetAccountById,
-                    parameters: new { UserId = userId },
+                    parameters: new
+                    {
+                        UserId = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -182,7 +190,10 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Auth.UserGetById,
-                    parameters: new { UserId = userId },
+                    parameters: new
+                    {
+                        UserId = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -213,7 +224,10 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Auth.UserGetActiveRoleUserCount,
-                    parameters: new { RoleId = roleId },
+                    parameters: new
+                    {
+                        RoleId = roleId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -229,7 +243,17 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Auth.UserUpdate,
-                    parameters: new { UserId = userId, Email = email, NormalizedEmail = normalizedEmail, UserName = email, NormalizedUserName = normalizedEmail, DisplayName = displayName, PhoneNumber = phoneNumber, UpdatedBy = updatedBy },
+                    parameters: new
+                    {
+                        UserId = userId,
+                        Email = email,
+                        NormalizedEmail = normalizedEmail,
+                        UserName = email,
+                        NormalizedUserName = normalizedEmail,
+                        DisplayName = displayName,
+                        PhoneNumber = phoneNumber,
+                        UpdatedBy = updatedBy
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -245,7 +269,11 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Auth.UserSoftDelete,
-                    parameters: new { UserId = userId, DeletedBy = deletedBy },
+                    parameters: new
+                    {
+                        UserId = userId,
+                        DeletedBy = deletedBy
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);

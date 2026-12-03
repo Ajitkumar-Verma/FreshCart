@@ -2,4 +2,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace FreshCart.Common.Auth;
 
-public sealed record ForgotPasswordRequest([Required, EmailAddress, MaxLength(256)] string Email);
+public sealed class ForgotPasswordRequest
+{
+    [Required, EmailAddress, MaxLength(256)]
+    public string Email { get; set; } = string.Empty;
+}

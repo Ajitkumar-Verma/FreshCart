@@ -1,5 +1,6 @@
 using FreshCart.Common.Constants;
 using FreshCart.Common.Orders;
+using FreshCart.Common.Localization;
 using MigraDoc.DocumentObjectModel;
 using MigraDoc.DocumentObjectModel.Tables;
 using MigraDoc.Rendering;
@@ -12,15 +13,18 @@ internal static class OrderPdfRenderer
 {
     private static readonly object FontLock = new();
 
-    public static byte[] Render(OrderDocument purchase)
+    public static byte[] Render(OrderDocument purchase, IErrorLocalizer localizer)
     {
         lock (FontLock)
         {
             GlobalFontSettings.FontResolver ??= new OrderPdfFontResolver();
         }
 
+        string Text(string key, params object?[] arguments) =>
+            string.Format(CultureInfo.InvariantCulture, localizer.GetMessage(key), arguments);
+
         var document = new Document();
-        document.Info.Title = $"FreshCart purchase invoice {purchase.Totals.OrderNumber}";
+        document.Info.Title = Text(OrderDocumentMessages.Title) + " " + purchase.Totals.OrderNumber;
         var normal = document.Styles[StyleNames.Normal]!;
         normal.Font.Name = "Noto Sans";
         normal.Font.Size = 10;
@@ -29,30 +33,30 @@ internal static class OrderPdfRenderer
         section.PageSetup.PageFormat = PageFormat.A4;
         section.PageSetup.LeftMargin = Unit.FromCentimeter(1.8);
         section.PageSetup.RightMargin = Unit.FromCentimeter(1.8);
-        section.AddParagraph("FreshCart purchase invoice", StyleNames.Heading1);
-        section.AddParagraph($"Order {purchase.Totals.OrderNumber}");
-        section.AddParagraph($"Document {purchase.DocumentNumber}");
-        section.AddParagraph($"Issued {purchase.IssuedAtUtc:yyyy-MM-dd HH:mm} UTC");
+        section.AddParagraph(Text(OrderDocumentMessages.Title), StyleNames.Heading1);
+        section.AddParagraph(Text(OrderDocumentMessages.Order, purchase.Totals.OrderNumber));
+        section.AddParagraph(Text(OrderDocumentMessages.Document, purchase.DocumentNumber));
+        section.AddParagraph(Text(OrderDocumentMessages.Issued, purchase.IssuedAtUtc));
         if (purchase.HistoricalDetailsAvailable)
         {
-            section.AddParagraph($"Purchaser: {purchase.CustomerName} | {purchase.CustomerEmail}");
+            section.AddParagraph(Text(OrderDocumentMessages.Purchaser, purchase.CustomerName, purchase.CustomerEmail));
             var address = purchase.DeliveryAddress!;
-            section.AddParagraph($"Deliver to: {address.RecipientName} | {address.Phone}");
-            section.AddParagraph($"{address.AddressLine}, {address.City} {address.PostalCode}");
+            section.AddParagraph(Text(OrderDocumentMessages.Recipient, address.RecipientName, address.Phone));
+            section.AddParagraph(Text(OrderDocumentMessages.Address, address.AddressLine, address.City, address.PostalCode));
         }
         else
         {
-            section.AddParagraph("Historical purchaser, seller and delivery details are unavailable for this older order.");
+            section.AddParagraph(Text(OrderDocumentMessages.Legacy));
         }
 
         foreach (var shipment in purchase.Shipments)
         {
-            section.AddParagraph(shipment.ShopName ?? $"Shop {shipment.ShopId}", StyleNames.Heading2);
-            section.AddParagraph($"Dispatch branch: {shipment.BranchName ?? "Unavailable"}");
+            section.AddParagraph(shipment.ShopName ?? Text(OrderDocumentMessages.Shop, shipment.ShopId), StyleNames.Heading2);
+            section.AddParagraph(Text(OrderDocumentMessages.Branch, shipment.BranchName ?? Text(OrderDocumentMessages.Unavailable)));
             if (shipment.DispatchAddress is not null)
                 section.AddParagraph(shipment.DispatchAddress);
-            section.AddParagraph($"Delivery: {shipment.DeliveryDate:yyyy-MM-dd} {shipment.StartsAt} - {shipment.EndsAt}");
-            section.AddParagraph($"Status: {OrderStatusNames.Get(shipment.Status)}");
+            section.AddParagraph(Text(OrderDocumentMessages.Delivery, shipment.DeliveryDate, shipment.StartsAt, shipment.EndsAt));
+            section.AddParagraph(Text(OrderDocumentMessages.Status, localizer.GetMessage(OrderStatusNames.GetResourceKey(shipment.Status))));
             var table = section.AddTable();
             table.Borders.Width = 0.3;
             foreach (var width in new[] { 7.0, 2.0, 3.0, 3.4 })
@@ -60,7 +64,7 @@ internal static class OrderPdfRenderer
             var header = table.AddRow();
             header.HeadingFormat = true;
             header.Shading.Color = Colors.LightGray;
-            SetCells(header, "Product / unit", "Quantity", "Unit price", "Line total");
+            SetCells(header, Text(OrderDocumentMessages.ProductUnit), Text(OrderDocumentMessages.Quantity), Text(OrderDocumentMessages.UnitPrice), Text(OrderDocumentMessages.LineTotal));
             foreach (var item in shipment.Items)
             {
                 SetCells(table.AddRow(), $"{item.ProductName} / {item.UnitName}",
@@ -68,30 +72,30 @@ internal static class OrderPdfRenderer
                     Money(item.UnitPrice, purchase.Totals.CurrencyCode),
                     Money(item.LineTotal, purchase.Totals.CurrencyCode));
             }
-            section.AddParagraph($"Items {Money(shipment.Subtotal, purchase.Totals.CurrencyCode)} | Delivery {Money(shipment.DeliveryFee, purchase.Totals.CurrencyCode)}");
+            section.AddParagraph(Text(OrderDocumentMessages.ShipmentAmounts, Money(shipment.Subtotal, purchase.Totals.CurrencyCode), Money(shipment.DeliveryFee, purchase.Totals.CurrencyCode)));
             if (shipment.DiscountAmount.HasValue)
-                section.AddParagraph($"Discount {Money(shipment.DiscountAmount.Value, purchase.Totals.CurrencyCode)} | Shop total {Money(shipment.GrandTotal!.Value, purchase.Totals.CurrencyCode)}");
+                section.AddParagraph(Text(OrderDocumentMessages.ShipmentDiscount, Money(shipment.DiscountAmount.Value, purchase.Totals.CurrencyCode), Money(shipment.GrandTotal!.Value, purchase.Totals.CurrencyCode)));
         }
 
-        section.AddParagraph("Order totals", StyleNames.Heading2);
-        section.AddParagraph($"Subtotal: {Money(purchase.Totals.Subtotal, purchase.Totals.CurrencyCode)}");
-        section.AddParagraph($"Delivery: {Money(purchase.Totals.DeliveryFee, purchase.Totals.CurrencyCode)}");
-        section.AddParagraph($"Discount: {Money(purchase.Totals.DiscountAmount, purchase.Totals.CurrencyCode)} {purchase.CouponCode}");
-        section.AddParagraph($"Grand total: {Money(purchase.Totals.GrandTotal, purchase.Totals.CurrencyCode)}");
-        section.AddParagraph($"Paid: {Money(purchase.AmountPaid, purchase.Totals.CurrencyCode)} | Refunded: {Money(purchase.AmountRefunded, purchase.Totals.CurrencyCode)} | Due: {Money(purchase.AmountDue, purchase.Totals.CurrencyCode)}");
+        section.AddParagraph(Text(OrderDocumentMessages.Totals), StyleNames.Heading2);
+        section.AddParagraph(Text(OrderDocumentMessages.Subtotal, Money(purchase.Totals.Subtotal, purchase.Totals.CurrencyCode)));
+        section.AddParagraph(Text(OrderDocumentMessages.DeliveryFee, Money(purchase.Totals.DeliveryFee, purchase.Totals.CurrencyCode)));
+        section.AddParagraph(Text(OrderDocumentMessages.Discount, Money(purchase.Totals.DiscountAmount, purchase.Totals.CurrencyCode), purchase.CouponCode));
+        section.AddParagraph(Text(OrderDocumentMessages.GrandTotal, Money(purchase.Totals.GrandTotal, purchase.Totals.CurrencyCode)));
+        section.AddParagraph(Text(OrderDocumentMessages.PaymentAmounts, Money(purchase.AmountPaid, purchase.Totals.CurrencyCode), Money(purchase.AmountRefunded, purchase.Totals.CurrencyCode), Money(purchase.AmountDue, purchase.Totals.CurrencyCode)));
         if (purchase.Payment is not null)
         {
-            section.AddParagraph($"Payment method: {(purchase.Payment.Method == PaymentMethods.CashOnDelivery ? "Cash on delivery" : "Razorpay")}");
-            section.AddParagraph($"Payment status: {OrderStatusNames.Payment(purchase.Payment.Status)}");
+            section.AddParagraph(Text(OrderDocumentMessages.PaymentMethod, Text(purchase.Payment.Method == PaymentMethods.CashOnDelivery ? OrderDocumentMessages.CashOnDelivery : OrderDocumentMessages.Razorpay)));
+            section.AddParagraph(Text(OrderDocumentMessages.PaymentStatus, localizer.GetMessage(OrderStatusNames.PaymentResourceKey(purchase.Payment.Status))));
             if (purchase.Payment.GatewayReference is not null)
-                section.AddParagraph($"Payment reference: {purchase.Payment.GatewayReference}");
+                section.AddParagraph(Text(OrderDocumentMessages.PaymentReference, purchase.Payment.GatewayReference));
         }
-        section.AddParagraph("Amounts reflect the recorded purchase. Tax details are not configured.");
+        section.AddParagraph(Text(OrderDocumentMessages.TaxNote));
         var footer = section.Footers.Primary.AddParagraph();
         footer.Format.Alignment = ParagraphAlignment.Center;
-        footer.AddText("FreshCart | Page ");
+        footer.AddText(Text(OrderDocumentMessages.Footer));
         footer.AddPageField();
-        footer.AddText(" of ");
+        footer.AddText(Text(OrderDocumentMessages.FooterOf));
         footer.AddNumPagesField();
         var renderer = new PdfDocumentRenderer { Document = document };
         renderer.RenderDocument();

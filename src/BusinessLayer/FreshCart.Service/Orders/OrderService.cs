@@ -615,7 +615,7 @@ public sealed class OrderService(
             if (!slot.IsActive)
                 throw new ConflictAppException(AppErrorCodes.CheckoutDeliverySlotInactive);
             var utcToday = DateOnly.FromDateTime(DateTime.UtcNow);
-            if (selection.DeliveryDate < utcToday || selection.DeliveryDate > utcToday.AddDays(14) ||
+            if (selection.DeliveryDate < utcToday || selection.DeliveryDate > utcToday.AddDays(DeliveryPolicy.MaximumAdvanceDays) ||
                 selection.DeliveryDate == utcToday && slot.StartsAt <= DateTime.UtcNow.TimeOfDay)
                 throw new ConflictAppException(AppErrorCodes.CheckoutDeliveryTimeUnavailable);
 
@@ -633,7 +633,13 @@ public sealed class OrderService(
 
             subtotal += shopSubtotal;
             deliveryFee += zone.DeliveryFee;
-            checkoutLines.Add(new CheckoutLine(group.Key, selection, zone.DeliveryFee, group.ToList()));
+            checkoutLines.Add(new CheckoutLine
+            {
+                ShopId = group.Key,
+                Selection = selection,
+                DeliveryFee = zone.DeliveryFee,
+                Items = group.ToList()
+            });
 
             foreach (var item in group)
             {
@@ -665,20 +671,41 @@ public sealed class OrderService(
         var grandTotal = RoundMoney(subtotal + deliveryFee - discount);
         if (request.PaymentMethod == PaymentMethods.Razorpay && grandTotal <= 0)
             throw new ValidationAppException();
-        return new PreparedCheckout(cart, checkoutLines, appliedCoupon,
-            new CheckoutQuote(subtotal, deliveryFee, discount, grandTotal, currencyCodes[0].ToUpperInvariant()));
+        return new PreparedCheckout
+        {
+            Cart = cart,
+            Lines = checkoutLines,
+            Coupon = appliedCoupon,
+            Quote = new CheckoutQuote
+            {
+                Subtotal = subtotal,
+                DeliveryFee = deliveryFee,
+                DiscountAmount = discount,
+                GrandTotal = grandTotal,
+                CurrencyCode = currencyCodes[0].ToUpperInvariant()
+            }
+        };
     }
 
-    private sealed record PreparedCheckout(Cart Cart, List<CheckoutLine> Lines, Coupon? Coupon, CheckoutQuote Quote);
-
-    private sealed class CheckoutLine(Guid shopId, ShopCheckoutSelection selection, decimal deliveryFee, IReadOnlyList<CartItem> items)
+    private sealed class PreparedCheckout
     {
-        public Guid ShopId { get; } = shopId;
+        public Cart Cart { get; set; } = new();
 
-        public ShopCheckoutSelection Selection { get; } = selection;
+        public List<CheckoutLine> Lines { get; set; } = new();
 
-        public decimal DeliveryFee { get; } = deliveryFee;
+        public Coupon? Coupon { get; set; }
 
-        public IReadOnlyList<CartItem> Items { get; } = items;
+        public CheckoutQuote Quote { get; set; } = new();
+    }
+
+    private sealed class CheckoutLine
+    {
+        public Guid ShopId { get; set; }
+
+        public ShopCheckoutSelection Selection { get; set; } = new();
+
+        public decimal DeliveryFee { get; set; }
+
+        public IReadOnlyList<CartItem> Items { get; set; } = Array.Empty<CartItem>();
     }
 }

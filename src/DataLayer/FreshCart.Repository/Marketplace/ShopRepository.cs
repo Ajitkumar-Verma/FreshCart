@@ -29,7 +29,10 @@ public sealed class ShopRepository(IUnitOfWork unitOfWork) : IShopRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Marketplace.ShopGetManaged,
-                    parameters: new { UserId = userId },
+                    parameters: new
+                    {
+                        UserId = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -44,7 +47,10 @@ public sealed class ShopRepository(IUnitOfWork unitOfWork) : IShopRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Marketplace.ShopGetById,
-                    parameters: new { ShopId = shopId },
+                    parameters: new
+                    {
+                        ShopId = shopId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -59,7 +65,10 @@ public sealed class ShopRepository(IUnitOfWork unitOfWork) : IShopRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Marketplace.ShopGetBySlug,
-                    parameters: new { Slug = slug },
+                    parameters: new
+                    {
+                        Slug = slug
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -74,7 +83,11 @@ public sealed class ShopRepository(IUnitOfWork unitOfWork) : IShopRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Marketplace.ShopCanManage,
-                    parameters: new { ShopId = shopId, UserId = userId },
+                    parameters: new
+                    {
+                        ShopId = shopId,
+                        UserId = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -89,7 +102,11 @@ public sealed class ShopRepository(IUnitOfWork unitOfWork) : IShopRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Marketplace.ShopCanManageMemberships,
-                    parameters: new { ShopId = shopId, UserId = userId },
+                    parameters: new
+                    {
+                        ShopId = shopId,
+                        UserId = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -104,7 +121,15 @@ public sealed class ShopRepository(IUnitOfWork unitOfWork) : IShopRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Marketplace.ShopCreate,
-                    parameters: new { shop.Id, shop.Name, shop.Slug, shop.Description, shop.OwnerUserId, CreatedBy = actorUserId },
+                    parameters: new
+                    {
+                        shop.Id,
+                        shop.Name,
+                        shop.Slug,
+                        shop.Description,
+                        shop.OwnerUserId,
+                        CreatedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -119,7 +144,14 @@ public sealed class ShopRepository(IUnitOfWork unitOfWork) : IShopRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Marketplace.ShopUpdate,
-                    parameters: new { shop.Id, shop.Name, shop.Slug, shop.Description, UpdatedBy = actorUserId },
+                    parameters: new
+                    {
+                        shop.Id,
+                        shop.Name,
+                        shop.Slug,
+                        shop.Description,
+                        UpdatedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -134,7 +166,12 @@ public sealed class ShopRepository(IUnitOfWork unitOfWork) : IShopRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Marketplace.ShopSetStatus,
-                    parameters: new { ShopId = shopId, Status = status, UpdatedBy = actorUserId },
+                    parameters: new
+                    {
+                        ShopId = shopId,
+                        Status = status,
+                        UpdatedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -149,7 +186,12 @@ public sealed class ShopRepository(IUnitOfWork unitOfWork) : IShopRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Marketplace.ShopSetPlatformFee,
-                    parameters: new { ShopId = shopId, PlatformFeePercent = platformFeePercent, UpdatedBy = actorUserId },
+                    parameters: new
+                    {
+                        ShopId = shopId,
+                        PlatformFeePercent = platformFeePercent,
+                        UpdatedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -164,7 +206,11 @@ public sealed class ShopRepository(IUnitOfWork unitOfWork) : IShopRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Marketplace.ShopSoftDelete,
-                    parameters: new { ShopId = shopId, DeletedBy = actorUserId },
+                    parameters: new
+                    {
+                        ShopId = shopId,
+                        DeletedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);

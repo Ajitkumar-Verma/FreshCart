@@ -15,7 +15,10 @@ public sealed class ProductImageRepository(IUnitOfWork unitOfWork) : IProductIma
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Catalog.ProductImageGetByProduct,
-                    parameters: new { ProductId = productId },
+                    parameters: new
+                    {
+                        ProductId = productId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -30,7 +33,11 @@ public sealed class ProductImageRepository(IUnitOfWork unitOfWork) : IProductIma
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Catalog.ProductImageGetById,
-                    parameters: new { ProductId = productId, ImageId = imageId },
+                    parameters: new
+                    {
+                        ProductId = productId,
+                        ImageId = imageId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -45,7 +52,15 @@ public sealed class ProductImageRepository(IUnitOfWork unitOfWork) : IProductIma
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Catalog.ProductImageCreate,
-                    parameters: new { image.Id, image.ProductId, image.ImageUrl, image.AltText, image.SortOrder, CreatedBy = actorUserId },
+                    parameters: new
+                    {
+                        image.Id,
+                        image.ProductId,
+                        image.ImageUrl,
+                        image.AltText,
+                        image.SortOrder,
+                        CreatedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -60,7 +75,15 @@ public sealed class ProductImageRepository(IUnitOfWork unitOfWork) : IProductIma
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Catalog.ProductImageUpdate,
-                    parameters: new { image.Id, image.ProductId, image.ImageUrl, image.AltText, image.SortOrder, UpdatedBy = actorUserId },
+                    parameters: new
+                    {
+                        image.Id,
+                        image.ProductId,
+                        image.ImageUrl,
+                        image.AltText,
+                        image.SortOrder,
+                        UpdatedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -75,7 +98,12 @@ public sealed class ProductImageRepository(IUnitOfWork unitOfWork) : IProductIma
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Catalog.ProductImageSoftDelete,
-                    parameters: new { ProductId = productId, ImageId = imageId, DeletedBy = actorUserId },
+                    parameters: new
+                    {
+                        ProductId = productId,
+                        ImageId = imageId,
+                        DeletedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);

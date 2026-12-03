@@ -15,7 +15,10 @@ public sealed class ReviewRepository(IUnitOfWork unitOfWork) : IReviewRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Reviews.GetById,
-                    parameters: new { ReviewId = reviewId },
+                    parameters: new
+                    {
+                        ReviewId = reviewId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -30,7 +33,11 @@ public sealed class ReviewRepository(IUnitOfWork unitOfWork) : IReviewRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Reviews.ReportExists,
-                    parameters: new { ReviewId = reviewId, ReporterUserId = reporterUserId },
+                    parameters: new
+                    {
+                        ReviewId = reviewId,
+                        ReporterUserId = reporterUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -45,7 +52,14 @@ public sealed class ReviewRepository(IUnitOfWork unitOfWork) : IReviewRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Reviews.ReportCreate,
-                    parameters: new { report.Id, report.ReviewId, report.ReporterUserId, report.Reason, CreatedBy = actorUserId },
+                    parameters: new
+                    {
+                        report.Id,
+                        report.ReviewId,
+                        report.ReporterUserId,
+                        report.Reason,
+                        CreatedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -74,7 +88,13 @@ public sealed class ReviewRepository(IUnitOfWork unitOfWork) : IReviewRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Reviews.ReportResolve,
-                    parameters: new { ReportId = reportId, Status = status, Resolution = resolution, ReviewedBy = actorUserId },
+                    parameters: new
+                    {
+                        ReportId = reportId,
+                        Status = status,
+                        Resolution = resolution,
+                        ReviewedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -89,7 +109,10 @@ public sealed class ReviewRepository(IUnitOfWork unitOfWork) : IReviewRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Reviews.GetByProduct,
-                    parameters: new { ProductId = productId },
+                    parameters: new
+                    {
+                        ProductId = productId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -104,7 +127,11 @@ public sealed class ReviewRepository(IUnitOfWork unitOfWork) : IReviewRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Reviews.GetByOrderItem,
-                    parameters: new { UserId = userId, OrderItemId = orderItemId },
+                    parameters: new
+                    {
+                        UserId = userId,
+                        OrderItemId = orderItemId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -119,7 +146,12 @@ public sealed class ReviewRepository(IUnitOfWork unitOfWork) : IReviewRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Reviews.CanReviewOrderItem,
-                    parameters: new { UserId = userId, ProductId = productId, OrderItemId = orderItemId },
+                    parameters: new
+                    {
+                        UserId = userId,
+                        ProductId = productId,
+                        OrderItemId = orderItemId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -134,7 +166,17 @@ public sealed class ReviewRepository(IUnitOfWork unitOfWork) : IReviewRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Reviews.Create,
-                    parameters: new { review.Id, review.ProductId, review.UserId, review.OrderItemId, review.Rating, review.Comment, review.IsPublished, CreatedBy = actorUserId },
+                    parameters: new
+                    {
+                        review.Id,
+                        review.ProductId,
+                        review.UserId,
+                        review.OrderItemId,
+                        review.Rating,
+                        review.Comment,
+                        review.IsPublished,
+                        CreatedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -149,7 +191,14 @@ public sealed class ReviewRepository(IUnitOfWork unitOfWork) : IReviewRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Reviews.Update,
-                    parameters: new { review.Id, review.UserId, review.Rating, review.Comment, UpdatedBy = actorUserId },
+                    parameters: new
+                    {
+                        review.Id,
+                        review.UserId,
+                        review.Rating,
+                        review.Comment,
+                        UpdatedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -164,7 +213,12 @@ public sealed class ReviewRepository(IUnitOfWork unitOfWork) : IReviewRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Reviews.SetPublished,
-                    parameters: new { ReviewId = reviewId, IsPublished = isPublished, UpdatedBy = actorUserId },
+                    parameters: new
+                    {
+                        ReviewId = reviewId,
+                        IsPublished = isPublished,
+                        UpdatedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -179,7 +233,11 @@ public sealed class ReviewRepository(IUnitOfWork unitOfWork) : IReviewRepository
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Reviews.SoftDelete,
-                    parameters: new { ReviewId = reviewId, UserId = userId },
+                    parameters: new
+                    {
+                        ReviewId = reviewId,
+                        UserId = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);

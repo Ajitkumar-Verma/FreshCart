@@ -56,7 +56,11 @@ public sealed class LocalProductImageStorage(IWebHostEnvironment environment, IO
             if (File.Exists(path)) File.Delete(path);
             throw;
         }
-        return new StoredProductImage($"/uploads/{Path.GetFileName(path)}", path);
+        return new StoredProductImage
+        {
+            Url = $"/uploads/{Path.GetFileName(path)}",
+            PhysicalPath = path
+        };
     }
 
     public Task DeleteAsync(string url, CancellationToken cancellationToken = default)

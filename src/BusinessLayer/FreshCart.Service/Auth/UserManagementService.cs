@@ -53,7 +53,7 @@ public sealed class UserManagementService(
             DisplayName = displayName,
             PhoneNumber = request.PhoneNumber?.Trim()
         };
-        account = WithPasswordHash(account, passwordHasher.HashPassword(account, request.Password));
+        account.PasswordHash = passwordHasher.HashPassword(account, request.Password);
 
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
@@ -141,8 +141,17 @@ public sealed class UserManagementService(
         return roleName ?? throw new ValidationAppException(AppErrorCodes.RoleAssignmentNotAllowed);
     }
 
-    private static ManagedUserResponse ToResponse(ManagedUserRecord record, IReadOnlyList<string> roles) =>
-        new(record.Id, record.Email, record.DisplayName, record.PhoneNumber, record.CreatedOn, record.UpdatedOn, roles);
+    private static ManagedUserResponse ToResponse(ManagedUserRecord user, IReadOnlyList<string> roles) =>
+        new()
+        {
+            Id = user.Id,
+            Email = user.Email,
+            DisplayName = user.DisplayName,
+            PhoneNumber = user.PhoneNumber,
+            CreatedOn = user.CreatedOn,
+            UpdatedOn = user.UpdatedOn,
+            Roles = roles
+        };
 
     private static string NormalizeEmailInput(string email)
     {
@@ -158,15 +167,4 @@ public sealed class UserManagementService(
 
     private static string NormalizeEmail(string email) => email.ToUpperInvariant();
 
-    private static UserAccount WithPasswordHash(UserAccount account, string passwordHash) => new()
-    {
-        Id = account.Id,
-        Email = account.Email,
-        NormalizedEmail = account.NormalizedEmail,
-        UserName = account.UserName,
-        NormalizedUserName = account.NormalizedUserName,
-        DisplayName = account.DisplayName,
-        PhoneNumber = account.PhoneNumber,
-        PasswordHash = passwordHash
-    };
 }

@@ -1,9 +1,16 @@
 namespace FreshCart.Common.Auth;
 
-public sealed record ManagedUserRecord(
-    Guid Id,
-    string Email,
-    string DisplayName,
-    string? PhoneNumber,
-    DateTime CreatedOn,
-    DateTime? UpdatedOn);
+public sealed class ManagedUserRecord
+{
+    public Guid Id { get; set; }
+
+    public string Email { get; set; } = string.Empty;
+
+    public string DisplayName { get; set; } = string.Empty;
+
+    public string? PhoneNumber { get; set; }
+
+    public DateTime CreatedOn { get; set; }
+
+    public DateTime? UpdatedOn { get; set; }
+}

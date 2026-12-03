@@ -22,6 +22,7 @@ public interface IDeliveryConfigurationService
     /// <summary>Lists active slot templates configured for a shop branch.</summary>
     Task<IReadOnlyList<DeliverySlot>> GetSlotsAsync(Guid shopId, Guid branchId, Guid actorUserId, CancellationToken cancellationToken = default);
 
+    /// <summary>Lists available delivery windows and remaining capacity for the requested branch and date.</summary>
     Task<IReadOnlyList<DeliverySlotAvailability>> GetAvailableSlotsAsync(Guid branchId, DateOnly deliveryDate, CancellationToken cancellationToken = default);
 
     /// <summary>Creates one recurring delivery slot template.</summary>

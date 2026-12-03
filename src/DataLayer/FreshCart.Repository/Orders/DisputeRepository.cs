@@ -15,7 +15,11 @@ public sealed class DisputeRepository(IUnitOfWork unitOfWork) : IDisputeReposito
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Disputes.Exists,
-                    parameters: new { OrderId = orderId, UserId = userId },
+                    parameters: new
+                    {
+                        OrderId = orderId,
+                        UserId = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -66,7 +70,13 @@ public sealed class DisputeRepository(IUnitOfWork unitOfWork) : IDisputeReposito
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Disputes.Resolve,
-                    parameters: new { DisputeId = disputeId, Status = status, Resolution = resolution, ResolvedBy = actorUserId },
+                    parameters: new
+                    {
+                        DisputeId = disputeId,
+                        Status = status,
+                        Resolution = resolution,
+                        ResolvedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);

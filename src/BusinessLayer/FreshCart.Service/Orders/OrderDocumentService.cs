@@ -2,6 +2,7 @@ using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Orders;
 using FreshCart.Common.Persistence;
+using FreshCart.Common.Localization;
 using FreshCart.IRepository.Marketplace;
 using FreshCart.IRepository.Orders;
 using FreshCart.IRepository.Shopping;
@@ -18,7 +19,8 @@ public sealed class OrderDocumentService(
     IShopRepository shops,
     IShopBranchRepository branches,
     IDeliveryConfigurationRepository delivery,
-    IIdGenerator idGenerator) : IOrderDocumentService
+    IIdGenerator idGenerator,
+    IErrorLocalizer localizer) : IOrderDocumentService
 {
     public async Task CaptureAsync(Guid orderId, CheckoutRequest request, Guid? couponShopId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
@@ -86,7 +88,11 @@ public sealed class OrderDocumentService(
     {
         var document = await GetAsync(orderId, actorUserId, isPlatformAdmin, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        return new OrderPdf($"{document.DocumentNumber}.pdf", OrderPdfRenderer.Render(document));
+        return new OrderPdf
+        {
+            FileName = $"{document.DocumentNumber}.pdf",
+            Content = OrderPdfRenderer.Render(document, localizer)
+        };
     }
 
     private async Task<OrderDocument> BuildLegacyAsync(OrderSummary order, CancellationToken cancellationToken)

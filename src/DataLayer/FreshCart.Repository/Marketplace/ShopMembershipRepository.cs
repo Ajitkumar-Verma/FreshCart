@@ -15,7 +15,10 @@ public sealed class ShopMembershipRepository(IUnitOfWork unitOfWork) : IShopMemb
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Marketplace.ShopMembershipGetByShop,
-                    parameters: new { ShopId = shopId },
+                    parameters: new
+                    {
+                        ShopId = shopId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -30,7 +33,11 @@ public sealed class ShopMembershipRepository(IUnitOfWork unitOfWork) : IShopMemb
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Marketplace.ShopMembershipGetById,
-                    parameters: new { ShopId = shopId, MembershipId = membershipId },
+                    parameters: new
+                    {
+                        ShopId = shopId,
+                        MembershipId = membershipId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -45,7 +52,11 @@ public sealed class ShopMembershipRepository(IUnitOfWork unitOfWork) : IShopMemb
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Marketplace.ShopMembershipExists,
-                    parameters: new { ShopId = shopId, UserId = userId },
+                    parameters: new
+                    {
+                        ShopId = shopId,
+                        UserId = userId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -60,7 +71,14 @@ public sealed class ShopMembershipRepository(IUnitOfWork unitOfWork) : IShopMemb
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Marketplace.ShopMembershipCreate,
-                    parameters: new { membership.Id, membership.ShopId, membership.UserId, membership.RoleName, CreatedBy = actorUserId },
+                    parameters: new
+                    {
+                        membership.Id,
+                        membership.ShopId,
+                        membership.UserId,
+                        membership.RoleName,
+                        CreatedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -75,7 +93,13 @@ public sealed class ShopMembershipRepository(IUnitOfWork unitOfWork) : IShopMemb
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Marketplace.ShopMembershipUpdate,
-                    parameters: new { membership.Id, membership.ShopId, membership.RoleName, UpdatedBy = actorUserId },
+                    parameters: new
+                    {
+                        membership.Id,
+                        membership.ShopId,
+                        membership.RoleName,
+                        UpdatedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
@@ -90,7 +114,12 @@ public sealed class ShopMembershipRepository(IUnitOfWork unitOfWork) : IShopMemb
             {
                 var command = new CommandDefinition(
                     commandText: StoredProcedure.Marketplace.ShopMembershipSoftDelete,
-                    parameters: new { ShopId = shopId, MembershipId = membershipId, DeletedBy = actorUserId },
+                    parameters: new
+                    {
+                        ShopId = shopId,
+                        MembershipId = membershipId,
+                        DeletedBy = actorUserId
+                    },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
