@@ -171,6 +171,7 @@ public static class StoredProcedure
 
     public static class Coupons
     {
+        public const string GetOfferCandidates = "dbo.Coupon_GetOfferCandidates";
         public const string GetAll = "dbo.Coupon_GetAll";
         public const string GetById = "dbo.Coupon_GetById";
         public const string GetByCode = "dbo.Coupon_GetByCode";

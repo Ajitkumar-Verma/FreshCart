@@ -8,6 +8,20 @@ namespace FreshCart.Repository.Shopping;
 
 public sealed class CouponRepository(IUnitOfWork unitOfWork) : ICouponRepository
 {
+    public async Task<IReadOnlyList<CouponOfferCandidate>> GetOfferCandidatesAsync(CancellationToken cancellationToken = default)
+    {
+        return await unitOfWork.WithConnectionAsync(
+            async (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Coupons.GetOfferCandidates,
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return (await connection.QueryAsync<CouponOfferCandidate>(command)).AsList();
+            }, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Coupon>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(

@@ -95,13 +95,33 @@ try {
     }
     $addressBody = @{label='Home'; recipientName='Delivery Recipient'; phone='9999999999'; addressLine='Original street'; city='Pune'; postalCode='411001'; isDefault=$true}
     $address = Invoke-OrderApi POST 'addresses' $addressBody $customer.accessToken 201
-    $null = Invoke-OrderApi POST 'coupons' @{code='TEN'; discountType=0; discountValue=10; minimumOrder=0; startsAt=[DateTime]::UtcNow.AddDays(-1).ToString('o'); endsAt=[DateTime]::UtcNow.AddDays(2).ToString('o')} $admin.accessToken 201
+    $null = Invoke-OrderApi POST 'coupons' @{code='TEN'; discountType=0; discountValue=10; minimumOrder=0; usageLimit=1; startsAt=[DateTime]::UtcNow.AddDays(-1).ToString('o'); endsAt=[DateTime]::UtcNow.AddDays(2).ToString('o')} $admin.accessToken 201
+    $null = Invoke-OrderApi GET 'coupons/available' $null '' 401
+    $null = Invoke-OrderApi GET 'coupons' $null $customer.accessToken 403
+    foreach ($offer in @(
+        @{code='FIXED'; discountType=1; discountValue=25; minimumOrder=0},
+        @{code='SHOP'; discountType=0; discountValue=10; minimumOrder=0; shopId=$selections[0].shopId},
+        @{code='TOO-HIGH'; discountType=1; discountValue=25; minimumOrder=500},
+        @{code='OLD'; discountType=1; discountValue=25; minimumOrder=0; startsAt=[DateTime]::UtcNow.AddDays(-3).ToString('o'); endsAt=[DateTime]::UtcNow.AddDays(-2).ToString('o')},
+        @{code='FUTURE'; discountType=1; discountValue=25; minimumOrder=0; startsAt=[DateTime]::UtcNow.AddDays(2).ToString('o'); endsAt=[DateTime]::UtcNow.AddDays(3).ToString('o')}
+    )) {
+        if (-not $offer.ContainsKey('startsAt')) { $offer.startsAt=[DateTime]::UtcNow.AddDays(-1).ToString('o'); $offer.endsAt=[DateTime]::UtcNow.AddDays(2).ToString('o') }
+        $null = Invoke-OrderApi POST 'coupons' $offer $admin.accessToken 201
+    }
+    $offers = @(Invoke-OrderApi GET 'coupons/available' $null $customer.accessToken)
+    Assert-OrderTest ($offers.Count -eq 3 -and $offers[0].code -eq 'TEN' -and $offers[0].estimatedDiscount -eq 40) 'Offers eligibility or savings order is wrong.'
+    Assert-OrderTest (($offers | Where-Object code -eq 'SHOP').estimatedDiscount -eq 20) 'Shop offer included another shop subtotal.'
+    Assert-OrderTest (@(Invoke-OrderApi GET 'coupons/available' $null $other.accessToken).Count -eq 0) 'Offers exposed another customer cart.'
     $checkout = @{addressId=$address.id; shops=$selections; paymentMethod=0; couponCode='TEN'}
     $quote = Invoke-OrderApi POST 'orders/checkout/preview' $checkout $customer.accessToken
     Assert-OrderTest ($quote.grandTotal -eq 410) 'Preview must include two shops, delivery and coupon.'
     Assert-OrderTest ((Invoke-TestSql 'SELECT COUNT(*) FROM dbo.Orders') -eq '0') 'Preview created an order.'
     $order = Invoke-OrderApi POST 'orders/checkout' $checkout $customer.accessToken 201
     Assert-OrderTest ($order.grandTotal -eq $quote.grandTotal) 'Checkout differs from preview.'
+    $null = Invoke-OrderApi POST "cart/items/$($products[0].productVariantId)" @{quantity=2} $customer.accessToken
+    $usedOffers = @(Invoke-OrderApi GET 'coupons/available' $null $customer.accessToken)
+    Assert-OrderTest (-not ($usedOffers.code -contains 'TEN')) 'Exhausted coupon was offered again.'
+
     $invoice = Invoke-OrderApi GET "orders/$($order.id)/invoice" $null $customer.accessToken
     Assert-OrderTest ($invoice.historicalDetailsAvailable -and $invoice.shipments.Count -eq 2) 'Missing immutable document.'
     Assert-OrderTest (($invoice.shipments | Measure-Object grandTotal -Sum).Sum -eq 410) 'Shop discount allocation does not reconcile.'

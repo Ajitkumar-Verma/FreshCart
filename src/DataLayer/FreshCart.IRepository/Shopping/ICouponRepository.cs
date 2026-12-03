@@ -4,6 +4,9 @@ namespace FreshCart.IRepository.Shopping;
 
 public interface ICouponRepository
 {
+    /// <summary>Reads active offer candidates with their shop names and usage counts for service-side eligibility checks.</summary>
+    Task<IReadOnlyList<CouponOfferCandidate>> GetOfferCandidatesAsync(CancellationToken cancellationToken = default);
+
     /// <summary>Lists active, non-deleted coupons.</summary>
     Task<IReadOnlyList<Coupon>> GetAllAsync(CancellationToken cancellationToken = default);
 

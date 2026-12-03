@@ -162,6 +162,7 @@
     <Build Include="Stored Procedures\Notification_MarkRead.sql" />
     <Build Include="Stored Procedures\Notification_SoftDelete.sql" />
     <Build Include="Stored Procedures\Coupon_GetAll.sql" />
+    <Build Include="Stored Procedures\Coupon_GetOfferCandidates.sql" />
     <Build Include="Stored Procedures\Coupon_GetById.sql" />
     <Build Include="Stored Procedures\Coupon_GetByCode.sql" />
     <Build Include="Stored Procedures\Coupon_Create.sql" />

@@ -18,6 +18,28 @@ public sealed class CouponsController(
     IErrorLocalizer localizer,
     ILogger<CouponsController> logger) : ApiControllerBase(localizer, logger)
 {
+    /// <summary>Lists offers currently eligible for the signed-in customer's cart.</summary>
+    /// <param name="cancellationToken">Request cancellation token.</param>
+    /// <response code="200">Eligible offers, sorted by estimated savings.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="500">Offers could not be loaded.</response>
+    [HttpGet(ApiRoutes.CouponAvailable)]
+    [Authorize]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<CouponOffer>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetAvailable(CancellationToken cancellationToken)
+    {
+        try
+        {
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+            return CreateSuccessResponse(await coupons.GetAvailableAsync(GetActorId(), cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
     /// <summary>Lists coupon records for platform administration.</summary>
     /// <param name="cancellationToken">Request cancellation token.</param>
     /// <response code="200">Returns active coupons.</response>

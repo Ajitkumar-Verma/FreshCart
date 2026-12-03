@@ -1,6 +1,6 @@
 namespace FreshCart.Common.Shopping;
 
-public sealed class Coupon
+public class Coupon
 {
     public Guid Id { get; set; }
 

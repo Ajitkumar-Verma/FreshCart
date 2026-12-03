@@ -8,8 +8,43 @@ using FreshCart.IService.Shopping;
 
 namespace FreshCart.Service.Shopping;
 
-public sealed class CouponService(ICouponRepository coupons, IShopRepository shops, IIdGenerator idGenerator) : ICouponService
+public sealed class CouponService(ICouponRepository coupons, IShopRepository shops, IIdGenerator idGenerator, ICartRepository carts) : ICouponService
 {
+    public async Task<IReadOnlyList<CouponOffer>> GetAvailableAsync(Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        var cart = await carts.GetByUserIdAsync(actorUserId, cancellationToken);
+        if (cart is null) return Array.Empty<CouponOffer>();
+        var items = (await carts.GetItemsAsync(cart.Id, cancellationToken))
+            .Where(item => item.IsAvailable && item.Quantity > 0).ToArray();
+        var currencies = items.Select(item => item.CurrencyCode).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (items.Length == 0 || currencies.Length != 1 || string.IsNullOrWhiteSpace(currencies[0]))
+            return Array.Empty<CouponOffer>();
+
+        var now = DateTime.UtcNow;
+        var offers = new List<CouponOffer>();
+        foreach (var coupon in await coupons.GetOfferCandidatesAsync(cancellationToken))
+        {
+            if (!coupon.IsActive || coupon.StartsAt > now || coupon.EndsAt <= now
+                || coupon.UsageLimit.HasValue && coupon.UsageCount >= coupon.UsageLimit.Value)
+                continue;
+            var eligibleSubtotal = items.Where(item => !coupon.ShopId.HasValue || item.ShopId == coupon.ShopId.Value)
+                .Sum(item => decimal.Round(item.UnitPrice * item.Quantity, 2, MidpointRounding.AwayFromZero));
+            if (eligibleSubtotal <= 0 || eligibleSubtotal < coupon.MinimumOrder) continue;
+            var discount = coupon.DiscountType == DiscountTypes.Percentage
+                ? decimal.Round(eligibleSubtotal * coupon.DiscountValue / 100m, 2, MidpointRounding.AwayFromZero)
+                : coupon.DiscountValue;
+            offers.Add(new CouponOffer
+            {
+                Id = coupon.Id, Code = coupon.Code, ShopId = coupon.ShopId, ShopName = coupon.ShopName,
+                DiscountType = coupon.DiscountType, DiscountValue = coupon.DiscountValue,
+                MinimumOrder = coupon.MinimumOrder, EndsAt = coupon.EndsAt,
+                EligibleSubtotal = eligibleSubtotal, EstimatedDiscount = Math.Min(discount, eligibleSubtotal),
+                CurrencyCode = currencies[0].ToUpperInvariant()
+            });
+        }
+        return offers.OrderByDescending(offer => offer.EstimatedDiscount).ThenBy(offer => offer.Code).ToArray();
+    }
+
     public async Task<IReadOnlyList<Coupon>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         return await coupons.GetAllAsync(cancellationToken);
