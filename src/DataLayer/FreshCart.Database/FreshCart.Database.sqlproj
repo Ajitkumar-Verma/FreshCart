@@ -280,6 +280,8 @@
     <Build Include="Security\FreshCartApp.sql" />
     <Build Include="Security\FreshCartReadOnly.sql" />
     <Build Include="UserDefinedTypes\OrderItemInput.sql" />
+    <Build Include="Stored Procedures\Order_Search.sql" />
+    <Build Include="Stored Procedures\ShopMembership_SearchCandidates.sql" />
     <Build Include="Tables\OrderDocuments.sql" />
     <Build Include="Stored Procedures\OrderDocument_Get.sql" />
     <Build Include="Stored Procedures\OrderDocument_Create.sql" />

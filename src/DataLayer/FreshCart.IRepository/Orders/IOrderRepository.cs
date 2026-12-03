@@ -4,6 +4,9 @@ namespace FreshCart.IRepository.Orders;
 
 public interface IOrderRepository
 {
+    /// <summary>Returns bounded recent orders or matches by order number, ID, purchaser name, email or purchased product name.</summary>
+    Task<IReadOnlyList<OrderLookupResult>> SearchAsync(string query, int take, CancellationToken cancellationToken = default);
+
     /// <summary>Returns orders created by one customer.</summary>
     Task<IReadOnlyList<OrderSummary>> GetByUserAsync(Guid userId, CancellationToken cancellationToken = default);
 

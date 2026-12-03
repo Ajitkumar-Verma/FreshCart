@@ -92,6 +92,7 @@ public static class StoredProcedure
 
     public static class Orders
     {
+        public const string Search = "dbo.Order_Search";
         public const string GetByUser = "dbo.Order_GetByUser";
         public const string GetById = "dbo.Order_GetById";
         public const string GetShopOrders = "dbo.Order_GetShopOrders";
@@ -182,6 +183,7 @@ public static class StoredProcedure
 
     public static class Marketplace
     {
+        public const string ShopMembershipSearchCandidates = "dbo.ShopMembership_SearchCandidates";
         public const string ShopGetApproved = "dbo.Shop_GetApproved";
         public const string ShopGetManaged = "dbo.Shop_GetManaged";
         public const string ShopGetById = "dbo.Shop_GetById";

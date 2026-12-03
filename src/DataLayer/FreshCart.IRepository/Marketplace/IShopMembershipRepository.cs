@@ -4,6 +4,9 @@ namespace FreshCart.IRepository.Marketplace;
 
 public interface IShopMembershipRepository
 {
+    /// <summary>Returns a bounded list of matching active accounts not already assigned to or owning the selected shop.</summary>
+    Task<IReadOnlyList<ShopMemberCandidate>> SearchCandidatesAsync(Guid shopId, string query, int take, CancellationToken cancellationToken = default);
+
     /// <summary>Returns active memberships for one shop.</summary>
     Task<IReadOnlyList<ShopMembership>> GetByShopAsync(Guid shopId, CancellationToken cancellationToken = default);
 

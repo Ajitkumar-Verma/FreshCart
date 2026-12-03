@@ -46,6 +46,7 @@ public static class ApiRoutes
     public const string ShopInventoryAdjust = "{inventoryId:guid}/adjustments";
     public const string InventoryById = "{inventoryId:guid}";
     public const string Orders = "api/orders";
+    public const string OrderSearch = "search";
     public const string OrderById = "{orderId:guid}";
     public const string OrderReorder = "{orderId:guid}/reorder";
     public const string OrderDisputes = "api/orders/{orderId:guid}/disputes";
@@ -55,6 +56,7 @@ public static class ApiRoutes
     public const string ShopOrders = "api/shops/{shopId:guid}/orders";
     public const string ShopOrderStatus = "{shopOrderId:guid}/status";
     public const string ShopMemberships = "api/shops/{shopId:guid}/memberships";
+    public const string ShopMemberCandidates = "candidates";
     public const string ShopMembershipById = "{membershipId:guid}";
     public const string ProductReviews = "api/products/{productId:guid}/reviews";
     public const string ProductReviewByOrderItem = "order-items/{orderItemId:guid}";

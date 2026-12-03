@@ -4,6 +4,9 @@ namespace FreshCart.IService.Orders;
 
 public interface IOrderService
 {
+    /// <summary>Returns recent or matching orders with customer and product labels only after platform administrator access is verified.</summary>
+    Task<IReadOnlyList<OrderLookupResult>> SearchAsync(string? query, bool isPlatformAdmin, CancellationToken cancellationToken = default);
+
     /// <summary>Calculates direct-purchase totals from a selected variant without reserving stock, charging, or accessing the saved cart.</summary>
     Task<CheckoutQuote> PreviewDirectAsync(DirectCheckoutRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
 

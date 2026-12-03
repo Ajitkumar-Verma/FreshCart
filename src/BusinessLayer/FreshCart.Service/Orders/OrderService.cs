@@ -3,6 +3,7 @@ using FreshCart.Common.Constants;
 using FreshCart.Common.Orders;
 using FreshCart.Common.Persistence;
 using FreshCart.Common.Shopping;
+using FreshCart.Common.Validation;
 using FreshCart.IRepository.Marketplace;
 using FreshCart.IRepository.Orders;
 using FreshCart.IRepository.Inventory;
@@ -35,6 +36,12 @@ public sealed class OrderService(
     public async Task<IReadOnlyList<OrderSummary>> GetMineAsync(Guid actorUserId, CancellationToken cancellationToken = default)
     {
         return await orders.GetByUserAsync(actorUserId, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<OrderLookupResult>> SearchAsync(string? query, bool isPlatformAdmin, CancellationToken cancellationToken = default)
+    {
+        if (!isPlatformAdmin) throw new ForbiddenAppException();
+        return await orders.SearchAsync(LookupQuery.Normalize(query), LookupPolicy.ResultLimit, cancellationToken);
     }
 
     public Task<OrderSummary> CheckoutAsync(CheckoutRequest request, Guid actorUserId, CancellationToken cancellationToken = default)

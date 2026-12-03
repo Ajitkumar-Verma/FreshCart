@@ -8,6 +8,26 @@ namespace FreshCart.Repository.Marketplace;
 
 public sealed class ShopMembershipRepository(IUnitOfWork unitOfWork) : IShopMembershipRepository
 {
+    public async Task<IReadOnlyList<ShopMemberCandidate>> SearchCandidatesAsync(Guid shopId, string query, int take, CancellationToken cancellationToken = default)
+    {
+        return await unitOfWork.WithConnectionAsync(
+            async (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Marketplace.ShopMembershipSearchCandidates,
+                    parameters: new
+                    {
+                        ShopId = shopId,
+                        Query = query,
+                        Take = take
+                    },
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return (await connection.QueryAsync<ShopMemberCandidate>(command)).AsList();
+            }, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<ShopMembership>> GetByShopAsync(Guid shopId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(

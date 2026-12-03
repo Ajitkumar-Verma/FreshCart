@@ -1,29 +1,45 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { allApi } from "../apis/allApi";
 import { OrderDocumentView } from "../features/OrderDocumentView";
 import { Button } from "../components/ui/Button";
 import { FormField, TextInput } from "../components/ui/FormField";
-import { orderStates } from "../constants/commerce";
+import { lookupPolicy } from "../constants/lookup";
+import { useLookupSearch } from "../hooks/useLookupSearch";
+import { dateTime, money } from "../utils/format";
+import { orderStates, paymentStates } from "../constants/commerce";
 
 export function AdminOrderPanel({ initialOrderId = "" }) {
-  const [orderId, setOrderId] = useState(initialOrderId);
+  const [query, setQuery] = useState("");
+  const [selectedId, setSelectedId] = useState(initialOrderId);
+  const loadRevision = useRef(0);
+  const results = useLookupSearch(allApi.orders.search, query, { allowEmpty: true });
   const [order, setOrder] = useState(null);
   const [receipt, setReceipt] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const load = async (id) => {
-    setBusy(true); setError(""); setOrder(null); setMessage("");
-    try { setOrder((await allApi.orders.get(id.trim())).data); }
-    catch (exception) { setError(exception.message); }
-    finally { setBusy(false); }
-  };
-  useEffect(() => { if (initialOrderId) { setOrderId(initialOrderId); load(initialOrderId); } }, [initialOrderId]);
+  const load = useCallback(async (id) => {
+    const revision = ++loadRevision.current;
+    setSelectedId(id); setReceipt(""); setBusy(true); setError(""); setOrder(null); setMessage("");
+    try { const result = await allApi.orders.get(id); if (revision === loadRevision.current) setOrder(result.data); }
+    catch (exception) { if (revision === loadRevision.current) setError(exception.message); }
+    finally { if (revision === loadRevision.current) setBusy(false); }
+  }, []);
+  useEffect(() => { if (initialOrderId) load(initialOrderId); return () => { loadRevision.current++; }; }, [initialOrderId, load]);
   const payment = order?.document?.payment;
-  return <div className="management-panel"><h2>Customer orders & payments</h2><p className="muted">Open an order from Shop orders, or enter its order ID to view the purchase document and payment details.</p><form className="form-grid" onSubmit={(event) => { event.preventDefault(); load(orderId); }}><FormField label="Order ID"><TextInput required disabled={busy} value={orderId} onChange={(event) => setOrderId(event.target.value)} /></FormField><Button type="submit" disabled={busy || !orderId.trim()}>{busy ? "Loading…" : "Open order"}</Button></form>
+  return <div className="management-panel"><h2>Customer orders & payments</h2><p className="muted">Choose a recent order, or search by order number, customer name, email or product name.</p>
+    <div className="form-grid"><FormField label="Find customer order" hint="Enter at least 2 characters to search, or leave blank for recent orders."><TextInput type="search" maxLength={lookupPolicy.maximumQueryLength} placeholder="For example: FC-…, Aryan, apples or email" value={query} onChange={(event) => setQuery(event.target.value)} /></FormField><Button variant="secondary" onClick={results.refresh} disabled={results.loading || !results.canSearch}>Refresh results</Button></div>
+    {results.loading && <p role="status">Searching orders…</p>}
+    {results.error && <p className="field__error" role="alert">{results.error}</p>}
+    {!results.loading && results.canSearch && !results.error && !results.items.length && <p role="status">{query.trim() ? "No matching orders. Try another customer, product or order number." : "No customer orders yet."}</p>}
+    <div className="lookup-results" aria-label="Customer order results">{results.items.map((result) => <article className={`lookup-order ${selectedId === result.id ? "lookup-order--selected" : ""}`} key={result.id}>
+      <div><strong>{result.orderNumber}</strong><span>{result.customerName || "Customer"}</span><small>{result.customerEmail}</small><small>{result.productName || "Order items"}{result.itemCount > 1 && ` + ${result.itemCount - 1} more`}</small><small>{dateTime(result.createdOn)}</small></div>
+      <div><strong>{money(result.grandTotal, result.currencyCode)}</strong><span className="status-pill">{orderStates[result.orderStatus] || "Unknown"}</span><small>{paymentStates[result.paymentStatus] || "Unknown payment"}</small><Button disabled={busy} variant="secondary" onClick={() => load(result.id)}>{busy && selectedId === result.id ? "Opening…" : selectedId === result.id && order ? "Reload order" : "Open order"}</Button></div>
+    </article>)}</div>
+    {results.items.length === lookupPolicy.resultLimit && <p className="muted">Showing the latest {lookupPolicy.resultLimit} matches. Narrow your search to find older or specific orders.</p>}
     {error && <p className="field__error" role="alert">{error}</p>}{message && <p role="status">{message}</p>}
-    {order && <><p className="status-pill">{orderStates[order.orderStatus] || "Unknown"}</p>{order.document && <OrderDocumentView document={order.document} />}
-      {order.orderStatus === 5 && payment?.method === 0 && payment.status === 0 && <form className="form-card security-card" onSubmit={async (event) => { event.preventDefault(); setBusy(true); setError(""); setMessage(""); try { await allApi.orders.confirmCash(order.id, { receiptReference: receipt.trim() }); setOrder((await allApi.orders.get(order.id)).data); setReceipt(""); setMessage("Cash receipt recorded. The customer has been notified."); } catch (exception) { setError(exception.message); } finally { setBusy(false); } }}><h3>Record cash received</h3><FormField label="Receipt reference"><TextInput required maxLength={200} value={receipt} onChange={(event) => setReceipt(event.target.value)} /></FormField><Button disabled={busy || !receipt.trim()} type="submit">Confirm cash received</Button></form>}
+    {order && <><h3>Order {order.orderNumber}</h3><p className="status-pill">{orderStates[order.orderStatus] || "Unknown"}</p>{order.document && <OrderDocumentView document={order.document} />}
+      {order.orderStatus === 5 && payment?.method === 0 && payment.status === 0 && <form className="form-card security-card" onSubmit={async (event) => { event.preventDefault(); setBusy(true); setError(""); setMessage(""); try { await allApi.orders.confirmCash(order.id, { receiptReference: receipt.trim() }); setOrder((await allApi.orders.get(order.id)).data); setReceipt(""); results.refresh(); setMessage("Cash receipt recorded. The customer has been notified."); } catch (exception) { setError(exception.message); } finally { setBusy(false); } }}><h3>Record cash received</h3><FormField label="Receipt reference"><TextInput required maxLength={200} value={receipt} onChange={(event) => setReceipt(event.target.value)} /></FormField><Button disabled={busy || !receipt.trim()} type="submit">Confirm cash received</Button></form>}
     </>}
   </div>;
 }

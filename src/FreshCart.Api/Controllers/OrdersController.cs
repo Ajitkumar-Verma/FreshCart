@@ -4,6 +4,7 @@ using FreshCart.Common.Exceptions;
 using FreshCart.Common.Localization;
 using FreshCart.Common.Orders;
 using FreshCart.Common.Shopping;
+using FreshCart.Common.Validation;
 using FreshCart.IService.Orders;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -21,6 +22,33 @@ public sealed class OrdersController(
     IErrorLocalizer localizer,
     ILogger<OrdersController> logger) : ApiControllerBase(localizer, logger)
 {
+    /// <summary>Searches customer orders by order number, customer name, email or purchased product name.</summary>
+    /// <param name="request">Optional two to 160 character query or exact order ID; omit to list recent orders.</param>
+    /// <param name="cancellationToken">Request cancellation token.</param>
+    /// <response code="200">Up to 20 recent matching orders with customer and product labels.</response>
+    /// <response code="400">The search query is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">Platform administrator access is required.</response>
+    /// <response code="500">Orders could not be searched.</response>
+    [HttpGet(ApiRoutes.OrderSearch)]
+    [Authorize(Roles = AppRoles.PlatformAdmin)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<OrderLookupResult>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Search([FromQuery] LookupRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+            return CreateSuccessResponse(await orders.SearchAsync(request.Query, User.IsInRole(AppRoles.PlatformAdmin), cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
     /// <summary>Gets payment status for an order owned by the current customer or visible to a platform administrator.</summary>
     /// <param name="orderId">Order GUID.</param>
     /// <param name="cancellationToken">Request cancellation token.</param>

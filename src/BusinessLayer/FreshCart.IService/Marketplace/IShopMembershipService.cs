@@ -4,6 +4,9 @@ namespace FreshCart.IService.Marketplace;
 
 public interface IShopMembershipService
 {
+    /// <summary>Searches active accounts by name, email or ID for authorized shop managers, excluding existing members and the owner; empty queries return no accounts.</summary>
+    Task<IReadOnlyList<ShopMemberCandidate>> SearchCandidatesAsync(Guid shopId, string? query, Guid actorUserId, CancellationToken cancellationToken = default);
+
     /// <summary>Lists active staff memberships after verifying shop management access.</summary>
     Task<IReadOnlyList<ShopMembership>> GetByShopAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default);
 

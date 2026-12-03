@@ -10,7 +10,7 @@ The frontend uses reusable fields and buttons from `src/components/ui`, feature 
 | Sign in / Create account | Authentication and registration with validation and loading/error feedback |
 | Forgot password | Generic reset-email confirmation from the API |
 | Reset password | Email-link token submission, new-password confirmation, expiry/error feedback, and sign-in after success |
-| Profile | Edit contact details, read the account ID used for team invitations, change password, and sign out |
+| Profile | Edit contact details, change password, and sign out |
 | Addresses | Create, edit, delete, and select a default delivery address |
 | Wishlists | Create, rename and delete lists; save/remove products, view products, and add saved products to the cart |
 | Buy now → Direct checkout | Purchase the selected variant and quantity without using the cart; address, branch/date/time, eligible offers, coupon entry, final total, COD and Razorpay payment |
@@ -23,11 +23,11 @@ The frontend uses reusable fields and buttons from `src/components/ui`, feature 
 | Admin / Shop desk → Inventory | Create branch/variant stock rows and record quantity adjustments |
 | Admin / Shop desk → Delivery | Delivery zones, fees/minimum spend and recurring time-slot management |
 | Admin / Shop desk → Shop orders | Shop-scoped line items and prices, delivery branch/date, permitted status transitions, and optional status notes |
-| Admin / Shop desk → Team | Add existing accounts by ID, change Staff/Manager roles, and remove memberships; the API checks shop-level permissions |
+| Admin / Shop desk → Team | Search existing accounts by name/email, select the matching name and email, change Staff/Manager roles, and remove memberships; team rows display names/emails and the API checks shop-level permissions |
 | Admin / Shop desk → Sales reports | Date-range sales, popular products and current low-stock items; administrators can also select platform totals |
 | Shop owner / Admin → Coupons | Create and maintain active coupons in allowed shop scope; percentage is API value 0 and fixed amount is 1 |
 | Admin → Users | Existing account listing/edit/deactivation, plus create Customer/ShopOwner/ShopStaff accounts and additional platform administrators |
-| Admin → Customer orders | Open a customer order by ID, view/download/print the invoice and payment details, and confirm cash receipt for eligible delivered COD orders; also accessible directly from Shop orders |
+| Admin → Customer orders | Browse recent orders or search by order number, customer name/email or purchased product name, then view/download/print the invoice and payment details, and confirm cash receipt for eligible delivered COD orders; also accessible directly from Shop orders |
 | Admin → Order emails | Recent delivery status, recipient, message, attempts and sent time |
 | Admin → Refunds / Disputes / Moderation / Audit | Existing settlement, resolution, review visibility/report moderation and audit search |
 
@@ -65,3 +65,11 @@ The saved cart is neither read nor changed by direct purchase, including when it
 If Razorpay cannot open or its payment window is closed, the saved-order panel offers Continue payment for that existing order and View order. It does not submit checkout again. Closing the checkout page ends this local payment-retry panel; the saved order remains in Orders.
 
 Restart the API after installing these changes, then refresh the frontend. Direct purchase uses existing database objects and requires no additional SQL migration.
+
+## Selecting accounts and orders by name
+
+On Team, select a shop and type at least two characters of a person's name or email. Choose a matching account, confirm its email to distinguish people with the same name, select Staff or Manager, and Add member. The owner and existing members are excluded. Results are limited to 20 matches; narrow the search when necessary. The selected account and existing team rows show names and emails, including during role editing. Search requires the same shop management permission as changing the team.
+
+Customer orders initially shows the 20 most recent orders. Search by order number, purchaser name/email or any purchased product name. Cards show the order number, customer name/email, a product summary, creation date, payment/order statuses and grand total. Choose Open order to see the existing purchase document and payment actions. An order containing multiple products appears once. Clear the search for recent orders or narrow it to find a specific older order. Existing Shop orders links still open the selected customer order directly.
+
+These selections resolve IDs automatically. Existing exact IDs also work in search when available. Empty results, loading states, errors and retry controls are shown; older search responses are ignored. Publish the updated SQL project and restart the API before using these searches.

@@ -264,3 +264,16 @@ The item endpoint returns the existing `CartItem` display shape without persisti
 All JSON responses use `ApiResponse<T>`. Item and offer reads use private/no-store caching. The frontend prompts guests to sign in before protected calls, restores the selection, and requires an explicit Place order action. Checkout and payment submission are never replayed automatically after login.
 
 Restart the running API to load the new routes. No new database objects or additional migration are required for direct purchase.
+
+## Account and order lookups for management screens
+
+| Method | Route | Access | Behavior |
+| --- | --- | --- | --- |
+| GET | `/api/shops/{shopId}/memberships/candidates?query={text}` | Shop owner, shop Manager or platform administrator, with membership management access for this shop | Up to 20 active accounts matching display name, email or exact account ID. Excludes the owner and existing non-deleted memberships. Empty query returns an empty list. |
+| GET | `/api/orders/search?query={text}` | Platform administrator only | Up to 20 matching orders, newest first, or recent orders when the query is empty. Matches order number, exact order ID, purchaser name/email and any purchased product name. |
+
+Queries are trimmed; non-empty queries must contain 2–160 characters. Search treats characters such as `%` literally. Both endpoints return `ApiResponse<T>` with private/no-store caching and 200, 400, 401, 403 or 500 responses. Authorization is checked before accessing lookup data. Account results expose only `userId`, `displayName` and `email`. Membership list/create/update responses now additionally expose `userDisplayName` and `userEmail`. Invalid/deactivated accounts are rejected when adding a member.
+
+Order results extend `OrderSummary` with `customerName`, `customerEmail`, `productName` and `itemCount` (number of order-item lines). `productName` is a representative product name; the UI shows a count for additional lines. Search matches every purchased product, regardless of which name is displayed. Purchaser labels come from the saved order document when present, with current account details used for legacy orders. Full purchase and payment details still require the existing authorized order endpoints.
+
+Build and publish the updated SSDT project before restarting the API. This adds `Order_Search` and `ShopMembership_SearchCandidates` and updates `ShopMembership_GetByShop` and `ShopMembership_GetById`. No table changes or account/order data migration are required. Existing membership writes continue accepting IDs; the UI resolves those values from selected names.

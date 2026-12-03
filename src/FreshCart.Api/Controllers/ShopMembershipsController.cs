@@ -3,6 +3,7 @@ using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Localization;
 using FreshCart.Common.Marketplace;
+using FreshCart.Common.Validation;
 using FreshCart.IService.Marketplace;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,6 +20,33 @@ public sealed class ShopMembershipsController(
     IErrorLocalizer localizer,
     ILogger<ShopMembershipsController> logger) : ApiControllerBase(localizer, logger)
 {
+    /// <summary>Finds existing active accounts by name or email for adding to this shop's team.</summary>
+    /// <param name="shopId">Shop whose owner, manager or administrator is searching.</param>
+    /// <param name="request">Two to 160 characters of a name, email or exact account ID; empty queries return no results.</param>
+    /// <param name="cancellationToken">Request cancellation token.</param>
+    /// <response code="200">Up to 20 matching account names and emails, excluding the owner and existing members.</response>
+    /// <response code="400">The search query is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">Shop membership management access is required.</response>
+    /// <response code="500">Accounts could not be searched.</response>
+    [HttpGet(ApiRoutes.ShopMemberCandidates)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ShopMemberCandidate>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> SearchCandidates([FromRoute] Guid shopId, [FromQuery] LookupRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+            return CreateSuccessResponse(await memberships.SearchCandidatesAsync(shopId, request.Query, GetActorId(), cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
     /// <summary>Lists active shop memberships.</summary>
     /// <param name="shopId">Shop GUID.</param>
     /// <param name="cancellationToken">Request cancellation token.</param>

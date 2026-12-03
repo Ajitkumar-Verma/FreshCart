@@ -11,6 +11,25 @@ namespace FreshCart.Repository.Orders;
 
 public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
 {
+    public async Task<IReadOnlyList<OrderLookupResult>> SearchAsync(string query, int take, CancellationToken cancellationToken = default)
+    {
+        return await unitOfWork.WithConnectionAsync(
+            async (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Orders.Search,
+                    parameters: new
+                    {
+                        Query = query,
+                        Take = take
+                    },
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return (await connection.QueryAsync<OrderLookupResult>(command)).AsList();
+            }, cancellationToken);
+    }
+
     public async Task<OrderSummary> CreateAsync(OrderCreateCommand order, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(
