@@ -3,6 +3,7 @@ using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Localization;
 using FreshCart.Common.Orders;
+using FreshCart.Common.Shopping;
 using FreshCart.IService.Orders;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,6 +17,7 @@ namespace FreshCart.Api.Controllers;
 [Route(ApiRoutes.Orders)]
 public sealed class OrdersController(
     IOrderService orders,
+    IDirectPurchaseService directPurchases,
     IErrorLocalizer localizer,
     ILogger<OrdersController> logger) : ApiControllerBase(localizer, logger)
 {
@@ -251,6 +253,88 @@ public sealed class OrdersController(
         catch (Exception exception) { return CreateInternalErrorResponse(exception); }
     }
 
+
+    /// <summary>Gets server-priced item details for direct purchase without accessing the saved cart.</summary>
+    /// <param name="request">Selected variant and quantity.</param>
+    /// <param name="cancellationToken">Request cancellation token.</param>
+    /// <response code="200">Selected item with current server price.</response>
+    /// <response code="400">The selected variant or quantity is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="404">The selected product is no longer publicly available.</response>
+    /// <response code="500">The purchase operation could not be completed.</response>
+    [HttpGet(ApiRoutes.DirectPurchaseItem)]
+    [ProducesResponseType(typeof(ApiResponse<CartItem>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetDirectItem([FromQuery] DirectPurchaseRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+            return CreateSuccessResponse(await directPurchases.GetItemAsync(request, cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
+    /// <summary>Previews a direct purchase without reserving stock or changing the saved cart.</summary>
+    /// <param name="request">Selected variant and quantity, customer address, delivery selection, coupon, and payment method.</param>
+    /// <param name="cancellationToken">Request cancellation token.</param>
+    /// <response code="200">Current totals for the selected item.</response>
+    /// <response code="400">The purchase selection or checkout details are invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="404">The selected product or customer address is missing.</response>
+    /// <response code="409">Stock, delivery, or coupon availability has changed.</response>
+    /// <response code="500">The purchase operation could not be completed.</response>
+    [HttpPost(ApiRoutes.DirectCheckoutPreview)]
+    [ProducesResponseType(typeof(ApiResponse<CheckoutQuote>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> PreviewDirect([FromBody] DirectCheckoutRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return CreateSuccessResponse(await orders.PreviewDirectAsync(request, GetActorId(), cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
+    /// <summary>Places an order for the selected item while preserving the saved cart.</summary>
+    /// <param name="request">Selected variant and quantity, customer address, delivery selection, coupon, and payment method.</param>
+    /// <param name="cancellationToken">Request cancellation token.</param>
+    /// <response code="201">Order created with server totals, stock deduction, payment and purchase document.</response>
+    /// <response code="400">The purchase selection or checkout details are invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="404">The selected product or customer address is missing.</response>
+    /// <response code="409">Stock, delivery, or coupon availability has changed.</response>
+    /// <response code="500">The purchase operation could not be completed.</response>
+    [HttpPost(ApiRoutes.DirectCheckout)]
+    [ProducesResponseType(typeof(ApiResponse<OrderSummary>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> CheckoutDirect([FromBody] DirectCheckoutRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var created = await orders.CheckoutDirectAsync(request, GetActorId(), cancellationToken);
+            return CreatedAtAction(nameof(GetById), new { orderId = created.Id },
+                CreateSuccessEnvelope(created, StatusCodes.Status201Created));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
 
     private Guid GetActorId()
     {

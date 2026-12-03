@@ -1,9 +1,13 @@
 using FreshCart.Common.Shopping;
+using FreshCart.Common.Orders;
 
 namespace FreshCart.IService.Shopping;
 
 public interface ICouponService
 {
+    /// <summary>Returns eligible offers for one directly purchased variant and quantity without accessing the saved cart.</summary>
+    Task<IReadOnlyList<CouponOffer>> GetDirectAvailableAsync(DirectPurchaseRequest request, CancellationToken cancellationToken = default);
+
     /// <summary>Lists active shop coupons within the actor's managed shops without exposing platform or other-shop coupons.</summary>
     Task<IReadOnlyList<Coupon>> GetManagedAsync(Guid actorUserId, CancellationToken cancellationToken = default);
 

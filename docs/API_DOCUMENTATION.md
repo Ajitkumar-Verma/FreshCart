@@ -210,7 +210,7 @@ Run the regression script from `src` after building the API and SQL project.
 
 The script uses a uniquely named temporary LocalDB database, disposable accounts, and a local SMTP receiver. It verifies combined checkout totals, historical details, ownership, scoped shop access, payment preservation on cancellation, refunds, duplicate status handling, temporary SMTP failure retries, long multipage invoices, and legacy fallback. It removes its database on completion. SQL Server, SSDT/SqlPackage, PowerShell 7, and free local API/SMTP ports are required. Parameters allow a different server, ports, or SqlPackage path.
 
-Coupon API values are 0 for percentage and 1 for fixed amount. The current frontend Coupons panel labels these values in reverse and needs a corresponding UI correction.
+Coupon API values are 0 for percentage and 1 for fixed amount. The frontend Coupons panel uses these same values.
 
 ## Password recovery and changes
 
@@ -226,3 +226,41 @@ Successful operations return the standard envelope with a localized `data.messag
 `GET /api/coupons/managed` requires a ShopOwner or PlatformAdmin role. It returns active coupons only for shops the actor can manage, excluding platform-wide and unrelated-shop coupons. The service performs scope checks through the existing shop repository. Platform administrators continue to use `GET /api/coupons` for platform-wide management. Customers use `GET /api/coupons/available` for eligible offers for their own cart. The managed route returns 200, 401, 403, or 500 using the standard envelope and a private/no-store cache policy.
 
 The frontend now exposes the order document/PDF, checkout preview/offers, notifications, password flows, customer-order administration and email delivery history. See the [UI page guide](../frontend/docs/UI_PAGES.md) for customer, shop and administrator entry points.
+## Direct product purchase (Buy now)
+
+These authenticated endpoints purchase a selected variant without creating, reading or changing a cart. Existing cart items, including the purchased variant, remain saved.
+
+| Method | Route | Request | Result / statuses |
+| --- | --- | --- | --- |
+| GET | `/api/orders/direct/item?productVariantId={guid}&quantity={decimal}` | Selected variant and quantity | 200 server-priced item; 400, 401, 404, 500 |
+| GET | `/api/coupons/direct?productVariantId={guid}&quantity={decimal}` | Selected variant and quantity | 200 eligible offers for this item; 400, 401, 404, 500 |
+| POST | `/api/orders/direct/preview` | `DirectCheckoutRequest` | 200 checkout quote; 400, 401, 404, 409, 500 |
+| POST | `/api/orders/direct/checkout` | `DirectCheckoutRequest` | 201 order summary; 400, 401, 404, 409, 500 |
+
+Preview and checkout accept the following shape. Replace the illustrative GUIDs with the chosen product variant, an owned address, and delivery selections for that product's shop.
+
+```json
+{
+  "item": {
+    "productVariantId": "11111111-1111-1111-1111-111111111111",
+    "quantity": 2
+  },
+  "addressId": "22222222-2222-2222-2222-222222222222",
+  "shops": [{
+    "shopId": "33333333-3333-3333-3333-333333333333",
+    "branchId": "44444444-4444-4444-4444-444444444444",
+    "deliverySlotId": "55555555-5555-5555-5555-555555555555",
+    "deliveryDate": "2026-12-05"
+  }],
+  "couponCode": null,
+  "paymentMethod": 0
+}
+```
+
+Quantity defaults to 1 and must be between 0.001 and 9,999,999, within current stock limits. Payment method is 0 for COD or 1 for Razorpay. Delivery dates follow the existing today-through-14-days policy. The supplied shop must match the server-resolved product shop. Item price, currency, delivery fees, discount and grand total come from server data, never from client-supplied amounts.
+
+The item endpoint returns the existing `CartItem` display shape without persisting a cart item. Its `isAvailable` indicates the product is publicly sellable; branch stock is checked during preview and checkout. Offer savings use only the selected item subtotal, never the saved-cart subtotal. Preview reserves nothing. Checkout revalidates product availability, address ownership, stock, capacity and coupon eligibility inside the existing order transaction, then creates the normal payment, document, stock movement and notification records. Existing invoice, payment verification, fulfillment and cancellation endpoints apply to the created order.
+
+All JSON responses use `ApiResponse<T>`. Item and offer reads use private/no-store caching. The frontend prompts guests to sign in before protected calls, restores the selection, and requires an explicit Place order action. Checkout and payment submission are never replayed automatically after login.
+
+Restart the running API to load the new routes. No new database objects or additional migration are required for direct purchase.

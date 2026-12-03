@@ -41,6 +41,7 @@ public static class DependencyInjection
         services.AddScoped<IDeliveryConfigurationService, DeliveryConfigurationService>();
         services.AddScoped<IInventoryService, InventoryService>();
         services.AddScoped<IOrderService, OrderService>();
+        services.AddScoped<IDirectPurchaseService, DirectPurchaseService>();
         services.AddScoped<IOrderDocumentService, OrderDocumentService>();
         services.AddScoped<IOrderNotificationService, OrderNotificationService>();
         services.AddHostedService<OrderEmailWorker>();

@@ -3,6 +3,7 @@ using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Localization;
 using FreshCart.Common.Shopping;
+using FreshCart.Common.Orders;
 using FreshCart.IService.Shopping;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -18,6 +19,33 @@ public sealed class CouponsController(
     IErrorLocalizer localizer,
     ILogger<CouponsController> logger) : ApiControllerBase(localizer, logger)
 {
+    /// <summary>Lists eligible offers for a selected direct-purchase variant without using the customer's cart.</summary>
+    /// <param name="request">Selected product variant and quantity.</param>
+    /// <param name="cancellationToken">Request cancellation token.</param>
+    /// <response code="200">Eligible offers for the selected item.</response>
+    /// <response code="400">The variant or quantity is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="404">The product is no longer publicly available.</response>
+    /// <response code="500">Offers could not be loaded.</response>
+    [HttpGet(ApiRoutes.CouponDirect)]
+    [Authorize]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<CouponOffer>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetDirectOffers([FromQuery] DirectPurchaseRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+            return CreateSuccessResponse(await coupons.GetDirectAvailableAsync(request, cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
     /// <summary>Lists active coupons belonging to shops the authenticated actor can manage.</summary>
     /// <param name="cancellationToken">Request cancellation token.</param>
     /// <response code="200">Active managed-shop coupons.</response>

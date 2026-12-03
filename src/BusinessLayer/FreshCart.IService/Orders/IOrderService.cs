@@ -4,6 +4,12 @@ namespace FreshCart.IService.Orders;
 
 public interface IOrderService
 {
+    /// <summary>Calculates direct-purchase totals from a selected variant without reserving stock, charging, or accessing the saved cart.</summary>
+    Task<CheckoutQuote> PreviewDirectAsync(DirectCheckoutRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
+
+    /// <summary>Purchases the selected variant with normal stock, delivery, payment and document rules while preserving the saved cart.</summary>
+    Task<OrderSummary> CheckoutDirectAsync(DirectCheckoutRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
+
     /// <summary>Calculates checkout totals and validates current availability without reserving stock or charging the customer.</summary>
     Task<CheckoutQuote> PreviewAsync(CheckoutRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
 

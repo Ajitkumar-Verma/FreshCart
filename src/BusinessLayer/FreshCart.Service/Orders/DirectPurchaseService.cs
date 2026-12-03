@@ -1,0 +1,40 @@
+using FreshCart.Common.Constants;
+using FreshCart.Common.Exceptions;
+using FreshCart.Common.Orders;
+using FreshCart.Common.Shopping;
+using FreshCart.Common.Validation;
+using FreshCart.IRepository.Catalog;
+using FreshCart.IService.Orders;
+
+namespace FreshCart.Service.Orders;
+
+public sealed class DirectPurchaseService(IProductRepository products) : IDirectPurchaseService
+{
+    public async Task<CartItem> GetItemAsync(DirectPurchaseRequest request, CancellationToken cancellationToken = default)
+    {
+        Guard.NotNull(request, nameof(request));
+        Guard.NotEmpty(request.ProductVariantId, nameof(request.ProductVariantId));
+        if (request.Quantity < PurchaseLimits.MinimumQuantity || request.Quantity > PurchaseLimits.MaximumQuantity)
+            throw new ValidationAppException();
+        var variant = await products.GetVariantByIdAsync(request.ProductVariantId, cancellationToken)
+            ?? throw new NotFoundAppException();
+        if (!variant.IsActive) throw new NotFoundAppException();
+        var product = await products.GetByIdAsync(variant.ProductId, cancellationToken)
+            ?? throw new NotFoundAppException();
+        return new CartItem
+        {
+            Id = variant.Id,
+            ProductVariantId = variant.Id,
+            ShopId = product.ShopId,
+            ProductName = product.Name,
+            SKU = variant.SKU,
+            UnitName = variant.UnitName,
+            UnitQuantity = variant.UnitQuantity,
+            UnitPrice = variant.UnitPrice,
+            CurrencyCode = variant.CurrencyCode,
+            Quantity = request.Quantity,
+            LineTotal = decimal.Round(variant.UnitPrice * request.Quantity, 2, MidpointRounding.AwayFromZero),
+            IsAvailable = true
+        };
+    }
+}

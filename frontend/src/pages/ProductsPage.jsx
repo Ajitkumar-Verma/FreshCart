@@ -5,7 +5,7 @@ import { ProductCard } from "../components/catalog/ProductCard";
 import { Alert } from "../components/ui/Alert";
 import { customerApi } from "../apis/customerApi";
 
-export function ProductsPage({ onNavigate }) {
+export function ProductsPage({ onNavigate, onBuyNow }) {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [filters, setFilters] = useState({ search: "", categoryId: "", minimumPrice: "", maximumPrice: "", availableOnly: false });
@@ -38,7 +38,7 @@ export function ProductsPage({ onNavigate }) {
     <FilterBar filters={filters} categories={categories} onChange={(change) => setFilters((current) => ({ ...current, ...change }))} />
     {error && <Alert type="error">{error}</Alert>}
     {cartMessage && <p className="success-text" role="status">{cartMessage}</p>}
-    <div className="product-grid">{products.map((product) => <ProductCard key={product.productVariantId || product.id} product={product} onAdd={addToCart} onView={() => onNavigate("product:" + product.productId)} isAdding={addingId === product.productVariantId} />)}</div>
+    <div className="product-grid">{products.map((product) => <ProductCard key={product.productVariantId || product.id} product={product} onAdd={addToCart} onBuyNow={() => onBuyNow(product.productVariantId, 1)} onView={() => onNavigate("product:" + product.productId)} isAdding={addingId === product.productVariantId} />)}</div>
     {!products.length && !error && <div className="empty-state">No produce matched those filters.</div>}
   </section>;
 }

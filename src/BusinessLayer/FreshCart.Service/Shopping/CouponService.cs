@@ -2,13 +2,15 @@ using FreshCart.Common.Exceptions;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Persistence;
 using FreshCart.Common.Shopping;
+using FreshCart.Common.Orders;
+using FreshCart.IService.Orders;
 using FreshCart.IRepository.Marketplace;
 using FreshCart.IRepository.Shopping;
 using FreshCart.IService.Shopping;
 
 namespace FreshCart.Service.Shopping;
 
-public sealed class CouponService(ICouponRepository coupons, IShopRepository shops, IIdGenerator idGenerator, ICartRepository carts) : ICouponService
+public sealed class CouponService(ICouponRepository coupons, IShopRepository shops, IIdGenerator idGenerator, ICartRepository carts, IDirectPurchaseService directPurchases) : ICouponService
 {
     public async Task<IReadOnlyList<Coupon>> GetManagedAsync(Guid actorUserId, CancellationToken cancellationToken = default)
     {
@@ -24,6 +26,17 @@ public sealed class CouponService(ICouponRepository coupons, IShopRepository sho
         if (cart is null) return Array.Empty<CouponOffer>();
         var items = (await carts.GetItemsAsync(cart.Id, cancellationToken))
             .Where(item => item.IsAvailable && item.Quantity > 0).ToArray();
+        return await BuildOffersAsync(items, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<CouponOffer>> GetDirectAvailableAsync(DirectPurchaseRequest request, CancellationToken cancellationToken = default)
+    {
+        var item = await directPurchases.GetItemAsync(request, cancellationToken);
+        return await BuildOffersAsync(new[] { item }, cancellationToken);
+    }
+
+    private async Task<IReadOnlyList<CouponOffer>> BuildOffersAsync(CartItem[] items, CancellationToken cancellationToken)
+    {
         var currencies = items.Select(item => item.CurrencyCode).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         if (items.Length == 0 || currencies.Length != 1 || string.IsNullOrWhiteSpace(currencies[0]))
             return Array.Empty<CouponOffer>();

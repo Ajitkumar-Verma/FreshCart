@@ -29,14 +29,30 @@ public sealed class OrderService(
     IIdGenerator idGenerator,
     IRazorpayGateway razorpay,
     IOrderDocumentService documents,
-    IOrderNotificationService notifications) : IOrderService
+    IOrderNotificationService notifications,
+    IDirectPurchaseService directPurchases) : IOrderService
 {
     public async Task<IReadOnlyList<OrderSummary>> GetMineAsync(Guid actorUserId, CancellationToken cancellationToken = default)
     {
         return await orders.GetByUserAsync(actorUserId, cancellationToken);
     }
 
-    public async Task<OrderSummary> CheckoutAsync(CheckoutRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public Task<OrderSummary> CheckoutAsync(CheckoutRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        return CheckoutCoreAsync(request, null, actorUserId, cancellationToken);
+    }
+
+    public Task<OrderSummary> CheckoutDirectAsync(DirectCheckoutRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        return CheckoutCoreAsync(request, request, actorUserId, cancellationToken);
+    }
+
+    public async Task<CheckoutQuote> PreviewDirectAsync(DirectCheckoutRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        return (await PrepareCheckoutAsync(request, request, actorUserId, cancellationToken)).Quote;
+    }
+
+    private async Task<OrderSummary> CheckoutCoreAsync(CheckoutRequest request, DirectCheckoutRequest? directRequest, Guid actorUserId, CancellationToken cancellationToken)
     {
         if (request.AddressId == Guid.Empty || request.PaymentMethod is not (PaymentMethods.CashOnDelivery or PaymentMethods.Razorpay))
             throw new ValidationAppException();
@@ -45,7 +61,7 @@ public sealed class OrderService(
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
-            var prepared = await PrepareCheckoutAsync(request, actorUserId, cancellationToken);
+            var prepared = await PrepareCheckoutAsync(request, directRequest, actorUserId, cancellationToken);
             var cart = prepared.Cart;
             var checkoutLines = prepared.Lines;
             var appliedCoupon = prepared.Coupon;
@@ -110,7 +126,7 @@ public sealed class OrderService(
                         throw new ConflictAppException(AppErrorCodes.CheckoutInventoryChanged);
 
                     await inventory.CreateMovementAsync(idGenerator.NewId(), stock.Id, -item.Quantity, InventoryMovementReasons.Sale, orderNumber, actorUserId, cancellationToken);
-                    if (!await carts.SoftDeleteItemAsync(cart.Id, item.ProductVariantId, actorUserId, cancellationToken))
+                    if (cart is not null && !await carts.SoftDeleteItemAsync(cart.Id, item.ProductVariantId, actorUserId, cancellationToken))
                         throw new ConflictAppException(AppErrorCodes.CheckoutCartChanged);
                 }
             }
@@ -574,17 +590,26 @@ public sealed class OrderService(
 
     public async Task<CheckoutQuote> PreviewAsync(CheckoutRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        return (await PrepareCheckoutAsync(request, actorUserId, cancellationToken)).Quote;
+        return (await PrepareCheckoutAsync(request, null, actorUserId, cancellationToken)).Quote;
     }
 
-    private async Task<PreparedCheckout> PrepareCheckoutAsync(CheckoutRequest request, Guid actorUserId, CancellationToken cancellationToken)
+    private async Task<PreparedCheckout> PrepareCheckoutAsync(CheckoutRequest request, DirectCheckoutRequest? directRequest, Guid actorUserId, CancellationToken cancellationToken)
     {
         if (request.AddressId == Guid.Empty || request.PaymentMethod is not (PaymentMethods.CashOnDelivery or PaymentMethods.Razorpay))
             throw new ValidationAppException();
 
-        var cart = await carts.GetByUserIdAsync(actorUserId, cancellationToken)
-            ?? throw new ConflictAppException(AppErrorCodes.CheckoutCartUnavailable);
-        var items = await carts.GetItemsAsync(cart.Id, cancellationToken);
+        Cart? cart = null;
+        IReadOnlyList<CartItem> items;
+        if (directRequest is null)
+        {
+            cart = await carts.GetByUserIdAsync(actorUserId, cancellationToken)
+                ?? throw new ConflictAppException(AppErrorCodes.CheckoutCartUnavailable);
+            items = await carts.GetItemsAsync(cart.Id, cancellationToken);
+        }
+        else
+        {
+            items = new[] { await directPurchases.GetItemAsync(directRequest.Item, cancellationToken) };
+        }
         if (items.Count == 0 || items.Any(item => !item.IsAvailable || item.Quantity <= 0 || item.ShopId == Guid.Empty))
             throw new ConflictAppException(AppErrorCodes.CheckoutItemsUnavailable);
 
@@ -689,7 +714,7 @@ public sealed class OrderService(
 
     private sealed class PreparedCheckout
     {
-        public Cart Cart { get; set; } = new();
+        public Cart? Cart { get; set; }
 
         public List<CheckoutLine> Lines { get; set; } = new();
 

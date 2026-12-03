@@ -1,28 +1,26 @@
 import { routes } from "../constants/routes";
+import { purchaseIntentLifetimeMs } from "../constants/commerce";
+import { isGuid, normalizePurchaseSelection } from "../utils/purchaseSelection";
 
 const eventName = "freshcart:sign-in-required";
 const intentKey = "freshcart.sign-in-intent";
-const lifetimeMs = 15 * 60 * 1000;
-const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const lifetimeMs = purchaseIntentLifetimeMs;
 const authRoutes = [routes.signIn, routes.forgotPassword, routes.resetPassword];
 let memoryIntent = null;
 
 export const signInMessages = {
   required: "Please sign in to continue.",
+  direct: "Please sign in to buy this product. Your selection will be waiting at checkout.",
   cart: "Please sign in to add this item to your cart. We’ll keep your selection while you sign in.",
   expired: "Your session has expired. Please sign in again to continue.",
 };
 
 function safeReturnRoute(value) {
   if (typeof value !== "string" || authRoutes.includes(value)) return routes.home;
-  if ([routes.productPagePrefix, routes.categoryPagePrefix].some((prefix) => value.startsWith(prefix) && guid.test(value.slice(prefix.length)))) return value;
+  if ([routes.productPagePrefix, routes.categoryPagePrefix].some((prefix) => value.startsWith(prefix) && isGuid(value.slice(prefix.length)))) return value;
   return Object.values(routes).includes(value) && !value.endsWith(":") ? value : routes.home;
 }
 
-function safeCartItem(item) {
-  if (!item || !guid.test(item.variantId) || !Number.isFinite(Number(item.quantity)) || Number(item.quantity) <= 0) return null;
-  return { variantId: item.variantId, quantity: Number(item.quantity) };
-}
 
 export const signInFlow = {
   isAuthRoute: (route) => authRoutes.includes(route),
@@ -30,7 +28,8 @@ export const signInFlow = {
     memoryIntent = {
       returnTo: safeReturnRoute(intent.returnTo),
       message: typeof intent.message === "string" ? intent.message : signInMessages.required,
-      cartItem: safeCartItem(intent.cartItem),
+      cartItem: normalizePurchaseSelection(intent.directItem) ? null : normalizePurchaseSelection(intent.cartItem),
+      directItem: normalizePurchaseSelection(intent.directItem),
       createdAt: Date.now(),
     };
     try { sessionStorage.setItem(intentKey, JSON.stringify(memoryIntent)); } catch { /* In-memory navigation still works when storage is unavailable. */ }
@@ -40,7 +39,7 @@ export const signInFlow = {
     let intent = memoryIntent;
     try { intent = JSON.parse(sessionStorage.getItem(intentKey) || "null") || memoryIntent; } catch { /* Use the current tab's in-memory intent. */ }
     if (!intent || !Number.isFinite(intent.createdAt) || Date.now() - intent.createdAt > lifetimeMs || intent.createdAt > Date.now()) return null;
-    return { ...intent, returnTo: safeReturnRoute(intent.returnTo), cartItem: safeCartItem(intent.cartItem) };
+    return { ...intent, returnTo: safeReturnRoute(intent.returnTo), cartItem: normalizePurchaseSelection(intent.directItem) ? null : normalizePurchaseSelection(intent.cartItem), directItem: normalizePurchaseSelection(intent.directItem) };
   },
   clear: () => {
     memoryIntent = null;
@@ -58,6 +57,7 @@ export const signInFlow = {
       returnTo: previous?.returnTo || currentRoute,
       message: previous?.message || signInMessages.required,
       cartItem: previous?.cartItem,
+      directItem: previous?.directItem,
       ...options,
     });
     window.dispatchEvent(new CustomEvent(eventName, { detail: intent }));

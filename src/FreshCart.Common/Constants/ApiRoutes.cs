@@ -89,6 +89,10 @@ public static class ApiRoutes
     public const string ReviewMineById = "mine/{reviewId:guid}";
     public const string ShopBranchRoute = "api/shops/{shopId:guid}/branches/{branchId:guid}";
     public const string CheckoutPreview = "checkout/preview";
+    public const string DirectPurchaseItem = "direct/item";
+    public const string DirectCheckoutPreview = "direct/preview";
+    public const string DirectCheckout = "direct/checkout";
+    public const string CouponDirect = "direct";
     public const string Checkout = "checkout";
     public const string OrderPayment = "{orderId:guid}/payment";
     public const string OrderCashPaymentConfirm = "{orderId:guid}/payment/cash-received";

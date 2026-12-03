@@ -4,8 +4,8 @@ The frontend uses reusable fields and buttons from `src/components/ui`, feature 
 
 | Screen / entry point | Connected functionality |
 | --- | --- |
-| Shop and category results | Search, category/price/availability filters, add items, and open product details |
-| Product details | Description, image gallery, pack/variant selection, prices, add to cart, save to a wishlist, published reviews, report a review, and delete an owned review |
+| Shop and category results | Search, category/price/availability filters, add items, Buy now, and open product details |
+| Product details | Description, image gallery, pack/variant and quantity selection, prices, add to cart, Buy now, save to a wishlist, published reviews, report a review, and delete an owned review |
 | Local shops | Approved shop information |
 | Sign in / Create account | Authentication and registration with validation and loading/error feedback |
 | Forgot password | Generic reset-email confirmation from the API |
@@ -13,6 +13,7 @@ The frontend uses reusable fields and buttons from `src/components/ui`, feature 
 | Profile | Edit contact details, read the account ID used for team invitations, change password, and sign out |
 | Addresses | Create, edit, delete, and select a default delivery address |
 | Wishlists | Create, rename and delete lists; save/remove products, view products, and add saved products to the cart |
+| Buy now → Direct checkout | Purchase the selected variant and quantity without using the cart; address, branch/date/time, eligible offers, coupon entry, final total, COD and Razorpay payment |
 | Cart | Quantity changes, delivery address/date/branch/time selection, eligible coupon cards, manual coupon entry, coupon removal, authoritative checkout preview, cash on delivery and Razorpay checkout |
 | Orders → Details & actions | Historical purchaser/address/shop/item details, per-shop totals and discounts, payment/refund/balance amounts, status timeline, invoice PDF download, print/save as PDF, reorder, eligible cancellation, reviews, disputes and refund requests |
 | Notifications | Unread count in navigation, list, mark read, delete, refresh, and open Orders; refreshes every 30 seconds and on window focus |
@@ -42,3 +43,25 @@ Only features exposed by the API are represented. Tracking numbers, tax configur
 A signed-out Add to cart action opens sign-in with a friendly explanation before calling the cart API. The selected variant and quantity are kept for up to 15 minutes in the current tab. A successful login or registration adds the item once and opens Cart. Incorrect credentials keep the selection. Continue browsing, navigating away, or signing out cancels the pending add.
 
 When a session expires, the client first attempts the existing refresh flow. If authentication cannot be renewed, the UI opens sign-in and keeps the intended internal destination. A cart add can resume after login; checkout/payment submission is never replayed automatically. The API continues returning 401 for unauthenticated protected requests.
+## Buy now without adding to cart
+
+Choose **Buy now** on a product card, category result, or product detail page. Product details let the customer choose a pack and quantity first. Signed-out customers see a friendly sign-in message and return to direct checkout with the same selection after successful login or registration. Signing in never places the order automatically.
+
+Direct checkout shows only the selected product. Adjust quantity, select an address and delivery branch/date/time, apply an eligible offer, review the server-calculated total, and choose cash on delivery or Razorpay. If an address is missing, use Manage addresses, save one, then Continue direct checkout. The current tab retains the selection for up to 15 minutes.
+
+```mermaid
+flowchart LR
+    Product[Product: Buy now] --> Auth{Signed in?}
+    Auth -->|No| Login[Sign in / register]
+    Login --> Checkout[Direct checkout]
+    Auth -->|Yes| Checkout
+    Checkout --> Review[Quantity, address, delivery, offer and total]
+    Review --> Place[Place order]
+    Place --> Orders[Payment, order details and invoice]
+```
+
+The saved cart is neither read nor changed by direct purchase, including when it already contains the same variant. Prices, public product availability, coupons, branch stock and delivery capacity are checked by the API; preview reserves nothing. The created order uses the same invoice, notification, status, cancellation and payment workflows as cart checkout.
+
+If Razorpay cannot open or its payment window is closed, the saved-order panel offers Continue payment for that existing order and View order. It does not submit checkout again. Closing the checkout page ends this local payment-retry panel; the saved order remains in Orders.
+
+Restart the API after installing these changes, then refresh the frontend. Direct purchase uses existing database objects and requires no additional SQL migration.

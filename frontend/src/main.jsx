@@ -5,6 +5,8 @@ import { customerApi } from "./apis/customerApi";
 import { signInFlow, signInMessages } from "./features/signInFlow";
 import { AppShell } from "./components/layout/AppShell";
 import { routes } from "./constants/routes";
+import { CheckoutPage } from "./pages/CheckoutPage";
+import { directPurchase } from "./features/directPurchase";
 import { CartPage } from "./pages/CartPage";
 import { HomePage } from "./pages/HomePage";
 import { OrdersPage } from "./pages/OrdersPage";
@@ -41,6 +43,7 @@ function App() {
   const [route, setRoute] = useState(readRoute);
   const [auth, setAuth] = useState(() => authStorage.read());
   const [notice, setNotice] = useState("");
+  const [directSelection, setDirectSelection] = useState(() => directPurchase.read());
   const [signInRequest, setSignInRequest] = useState(() => signInFlow.read());
   const completingSignIn = useRef(false);
   const isAuthenticated = Boolean(auth?.accessToken);
@@ -55,6 +58,7 @@ function App() {
   useEffect(() => {
     const update = () => {
       const next = readRoute();
+      if (next === routes.buyNow) setDirectSelection(directPurchase.read());
       if (!signInFlow.isAuthRoute(next)) { signInFlow.clear(); setSignInRequest(null); }
       setRoute(next);
     };
@@ -64,11 +68,12 @@ function App() {
   }, []);
   const navigate = (next) => {
     if (next === route) return;
+    if (next === routes.buyNow) setDirectSelection(directPurchase.read());
     if (!signInFlow.isAuthRoute(next)) { signInFlow.clear(); setSignInRequest(null); }
     window.history.pushState({ route: next }, "", "#" + next);
     setRoute(next);
   };
-  const signedOut = (message = "") => { signInFlow.clear(); setSignInRequest(null); setNotice(message); authStorage.clear(); navigate(routes.signIn); };
+  const signedOut = (message = "") => { directPurchase.clear(); setDirectSelection(null); signInFlow.clear(); setSignInRequest(null); setNotice(message); authStorage.clear(); navigate(routes.signIn); };
   const completeSignIn = async (fallback) => {
     if (completingSignIn.current) return;
     completingSignIn.current = true;
@@ -77,7 +82,8 @@ function App() {
     setSignInRequest(null);
     setNotice("");
     try {
-      if (intent?.cartItem) {
+      if (intent?.directItem) setDirectSelection(directPurchase.remember(intent.directItem));
+      if (!intent?.directItem && intent?.cartItem) {
         try {
           await customerApi.addCartItem(intent.cartItem.variantId, { quantity: intent.cartItem.quantity });
           setNotice("Item added to your cart.");
@@ -88,6 +94,14 @@ function App() {
       }
       navigate(intent?.returnTo || fallback);
     } finally { completingSignIn.current = false; }
+  };
+  const buyNow = (variantId, quantity = 1) => {
+    const item = directPurchase.remember({ variantId, quantity });
+    if (!item) { setNotice("Choose a valid product quantity to continue."); return; }
+    setDirectSelection(item);
+    if (!authStorage.read()?.accessToken) {
+      signInFlow.request({ returnTo: routes.buyNow, message: signInMessages.direct, cartItem: null, directItem: item });
+    } else navigate(routes.buyNow);
   };
   const signIn = (target = routes.home, required = false) => <AuthPage
     message={signInRequest?.message || (required ? signInMessages.required : "")}
@@ -103,12 +117,17 @@ function App() {
   const management = (initialTab) => protect(<ManagementPage key={initialTab} roles={auth?.roles || []} initialTab={initialTab} />);
   const pages = {
     [routes.home]: <HomePage onNavigate={navigate} />,
-    [routes.products]: <ProductsPage onNavigate={navigate} />,
+    [routes.products]: <ProductsPage onNavigate={navigate} onBuyNow={buyNow} />,
     [routes.shops]: <ShopsPage />,
     [routes.wishlists]: protect(<WishlistsPage onNavigate={navigate} />),
     [routes.cart]: protect(<CartPage onNavigate={navigate} />),
+    [routes.buyNow]: protect(directSelection ? <CheckoutPage key={directSelection.variantId} onNavigate={navigate} directSelection={directSelection}
+      onDirectQuantityChange={(quantity) => { const item = directPurchase.remember({ ...directSelection, quantity }); if (item) setDirectSelection(item); }}
+      onDirectComplete={() => directPurchase.clear()}
+      onDirectCancel={() => { directPurchase.clear(); setDirectSelection(null); navigate(routes.products); }}
+    /> : <section className="section narrow"><h1>Choose a product to buy now.</h1><button className="button button--primary" onClick={() => navigate(routes.products)}>Browse products</button></section>),
     [routes.orders]: protect(<OrdersPage roles={auth?.roles || []} />),
-    [routes.addresses]: protect(<AddressesPage />),
+    [routes.addresses]: protect(<AddressesPage onContinueCheckout={directPurchase.read() ? () => navigate(routes.buyNow) : undefined} />),
     [routes.profile]: protect(<ProfilePage onSignedOut={signedOut} />),
     [routes.signIn]: signIn(),
     [routes.forgotPassword]: <ForgotPasswordPage onNavigate={navigate} />,
@@ -122,8 +141,8 @@ function App() {
     [routes.adminEmails]: management("emails"), [routes.adminOrders]: management("customer-orders"),
     [routes.adminReports]: management("reports"),
   };
-  const page = pages[route] || (route.startsWith(routes.productPagePrefix) ? <ProductDetailPage key={route} productId={route.slice(routes.productPagePrefix.length)} onNavigate={navigate} /> : route.startsWith(routes.categoryPagePrefix)
-    ? <CategoryProductsPage categoryId={route.slice(routes.categoryPagePrefix.length)} onNavigate={navigate} />
+  const page = pages[route] || (route.startsWith(routes.productPagePrefix) ? <ProductDetailPage key={route} productId={route.slice(routes.productPagePrefix.length)} onNavigate={navigate} onBuyNow={buyNow} /> : route.startsWith(routes.categoryPagePrefix)
+    ? <CategoryProductsPage categoryId={route.slice(routes.categoryPagePrefix.length)} onNavigate={navigate} onBuyNow={buyNow} />
     : <HomePage onNavigate={navigate} />);
   return <AppShell route={route} onNavigate={navigate} isAuthenticated={isAuthenticated} roles={auth?.roles || []} user={auth} unreadCount={notifications.unread}>
     {notice && <div className="app-notice" role="status">{notice}<button className="text-button" onClick={() => setNotice("")}>Dismiss</button></div>}{page}

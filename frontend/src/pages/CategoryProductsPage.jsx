@@ -5,7 +5,7 @@ import { Button } from "../components/ui/Button";
 import { Alert } from "../components/ui/Alert";
 import { customerApi } from "../apis/customerApi";
 
-export function CategoryProductsPage({ categoryId, onNavigate }) {
+export function CategoryProductsPage({ categoryId, onNavigate, onBuyNow }) {
   const [category, setCategory] = useState(null);
   const [products, setProducts] = useState([]);
   const [error, setError] = useState("");
@@ -50,7 +50,7 @@ export function CategoryProductsPage({ categoryId, onNavigate }) {
     {error && <Alert type="error">{error}</Alert>}
     {cartMessage && <p className="success-text" role="status">{cartMessage}</p>}
     {loading && <p className="muted">Loading products…</p>}
-    {!loading && !error && products.length > 0 && <div className="product-grid">{products.map((product) => <ProductCard key={product.productVariantId || product.id} product={product} onAdd={addToCart} onView={() => onNavigate("product:" + product.productId)} isAdding={addingId === product.productVariantId} />)}</div>}
+    {!loading && !error && products.length > 0 && <div className="product-grid">{products.map((product) => <ProductCard key={product.productVariantId || product.id} product={product} onAdd={addToCart} onBuyNow={() => onBuyNow(product.productVariantId, 1)} onView={() => onNavigate("product:" + product.productId)} isAdding={addingId === product.productVariantId} />)}</div>}
     {!loading && !error && products.length === 0 && <div className="empty-state"><p>No products are listed in this category yet.</p><Button onClick={() => onNavigate("products")}>Browse all products</Button></div>}
   </section>;
 }

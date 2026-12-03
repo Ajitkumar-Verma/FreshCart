@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace FreshCart.Common.Orders;
 
-public sealed class CheckoutRequest
+public class CheckoutRequest
 {
     [Required]
     public Guid AddressId { get; set; }
