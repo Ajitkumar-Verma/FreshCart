@@ -1,37 +1,182 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { allApi } from "../apis/allApi";
 import { Button } from "../components/ui/Button";
 import { FormField, Select, TextInput } from "../components/ui/FormField";
+import { deliveryAdvanceDays, discountTypes } from "../constants/commerce";
+import { routes } from "../constants/routes";
+import { dateOnly, localDate, money } from "../utils/format";
 
 function loadRazorpay() {
   if (window.Razorpay) return Promise.resolve(true);
-  return new Promise((resolve) => { const script = document.createElement("script"); script.src = "https://checkout.razorpay.com/v1/checkout.js"; script.onload = () => resolve(true); script.onerror = () => resolve(false); document.body.appendChild(script); });
+  return new Promise((resolve) => {
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
 }
 
 export function CartPage({ onNavigate }) {
-  const [cart, setCart] = useState(null); const [addresses, setAddresses] = useState([]); const [branches, setBranches] = useState({}); const [slots, setSlots] = useState({}); const [selection, setSelection] = useState({}); const [addressId, setAddressId] = useState(""); const [date, setDate] = useState(new Date(Date.now() + 86400000).toISOString().slice(0, 10)); const [paymentMethod, setPaymentMethod] = useState("0"); const [couponCode, setCouponCode] = useState(""); const [error, setError] = useState(""); const [message, setMessage] = useState(""); const [busy, setBusy] = useState(false);
-  const shopIds = useMemo(() => [...new Set((cart?.items || []).map((i) => i.shopId))], [cart]);
-  const loadCart = async () => { try { const [c, a] = await Promise.all([allApi.cart.get(), allApi.addresses.list()]); setCart(c.data); setAddresses(a.data || []); const defaultAddress = a.data?.find((x) => x.isDefault); if (defaultAddress) setAddressId((current) => current || defaultAddress.id); } catch (e) { setError(e.message); } };
-  useEffect(() => { loadCart(); }, []);
-  useEffect(() => { shopIds.forEach(async (id) => { try { const result = await allApi.branches.list(id); setBranches((state) => ({ ...state, [id]: result.data || [] })); } catch (e) { setError(e.message); } }); }, [shopIds.join(",")]);
-  useEffect(() => { shopIds.forEach(async (shopId) => { const branchId = selection[shopId]?.branchId; if (!branchId || !date) return; try { const result = await allApi.delivery.slotsAvailable(branchId, date); setSlots((state) => ({ ...state, [shopId]: result.data || [] })); } catch (e) { setError(e.message); } }); }, [shopIds.join(","), date, JSON.stringify(selection)]);
-  const setChoice = (shopId, key, value) => setSelection((current) => ({ ...current, [shopId]: { ...current[shopId], [key]: value } }));
-  const updateQuantity = async (item, quantity) => { if (Number(quantity) <= 0) return remove(item); try { await allApi.cart.update(item.productVariantId, { quantity: Number(quantity) }); await loadCart(); } catch (e) { setError(e.message); } };
-  const remove = async (item) => { try { await allApi.cart.remove(item.productVariantId); await loadCart(); } catch (e) { setError(e.message); } };
-  const checkout = async (event) => {
-    event.preventDefault(); setError(""); setMessage("");
-    if (!addressId || shopIds.some((id) => !selection[id]?.branchId || !selection[id]?.slotId)) { setError("Choose a delivery address, branch, and available time for each shop."); return; }
-    setBusy(true);
+  const [cart, setCart] = useState(null);
+  const [addresses, setAddresses] = useState([]);
+  const [shops, setShops] = useState([]);
+  const [branches, setBranches] = useState({});
+  const [slots, setSlots] = useState({});
+  const [selection, setSelection] = useState({});
+  const [addressId, setAddressId] = useState("");
+  const [date, setDate] = useState(() => localDate(1));
+  const [paymentMethod, setPaymentMethod] = useState("0");
+  const [couponDraft, setCouponDraft] = useState("");
+  const [couponCode, setCouponCode] = useState("");
+  const [offers, setOffers] = useState([]);
+  const [offerError, setOfferError] = useState("");
+  const [quote, setQuote] = useState(null);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [updating, setUpdating] = useState(false);
+  const shopIds = useMemo(() => [...new Set((cart?.items || []).map((item) => item.shopId))], [cart]);
+  const shopKey = shopIds.join(",");
+  const branchKey = shopIds.map((id) => `${id}:${selection[id]?.branchId || ""}`).join(",");
+  const currency = cart?.items?.[0]?.currencyCode || "INR";
+  const loadCart = useCallback(async () => {
+    const results = await Promise.allSettled([allApi.cart.get(), allApi.addresses.list(), allApi.coupons.available(), allApi.shops.list()]);
+    if (results[0].status === "fulfilled") setCart(results[0].value.data);
+    else setError(results[0].reason.message);
+    if (results[1].status === "fulfilled") {
+      const list = results[1].value.data || [];
+      setAddresses(list);
+      setAddressId((current) => list.some((item) => item.id === current) ? current : (list.find((item) => item.isDefault)?.id || ""));
+    } else setError(results[1].reason.message);
+    if (results[2].status === "fulfilled") { setOffers(results[2].value.data || []); setOfferError(""); }
+    else { setOffers([]); setOfferError(results[2].reason.message); }
+    if (results[3].status === "fulfilled") setShops(results[3].value.data || []);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { loadCart(); }, [loadCart]);
+  useEffect(() => {
+    let active = true;
+    shopIds.forEach((id) => allApi.branches.list(id).then((result) => {
+      if (active) setBranches((current) => ({ ...current, [id]: (result.data || []).filter((branch) => branch.isActive) }));
+    }).catch((exception) => { if (active) setError(exception.message); }));
+    return () => { active = false; };
+  }, [shopKey]);
+  useEffect(() => {
+    let active = true;
+    setSlots({});
+    shopIds.forEach((shopId) => {
+      const branchId = selection[shopId]?.branchId;
+      if (!branchId || !date) return;
+      allApi.delivery.slotsAvailable(branchId, date).then((result) => {
+        if (active) setSlots((current) => ({ ...current, [shopId]: result.data || [] }));
+      }).catch((exception) => { if (active) setError(exception.message); });
+    });
+    return () => { active = false; };
+  }, [branchKey, date]);
+
+  const checkoutBody = {
+    addressId, couponCode: couponCode || null, paymentMethod: Number(paymentMethod),
+    shops: shopIds.map((shopId) => ({ shopId, branchId: selection[shopId]?.branchId, deliverySlotId: selection[shopId]?.slotId, deliveryDate: date })),
+  };
+  const ready = Boolean(cart?.items?.length && addressId && date && shopIds.every((id) => selection[id]?.branchId && selection[id]?.slotId));
+  const fingerprint = JSON.stringify({ checkoutBody, items: cart?.items?.map((item) => [item.productVariantId, item.quantity, item.unitPrice, item.isAvailable]) });
+  useEffect(() => {
+    let active = true;
+    if (!ready || updating) { setQuote(null); return; }
+    setQuote({ key: fingerprint, pending: true });
+    const timer = setTimeout(() => {
+      allApi.orders.preview(checkoutBody).then((result) => {
+        if (active) setQuote({ key: fingerprint, data: result.data });
+      }).catch((exception) => { if (active) setQuote({ key: fingerprint, error: exception.message }); });
+    }, 300);
+    return () => { active = false; clearTimeout(timer); };
+  }, [fingerprint, ready, updating]);
+  const currentQuote = quote?.key === fingerprint ? quote : null;
+  const choose = (shopId, values) => setSelection((current) => ({ ...current, [shopId]: { ...current[shopId], ...values } }));
+  const updateItem = async (item, quantity) => {
+    setUpdating(true); setQuote(null); setError("");
     try {
-      const result = await allApi.orders.checkout({ addressId, couponCode: couponCode.trim() || null, paymentMethod: Number(paymentMethod), shops: shopIds.map((shopId) => ({ shopId, branchId: selection[shopId].branchId, deliverySlotId: selection[shopId].slotId, deliveryDate: date })) });
+      if (quantity <= 0) await allApi.cart.remove(item.productVariantId);
+      else await allApi.cart.update(item.productVariantId, { quantity });
+      await loadCart();
+    } catch (exception) { setError(exception.message); }
+    finally { setUpdating(false); }
+  };
+  const applyCoupon = (code) => { const value = code.trim().toUpperCase(); setCouponCode(value); setCouponDraft(value); };
+  const checkout = async (event) => {
+    event.preventDefault();
+    if (!currentQuote?.data || busy || updating) return;
+    setError(""); setMessage(""); setBusy(true);
+    try {
+      const result = await allApi.orders.checkout(checkoutBody);
       const order = result.data;
-      if (Number(paymentMethod) === 1) {
-        const ready = await loadRazorpay(); if (!ready) throw new Error("Razorpay Checkout could not load. The order has been placed; check Orders for payment status.");
-        const gateway = new window.Razorpay({ key: order.razorpayKeyId, amount: Math.round(Number(order.grandTotal) * 100), currency: order.currencyCode, name: "FreshCart", description: `Order ${order.orderNumber}`, order_id: order.razorpayOrderId, handler: async (response) => { try { await allApi.orders.verifyPayment(order.id, { razorpayOrderId: response.razorpay_order_id, razorpayPaymentId: response.razorpay_payment_id, razorpaySignature: response.razorpay_signature }); setMessage("Payment confirmed and order placed."); onNavigate("orders"); } catch (e) { setError(e.message); } }, modal: { ondismiss: () => setMessage("Checkout closed. Your order is available in order history.") } });
-        gateway.open();
-      } else { setMessage("Order placed. Pay cash on delivery."); await loadCart(); onNavigate("orders"); }
-    } catch (e) { setError(e.message); }
+      // Checkout has consumed the cart even if the payment window is later dismissed.
+      await loadCart();
+      if (order.paymentMethod === 1 || Number(paymentMethod) === 1) {
+        if (!await loadRazorpay()) throw new Error("Your order was created, but payment could not open. View Orders before attempting another purchase.");
+        new window.Razorpay({
+          key: order.razorpayKeyId, amount: Math.round(Number(order.grandTotal) * 100), currency: order.currencyCode,
+          name: "FreshCart", description: `Order ${order.orderNumber}`, order_id: order.razorpayOrderId,
+          handler: async (response) => {
+            try {
+              await allApi.orders.verifyPayment(order.id, { razorpayOrderId: response.razorpay_order_id, razorpayPaymentId: response.razorpay_payment_id, razorpaySignature: response.razorpay_signature });
+              onNavigate(routes.orders);
+            } catch (exception) { setError(`Your order is saved. ${exception.message}`); }
+          },
+          modal: { ondismiss: () => { setMessage("Your order is saved. Check its payment status in Orders."); onNavigate(routes.orders); } },
+        }).open();
+      } else onNavigate(routes.orders);
+    } catch (exception) { setError(exception.message); setQuote(null); }
     finally { setBusy(false); }
   };
-  return <section className="section narrow"><p className="eyebrow">YOUR BASKET</p><h1>Ready when you are.</h1>{error && <p className="field__error" role="alert">{error}</p>}{message && <p className="success-text" role="status">{message}</p>}{cart?.items?.length ? <><div className="cart-list">{cart.items.map((item) => <div className="cart-row cart-row-edit" key={item.id}><div><strong>{item.productName}</strong><small>{item.unitName} · {item.isAvailable ? "Available" : "Unavailable"}</small></div><div className="quantity-control"><button aria-label="Reduce quantity" onClick={() => updateQuantity(item, Number(item.quantity) - 1)}>−</button><span aria-live="polite">{item.quantity}</span><button aria-label="Add one" onClick={() => updateQuantity(item, Number(item.quantity) + 1)}>+</button><button aria-label="Remove item" onClick={() => remove(item)}>×</button></div><strong>₹{Number(item.lineTotal || 0).toFixed(2)}</strong></div>)}</div><div className="cart-total"><span>Subtotal</span><strong>₹{Number(cart.subtotal || 0).toFixed(2)}</strong></div><form className="form-card checkout-form" onSubmit={checkout}><h2>Delivery & payment</h2><FormField label="Deliver to"><Select required value={addressId} onChange={(e) => setAddressId(e.target.value)} options={addresses.map((a) => ({ value: a.id, label: `${a.label} · ${a.addressLine}, ${a.city}` }))} placeholder="Choose address" /></FormField><FormField label="Delivery date"><TextInput required type="date" min={new Date().toISOString().slice(0, 10)} max={new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10)} value={date} onChange={(e) => { setDate(e.target.value); setSelection({}); }} /></FormField>{shopIds.map((shopId) => <div className="delivery-choice" key={shopId}><strong>{cart.items.find((i) => i.shopId === shopId)?.shopName || "Shop delivery"}</strong><FormField label="Branch"><Select required value={selection[shopId]?.branchId || ""} onChange={(e) => { setChoice(shopId, "branchId", e.target.value); setChoice(shopId, "slotId", ""); }} options={(branches[shopId] || []).map((b) => ({ value: b.id, label: `${b.name} · ${b.city}` }))} placeholder="Choose branch" /></FormField><FormField label="Available delivery time"><Select required value={selection[shopId]?.slotId || ""} onChange={(e) => setChoice(shopId, "slotId", e.target.value)} options={(slots[shopId] || []).filter((s) => s.availableCapacity > 0).map((s) => ({ value: s.id, label: `${String(s.startsAt).slice(0, 5)}–${String(s.endsAt).slice(0, 5)} · ${s.availableCapacity} spots` }))} placeholder="Choose a time" /></FormField></div>)}<FormField label="Coupon code (optional)"><TextInput value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} /></FormField><FormField label="Payment method"><Select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} options={[{ value: 0, label: "Cash on delivery" }, { value: 1, label: "Pay online with Razorpay" }]} /></FormField><Button type="submit" disabled={busy}>{busy ? "Placing order…" : "Place order"}</Button></form></> : <div className="empty-state">Your basket is waiting for something lovely.<br /><Button onClick={() => onNavigate("products")}>Browse produce</Button></div>}</section>;
+
+  return <section className="section"><p className="eyebrow">YOUR BASKET</p><h1>Ready when you are.</h1>
+    {error && <p className="field__error" role="alert">{error}</p>}
+    {message && <p role="status">{message}</p>}
+    {loading ? <p role="status">Loading your basket…</p> : !cart?.items?.length ? <div className="empty-state">Your basket is waiting for something lovely.<br /><Button onClick={() => onNavigate(routes.products)}>Browse produce</Button><button className="text-button" onClick={() => onNavigate(routes.orders)}>View orders</button></div> :
+      <div className="checkout-layout"><div>
+        <div className="cart-list">{cart.items.map((item) => <div className="cart-row cart-row-edit" key={item.id}>
+          <div><strong>{item.productName}</strong><small>{item.unitName} · {item.isAvailable ? "Available" : "Unavailable"}</small></div>
+          <div className="quantity-control"><button disabled={busy || updating} aria-label={`Reduce ${item.productName} quantity`} onClick={() => updateItem(item, Number(item.quantity) - 1)}>−</button><span aria-live="polite">{item.quantity}</span><button disabled={busy || updating} aria-label={`Add one ${item.productName}`} onClick={() => updateItem(item, Number(item.quantity) + 1)}>+</button><button disabled={busy || updating} aria-label={`Remove ${item.productName}`} onClick={() => updateItem(item, 0)}>×</button></div>
+          <strong>{money(item.lineTotal, item.currencyCode)}</strong>
+        </div>)}</div>
+        <form className="form-card checkout-form" onSubmit={checkout}>
+          <fieldset disabled={busy || updating} className="checkout-fieldset"><legend>Delivery & payment</legend>
+            <FormField label="Deliver to"><Select required value={addressId} onChange={(event) => setAddressId(event.target.value)} options={addresses.map((address) => ({ value: address.id, label: `${address.label} · ${address.addressLine}, ${address.city}` }))} placeholder="Choose address" /></FormField>
+            {!addresses.length && <p>Add a delivery address to continue. <button type="button" className="text-button" onClick={() => onNavigate(routes.addresses)}>Manage addresses</button></p>}
+            <FormField label="Delivery date"><TextInput required type="date" min={localDate()} max={localDate(deliveryAdvanceDays)} value={date} onChange={(event) => { setDate(event.target.value); setSelection((current) => Object.fromEntries(Object.entries(current).map(([id, value]) => [id, { ...value, slotId: "" }]))); }} /></FormField>
+            {shopIds.map((shopId, index) => <div className="delivery-choice" key={shopId}><h3>{shops.find((shop) => shop.id === shopId)?.name || `Shop ${index + 1}`}</h3>
+              <FormField label="Dispatch branch"><Select required value={selection[shopId]?.branchId || ""} onChange={(event) => choose(shopId, { branchId: event.target.value, slotId: "" })} options={(branches[shopId] || []).map((branch) => ({ value: branch.id, label: `${branch.name} · ${branch.city}` }))} placeholder="Choose branch" /></FormField>
+              <FormField label="Available delivery time"><Select required disabled={!selection[shopId]?.branchId} value={selection[shopId]?.slotId || ""} onChange={(event) => choose(shopId, { slotId: event.target.value })} options={(slots[shopId] || []).filter((slot) => slot.availableCapacity > 0).map((slot) => ({ value: slot.id, label: `${String(slot.startsAt).slice(0, 5)}–${String(slot.endsAt).slice(0, 5)} · ${slot.availableCapacity} spots` }))} placeholder="Choose a time" /></FormField>
+              {selection[shopId]?.branchId && slots[shopId] && !slots[shopId].some((slot) => slot.availableCapacity > 0) && <p className="muted">No delivery times are available. Choose another branch or date.</p>}
+            </div>)}
+            <FormField label="Payment method"><select className="input" value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}><option value="0">Cash on delivery</option><option value="1">Pay online with Razorpay</option></select></FormField>
+          </fieldset>
+          <Button type="submit" disabled={busy || updating || !currentQuote?.data}>{busy ? "Placing order…" : "Place order"}</Button>
+        </form>
+      </div><aside className="checkout-sidebar">
+        <div className="card"><h2>Coupons & offers</h2><p className="muted">Apply one offer to this purchase.</p>
+          {offerError && <p className="field__error" role="alert">Offers could not load: {offerError}</p>}
+          {!offers.length && !offerError && <p className="muted">No offers currently match your basket. You can still enter a code.</p>}
+          <div className="offer-list">{offers.map((offer) => <article className={`offer-card ${couponCode === offer.code ? "offer-card--selected" : ""}`} key={offer.id}>
+            <div><strong>{offer.code}</strong><span className="offer-saving">Save {money(offer.estimatedDiscount, offer.currencyCode)}</span></div>
+            <p>{offer.discountType === discountTypes.percentage ? `${offer.discountValue}% off` : `${money(offer.discountValue, offer.currencyCode)} off`} · {offer.shopName || "All shops"}</p>
+            <small>Minimum {money(offer.minimumOrder, offer.currencyCode)} · Ends {dateOnly(offer.endsAt)}</small>
+            <Button type="button" variant="secondary" disabled={busy || updating || couponCode === offer.code} onClick={() => applyCoupon(offer.code)}>{couponCode === offer.code ? "Selected" : "Apply offer"}</Button>
+          </article>)}</div>
+          <FormField label="Have another coupon?"><TextInput maxLength={40} value={couponDraft} disabled={busy || updating} onChange={(event) => setCouponDraft(event.target.value.toUpperCase())} /></FormField>
+          <div className="workflow-actions"><Button type="button" variant="secondary" disabled={busy || updating || !couponDraft.trim()} onClick={() => applyCoupon(couponDraft)}>Apply code</Button>{couponCode && <button className="text-button" disabled={busy || updating} onClick={() => applyCoupon("")}>Remove {couponCode}</button>}</div>
+        </div>
+        <div className="card" aria-live="polite"><h2>Order summary</h2>
+          {currentQuote?.pending && <p role="status">Checking totals and availability…</p>}
+          {currentQuote?.error && <p className="field__error" role="alert">{currentQuote.error}</p>}
+          {!ready && <p className="muted">Select your address and delivery times to see delivery fees and the final total.</p>}
+          <dl className="amount-breakdown"><div><dt>Items</dt><dd>{money(currentQuote?.data?.subtotal ?? cart.subtotal, currency)}</dd></div><div><dt>Delivery</dt><dd>{currentQuote?.data ? money(currentQuote.data.deliveryFee, currency) : "To be calculated"}</dd></div><div><dt>Discount {couponCode && `(${couponCode})`}</dt><dd>{currentQuote?.data ? `−${money(currentQuote.data.discountAmount, currency)}` : "To be confirmed"}</dd></div><div className="amount-total"><dt>Grand total</dt><dd>{currentQuote?.data ? money(currentQuote.data.grandTotal, currency) : "To be confirmed"}</dd></div></dl>
+          <small className="muted">One purchase, {shopIds.length} shop shipment{shopIds.length > 1 ? "s" : ""}. Availability and offers are checked again when you place the order.</small>
+        </div>
+      </aside></div>}
+  </section>;
 }

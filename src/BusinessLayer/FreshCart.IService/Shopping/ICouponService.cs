@@ -4,6 +4,9 @@ namespace FreshCart.IService.Shopping;
 
 public interface ICouponService
 {
+    /// <summary>Lists active shop coupons within the actor's managed shops without exposing platform or other-shop coupons.</summary>
+    Task<IReadOnlyList<Coupon>> GetManagedAsync(Guid actorUserId, CancellationToken cancellationToken = default);
+
     /// <summary>Returns unexpired, unexhausted offers meeting shop and minimum-spend rules for the actor's current cart.</summary>
     Task<IReadOnlyList<CouponOffer>> GetAvailableAsync(Guid actorUserId, CancellationToken cancellationToken = default);
 

@@ -10,6 +10,14 @@ namespace FreshCart.Service.Shopping;
 
 public sealed class CouponService(ICouponRepository coupons, IShopRepository shops, IIdGenerator idGenerator, ICartRepository carts) : ICouponService
 {
+    public async Task<IReadOnlyList<Coupon>> GetManagedAsync(Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        var shopIds = (await shops.GetManagedByUserAsync(actorUserId, cancellationToken))
+            .Select(shop => shop.Id).ToHashSet();
+        return (await coupons.GetAllAsync(cancellationToken))
+            .Where(coupon => coupon.ShopId.HasValue && shopIds.Contains(coupon.ShopId.Value)).ToArray();
+    }
+
     public async Task<IReadOnlyList<CouponOffer>> GetAvailableAsync(Guid actorUserId, CancellationToken cancellationToken = default)
     {
         var cart = await carts.GetByUserIdAsync(actorUserId, cancellationToken);

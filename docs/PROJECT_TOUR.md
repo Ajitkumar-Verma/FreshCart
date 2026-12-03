@@ -12,11 +12,11 @@ flowchart TD
     Home --> Local["Local shops"]
     Shop --> Category["Category results"]
     Home --> Account["Sign in or create an account"]
-    Account --> Customer["Customer: Addresses, Cart, Orders, Profile"]
+    Account --> Customer["Customer: Addresses, Cart, Orders, Wishlists, Notifications, Profile"]
     Account --> Staff["Shop owner or staff: Shop desk"]
     Account --> Admin["Platform administrator: Admin centre"]
-    Staff --> ShopWork["Catalog, stock, delivery, shop orders"]
-    Admin --> PlatformWork["Users, approvals, moderation, reports"]
+    Staff --> ShopWork["Catalog, stock, delivery, shop orders, team, sales reports"]
+    Admin --> PlatformWork["Users, approvals, moderation, reports, customer orders, email delivery"]
 ```
 
 ### Storefront and customer account
@@ -86,3 +86,9 @@ sequenceDiagram
 ```
 
 If the product is missing, check shop approval, product and variant status, and branch stock. If checkout has no available time, check that the branch covers the address postal code and has capacity on the selected date.
+
+## Newly connected screens
+
+The storefront now includes product details/gallery/reviews and named wishlists. Cart lists eligible offers, lets you apply or remove one coupon, and shows the server-calculated delivery, discount and grand total. Orders → Details & actions shows historical purchaser and shipment information, payment/refund amounts and a status timeline; use Download invoice PDF or Print / Save as PDF there.
+
+Notifications displays order updates with unread counts and read/delete actions. Sign-in links to Forgot password, emailed links open the reset form, and Profile includes Change password. Administrators can create accounts, configure platform fees, inspect customer order/payment details, confirm eligible COD receipts, and monitor email delivery. Shop operations include team membership, sales/popular-product/low-stock reports, and scoped order item/status views. See the [complete screen map](../frontend/docs/UI_PAGES.md) for navigation and API behavior.

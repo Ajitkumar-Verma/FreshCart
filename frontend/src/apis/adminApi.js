@@ -1,8 +1,9 @@
 import { httpClient } from "./httpClient";
 
 export const adminApi = {
+  createAdministrator: (body) => httpClient.post("/api/superusers", body),
   users: () => httpClient.get("/api/users"),
-  createUser: (body) => httpClient.post("/api/users", body),
+  createUser: (body) => httpClient.post("/api/users", { ...body, phoneNumber: body.phoneNumber?.trim() || null }),
   updateUser: (userId, body) => httpClient.put(`/api/users/${userId}`, body),
   deleteUser: (userId) => httpClient.delete(`/api/users/${userId}`),
   auditLogs: (filters = {}) => httpClient.get(`/api/audit-logs?${new URLSearchParams(filters)}`),

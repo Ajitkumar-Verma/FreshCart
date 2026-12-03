@@ -70,6 +70,7 @@ public static class ApiRoutes
     public const string CouponById = "{couponId:guid}";
     public const string CouponValidate = "validate";
     public const string CouponAvailable = "available";
+    public const string CouponManaged = "managed";
     public const string DeliveryZones = "api/shops/{shopId:guid}/branches/{branchId:guid}/delivery-zones";
     public const string DeliveryZoneById = "{zoneId:guid}";
     public const string DeliverySlots = "api/shops/{shopId:guid}/branches/{branchId:guid}/delivery-slots";

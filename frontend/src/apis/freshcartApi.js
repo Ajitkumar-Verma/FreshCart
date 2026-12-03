@@ -17,8 +17,8 @@ export const freshcartApi = {
   checkout: (body) => httpClient.post(`${apiRoutes.orders}/checkout`, body),
   listOrders: () => httpClient.get(apiRoutes.orders),
   getProfile: () => httpClient.get(apiRoutes.profile),
-  updateProfile: (body) => httpClient.put(apiRoutes.profile, body),
-  login: async (body) => { const result = await httpClient.post(apiRoutes.login, body); authStorage.write(result.data); return result; },
-  register: async (body) => { const result = await httpClient.post(apiRoutes.register, body); authStorage.write(result.data); return result; },
+  updateProfile: (body) => httpClient.put(apiRoutes.profile, { ...body, phoneNumber: body.phoneNumber?.trim() || null }),
+  login: async (body) => { const result = await httpClient.post(apiRoutes.login, body, { anonymous: true }); authStorage.write(result.data); return result; },
+  register: async (body) => { const result = await httpClient.post(apiRoutes.register, { ...body, phoneNumber: body.phoneNumber?.trim() || null }, { anonymous: true }); authStorage.write(result.data); return result; },
   logout: () => authStorage.clear(),
 };

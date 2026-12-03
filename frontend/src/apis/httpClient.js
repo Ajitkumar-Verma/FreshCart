@@ -2,30 +2,73 @@ import { API_BASE_URL, apiRoutes } from "../constants/api";
 import { ApiError } from "../types/api";
 
 const tokenKey = "freshcart.auth";
+const authEvent = "freshcart:auth";
+let refreshInFlight = null;
+
 export const authStorage = {
-  read: () => JSON.parse(localStorage.getItem(tokenKey) || "null"),
-  write: (value) => localStorage.setItem(tokenKey, JSON.stringify(value)),
-  clear: () => localStorage.removeItem(tokenKey),
+  read: () => {
+    try { return JSON.parse(localStorage.getItem(tokenKey) || "null"); }
+    catch { localStorage.removeItem(tokenKey); return null; }
+  },
+  write: (value) => {
+    localStorage.setItem(tokenKey, JSON.stringify(value));
+    window.dispatchEvent(new Event(authEvent));
+  },
+  clear: () => {
+    localStorage.removeItem(tokenKey);
+    window.dispatchEvent(new Event(authEvent));
+  },
+  subscribe: (listener) => {
+    const changed = (event) => { if (event.type === authEvent || event.key === tokenKey) listener(authStorage.read()); };
+    window.addEventListener(authEvent, changed);
+    window.addEventListener("storage", changed);
+    return () => { window.removeEventListener(authEvent, changed); window.removeEventListener("storage", changed); };
+  },
 };
 
+async function refreshSession(auth) {
+  if (!refreshInFlight) {
+    refreshInFlight = request(apiRoutes.refresh, {
+      method: "POST", body: JSON.stringify({ refreshToken: auth.refreshToken }), anonymous: true,
+    }, false).then((result) => {
+      if (authStorage.read()?.refreshToken === auth.refreshToken) authStorage.write(result.data);
+      return result.data;
+    }).catch(() => {
+      if (authStorage.read()?.refreshToken === auth.refreshToken) authStorage.clear();
+      return null;
+    }).finally(() => { refreshInFlight = null; });
+  }
+  return refreshInFlight;
+}
+
 async function request(path, options = {}, canRetry = true) {
-  const auth = authStorage.read();
-  const headers = { Accept: "application/json", ...(options.body && !(options.body instanceof FormData) ? { "Content-Type": "application/json" } : {}), ...(options.headers || {}) };
+  const { anonymous = false, responseType = "json", ...fetchOptions } = options;
+  const auth = anonymous ? null : authStorage.read();
+  const headers = {
+    Accept: responseType === "blob" ? "application/pdf" : "application/json",
+    ...(fetchOptions.body && !(fetchOptions.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
+    ...(fetchOptions.headers || {}),
+  };
   if (auth?.accessToken) headers.Authorization = `Bearer ${auth.accessToken}`;
-  const response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+  const response = await fetch(`${API_BASE_URL}${path}`, { ...fetchOptions, headers });
   if (response.status === 401 && canRetry && auth?.refreshToken && path !== apiRoutes.refresh) {
-    const refreshed = await request(apiRoutes.refresh, { method: "POST", body: JSON.stringify({ refreshToken: auth.refreshToken }) }, false).catch(() => null);
-    if (refreshed?.data) { authStorage.write(refreshed.data); return request(path, options, false); }
-    authStorage.clear();
+    const current = authStorage.read();
+    if (current?.accessToken !== auth.accessToken && current?.accessToken) return request(path, options, false);
+    if (await refreshSession(auth)) return request(path, options, false);
+  }
+  if (responseType === "blob" && response.ok) {
+    if (!response.headers.get("content-type")?.includes("application/pdf")) throw new ApiError("The server did not return a PDF invoice.", response.status);
+    return response.blob();
   }
   const payload = await response.json().catch(() => null);
-  if (!response.ok || payload?.success === false) throw new ApiError(payload?.message || "The request failed.", response.status, payload?.code);
+  if (!response.ok || payload?.success === false) throw new ApiError(payload?.message || "The request failed. Please try again.", response.status, payload?.code);
   return payload;
 }
 
 export const httpClient = {
-  get: (path) => request(path),
-  post: (path, body) => request(path, { method: "POST", body: JSON.stringify(body) }),
+  get: (path, options) => request(path, options),
+  getBlob: (path) => request(path, { responseType: "blob" }),
+  post: (path, body, options) => request(path, { ...options, method: "POST", body: JSON.stringify(body) }),
   put: (path, body) => request(path, { method: "PUT", body: JSON.stringify(body) }),
   patch: (path, body) => request(path, { method: "PATCH", body: JSON.stringify(body) }),
   delete: (path) => request(path, { method: "DELETE" }),

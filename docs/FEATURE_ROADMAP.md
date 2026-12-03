@@ -1,14 +1,14 @@
 # FreshCart feature roadmap
 
-Password recovery, reset, and authenticated password-change APIs are also implemented; their frontend screens remain to be connected. The first order API implementation provides checkout preview, saved purchase details, invoice JSON/PDF, an order timeline, and queued status emails with customer inbox entries. See the API reference for routes, deployment, and remaining limitations. The frontend actions and wider roadmap below describe follow-up work. The [project tour](PROJECT_TOUR.md) covers the screens available today.
+The frontend now connects password recovery/change, eligible checkout offers and previews, invoice download/print, historical shipment details, order timelines, customer notifications, and administrator email monitoring. Wishlist, product-detail, team, reports, managed-account, platform-fee and customer-order controls also connect to the existing APIs. See the [UI page guide](../frontend/docs/UI_PAGES.md). The business extensions below, including tax and tracking details, remain a roadmap.
 
 | Requested feature | Current implementation | Proposed addition |
 | --- | --- | --- |
-| Buy several items or from two shops together | Checkout creates one customer order with a shop order for each shop and calculates one grand total. | Show the full amount breakdown before purchase and in order details. |
-| Download or print an invoice | The Orders screen shows items and totals. The API now generates invoice JSON and printable PDF; frontend actions remain to be connected. | Add **Download PDF** and **Print** to order details. |
-| Customer and shipment information | New checkouts preserve customer, address, shop, branch, and time-window snapshots. Legacy orders expose their historical-data limitation. | Display the saved details alongside each shipment in the frontend. |
-| Email when order status changes | Placement and successful Razorpay verification trigger email. Fulfillment updates, cancellation and refund outcomes now create queued emails and inbox entries. | Connect delivery monitoring to the admin UI. |
-| In-app alerts | Order events now populate the existing notification read, mark-read, and delete APIs. | Add a notification screen and unread count. |
+| Buy several items or from two shops together | Checkout creates one customer order with a shop order for each shop and calculates one grand total. | Implemented in Cart and Orders. |
+| Download or print an invoice | The Orders screen shows items and totals. The API now generates invoice JSON and printable PDF; download and print actions are connected in Orders. | Implemented in order details. |
+| Customer and shipment information | New checkouts preserve customer, address, shop, branch, and time-window snapshots. Legacy orders expose their historical-data limitation. | Implemented in the purchase document view. |
+| Email when order status changes | Placement and successful Razorpay verification trigger email. Fulfillment updates, cancellation and refund outcomes now create queued emails and inbox entries. | Implemented in Admin → Order emails. |
+| In-app alerts | Order events now populate the existing notification read, mark-read, and delete APIs. | Implemented in Notifications and navigation. |
 
 These findings come from the [order service](../src/BusinessLayer/FreshCart.Service/Orders/OrderService.cs), [order table](../src/DataLayer/FreshCart.Database/Tables/Orders.sql), and [Orders screen](../frontend/src/pages/OrdersPage.jsx).
 

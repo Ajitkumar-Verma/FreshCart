@@ -18,6 +18,30 @@ public sealed class CouponsController(
     IErrorLocalizer localizer,
     ILogger<CouponsController> logger) : ApiControllerBase(localizer, logger)
 {
+    /// <summary>Lists active coupons belonging to shops the authenticated actor can manage.</summary>
+    /// <param name="cancellationToken">Request cancellation token.</param>
+    /// <response code="200">Active managed-shop coupons.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">A shop-owner or platform-administrator role is required.</response>
+    /// <response code="500">Coupons could not be loaded.</response>
+    [HttpGet(ApiRoutes.CouponManaged)]
+    [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.PlatformAdmin)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Coupon>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetManaged(CancellationToken cancellationToken)
+    {
+        try
+        {
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+            return CreateSuccessResponse(await coupons.GetManagedAsync(GetActorId(), cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
     /// <summary>Lists offers currently eligible for the signed-in customer's cart.</summary>
     /// <param name="cancellationToken">Request cancellation token.</param>
     /// <response code="200">Eligible offers, sorted by estimated savings.</response>

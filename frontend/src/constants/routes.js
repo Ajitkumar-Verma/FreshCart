@@ -1,4 +1,6 @@
 export const routes = {
+  signIn: "sign-in", forgotPassword: "forgot-password", resetPassword: "reset-password", notifications: "notifications", adminEmails: "admin-emails", adminOrders: "admin-orders",
+  wishlists: "wishlists", productPagePrefix: "product:",
   home: "home", products: "products", shops: "shops", cart: "cart", orders: "orders",
   profile: "profile", management: "management", addresses: "addresses", categoryPagePrefix: "category:",
   adminUsers: "admin-users", adminRefunds: "admin-refunds", adminDisputes: "admin-disputes",

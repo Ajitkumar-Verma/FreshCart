@@ -50,7 +50,7 @@ export function CategoryProductsPage({ categoryId, onNavigate }) {
     {error && <Alert type="error">{error}</Alert>}
     {cartMessage && <p className="success-text" role="status">{cartMessage}</p>}
     {loading && <p className="muted">Loading products…</p>}
-    {!loading && !error && products.length > 0 && <div className="product-grid">{products.map((product) => <ProductCard key={product.productVariantId || product.id} product={product} onAdd={addToCart} isAdding={addingId === product.productVariantId} />)}</div>}
+    {!loading && !error && products.length > 0 && <div className="product-grid">{products.map((product) => <ProductCard key={product.productVariantId || product.id} product={product} onAdd={addToCart} onView={() => onNavigate("product:" + product.productId)} isAdding={addingId === product.productVariantId} />)}</div>}
     {!loading && !error && products.length === 0 && <div className="empty-state"><p>No products are listed in this category yet.</p><Button onClick={() => onNavigate("products")}>Browse all products</Button></div>}
   </section>;
 }
