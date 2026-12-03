@@ -8,6 +8,7 @@ BEGIN
     SELECT TOP (@Take) purchase.Id, purchase.OrderNumber, purchase.OrderStatus,
            purchase.PaymentStatus, purchase.Subtotal, purchase.DeliveryFee,
            purchase.DiscountAmount, purchase.GrandTotal, purchase.CurrencyCode, purchase.CreatedOn,
+           TRY_CONVERT(DECIMAL(12,2), JSON_VALUE(document.SnapshotJson, '$.Tax.TaxAmount')) AS IncludedGstAmount,
            purchaser.CustomerName, purchaser.CustomerEmail,
            COALESCE(items.ProductName, N'') AS ProductName, items.ItemCount
     FROM dbo.Orders AS purchase

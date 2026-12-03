@@ -132,6 +132,8 @@ public sealed class OrdersController(
     /// <response code="404">The delivery address does not exist for this customer.</response>
     /// <response code="409">Cart, stock, delivery coverage, coupon, or slot is no longer valid.</response>
     /// <response code="500">The order could not be created.</response>
+    /// <response code="503">Online payment is not configured or its provider is unavailable.</response>
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status503ServiceUnavailable)]
     [HttpPost(ApiRoutes.Checkout)]
     [ProducesResponseType(typeof(ApiResponse<OrderSummary>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -344,6 +346,8 @@ public sealed class OrdersController(
     /// <response code="404">The selected product or customer address is missing.</response>
     /// <response code="409">Stock, delivery, or coupon availability has changed.</response>
     /// <response code="500">The purchase operation could not be completed.</response>
+    /// <response code="503">Online payment is not configured or its provider is unavailable.</response>
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status503ServiceUnavailable)]
     [HttpPost(ApiRoutes.DirectCheckout)]
     [ProducesResponseType(typeof(ApiResponse<OrderSummary>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]

@@ -40,6 +40,7 @@ public static class DependencyInjection
         services.AddScoped<IShopMembershipService, ShopMembershipService>();
         services.AddScoped<IDeliveryConfigurationService, DeliveryConfigurationService>();
         services.AddScoped<IInventoryService, InventoryService>();
+        services.AddScoped<FreshCart.IService.Tax.ITaxService, FreshCart.Service.Tax.TaxService>();
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<IDirectPurchaseService, DirectPurchaseService>();
         services.AddScoped<IOrderDocumentService, OrderDocumentService>();

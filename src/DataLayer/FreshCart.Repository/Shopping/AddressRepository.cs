@@ -62,6 +62,7 @@ public sealed class AddressRepository(IUnitOfWork unitOfWork) : IAddressReposito
                         request.AddressLine,
                         request.City,
                         request.PostalCode,
+                        request.StateCode,
                         CreatedBy = userId
                     },
                     transaction: transaction,
@@ -88,6 +89,7 @@ public sealed class AddressRepository(IUnitOfWork unitOfWork) : IAddressReposito
                         request.AddressLine,
                         request.City,
                         request.PostalCode,
+                        request.StateCode,
                         UpdatedBy = userId
                     },
                     transaction: transaction,

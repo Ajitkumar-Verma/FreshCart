@@ -293,6 +293,15 @@
     <Build Include="Stored Procedures\OrderEmail_Claim.sql" />
     <Build Include="Stored Procedures\OrderEmail_Complete.sql" />
     <Build Include="Stored Procedures\OrderEmail_GetRecent.sql" />
+    <Build Include="Tables\ProductTaxSettings.sql" />
+    <Build Include="Tables\BranchTaxSettings.sql" />
+    <Build Include="Stored Procedures\ProductTax_Get.sql" />
+    <Build Include="Stored Procedures\ProductTax_GetByVariant.sql" />
+    <Build Include="Stored Procedures\ProductTax_Create.sql" />
+    <Build Include="Stored Procedures\ProductTax_Update.sql" />
+    <Build Include="Stored Procedures\BranchTax_Get.sql" />
+    <Build Include="Stored Procedures\BranchTax_Create.sql" />
+    <Build Include="Stored Procedures\BranchTax_Update.sql" />
     <PreDeploy Include="Scripts\PreDeployment.sql" />
     <PostDeploy Include="Scripts\Script.PostDeployment.sql" />
     <None Include="Scripts\001_SeedRoles.sql" />

@@ -1,0 +1,79 @@
+using FreshCart.Common.Constants;
+using FreshCart.Common.Contracts;
+using FreshCart.Common.Exceptions;
+using FreshCart.Common.Localization;
+using FreshCart.Common.Tax;
+using FreshCart.IService.Tax;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+
+namespace FreshCart.Api.Controllers;
+
+/// <summary>Manages branch GST configuration under shop management authorization.</summary>
+[ApiController]
+[Authorize]
+[Route(ApiRoutes.BranchTax)]
+public sealed class BranchTaxController(ITaxService taxes, IErrorLocalizer localizer, ILogger<BranchTaxController> logger) : ApiControllerBase(localizer, logger)
+{
+    /// <summary>Reads branch GST settings for an authorized shop owner, manager or administrator.</summary>
+    /// <param name="shopId">Selected shop.</param>
+    /// <param name="branchId">Selected branch.</param>
+    /// <param name="cancellationToken">Request cancellation token.</param>
+    /// <response code="200">GST settings returned.</response>
+    /// <response code="400">Invalid GST settings.</response>
+    /// <response code="401">Authentication required.</response>
+    /// <response code="403">Shop management permission required.</response>
+    /// <response code="404">The resource does not exist.</response>
+    /// <response code="500">Tax settings could not be processed.</response>
+    [HttpGet]
+    [ProducesResponseType(typeof(ApiResponse<BranchTaxSettings>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 400)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 401)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 403)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 404)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 500)]
+    public async Task<IActionResult> Get([FromRoute] Guid shopId, [FromRoute] Guid branchId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+            return CreateSuccessResponse(await taxes.GetBranchAsync(shopId, branchId, GetActorId(), cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
+    /// <summary>Saves branch GST settings for an authorized shop owner, manager or administrator.</summary>
+    /// <param name="shopId">Selected shop.</param>
+    /// <param name="branchId">Selected branch.</param>
+    /// <param name="request">Verified tax classification and seller settings.</param>
+    /// <param name="cancellationToken">Request cancellation token.</param>
+    /// <response code="200">GST settings returned.</response>
+    /// <response code="400">Invalid GST settings.</response>
+    /// <response code="401">Authentication required.</response>
+    /// <response code="403">Shop management permission required.</response>
+    /// <response code="404">The resource does not exist.</response>
+    /// <response code="500">Tax settings could not be processed.</response>
+    [HttpPut]
+    [ProducesResponseType(typeof(ApiResponse<BranchTaxSettings>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 400)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 401)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 403)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 404)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 500)]
+    public async Task<IActionResult> Set([FromRoute] Guid shopId, [FromRoute] Guid branchId, [FromBody] BranchTaxRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+            return CreateSuccessResponse(await taxes.SetBranchAsync(shopId, branchId, request, GetActorId(), cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
+    private Guid GetActorId() => Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var id) ? id : throw new UnauthorizedAppException();
+}

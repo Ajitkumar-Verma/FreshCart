@@ -137,5 +137,17 @@
   "payment_status_2": "Annulé",
   "payment_status_3": "Échoué",
   "payment_status_4": "Partiellement remboursé",
-  "payment_status_5": "Remboursé"
+  "payment_status_5": "Remboursé",
+  "payment_not_configured": "Le paiement en ligne n’est pas configuré. Choisissez le paiement à la livraison ou contactez l’administrateur.",
+  "payment_unavailable": "Le paiement en ligne est temporairement indisponible. Réessayez plus tard ou choisissez le paiement à la livraison.",
+  "payment_credentials_invalid": "Le paiement en ligne ne peut pas se connecter à Razorpay. Contactez l’administrateur ou choisissez le paiement à la livraison.",
+  "payment_amount_invalid": "Razorpay exige une commande en INR d’au moins 1 ₹. Choisissez le paiement à la livraison.",
+  "gst_configuration_missing": "Le vendeur doit configurer le GSTIN de la succursale pour les produits imposables en INR.",
+  "gst_address_state_required": "Ajoutez l’État/territoire de l’adresse avant de commander des produits imposables.",
+  "gst_settings_invalid": "Vérifiez le taux GST, le code HSN/SAC et le GSTIN du vendeur.",
+  "order_document_tax_totals": "GST incluse : valeur taxable {0} ; CGST {1} ; SGST {2} ; UTGST {3} ; IGST {4} ; total GST {5}.",
+  "order_document_tax_seller": "GSTIN : {0} ; État du vendeur : {1} ; lieu de livraison : {2}.",
+  "order_document_tax_line": "{0} | HSN/SAC {1} | GST {2}% | taxable {3} | CGST {4} | SGST {5} | UTGST {6} | IGST {7} | GST incluse {8}.",
+  "order_document_tax_included": "La GST indiquée est déjà incluse dans les prix et n’est pas ajoutée à nouveau.",
+  "order_document_tax_incomplete": "La GST n’était pas configurée pour chaque ligne. Les lignes non configurées n’ont pas de ventilation GST enregistrée."
 }

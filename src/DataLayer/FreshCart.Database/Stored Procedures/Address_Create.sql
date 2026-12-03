@@ -7,7 +7,8 @@ CREATE PROCEDURE dbo.Address_Create
     @AddressLine NVARCHAR(300),
     @City NVARCHAR(100),
     @PostalCode NVARCHAR(20),
-    @CreatedBy UNIQUEIDENTIFIER
+    @StateCode NVARCHAR(2) = NULL,
+    @CreatedBy UNIQUEIDENTIFIER = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -22,6 +23,7 @@ BEGIN
         AddressLine,
         City,
         PostalCode,
+        StateCode,
         IsDefault,
         CreatedBy
     )
@@ -35,6 +37,7 @@ BEGIN
         @AddressLine,
         @City,
         @PostalCode,
+        @StateCode,
         0,
         @CreatedBy
     );

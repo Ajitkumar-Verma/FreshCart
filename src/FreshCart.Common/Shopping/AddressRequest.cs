@@ -22,5 +22,8 @@ public sealed class AddressRequest
     [Required, MaxLength(20)]
     public string PostalCode { get; set; } = string.Empty;
 
+    [RegularExpression(FreshCart.Common.Constants.GstPolicy.StateCodePattern)]
+    public string? StateCode { get; set; }
+
     public bool IsDefault { get; set; }
 }

@@ -137,5 +137,17 @@
   "payment_status_2": "Cancelled",
   "payment_status_3": "Failed",
   "payment_status_4": "Partially refunded",
-  "payment_status_5": "Refunded"
+  "payment_status_5": "Refunded",
+  "payment_not_configured": "Online payment is not configured. Please choose cash on delivery or contact the administrator.",
+  "payment_unavailable": "Online payment is temporarily unavailable. Please try again later or choose cash on delivery.",
+  "payment_credentials_invalid": "Online payment could not connect to Razorpay. Please contact the administrator or choose cash on delivery.",
+  "payment_amount_invalid": "Razorpay requires an INR order of at least ₹1. Choose cash on delivery for this purchase.",
+  "gst_configuration_missing": "The seller must configure a valid branch GSTIN for taxable INR products before checkout.",
+  "gst_address_state_required": "Add the delivery address state/UT before checking out taxable products.",
+  "gst_settings_invalid": "Check the GST rate, HSN/SAC code and seller GSTIN.",
+  "order_document_tax_totals": "Included GST: taxable value {0}; CGST {1}; SGST {2}; UTGST {3}; IGST {4}; total GST {5}.",
+  "order_document_tax_seller": "GSTIN: {0}; seller state: {1}; place of supply: {2}.",
+  "order_document_tax_line": "{0} | HSN/SAC {1} | GST {2}% | taxable {3} | CGST {4} | SGST {5} | UTGST {6} | IGST {7} | included GST {8}.",
+  "order_document_tax_included": "GST shown above is already included in the recorded prices and is not added again.",
+  "order_document_tax_incomplete": "GST settings were not configured for every line. Unconfigured lines have no recorded GST breakdown."
 }

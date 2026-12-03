@@ -16,5 +16,7 @@ public sealed class Address
 
     public string PostalCode { get; set; } = string.Empty;
 
+    public string? StateCode { get; set; }
+
     public bool IsDefault { get; set; }
 }

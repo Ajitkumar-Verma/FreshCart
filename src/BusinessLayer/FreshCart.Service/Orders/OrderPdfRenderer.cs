@@ -75,8 +75,23 @@ internal static class OrderPdfRenderer
             section.AddParagraph(Text(OrderDocumentMessages.ShipmentAmounts, Money(shipment.Subtotal, purchase.Totals.CurrencyCode), Money(shipment.DeliveryFee, purchase.Totals.CurrencyCode)));
             if (shipment.DiscountAmount.HasValue)
                 section.AddParagraph(Text(OrderDocumentMessages.ShipmentDiscount, Money(shipment.DiscountAmount.Value, purchase.Totals.CurrencyCode), Money(shipment.GrandTotal!.Value, purchase.Totals.CurrencyCode)));
+            if (shipment.Tax is not null)
+            {
+                var tax = shipment.Tax;
+                section.AddParagraph(Text(OrderDocumentMessages.TaxSeller, tax.Gstin ?? Text(OrderDocumentMessages.Unavailable),
+                    tax.SellerStateCode ?? Text(OrderDocumentMessages.Unavailable), tax.SupplyStateCode ?? Text(OrderDocumentMessages.Unavailable)));
+                foreach (var line in tax.Items.Append(tax.Delivery))
+                {
+                    if (!line.IsConfigured) continue;
+                    section.AddParagraph(Text(OrderDocumentMessages.TaxLine, line.ProductName, line.HsnCode ?? "—", line.GstRate,
+                        Money(line.TaxableAmount, purchase.Totals.CurrencyCode), Money(line.CgstAmount, purchase.Totals.CurrencyCode),
+                        Money(line.SgstAmount, purchase.Totals.CurrencyCode), Money(line.UtgstAmount, purchase.Totals.CurrencyCode),
+                        Money(line.IgstAmount, purchase.Totals.CurrencyCode), Money(line.TaxAmount, purchase.Totals.CurrencyCode)));
+                }
+            }
         }
 
+        var totalsStart = section.Elements.Count;
         section.AddParagraph(Text(OrderDocumentMessages.Totals), StyleNames.Heading2);
         section.AddParagraph(Text(OrderDocumentMessages.Subtotal, Money(purchase.Totals.Subtotal, purchase.Totals.CurrencyCode)));
         section.AddParagraph(Text(OrderDocumentMessages.DeliveryFee, Money(purchase.Totals.DeliveryFee, purchase.Totals.CurrencyCode)));
@@ -90,7 +105,21 @@ internal static class OrderPdfRenderer
             if (purchase.Payment.GatewayReference is not null)
                 section.AddParagraph(Text(OrderDocumentMessages.PaymentReference, purchase.Payment.GatewayReference));
         }
-        section.AddParagraph(Text(OrderDocumentMessages.TaxNote));
+        if (purchase.Tax is not null)
+        {
+            var tax = purchase.Tax;
+            section.AddParagraph(Text(OrderDocumentMessages.TaxTotals,
+                Money(tax.TaxableAmount, purchase.Totals.CurrencyCode), Money(tax.CgstAmount, purchase.Totals.CurrencyCode),
+                Money(tax.SgstAmount, purchase.Totals.CurrencyCode), Money(tax.UtgstAmount, purchase.Totals.CurrencyCode),
+                Money(tax.IgstAmount, purchase.Totals.CurrencyCode), Money(tax.TaxAmount, purchase.Totals.CurrencyCode)));
+            section.AddParagraph(Text(OrderDocumentMessages.TaxIncluded));
+            if (!tax.IsConfigured) section.AddParagraph(Text(OrderDocumentMessages.TaxIncomplete));
+        }
+        else section.AddParagraph(Text(OrderDocumentMessages.TaxNote));
+        for (var index = totalsStart; index < section.Elements.Count - 1; index++)
+        {
+            if (section.Elements[index] is Paragraph paragraph) paragraph.Format.KeepWithNext = true;
+        }
         var footer = section.Footers.Primary.AddParagraph();
         footer.Format.Alignment = ParagraphAlignment.Center;
         footer.AddText(Text(OrderDocumentMessages.Footer));

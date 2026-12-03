@@ -1,0 +1,25 @@
+CREATE TABLE dbo.BranchTaxSettings
+(
+    Id UNIQUEIDENTIFIER NOT NULL DEFAULT NEWSEQUENTIALID(),
+    InternalId BIGINT IDENTITY(1,1) NOT NULL,
+    BranchId UNIQUEIDENTIFIER NOT NULL,
+    Gstin NVARCHAR(15) NULL,
+    DeliveryGstRate DECIMAL(5,2) NOT NULL CHECK (DeliveryGstRate BETWEEN 0 AND 100),
+    DeliverySacCode NVARCHAR(6) NULL,
+    UseUtgst BIT NOT NULL DEFAULT 0,
+    CreatedBy UNIQUEIDENTIFIER NULL,
+    CreatedOn DATETIME2(7) NOT NULL DEFAULT SYSUTCDATETIME(),
+    CreatedDate DATE NOT NULL DEFAULT CONVERT(date, SYSUTCDATETIME()),
+    UpdatedBy UNIQUEIDENTIFIER NULL,
+    UpdatedOn DATETIME2(7) NULL,
+    IsDeleted BIT NOT NULL DEFAULT 0,
+    DeletedBy UNIQUEIDENTIFIER NULL,
+    DeletedAt DATETIME2(7) NULL,
+    CONSTRAINT PK_BranchTaxSettings PRIMARY KEY NONCLUSTERED (Id),
+    CONSTRAINT UQ_BranchTaxSettings_InternalId UNIQUE CLUSTERED (InternalId),
+    CONSTRAINT UQ_BranchTaxSettings_BranchId UNIQUE (BranchId),
+    CONSTRAINT FK_BranchTaxSettings_ShopBranches FOREIGN KEY (BranchId) REFERENCES dbo.ShopBranches(Id),
+    CONSTRAINT FK_BranchTaxSettings_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_BranchTaxSettings_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_BranchTaxSettings_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id)
+);

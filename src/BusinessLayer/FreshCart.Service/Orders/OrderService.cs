@@ -31,7 +31,8 @@ public sealed class OrderService(
     IRazorpayGateway razorpay,
     IOrderDocumentService documents,
     IOrderNotificationService notifications,
-    IDirectPurchaseService directPurchases) : IOrderService
+    IDirectPurchaseService directPurchases,
+    FreshCart.IService.Tax.ITaxService taxes) : IOrderService
 {
     public async Task<IReadOnlyList<OrderSummary>> GetMineAsync(Guid actorUserId, CancellationToken cancellationToken = default)
     {
@@ -65,6 +66,8 @@ public sealed class OrderService(
             throw new ValidationAppException();
 
         Guid createdOrderId;
+        if (request.PaymentMethod == PaymentMethods.Razorpay && !razorpay.GetAvailability().RazorpayAvailable)
+            throw new PaymentUnavailableAppException(AppErrorCodes.PaymentNotConfigured);
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
@@ -170,7 +173,7 @@ public sealed class OrderService(
             }
 
             await orders.CreateStatusHistoryAsync(idGenerator.NewId(), orderId, null, OrderStatuses.New, null, actorUserId, cancellationToken);
-            await documents.CaptureAsync(orderId, request, appliedCoupon?.ShopId, actorUserId, cancellationToken);
+            await documents.CaptureAsync(orderId, request, appliedCoupon?.ShopId, actorUserId, prepared.Quote.Tax!, cancellationToken);
             await notifications.QueueAsync(orderId, OrderNotificationMessages.PlacedTitle, OrderNotificationMessages.PlacedBody,
                 [orderNumber, order.CurrencyCode, grandTotal], actorUserId, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
@@ -245,6 +248,7 @@ public sealed class OrderService(
         var detail = new OrderDetail
         {
             Id = order!.Id,
+            IncludedGstAmount = order.IncludedGstAmount,
             OrderNumber = order.OrderNumber,
             OrderStatus = order.OrderStatus,
             PaymentStatus = order.PaymentStatus,
@@ -700,6 +704,10 @@ public sealed class OrderService(
             discount = Math.Min(discount, eligibleSubtotal);
         }
 
+        var tax = await taxes.CalculateAsync(checkoutLines.Select(line => new FreshCart.Common.Tax.TaxShipmentInput
+        {
+            ShopId = line.ShopId, BranchId = line.Selection.BranchId, DeliveryFee = line.DeliveryFee, Items = line.Items
+        }).ToArray(), address, discount, appliedCoupon?.ShopId, cancellationToken);
         var grandTotal = RoundMoney(subtotal + deliveryFee - discount);
         if (request.PaymentMethod == PaymentMethods.Razorpay && grandTotal <= 0)
             throw new ValidationAppException();
@@ -710,6 +718,7 @@ public sealed class OrderService(
             Coupon = appliedCoupon,
             Quote = new CheckoutQuote
             {
+                Tax = tax,
                 Subtotal = subtotal,
                 DeliveryFee = deliveryFee,
                 DiscountAmount = discount,

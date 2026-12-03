@@ -22,7 +22,7 @@ public sealed class OrderDocumentService(
     IIdGenerator idGenerator,
     IErrorLocalizer localizer) : IOrderDocumentService
 {
-    public async Task CaptureAsync(Guid orderId, CheckoutRequest request, Guid? couponShopId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task CaptureAsync(Guid orderId, CheckoutRequest request, Guid? couponShopId, Guid actorUserId, FreshCart.Common.Tax.CheckoutTaxSummary tax, CancellationToken cancellationToken = default)
     {
         var order = await orders.GetByIdAsync(orderId, actorUserId, cancellationToken)
             ?? throw new NotFoundAppException();
@@ -53,6 +53,13 @@ public sealed class OrderDocumentService(
         }
 
         AllocateDiscount(document, couponShopId);
+        document.Tax = tax;
+        foreach (var shipment in document.Shipments)
+        {
+            shipment.Tax = tax.Shipments.Single(item => item.ShopId == shipment.ShopId);
+            shipment.DiscountAmount = shipment.Tax.DiscountAmount;
+            shipment.GrandTotal = shipment.Tax.GrossAmount;
+        }
         await documents.CreateSnapshotAsync(idGenerator.NewId(), orderId, JsonSerializer.Serialize(document), actorUserId, cancellationToken);
     }
 

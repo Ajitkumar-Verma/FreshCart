@@ -7,7 +7,8 @@ CREATE PROCEDURE dbo.Address_Update
     @AddressLine NVARCHAR(300),
     @City NVARCHAR(100),
     @PostalCode NVARCHAR(20),
-    @UpdatedBy UNIQUEIDENTIFIER
+    @StateCode NVARCHAR(2) = NULL,
+    @UpdatedBy UNIQUEIDENTIFIER = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -19,6 +20,7 @@ BEGIN
         AddressLine = @AddressLine,
         City = @City,
         PostalCode = @PostalCode,
+        StateCode = @StateCode,
         UpdatedBy = @UpdatedBy,
         UpdatedOn = SYSUTCDATETIME()
     WHERE Id = @AddressId

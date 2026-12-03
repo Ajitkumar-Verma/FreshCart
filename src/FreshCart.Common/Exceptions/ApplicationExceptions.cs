@@ -33,3 +33,6 @@ public sealed class ConflictAppException(string errorCode = AppErrorCodes.Confli
 
 /// <summary>Represents a required server-side application configuration that is missing.</summary>
 public sealed class ConfigurationAppException(string errorCode = AppErrorCodes.InternalError) : AppException(errorCode, 500);
+
+/// <summary>Represents a payment provider that cannot currently accept checkout requests.</summary>
+public sealed class PaymentUnavailableAppException(string errorCode = AppErrorCodes.PaymentUnavailable) : AppException(errorCode, 503);

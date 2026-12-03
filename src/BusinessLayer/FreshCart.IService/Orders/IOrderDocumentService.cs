@@ -5,7 +5,7 @@ namespace FreshCart.IService.Orders;
 public interface IOrderDocumentService
 {
     /// <summary>Saves immutable checkout details inside the caller's transaction.</summary>
-    Task CaptureAsync(Guid orderId, CheckoutRequest request, Guid? couponShopId, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task CaptureAsync(Guid orderId, CheckoutRequest request, Guid? couponShopId, Guid actorUserId, FreshCart.Common.Tax.CheckoutTaxSummary tax, CancellationToken cancellationToken = default);
 
     /// <summary>Returns saved purchase details and current payment and fulfillment states to the owner or an administrator.</summary>
     Task<OrderDocument> GetAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default);

@@ -2,6 +2,9 @@ namespace FreshCart.Common.Constants;
 
 public static class ApiRoutes
 {
+    public const string PaymentOptions = "api/payments/options";
+    public const string ProductTax = "api/products/{productId:guid}/tax";
+    public const string BranchTax = "api/shops/{shopId:guid}/branches/{branchId:guid}/tax";
     public const string OrderInvoice = "{orderId:guid}/invoice";
     public const string OrderInvoicePdf = "{orderId:guid}/invoice/pdf";
     public const string OrderEmails = "api/order-emails";

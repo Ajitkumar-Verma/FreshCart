@@ -4,10 +4,12 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT Id, OrderNumber, OrderStatus, PaymentStatus, Subtotal, DeliveryFee, DiscountAmount,
-           GrandTotal, CurrencyCode, CreatedOn
-    FROM dbo.Orders
-    WHERE UserId = @UserId
-      AND IsDeleted = 0
-    ORDER BY CreatedOn DESC;
+    SELECT purchase.Id, purchase.OrderNumber, purchase.OrderStatus, purchase.PaymentStatus, purchase.Subtotal,
+           purchase.DeliveryFee, purchase.DiscountAmount, purchase.GrandTotal, purchase.CurrencyCode, purchase.CreatedOn,
+           TRY_CONVERT(DECIMAL(12,2), JSON_VALUE(document.SnapshotJson, '$.Tax.TaxAmount')) AS IncludedGstAmount
+    FROM dbo.Orders AS purchase
+    LEFT JOIN dbo.OrderDocuments AS document ON document.OrderId = purchase.Id AND document.IsDeleted = 0
+    WHERE purchase.UserId = @UserId
+      AND purchase.IsDeleted = 0
+    ORDER BY purchase.CreatedOn DESC;
 END;

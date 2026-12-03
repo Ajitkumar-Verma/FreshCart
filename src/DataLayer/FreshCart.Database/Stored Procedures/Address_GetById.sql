@@ -5,7 +5,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT Id, [Label], RecipientName, Phone, AddressLine, City, PostalCode, IsDefault
+    SELECT Id, [Label], RecipientName, Phone, AddressLine, City, PostalCode, StateCode, IsDefault
     FROM dbo.Addresses
     WHERE Id = @AddressId
       AND UserId = @UserId

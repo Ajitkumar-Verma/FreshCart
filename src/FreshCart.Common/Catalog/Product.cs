@@ -2,6 +2,12 @@
 
 public sealed class Product
 {
+    public bool TaxConfigured { get; set; }
+
+    public decimal GstRate { get; set; }
+
+    public string? HsnCode { get; set; }
+
     public Guid ProductId { get; set; }
 
     public Guid ProductVariantId { get; set; }

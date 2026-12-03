@@ -2,6 +2,13 @@
 
 public static class AppErrorCodes
 {
+    public const string PaymentUnavailable = "payment_unavailable";
+    public const string PaymentNotConfigured = "payment_not_configured";
+    public const string PaymentCredentialsInvalid = "payment_credentials_invalid";
+    public const string PaymentAmountInvalid = "payment_amount_invalid";
+    public const string GstConfigurationMissing = "gst_configuration_missing";
+    public const string GstAddressStateRequired = "gst_address_state_required";
+    public const string GstSettingsInvalid = "gst_settings_invalid";
     public const string Validation = "validation_error";
     public const string Unauthorized = "unauthorized";
     public const string Forbidden = "forbidden";

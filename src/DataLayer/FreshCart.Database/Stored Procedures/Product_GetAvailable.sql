@@ -21,6 +21,8 @@ BEGIN
         v.UnitQuantity,
         v.UnitPrice AS Price,
         v.CurrencyCode,
+        CAST(CASE WHEN tax.ProductId IS NOT NULL THEN 1 ELSE 0 END AS BIT) AS TaxConfigured,
+        COALESCE(tax.GstRate, 0) AS GstRate, tax.HsnCode,
         CAST(
             CASE WHEN EXISTS
             (
@@ -46,6 +48,7 @@ BEGIN
        AND v.IsDefault = 1
        AND v.IsActive = 1
        AND v.IsDeleted = 0
+    LEFT JOIN dbo.ProductTaxSettings AS tax ON tax.ProductId = p.Id AND tax.IsDeleted = 0
     WHERE p.IsActive = 1
       AND p.IsDeleted = 0
       AND (@ShopId IS NULL OR p.ShopId = @ShopId)

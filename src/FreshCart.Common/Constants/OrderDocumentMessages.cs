@@ -2,6 +2,11 @@ namespace FreshCart.Common.Constants;
 
 public static class OrderDocumentMessages
 {
+    public const string TaxTotals = "order_document_tax_totals";
+    public const string TaxSeller = "order_document_tax_seller";
+    public const string TaxLine = "order_document_tax_line";
+    public const string TaxIncluded = "order_document_tax_included";
+    public const string TaxIncomplete = "order_document_tax_incomplete";
     public const string Title = "order_document_title";
     public const string Order = "order_document_order";
     public const string Document = "order_document_document";

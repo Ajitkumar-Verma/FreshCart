@@ -2,6 +2,8 @@ namespace FreshCart.Common.Orders;
 
 public class OrderSummary
 {
+    public decimal? IncludedGstAmount { get; set; }
+
     public Guid Id { get; set; }
 
     public string OrderNumber { get; set; } = string.Empty;

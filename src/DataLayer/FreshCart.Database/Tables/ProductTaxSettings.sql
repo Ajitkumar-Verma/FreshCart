@@ -1,0 +1,23 @@
+CREATE TABLE dbo.ProductTaxSettings
+(
+    Id UNIQUEIDENTIFIER NOT NULL DEFAULT NEWSEQUENTIALID(),
+    InternalId BIGINT IDENTITY(1,1) NOT NULL,
+    ProductId UNIQUEIDENTIFIER NOT NULL,
+    HsnCode NVARCHAR(8) NULL,
+    GstRate DECIMAL(5,2) NOT NULL CHECK (GstRate BETWEEN 0 AND 100),
+    CreatedBy UNIQUEIDENTIFIER NULL,
+    CreatedOn DATETIME2(7) NOT NULL DEFAULT SYSUTCDATETIME(),
+    CreatedDate DATE NOT NULL DEFAULT CONVERT(date, SYSUTCDATETIME()),
+    UpdatedBy UNIQUEIDENTIFIER NULL,
+    UpdatedOn DATETIME2(7) NULL,
+    IsDeleted BIT NOT NULL DEFAULT 0,
+    DeletedBy UNIQUEIDENTIFIER NULL,
+    DeletedAt DATETIME2(7) NULL,
+    CONSTRAINT PK_ProductTaxSettings PRIMARY KEY NONCLUSTERED (Id),
+    CONSTRAINT UQ_ProductTaxSettings_InternalId UNIQUE CLUSTERED (InternalId),
+    CONSTRAINT UQ_ProductTaxSettings_ProductId UNIQUE (ProductId),
+    CONSTRAINT FK_ProductTaxSettings_Products FOREIGN KEY (ProductId) REFERENCES dbo.Products(Id),
+    CONSTRAINT FK_ProductTaxSettings_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_ProductTaxSettings_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_ProductTaxSettings_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id)
+);
