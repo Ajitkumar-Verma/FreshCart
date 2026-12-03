@@ -211,3 +211,13 @@ Run the regression script from `src` after building the API and SQL project.
 The script uses a uniquely named temporary LocalDB database, disposable accounts, and a local SMTP receiver. It verifies combined checkout totals, historical details, ownership, scoped shop access, payment preservation on cancellation, refunds, duplicate status handling, temporary SMTP failure retries, long multipage invoices, and legacy fallback. It removes its database on completion. SQL Server, SSDT/SqlPackage, PowerShell 7, and free local API/SMTP ports are required. Parameters allow a different server, ports, or SqlPackage path.
 
 Coupon API values are 0 for percentage and 1 for fixed amount. The current frontend Coupons panel labels these values in reverse and needs a corresponding UI correction.
+
+## Password recovery and changes
+
+| Method | Route | Access | Body | Responses |
+| --- | --- | --- | --- | --- |
+| POST | `/api/auth/forgot-password` | Anonymous | `email` | 200, 400, 429, 500 |
+| POST | `/api/auth/reset-password` | Anonymous | `email`, `token`, `newPassword` | 200, 400, 429, 500 |
+| POST | `/api/auth/change-password` | Authenticated | `currentPassword`, `newPassword` | 200, 400, 401, 429, 500 |
+
+Successful operations return the standard envelope with a localized `data.message`. Reset requests return a generic confirmation without exposing whether the account exists. Reset links expire in 30 minutes and become invalid after a password change or successful reset. Both operations revoke prior access and refresh sessions; sign in again. Passwords must contain 12–128 characters and differ from the previous password. Each endpoint limits requests to five per IP per 15 minutes per API instance. See [authentication configuration and client integration](AUTHENTICATION.md#forgot-reset-and-change-password) for SMTP, the trusted reset-page URL, Data Protection keys, deployment, and regression tests.

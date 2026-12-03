@@ -34,3 +34,25 @@ During Development, the API can also read an ignored `src/FreshCart.Api/appsetti
 Publish the database before bootstrapping so the administrator role exists. Set `Bootstrap:SuperUserKey` to a separate long random value in User Secrets. Call `POST /api/superusers/bootstrap` with that value in the `X-Bootstrap-Key` header and the `CreateSuperUserRequest` body shown in Swagger. Bootstrap is blocked once an active platform administrator exists. Remove the bootstrap secret after setup.
 
 An authenticated platform administrator can add another administrator with `POST /api/superusers`. See the [API reference](API_DOCUMENTATION.md) for request and response details.
+
+## Forgot, reset, and change password
+
+| Operation | Access | Request fields | Success |
+| --- | --- | --- | --- |
+| `POST /api/auth/forgot-password` | Anonymous | `email` | 200, generic `data.message` whether the active account exists or not |
+| `POST /api/auth/reset-password` | Anonymous | `email`, `token`, `newPassword` | 200, sign in again |
+| `POST /api/auth/change-password` | Authenticated | `currentPassword`, `newPassword` | 200, sign in again |
+
+Passwords follow the existing 12–128 character policy. A new password must differ from the current password. Validation errors return 400 in the standard localized envelope. Missing authentication returns 401. Invalid, expired, used, and wrong-account reset tokens return the same 400 error. Password and token values belong in the JSON request body, never API query strings.
+
+Reset links expire after 30 minutes. They are encrypted and authenticated with ASP.NET Core Data Protection, bound to the account identifier, normalized email, and credential version. A successful password reset or password change rotates the version, invalidating all outstanding reset links and access tokens, and revokes all refresh tokens for that account in the same SQL transaction. Other accounts remain signed in. Previously issued access tokens without the new credential-version claim may require sign-in again after deployment.
+
+Forgot-password mail uses the existing `Smtp` settings. Configure `PasswordRecovery:ResetUrl` as the trusted absolute frontend reset-page URL, for example `https://shop.example.com/reset-password`, and `PasswordRecovery:Language` as `en` (default) or `fr`. The reset URL must have no query, fragment, or credentials; it comes from server configuration rather than caller input. Environment variables are `PasswordRecovery__ResetUrl` and `PasswordRecovery__Language`. Missing recovery URL or SMTP host/from-address returns a configuration error for all addresses. Mail is attempted immediately with a 30-second timeout. Transport errors are logged without the link and retain the generic success response; the customer can request another link. These security emails do not use the order email queue.
+
+Each password endpoint permits five requests per remote IP per 15-minute window per application instance. Excess requests return a localized 429 envelope. Configure trusted proxy IP forwarding and shared limits at the gateway for a deployment with multiple API instances.
+
+Data Protection uses the `FreshCart` application name and the host's default key storage. Persist and protect the key ring across restarts; API replicas must share keys and the application name. Ephemeral keys invalidate outstanding links on restart. The frontend reset page must read `email` and `token` from the emailed URL, submit them with the new password, avoid third-party resources that could receive the URL, and clear the token from browser history. Configure HTTPS in deployment. The current frontend still needs the recovery and change-password screens.
+
+Publish the updated SSDT project before deploying the API: it adds `Auth_UserPasswordUpdate` and `Auth_RefreshTokenRevokeAll` and updates account queries to return `SecurityStamp`. No new table is required. Login and refresh serialize credential checks with token creation to coordinate with password changes.
+
+After building the API and SQL project, run `./tests/Test-Passwords.ps1` from `src`. It uses a disposable LocalDB database and local SMTP receiver. It checks generic responses, usable email links, current-password verification, password validation, token tampering and account binding, replay prevention, session revocation, unrelated-account isolation, and request limits.

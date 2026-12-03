@@ -8,6 +8,21 @@ namespace FreshCart.Repository.Auth;
 
 public sealed class RefreshTokenRepository(IUnitOfWork unitOfWork) : IRefreshTokenRepository
 {
+    public async Task RevokeAllAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        await unitOfWork.WithConnectionAsync(
+            async (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Auth.RefreshTokenRevokeAll,
+                    parameters: new { UserId = userId },
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                await connection.ExecuteAsync(command);
+            }, cancellationToken);
+    }
+
     public Task<RefreshTokenRecord?> GetActiveByHashAsync(string tokenHash, CancellationToken cancellationToken = default)
     {
         return unitOfWork.WithConnectionAsync(

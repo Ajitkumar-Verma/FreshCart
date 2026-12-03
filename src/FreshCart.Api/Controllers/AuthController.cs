@@ -6,17 +6,111 @@ using FreshCart.Common.Localization;
 using FreshCart.IService.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
 
-/// <summary>Provides public registration and login endpoints.</summary>
+/// <summary>Provides registration, sign-in, session renewal, and password management.</summary>
 [ApiController]
 [Route(ApiRoutes.Auth)]
 public sealed class AuthController(
     IAuthService authService,
+    IPasswordService passwords,
     IErrorLocalizer localizer,
     ILogger<AuthController> logger) : ApiControllerBase(localizer, logger)
 {
+    private readonly IErrorLocalizer passwordLocalizer = localizer;
+
+    /// <summary>Requests a password reset email without disclosing whether the account exists.</summary>
+    /// <param name="request">The account email address.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <response code="200">The request was accepted with a generic confirmation.</response>
+    /// <response code="400">The email is invalid.</response>
+    /// <response code="429">The request limit was reached.</response>
+    /// <response code="500">Recovery is unconfigured or the server could not complete the request.</response>
+    [AllowAnonymous]
+    [HttpPost(ApiRoutes.AuthForgotPassword)]
+    [EnableRateLimiting(PasswordPolicy.RateLimitPolicy)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await passwords.ForgotAsync(request, cancellationToken);
+            return PasswordSuccess(PasswordPolicy.ForgotAccepted);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
+    /// <summary>Resets a password using an emailed token and revokes previous sessions.</summary>
+    /// <param name="request">The email, reset token, and new password.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <response code="200">The password changed; sign in again.</response>
+    /// <response code="400">The password or reset token is invalid, expired, or used.</response>
+    /// <response code="429">The request limit was reached.</response>
+    /// <response code="500">The server could not update the password.</response>
+    [AllowAnonymous]
+    [HttpPost(ApiRoutes.AuthResetPassword)]
+    [EnableRateLimiting(PasswordPolicy.RateLimitPolicy)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await passwords.ResetAsync(request, cancellationToken);
+            return PasswordSuccess(PasswordPolicy.PasswordUpdated);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
+    /// <summary>Changes the signed-in account password after verifying its current password.</summary>
+    /// <param name="request">The current password and a different new password.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <response code="200">The password changed; sign in again.</response>
+    /// <response code="400">The current or new password is invalid.</response>
+    /// <response code="401">The session is absent or revoked.</response>
+    /// <response code="429">The request limit was reached.</response>
+    /// <response code="500">The server could not update the password.</response>
+    [Authorize]
+    [HttpPost(ApiRoutes.AuthChangePassword)]
+    [EnableRateLimiting(PasswordPolicy.RateLimitPolicy)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (!Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var userId))
+                throw new UnauthorizedAppException();
+            await passwords.ChangeAsync(userId, request, cancellationToken);
+            return PasswordSuccess(PasswordPolicy.PasswordUpdated);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
+    private IActionResult PasswordSuccess(string messageCode)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return CreateSuccessResponse(new { message = passwordLocalizer.GetMessage(messageCode,
+            Request.Headers[HttpHeaderNames.AcceptLanguage].FirstOrDefault()) });
+    }
+
     /// <summary>Registers a customer account and returns a JWT access token.</summary>
     /// <param name="request">The email, password, display name, and optional phone number for the new account.</param>
     /// <param name="cancellationToken">Cancels the registration request.</param>

@@ -13,6 +13,9 @@ using Microsoft.IdentityModel.Tokens;
 using System.Security.Claims;
 using System.Reflection;
 using System.Text;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.DataProtection;
+using FreshCart.IService.Auth;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -57,6 +60,31 @@ builder.Services.AddOptions<OrderNotificationOptions>()
     .ValidateOnStart();
 
 builder.Services.AddFreshCartServices();
+builder.Services.AddDataProtection().SetApplicationName("FreshCart");
+builder.Services.AddOptions<PasswordRecoveryOptions>()
+    .Bind(builder.Configuration.GetSection(PasswordRecoveryOptions.SectionName))
+    .Validate(options => options.Language is "en" or "fr", "PasswordRecovery:Language must be en or fr.")
+    .Validate(options => string.IsNullOrWhiteSpace(options.ResetUrl)
+        || Uri.TryCreate(options.ResetUrl, UriKind.Absolute, out var url)
+            && url.Scheme is "http" or "https" && string.IsNullOrEmpty(url.Fragment)
+            && string.IsNullOrEmpty(url.Query) && string.IsNullOrEmpty(url.UserInfo)
+            && options.ResetUrl.Length <= 1000,
+        "PasswordRecovery:ResetUrl must be an absolute HTTP(S) URL without query, fragment, or credentials.")
+    .ValidateOnStart();
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy(PasswordPolicy.RateLimitPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            $"{context.Connection.RemoteIpAddress}:{context.GetEndpoint()?.DisplayName}",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = PasswordPolicy.RequestsPerWindow,
+                Window = TimeSpan.FromMinutes(PasswordPolicy.WindowMinutes),
+                QueueLimit = 0
+            }));
+    options.OnRejected = async (context, cancellationToken) =>
+        await WriteAuthorizationErrorAsync(context.HttpContext, StatusCodes.Status429TooManyRequests, PasswordPolicy.TooManyRequests);
+});
 
 var connectionString = builder.Configuration.GetConnectionString("FreshCart")
     ?? throw new InvalidOperationException(ConfigurationErrorMessages.DatabaseConnectionMissing);
@@ -129,6 +157,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
         options.Events = new JwtBearerEvents
         {
+            OnTokenValidated = async context =>
+            {
+                var passwords = context.HttpContext.RequestServices.GetRequiredService<IPasswordService>();
+                if (!Guid.TryParse(context.Principal?.FindFirstValue(TokenClaimNames.Subject), out var userId)
+                    || !await passwords.IsSessionValidAsync(userId,
+                        context.Principal?.FindFirstValue(TokenClaimNames.SecurityStamp), context.HttpContext.RequestAborted))
+                    context.Fail("The account session is no longer valid.");
+            },
             OnChallenge = async context =>
             {
                 context.HandleResponse();
@@ -164,6 +200,7 @@ if (app.Environment.IsDevelopment())
 }
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.UseMiddleware<ApiAuditLogMiddleware>();
 app.MapControllers();
 app.Run();

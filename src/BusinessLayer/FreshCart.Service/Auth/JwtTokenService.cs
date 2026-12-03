@@ -1,4 +1,4 @@
-﻿using FreshCart.Common.Auth;
+using FreshCart.Common.Auth;
 using FreshCart.Common.Configuration;
 using FreshCart.Common.Constants;
 using FreshCart.IService.Auth;
@@ -23,7 +23,8 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
             new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new(JwtRegisteredClaimNames.Email, user.Email),
-            new(TokenClaimNames.Name, user.DisplayName)
+            new(TokenClaimNames.Name, user.DisplayName),
+            new(TokenClaimNames.SecurityStamp, user.SecurityStamp ?? string.Empty)
         };
         claims.AddRange(roles.Select(role => new Claim(TokenClaimNames.Role, role)));
         var token = new JwtSecurityToken(settings.Issuer, settings.Audience, claims,

@@ -1,4 +1,4 @@
-﻿namespace FreshCart.Common.Auth;
+namespace FreshCart.Common.Auth;
 
 public sealed class UserAccount
 {
@@ -10,5 +10,7 @@ public sealed class UserAccount
     public string NormalizedUserName { get; init; } = string.Empty;
     public string DisplayName { get; init; } = string.Empty;
     public string? PhoneNumber { get; init; }
+    public string? SecurityStamp { get; init; }
+
     public string PasswordHash { get; init; } = string.Empty;
 }

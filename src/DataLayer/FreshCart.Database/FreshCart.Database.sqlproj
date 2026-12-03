@@ -273,6 +273,8 @@
     <Build Include="Stored Procedures\Auth_UserGetRoleAssignments.sql" />
     <Build Include="Stored Procedures\Auth_UserGetActiveRoleUserCount.sql" />
     <Build Include="Stored Procedures\Auth_UserUpdate.sql" />
+    <Build Include="Stored Procedures\Auth_UserPasswordUpdate.sql" />
+    <Build Include="Stored Procedures\Auth_RefreshTokenRevokeAll.sql" />
     <Build Include="Stored Procedures\Auth_UserSoftDelete.sql" />
     <Build Include="Security\FreshCartApp.sql" />
     <Build Include="Security\FreshCartReadOnly.sql" />

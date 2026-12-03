@@ -1,6 +1,6 @@
 # FreshCart feature roadmap
 
-The first API implementation now provides checkout preview, saved purchase details, invoice JSON/PDF, an order timeline, and queued status emails with customer inbox entries. See the API reference for routes, deployment, and remaining limitations. The frontend actions and wider roadmap below describe follow-up work. The [project tour](PROJECT_TOUR.md) covers the screens available today.
+Password recovery, reset, and authenticated password-change APIs are also implemented; their frontend screens remain to be connected. The first order API implementation provides checkout preview, saved purchase details, invoice JSON/PDF, an order timeline, and queued status emails with customer inbox entries. See the API reference for routes, deployment, and remaining limitations. The frontend actions and wider roadmap below describe follow-up work. The [project tour](PROJECT_TOUR.md) covers the screens available today.
 
 | Requested feature | Current implementation | Proposed addition |
 | --- | --- | --- |
@@ -80,7 +80,7 @@ flowchart LR
 | First | Status emails, order timeline, and notifications | Customers understand what changed and which shop is delivering. |
 | Next | Checkout retry protection and payment reconciliation | Double-clicks and interrupted payment flows can be recovered consistently. |
 | Next | Shipment tracking reference, delivery updates, failed-delivery reason, and proof of delivery | Staff and customers can follow each delivery through completion. |
-| Next | Forgot password, verified email, and session controls | Customers can recover and manage their accounts. |
+| Next | Connect password recovery/change screens; add verified email and session management UI | Password APIs and session revocation are implemented; frontend recovery and additional account controls remain. |
 | Next | Wishlist screen and product detail screen | Connect the existing wishlist and catalog APIs to an easier shopping experience. |
 | Next | Shop-owner account creation and staff membership screens | Administrators and owners can complete onboarding through the UI. |
 | Later | Return requests, refund progress, and customer support history | Customers can track issues after delivery. |

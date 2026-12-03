@@ -1,8 +1,8 @@
-param([int] $Port)
+param([int] $Port, [switch] $AcceptAll, [string] $MessageDirectory)
 $ErrorActionPreference = 'Stop'
 $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $Port)
 $listener.Start()
-$firstMessage = $true
+$firstMessage = -not $AcceptAll
 try {
     while ($true) {
         $client = $listener.AcceptTcpClient()
@@ -16,11 +16,17 @@ try {
             while ($null -ne ($line = $reader.ReadLine())) {
                 if ($line -eq 'DATA') {
                     $writer.WriteLine('354 End with a dot')
-                    while ($null -ne ($body = $reader.ReadLine()) -and $body -ne '.') {}
+                    $message = [System.Text.StringBuilder]::new()
+                    while ($null -ne ($body = $reader.ReadLine()) -and $body -ne '.') {
+                        $null = $message.AppendLine($body)
+                    }
                     if ($firstMessage) {
                         $writer.WriteLine('451 Temporary test failure')
                         $firstMessage = $false
                     } else {
+                        if ($MessageDirectory) {
+                            [IO.File]::WriteAllText((Join-Path $MessageDirectory ([guid]::NewGuid().ToString('N') + '.eml')), $message.ToString())
+                        }
                         $writer.WriteLine('250 Accepted')
                     }
                 } elseif ($line -eq 'QUIT') {

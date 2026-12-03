@@ -1,4 +1,4 @@
-﻿using FreshCart.Common.Auth;
+using FreshCart.Common.Auth;
 
 namespace FreshCart.IRepository.Auth;
 
@@ -39,6 +39,9 @@ public interface IUserRepository
 
     /// <summary>Updates the editable profile fields for one active user account.</summary>
     Task UpdateManagedUserAsync(Guid userId, string email, string normalizedEmail, string displayName, string? phoneNumber, Guid updatedBy, CancellationToken cancellationToken = default);
+
+    /// <summary>Replaces the password hash and credential version of an active account.</summary>
+    Task UpdatePasswordAsync(Guid userId, string passwordHash, string securityStamp, CancellationToken cancellationToken = default);
 
     /// <summary>Soft-deletes one active user account.</summary>
     Task SoftDeleteAsync(Guid userId, Guid deletedBy, CancellationToken cancellationToken = default);

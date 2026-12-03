@@ -1,4 +1,4 @@
-﻿CREATE PROCEDURE dbo.Auth_UserGetByEmail
+CREATE PROCEDURE dbo.Auth_UserGetByEmail
     @NormalizedEmail NVARCHAR(256)
 AS
 BEGIN
@@ -12,7 +12,7 @@ BEGIN
         NormalizedUserName,
         DisplayName,
         PhoneNumber,
-        PasswordHash
+        PasswordHash, SecurityStamp
     FROM dbo.AspNetUsers
     WHERE NormalizedEmail = @NormalizedEmail
       AND IsDeleted = 0;

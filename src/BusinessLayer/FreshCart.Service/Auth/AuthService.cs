@@ -30,11 +30,22 @@ public sealed class AuthService(
 
     public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default)
     {
-        var user = await users.GetByNormalizedEmailAsync(NormalizeEmail(request.Email), cancellationToken);
-        if (user is null || passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.Password) == PasswordVerificationResult.Failed)
-            throw new UnauthorizedAppException(AppErrorCodes.InvalidCredentials);
-        var roles = await users.GetRolesAsync(user.Id, cancellationToken);
-        return await IssueTokenPairAsync(user, roles, cancellationToken);
+        await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        try
+        {
+            var user = await users.GetByNormalizedEmailAsync(NormalizeEmail(request.Email), cancellationToken);
+            if (user is null || passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.Password) == PasswordVerificationResult.Failed)
+                throw new UnauthorizedAppException(AppErrorCodes.InvalidCredentials);
+            var roles = await users.GetRolesAsync(user.Id, cancellationToken);
+            var response = await IssueTokenPairAsync(user, roles, cancellationToken);
+            await unitOfWork.CommitAsync(cancellationToken);
+            return response;
+        }
+        catch
+        {
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+            throw;
+        }
     }
 
     public async Task<AuthResponse> RefreshAsync(RefreshTokenRequest request, CancellationToken cancellationToken = default)
@@ -42,14 +53,14 @@ public sealed class AuthService(
         if (string.IsNullOrWhiteSpace(request.RefreshToken))
             throw new ValidationAppException();
         var tokenHash = tokenService.HashRefreshToken(request.RefreshToken.Trim());
-        var current = await refreshTokens.GetActiveByHashAsync(tokenHash, cancellationToken)
-            ?? throw new UnauthorizedAppException(AppErrorCodes.InvalidCredentials);
-        var user = await users.GetByIdAsync(current.UserId, cancellationToken)
-            ?? throw new UnauthorizedAppException(AppErrorCodes.InvalidCredentials);
-        var roles = await users.GetRolesAsync(user.Id, cancellationToken);
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
+            var current = await refreshTokens.GetActiveByHashAsync(tokenHash, cancellationToken)
+                ?? throw new UnauthorizedAppException(AppErrorCodes.InvalidCredentials);
+            var user = await users.GetByIdAsync(current.UserId, cancellationToken)
+                ?? throw new UnauthorizedAppException(AppErrorCodes.InvalidCredentials);
+            var roles = await users.GetRolesAsync(user.Id, cancellationToken);
             if (!await refreshTokens.RevokeAsync(current.Id, user.Id, cancellationToken))
                 throw new UnauthorizedAppException(AppErrorCodes.InvalidCredentials);
             var response = await IssueTokenPairAsync(user, roles, cancellationToken, current.TokenFamilyId);
@@ -97,6 +108,8 @@ public sealed class AuthService(
                 throw new ConflictAppException(AppErrorCodes.BootstrapAlreadyUsed);
 
             await users.CreateAsync(user, cancellationToken);
+            user = await users.GetByIdAsync(user.Id, cancellationToken)
+                ?? throw new InvalidOperationException("The created account could not be loaded.");
 
             await users.AssignRoleAsync(user.Id, roleId.Value, cancellationToken);
 

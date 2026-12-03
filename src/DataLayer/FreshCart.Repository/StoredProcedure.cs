@@ -59,6 +59,8 @@ public static class StoredProcedure
 
     public static class Auth
     {
+        public const string UserPasswordUpdate = "dbo.Auth_UserPasswordUpdate";
+        public const string RefreshTokenRevokeAll = "dbo.Auth_RefreshTokenRevokeAll";
         public const string RefreshTokenGetActive = "dbo.Auth_RefreshTokenGetActive";
         public const string RefreshTokenCreate = "dbo.Auth_RefreshTokenCreate";
         public const string RefreshTokenRevoke = "dbo.Auth_RefreshTokenRevoke";

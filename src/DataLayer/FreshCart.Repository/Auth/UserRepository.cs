@@ -8,6 +8,21 @@ namespace FreshCart.Repository.Auth;
 
 public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
 {
+    public async Task UpdatePasswordAsync(Guid userId, string passwordHash, string securityStamp, CancellationToken cancellationToken = default)
+    {
+        await unitOfWork.WithConnectionAsync(
+            async (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Auth.UserPasswordUpdate,
+                    parameters: new { UserId = userId, PasswordHash = passwordHash, SecurityStamp = securityStamp },
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                await connection.ExecuteAsync(command);
+            }, cancellationToken);
+    }
+
     public Task<UserAccount?> GetByIdAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         return unitOfWork.WithConnectionAsync(

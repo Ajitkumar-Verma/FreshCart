@@ -88,5 +88,14 @@
   "order_status_5": "Delivered",
   "order_status_6": "Cancelled",
   "refund_status_1": "Completed",
-  "refund_status_2": "Rejected"
+  "refund_status_2": "Rejected",
+  "password_reset_invalid": "The password reset link is invalid, expired, or already used. Request a new link.",
+  "current_password_invalid": "The current password is incorrect.",
+  "password_unchanged": "Choose a password different from your current password.",
+  "password_recovery_not_configured": "Password recovery is not configured. Contact the administrator.",
+  "password_reset_email_title": "Reset your FreshCart password",
+  "password_reset_email_body": "Use this link to reset your FreshCart password: {0}\nThis link expires in {1} minutes. If you did not request this change, ignore this email.",
+  "password_forgot_accepted": "If this address has an active account, a password reset email will be sent.",
+  "password_updated": "Your password has been updated. Sign in again.",
+  "too_many_requests": "Too many requests. Please try again later."
 }
