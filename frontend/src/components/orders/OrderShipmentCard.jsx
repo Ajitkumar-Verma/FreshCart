@@ -1,0 +1,8 @@
+import { ProductImage } from "../catalog/ProductImage";
+import { ShipmentTrackingView } from "../../features/ShipmentTracking";
+import { orderStates } from "../../constants/commerce";
+import { routes } from "../../constants/routes";
+import { dateOnly, money } from "../../utils/format";
+export function OrderShipmentCard({ shipment, snapshot, currency, onNavigate, onAction }) {
+  return <article className="order-shipment-card"><header><div><h2>{orderStates[shipment.status] || "Order received"}</h2><p>{snapshot?.shopName || "Local shop"} · Delivery {dateOnly(shipment.deliveryDate)}</p></div>{onAction && <div className="order-shipment-actions no-print"><button className="button button--purchase" onClick={() => onAction("tracking")}>Track shipment</button><button className="button button--secondary" onClick={() => onAction("support")}>Get product support</button>{shipment.status === 5 && <button className="button button--secondary" onClick={() => onAction("returns")}>Return an item</button>}</div>}</header>{shipment.items.map((item) => <div key={item.id} className="order-product"><button className="media-link" disabled={!item.productId} onClick={() => onNavigate(routes.productPagePrefix + item.productId)} aria-label={"View " + item.productName}><ProductImage src={item.imageUrl} name={item.productName} /></button><div>{item.productId ? <button className="product-name-link" onClick={() => onNavigate(routes.productPagePrefix + item.productId)}>{item.productName}</button> : <strong>{item.productName}</strong>}<p>{item.quantity} {item.unitName} · {money(item.unitPrice, currency)} each</p><strong>{money(item.lineTotal, currency)}</strong></div></div>)}<ShipmentTrackingView tracking={shipment.tracking} /></article>;
+}

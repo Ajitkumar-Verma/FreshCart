@@ -6,6 +6,9 @@ public class CheckoutRequest
 {
     public Guid? RequestId { get; set; }
 
+    [MaxLength(FreshCart.Common.Constants.CartPolicy.MaximumSelectedProducts)]
+    public IReadOnlyList<Guid>? SelectedProductVariantIds { get; set; }
+
     [Required]
     public Guid AddressId { get; set; }
 

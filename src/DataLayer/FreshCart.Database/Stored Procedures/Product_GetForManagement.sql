@@ -10,6 +10,10 @@ BEGIN
         product.ShopId,
         product.CategoryId,
         product.Name,
+        (SELECT TOP (1) image.ImageUrl
+         FROM dbo.ProductImages AS image
+         WHERE image.ProductId = product.Id AND image.IsDeleted = 0
+         ORDER BY image.SortOrder, image.InternalId) AS ImageUrl,
         product.Description,
         variant.SKU,
         variant.UnitName,

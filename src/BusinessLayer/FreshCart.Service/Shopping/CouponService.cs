@@ -20,11 +20,11 @@ public sealed class CouponService(ICouponRepository coupons, IShopRepository sho
             .Where(coupon => coupon.ShopId.HasValue && shopIds.Contains(coupon.ShopId.Value)).ToArray();
     }
 
-    public async Task<IReadOnlyList<CouponOffer>> GetAvailableAsync(Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<CouponOffer>> GetAvailableAsync(Guid actorUserId, CancellationToken cancellationToken = default, IReadOnlyList<Guid>? selectedProductVariantIds = null)
     {
         var cart = await carts.GetByUserIdAsync(actorUserId, cancellationToken);
         if (cart is null) return Array.Empty<CouponOffer>();
-        var items = (await carts.GetItemsAsync(cart.Id, cancellationToken))
+        var items = CartSelection.Apply(await carts.GetItemsAsync(cart.Id, cancellationToken), selectedProductVariantIds)
             .Where(item => item.IsAvailable && item.Quantity > 0).ToArray();
         return await BuildOffersAsync(items, cancellationToken);
     }

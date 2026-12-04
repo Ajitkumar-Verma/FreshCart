@@ -1,0 +1,7 @@
+import { ProductImage } from "../catalog/ProductImage";
+import { money } from "../../utils/format";
+import { routes } from "../../constants/routes";
+export function CheckoutItemRow({ item, disabled, direct, maximum, onQuantity, onNavigate }) {
+  const view = () => item.productId && onNavigate(routes.productPagePrefix + item.productId);
+  return <div className="checkout-product-row"><button type="button" className="media-link" disabled={!item.productId} onClick={view} aria-label={"View " + item.productName}><ProductImage src={item.imageUrl} name={item.productName} /></button><div><button className="product-name-link" disabled={!item.productId} onClick={view}>{item.productName}</button><p className={item.isAvailable ? "stock-available" : "danger-text"}>{item.unitName} · {direct ? "Branch availability checked before purchase" : item.isAvailable ? "Available" : "Unavailable"}</p><div className="basket-quantity"><button type="button" disabled={disabled || direct && item.quantity <= 1} aria-label={"Reduce " + item.productName + " quantity"} onClick={() => onQuantity(Number(item.quantity) - 1)}>−</button><output>{item.quantity}</output><button type="button" disabled={disabled || item.quantity >= maximum} aria-label={"Add one " + item.productName} onClick={() => onQuantity(Number(item.quantity) + 1)}>+</button></div>{!direct && <button type="button" className="text-button" disabled={disabled} onClick={() => onQuantity(0)}>Remove</button>}</div><strong>{money(item.lineTotal, item.currencyCode)}</strong></div>;
+}

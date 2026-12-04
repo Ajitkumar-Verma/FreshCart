@@ -70,9 +70,12 @@ public sealed class CouponsController(
         catch (Exception exception) { return CreateInternalErrorResponse(exception); }
     }
 
-    /// <summary>Lists offers currently eligible for the signed-in customer's cart.</summary>
+    /// <summary>Lists offers eligible for the signed-in customer's cart or selected cart variants.</summary>
+    /// <param name="selectedProductVariantIds">Optional cart variant IDs; omitted means the entire cart.</param>
     /// <param name="cancellationToken">Request cancellation token.</param>
     /// <response code="200">Eligible offers, sorted by estimated savings.</response>
+    /// <response code="400">The selection is empty, duplicated, or invalid.</response>
+    /// <response code="409">A selected cart item was removed.</response>
     /// <response code="401">Authentication is required.</response>
     /// <response code="500">Offers could not be loaded.</response>
     [HttpGet(ApiRoutes.CouponAvailable)]
@@ -80,12 +83,14 @@ public sealed class CouponsController(
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<CouponOffer>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> GetAvailable(CancellationToken cancellationToken)
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> GetAvailable([FromQuery] Guid[]? selectedProductVariantIds, CancellationToken cancellationToken)
     {
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
-            return CreateSuccessResponse(await coupons.GetAvailableAsync(GetActorId(), cancellationToken));
+            return CreateSuccessResponse(await coupons.GetAvailableAsync(GetActorId(), cancellationToken, Request.Query.ContainsKey("selectedProductVariantIds") ? selectedProductVariantIds ?? Array.Empty<Guid>() : null));
         }
         catch (OperationCanceledException) { throw; }
         catch (AppException exception) { return CreateErrorResponse(exception); }

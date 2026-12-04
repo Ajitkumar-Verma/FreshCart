@@ -11,6 +11,7 @@ using FreshCart.IRepository.Marketplace;
 using FreshCart.IRepository.Orders;
 using FreshCart.IRepository.Inventory;
 using FreshCart.IRepository.Shopping;
+using FreshCart.Service.Shopping;
 using FreshCart.IService.Orders;
 using FreshCart.IService.Shopping;
 using FreshCart.IService.Notifications;
@@ -77,6 +78,7 @@ public sealed class OrderService(
         var requestHash = Hash(JsonSerializer.Serialize(new CheckoutIdentityPayload
         {
             AddressId = request.AddressId, CouponCode = request.CouponCode?.Trim().ToUpperInvariant(), PaymentMethod = request.PaymentMethod,
+            SelectedProductVariantIds = request.SelectedProductVariantIds?.OrderBy(id => id).ToArray(),
             Shops = request.Shops.OrderBy(item => item.ShopId).ToArray(), Item = directRequest?.Item
         }));
         var previous = await checkoutAttempts.GetAsync(actorUserId, requestId, requestHash, cancellationToken);
@@ -669,10 +671,11 @@ public sealed class OrderService(
         {
             cart = await carts.GetByUserIdAsync(actorUserId, cancellationToken)
                 ?? throw new ConflictAppException(AppErrorCodes.CheckoutCartUnavailable);
-            items = await carts.GetItemsAsync(cart.Id, cancellationToken);
+            items = CartSelection.Apply(await carts.GetItemsAsync(cart.Id, cancellationToken), request.SelectedProductVariantIds);
         }
         else
         {
+            if (request.SelectedProductVariantIds is not null) throw new ValidationAppException();
             items = new[] { await directPurchases.GetItemAsync(directRequest.Item, cancellationToken) };
         }
         if (items.Count == 0 || items.Any(item => !item.IsAvailable || item.Quantity <= 0 || item.ShopId == Guid.Empty))

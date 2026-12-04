@@ -97,3 +97,10 @@ All six application projects target net8.0. Existing feature code and database c
 .NET 8 reached end of support on November 10, 2026. It is retained here by explicit owner choice for IDE compatibility; a supported-runtime upgrade remains a future deployment task. See the linked Microsoft support policy.
 
 The .NET 8 correction was verified with both the installed standalone SDK and Visual Studio 2022 17.13 MSBuild. Builds completed without warnings/errors. The 413-file standards check, existing password/order-document checks, and disposable checkout/payment/tracking/returns/support/session/GST/PDF workflows passed on .NET 8. The selected NuGet package audit reported no known vulnerabilities.
+
+
+## Marketplace UI refactor and selected cart purchase
+
+See [UI workflow guide](UI_WORKFLOW_GUIDE.md) for the page map, workflow diagram, component ownership and selected-cart contract. The storefront now has a search header, live cart count, unread notification badge, product cards/gallery, a separate selectable cart, checkout, order details, invoice preview and print summary. Reusable tables, row menus, modal editors and confirmations replace the main resource-management inline forms. API errors use five-second bottom-left messages, including inside dialogs. Existing specialized readiness, tax, reporting and service workflows remain available.
+
+The backend accepts explicit owned cart variants, scopes preview/discounts to them, includes selection in idempotency and removes only purchased lines. A missing selection retains legacy whole-cart behavior. Current product IDs/images are read metadata; historical financial and GST snapshots remain authoritative. No new tracked test files were added.

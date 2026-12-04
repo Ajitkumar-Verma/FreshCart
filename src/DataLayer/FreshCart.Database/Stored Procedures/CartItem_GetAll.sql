@@ -7,6 +7,11 @@ BEGIN
     SELECT
         item.Id,
         item.ProductVariantId,
+        product.Id AS ProductId,
+        (SELECT TOP (1) image.ImageUrl
+         FROM dbo.ProductImages AS image
+         WHERE image.ProductId = product.Id AND image.IsDeleted = 0
+         ORDER BY image.SortOrder, image.InternalId) AS ImageUrl,
         product.ShopId,
         product.Name AS ProductName,
         variant.SKU,

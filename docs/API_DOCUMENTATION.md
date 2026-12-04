@@ -394,3 +394,14 @@ Candidate and membership results additionally include `applicationRoles` and `ca
 | GET `/api/support/{caseId}/attachments/{attachmentId}` | Participant-authorized attachment bytes; no public file URL. |
 
 Participants are the purchaser, platform support and—only for a shipment case—that shop’s permitted operators. Whole-order cases are not readable by shop teams. Unauthorized case/file reads return 404; closed-case writes return 409. Attachment MIME and signature must match PNG/JPEG/PDF, up to 5 MiB; per-case limits are 10 files/25 MiB. Invalid uploads return 400; HTTP-size limits can reject oversized requests with 413. Successful JSON operations return 200. Files use generated safe filenames, attachment disposition, private/no-store and nosniff. Operator replies queue the purchaser notification in the same unit of work; SMTP delivery failure later does not erase the message.
+
+
+## Selected cart checkout and storefront metadata
+
+The cart preview and checkout requests accept optional `selectedProductVariantIds` (an array of 1–200 unique, nonempty GUIDs). Omitting the property retains the existing whole-cart contract. An explicit empty or duplicate selection returns 400. A selected variant missing from the authenticated customer's cart returns 409 with the existing cart-changed error. The server owns quantities, prices, stock, delivery charges, discount eligibility and GST calculations. Shops must match exactly the selected products' shops. Direct purchase rejects cart-selection IDs.
+
+GET /api/coupons/available optionally accepts repeated `selectedProductVariantIds` query parameters. Offer eligibility and estimated savings use only those owned cart products. Omit the parameters to retain whole-cart offers. Invalid GUIDs or invalid selections return 400; a stale selected item returns 409.
+
+POST /api/orders/checkout/preview and POST /api/orders/checkout use the same explicit selection. Successful checkout soft-deletes only purchased cart lines inside the existing transaction. Unselected lines and their quantities remain unchanged. Selected IDs are sorted into the checkout identity hash, so retrying an identical request ID replays the saved order while changing its selection returns 409.
+
+Cart lines now include nullable `productId` and `imageUrl`; catalog products include nullable `imageUrl`. Order detail items include nullable current `productId` and `imageUrl` for product navigation without changing recorded names, quantities, prices or tax snapshots. Missing/deleted products retain historical text, and missing images have a storefront placeholder.

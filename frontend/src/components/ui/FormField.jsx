@@ -1,5 +1,7 @@
+const fieldLabels = { name: "Name", sku: "SKU", SKU: "SKU", unitName: "Unit", unitQuantity: "Quantity per pack", unitPrice: "Unit price (GST included)", currencyCode: "Currency", postalCode: "Postal code", deliveryFee: "Delivery fee", minimumOrder: "Minimum order amount", discountValue: "Discount value", startsAt: "Starts at", endsAt: "Ends at", usageLimit: "Usage limit", actorUserId: "Account ID", entityName: "Entity", action: "Action", fromDate: "From date", toDate: "To date", take: "Maximum results" };
+
 export function FormField({ label, hint, error, children, className = "" }) {
-  return <label className={`field ${className}`}><span className="field__label">{label}</span>{children}{hint && <small className="field__hint">{hint}</small>}{error && <small className="field__error">{error}</small>}</label>;
+  return <label className={`field ${className}`}><span className="field__label">{fieldLabels[label] || label}</span>{children}{hint && <small className="field__hint">{hint}</small>}{error && <small className="field__error">{error}</small>}</label>;
 }
 
 export function TextInput(props) { return <input className="input" {...props} />; }

@@ -26,6 +26,8 @@ public sealed class DirectPurchaseService(IProductRepository products) : IDirect
             Id = variant.Id,
             ProductVariantId = variant.Id,
             ShopId = product.ShopId,
+            ProductId = variant.ProductId,
+            ImageUrl = product.ImageUrl,
             ProductName = product.Name,
             SKU = variant.SKU,
             UnitName = variant.UnitName,

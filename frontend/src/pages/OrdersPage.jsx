@@ -1,38 +1,54 @@
-import { Pagination } from "../components/ui/Pagination";
-import { OrderSupport } from "../features/Support";
-import { CustomerReturns } from "../features/Returns";
-import { RefundHistory } from "../features/RefundHistory";
-import { continueOrderPayment } from "../features/paymentFlow";
-import { useEffect, useRef, useState } from "react";
+import { OrderCard } from "../components/orders/OrderCard";
+import { useEffect, useState } from "react";
 import { allApi } from "../apis/allApi";
-import { Button } from "../components/ui/Button";
-import { Card } from "../components/ui/Card";
-import { FormField, Select, TextArea, TextInput } from "../components/ui/FormField";
-
-import { OrderDocumentView } from "../features/OrderDocumentView";
-import { orderStates, paymentStates } from "../constants/commerce";
-import { money } from "../utils/format";
-export function OrdersPage({ roles = [] }) {
-  const loadRevision = useRef(0);
-  const [page, setPage] = useState(1), [hasMore, setHasMore] = useState(false), [query, setQuery] = useState(""), [status, setStatus] = useState("");
-  const isAdmin = roles.includes("PlatformAdmin"); const [orders, setOrders] = useState([]); const [loading, setLoading] = useState(true); const [loadingOrder, setLoadingOrder] = useState(""); const [details, setDetails] = useState({}); const [payments, setPayments] = useState({}); const [refunds, setRefunds] = useState({}); const [disputes, setDisputes] = useState({}); const [reviews, setReviews] = useState({}); const [products, setProducts] = useState([]); const [error, setError] = useState(""); const [message, setMessage] = useState("");
-  const [refundRevision, setRefundRevision] = useState(0);
-  const [payingId, setPayingId] = useState("");
-  const pay = async (order) => {
-    setPayingId(order.id); setError(""); setMessage("");
-    try { await continueOrderPayment(order.id, { onPaid: async () => { setMessage("Payment status refreshed."); await load(); await openOrder(order.id); }, onDismiss: () => setMessage("Payment window closed. Your order is saved."), onError: setError }); }
-    catch (exception) { setError(exception.message); } finally { setPayingId(""); }
-  };
-  const load = async () => { const revision = ++loadRevision.current; try { const [o, productList] = await Promise.all([allApi.browse.mine({ page, query, status }), allApi.products.list()]); if (revision !== loadRevision.current) return; setError(""); setOrders(o.data.items); setHasMore(o.data.hasMore); setProducts([...new Map((productList.data || []).map((x) => [x.productVariantId, x])).values()]); } catch (e) { if (revision === loadRevision.current) setError(e.message); } finally { if (revision === loadRevision.current) setLoading(false); } };
-  useEffect(() => { setLoading(true); const timer = setTimeout(load, 250); return () => { clearTimeout(timer); loadRevision.current++; }; }, [page, query, status]);
-  const setForm = (setter, id, key, value) => setter((current) => ({ ...current, [id]: { ...current[id], [key]: value } }));
-  const openOrder = async (id) => { setLoadingOrder(id); setError(""); try { const [d, p] = await Promise.all([allApi.orders.get(id), allApi.orders.payment(id)]); setDetails((current) => ({ ...current, [id]: d.data })); setPayments((current) => ({ ...current, [id]: p.data })); } catch (e) { setError(e.message); } finally { setLoadingOrder(""); } };
-  const act = async (fn, success) => { setError(""); setMessage(""); try { await fn(); setMessage(success); return true; } catch (e) { setError(e.message); return false; } };
-  return <section className="section narrow"><p className="eyebrow">YOUR HISTORY</p><h1>Orders.</h1><div className="form-grid"><FormField label="Find an order"><TextInput type="search" maxLength={160} placeholder="Order number or product" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} /></FormField><FormField label="Order status"><Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} options={[{ value: "", label: "All statuses" }, ...orderStates.map((label, value) => ({ value: String(value), label }))]} /></FormField></div><Button variant="secondary" disabled={loading} onClick={() => { setLoading(true); setDetails({}); load(); }}>{loading ? "Loading…" : "Refresh orders"}</Button>{error && <p className="field__error" role="alert">{error}</p>}{message && <p className="success-text" role="status">{message}</p>}<div className="order-list">{orders.map((order) => { const detail = details[order.id]; const payment = payments[order.id]; const refundable = Math.max(0, Number(payment?.amount || 0) - Number(detail?.document?.amountRefunded || 0)); return <Card key={order.id}><div className="order-row"><div><strong>{order.orderNumber}</strong><small>{new Date(order.createdOn).toLocaleDateString()}</small>{order.includedGstAmount != null && <small>Includes GST {money(order.includedGstAmount, order.currencyCode)}</small>}</div><span className="status-pill">{orderStates[order.orderStatus] || order.orderStatus}</span><strong>{money(order.grandTotal, order.currencyCode)}</strong></div><div className="order-actions">{order.paymentMethod === 1 && order.paymentStatus === 0 && order.orderStatus <= 1 && <Button disabled={Boolean(payingId)} onClick={() => pay(order)}>{payingId === order.id ? "Checking payment…" : "Continue payment"}</Button>}<Button variant="secondary" disabled={loadingOrder === order.id} onClick={() => detail ? setDetails((s) => ({ ...s, [order.id]: null })) : openOrder(order.id)}>{loadingOrder === order.id ? "Loading…" : detail ? "Hide details" : "Details & actions"}</Button><button className="text-button" onClick={async () => { if (await act(() => allApi.orders.reorder(order.id), "Available items were added to your cart.")) load(); }}>Reorder</button>{order.orderStatus <= 1 && <button className="text-button danger-text" onClick={async () => { if (window.confirm("Cancel this order?")) { if (await act(() => allApi.orders.cancel(order.id), "Order cancelled.")) { load(); openOrder(order.id); } } }}>Cancel</button>}</div>{detail && <div className="order-detail"><OrderSupport orderId={order.id} shipments={detail.document?.shipments || []} /><CustomerReturns orderId={order.id} currency={order.currencyCode} /><RefundHistory orderId={order.id} currency={order.currencyCode} revision={refundRevision} />{detail.document && <OrderDocumentView document={detail.document} />}<p><strong>Payment:</strong> {payment?.method === 1 ? "Razorpay" : "Cash on delivery"} · {paymentStates[payment?.status] || "Not recorded"}</p>{isAdmin && payment?.method === 0 && payment?.status === 0 && order.orderStatus === 5 && <form className="inline-adjust" onSubmit={async (e) => { e.preventDefault(); const ref = e.currentTarget.receipt.value; if (await act(() => allApi.orders.confirmCash(order.id, { receiptReference: ref }), "Cash payment marked received.")) openOrder(order.id); }}><TextInput name="receipt" required placeholder="Receipt reference" /><Button type="submit">Confirm cash received</Button></form>}{order.orderStatus === 5 && detail.shopOrders?.map((shopOrder) => <div className="shop-order-detail" key={shopOrder.id}><strong>{shopOrder.deliveryDate || "Delivery"} · {orderStates[shopOrder.status] || ""}</strong>{shopOrder.items?.map((item) => { const product = products.find((p) => p.productVariantId === item.productVariantId); return <div className="order-item-detail" key={item.id}><span>{item.productName} · {item.quantity} {item.unitName}</span>{order.orderStatus === 5 && product && <form className="inline-adjust" onSubmit={async (e) => { e.preventDefault(); const form = reviews[item.id] || {}; if (await act(() => allApi.reviews.save(product.productId, item.id, { rating: Number(form.rating || 5), comment: form.comment || null }), "Review submitted.")) setForm(setReviews, item.id, "saved", true); }}><Select value={reviews[item.id]?.rating || "5"} onChange={(e) => setForm(setReviews, item.id, "rating", e.target.value)} options={[1, 2, 3, 4, 5].map((v) => ({ value: v, label: `${v} star${v > 1 ? "s" : ""}` }))} /><TextInput placeholder="Share a short review" maxLength={1000} value={reviews[item.id]?.comment || ""} onChange={(e) => setForm(setReviews, item.id, "comment", e.target.value)} /><Button type="submit">{reviews[item.id]?.saved ? "Update review" : "Review"}</Button></form>}</div>; })}</div>)}{(order.orderStatus === 5 || [1, 4].includes(payment?.status)) && <div className="workflow-grid">{[1, 4].includes(payment?.status) && refundable > 0 && <form className="form-card" onSubmit={async (e) => { e.preventDefault(); const form = refunds[order.id] || {}; await act(() => allApi.orders.refund(order.id, { amount: Number(form.amount ?? refundable), reason: form.reason }), "Refund request submitted."); setRefundRevision((value) => value + 1); }}><h4>Request refund</h4><FormField label="Amount"><TextInput required type="number" min="0.01" max={refundable} step="0.01" value={refunds[order.id]?.amount ?? refundable} onChange={(e) => setForm(setRefunds, order.id, "amount", e.target.value)} /></FormField><FormField label="Reason"><TextArea required maxLength={500} value={refunds[order.id]?.reason || ""} onChange={(e) => setForm(setRefunds, order.id, "reason", e.target.value)} /></FormField><Button type="submit">Send request</Button></form>}{order.orderStatus === 5 && <form className="form-card" onSubmit={async (e) => { e.preventDefault(); const reason = disputes[order.id]?.reason; await act(() => allApi.orders.dispute(order.id, { reason }), "Dispute submitted."); }}><h4>Open a dispute</h4><FormField label="What happened?"><TextArea required minLength={10} maxLength={2000} value={disputes[order.id]?.reason || ""} onChange={(e) => setForm(setDisputes, order.id, "reason", e.target.value)} /></FormField><Button type="submit">Submit dispute</Button></form>}</div>}</div>}</Card>; })}</div>{!loading && !orders.length && <div className="empty-state">Your orders will appear here.</div>}<Pagination page={page} hasMore={hasMore} loading={loading} onChange={setPage} /><ReviewReportPanel products={products} act={act} /></section>;
-}
-
-function ReviewReportPanel({ products, act }) {
-  const [productId, setProductId] = useState(""); const [items, setItems] = useState([]); const [reason, setReason] = useState(""); const [error, setError] = useState("");
-  useEffect(() => { if (productId) allApi.reviews.list(productId).then((r) => setItems(r.data || [])).catch((e) => setError(e.message)); }, [productId]);
-  return <div className="management-panel"><h2>Report a review</h2><FormField label="Product"><Select value={productId} onChange={(e) => setProductId(e.target.value)} options={[...new Map(products.map((p) => [p.productId, p])).values()].map((p) => ({ value: p.productId, label: p.name }))} placeholder="Choose product" /></FormField>{error && <p className="field__error">{error}</p>}{items.map((item) => <form className="user-row" key={item.id} onSubmit={async (e) => { e.preventDefault(); const ok = await act(() => allApi.reviews.report(productId, item.id, { reason }), "Review report submitted."); if (ok) setReason(""); }}><div><strong>{"★".repeat(item.rating)} · {item.comment || "Review"}</strong><small>{new Date(item.createdOn).toLocaleDateString()}</small></div><TextInput required minLength={10} maxLength={500} placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} /><Button type="submit">Report</Button></form>)}</div>;
+import { Pagination } from "../components/ui/Pagination";
+import { FormField, Select, TextInput } from "../components/ui/FormField";
+import { orderStates } from "../constants/commerce";
+import { routes } from "../constants/routes";
+export function OrdersPage({
+  onNavigate
+}) {
+  const [page, setPage] = useState(1),
+    [hasMore, setHasMore] = useState(false),
+    [query, setQuery] = useState(""),
+    [status, setStatus] = useState(""),
+    [orders, setOrders] = useState([]),
+    [loading, setLoading] = useState(true),
+    [error, setError] = useState(""),
+    [revision, setRevision] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    const timer = setTimeout(() => allApi.browse.mine({
+      page,
+      query,
+      status
+    }).then(({
+      data
+    }) => {
+      if (active) {
+        setOrders(data.items);
+        setHasMore(data.hasMore);
+        setError("");
+      }
+    }).catch(exception => {
+      if (active) setError(exception.message);
+    }).finally(() => {
+      if (active) setLoading(false);
+    }), 250);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [page, query, status, revision]);
+  return <section className="section orders-page"><div className="breadcrumb"><button className="text-button" onClick={() => onNavigate(routes.profile)}>Your account</button><span>›</span><span>Your orders</span></div><div className="section-heading"><h1>Your orders</h1><button className="text-button" disabled={loading} onClick={() => setRevision(value => value + 1)}>Refresh orders</button></div><div className="orders-filters"><FormField label="Search orders"><TextInput type="search" maxLength={160} value={query} placeholder="Order number or product name" onChange={event => {
+          setQuery(event.target.value);
+          setPage(1);
+        }} /></FormField><FormField label="Status"><Select value={status} placeholder="All statuses" options={orderStates.map((label, value) => ({
+          value,
+          label
+        }))} onChange={event => {
+          setStatus(event.target.value);
+          setPage(1);
+        }} /></FormField></div>{error && <p className="field__error" role="alert">{error}</p>}{loading ? <p role="status">Loading orders…</p> : <div className="order-list">{orders.map(order => <OrderCard key={order.id} order={order} onNavigate={onNavigate} />)}</div>}{!loading && !orders.length && !error && <div className="empty-state">No orders match your filters.</div>}<Pagination page={page} hasMore={hasMore} loading={loading} onChange={setPage} /></section>;
 }

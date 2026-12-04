@@ -1,0 +1,66 @@
+# FreshCart UI workflow guide
+
+## Customer pages
+
+| Page | Purpose and actions |
+| --- | --- |
+| Products | Search/filter product cards; open a product by its name/image; add to cart or buy now. |
+| Product details | View gallery, pack choices, price, quantity, GST information, wishlist and reviews. |
+| Shopping cart | Select individual products or select/deselect all; update quantities; delete; save to a wishlist; see the selected subtotal. |
+| Checkout | Purchase selected cart products with address, dispatch branch, delivery date/time, available coupons and payment choice. |
+| Buy now | Purchase one product directly, preserving the saved cart. |
+| Your orders | Search/filter purchases; view product lines and open order details, invoice or print summary. |
+| Order details | See the recorded delivery address, payment, totals, included GST, shipments and product links. Open support, tracking, returns, refunds, review and cancellation actions. |
+| Invoice | Preview the real API PDF, download it, or print the recorded purchase invoice. |
+| Order summary | Print/save a separate summary with delivery, payment, products and GST-inclusive totals. |
+| Notifications | View updates; mark messages read; the header bell shows a red unread-count badge. |
+
+## Multiple-product purchase
+
+~~~mermaid
+flowchart LR
+    A[Product cards] --> B[Shopping cart]
+    B --> C[Select products and quantities]
+    C --> D[Selected subtotal]
+    D --> E[Checkout: address and delivery]
+    E --> F[Selected-product coupons and payment]
+    F --> G[Server verifies stock, prices and GST]
+    G --> H[One purchase with shop shipments]
+    H --> I[Order details and invoice]
+    H --> J[Unselected products remain in cart]
+~~~
+
+The cart subtotal covers checked products only. Delivery charges and discounts are confirmed by the API after delivery selections are complete. Existing prices include GST; GST is shown as a breakdown and is not charged twice. Products from different currencies cannot share one checkout. Up to 200 different cart products can be selected per checkout.
+
+Unchecking a product does not delete it. Save for later first saves the product to an existing wishlist, then removes its cart row; if saving fails, the product remains in the cart. An unavailable selected product blocks checkout. Stale selections are rejected by the API, not silently replaced with other products.
+
+## Management workflow
+
+Shops, branches, products, variants, categories, inventory, delivery zones/time windows, coupons, accounts, team membership and moderation use shared searchable tables or resource panels. Tables have sortable column headers, named rows and a three-dot menu. Click a supported editable row to edit it. View details and delete confirmations open dialogs. Inventory and moderation expose supported stock/settlement actions rather than inventing delete operations absent from the API.
+
+Use the plus action above a grid/resource section to add a record. Editors live in separate files; the management page selects panels, and reusable controls own the dialog, table and confirmation behavior. Product details, variants, images and GST settings open within the product editor. Setup readiness, GST configuration, reports and customer-service workflows retain their specialized controls.
+
+API failures show a dismissible message at the bottom left for five seconds, including failures while a modal is open. Field validation remains beside the form. Dialogs trap focus through the browser's native dialog control, support Escape/close, and return focus to the launching control. Save actions disable their form while submitting.
+
+## Source map
+
+| Folder/file | Responsibility |
+| --- | --- |
+| frontend/src/pages | Route-level pages; ManagementPage selects resource panels. |
+| frontend/src/pages/management | Resource-specific management state, loading and actions. |
+| frontend/src/pages/management/forms | Separate shop, branch, product, variant, stock, delivery, coupon and account form components. |
+| frontend/src/pages/forms | Category and team-member form components. |
+| frontend/src/components/ui | Reusable table, row menu, modal, confirmation and toast controls. |
+| frontend/src/components/cart | Cart rows, selected subtotal, wishlist save and checkout item rows. |
+| frontend/src/components/checkout | Delivery/payment, coupon and totals components. |
+| frontend/src/components/orders | Order cards, shipment cards, summaries and request/review forms. |
+| frontend/src/features/cartSelection.js | Per-account, per-tab selected-cart state; does not supply authoritative prices. |
+| src/FreshCart.Common/Orders/CheckoutRequest.cs | Optional selected variant IDs, as class get/set properties. |
+| src/BusinessLayer/FreshCart.Service/Shopping/CartSelection.cs | Validates selected IDs against the owned cart. |
+| src/BusinessLayer/FreshCart.Service/Orders/OrderService.cs | Authoritative checkout, selected-cart removal and idempotency. |
+
+## Local setup and verification
+
+The application remains on .NET 8 and Windows CRLF. No new tracked test files were added. Build the API and frontend after updating. The five modified SQL read procedures add image/product-link metadata; apply them with the database project when setting up another database. They have been applied to the configured local development database. Restart the API through Visual Studio to load the updated checkout contract and service code, then refresh the browser.
+
+Validation includes API/frontend/database builds, the existing coding-standards and frontend checks, existing checkout/document/PDF/email regression checks, and disposable selected-checkout checks. Selected checkout checks cover partial totals, coupon scope, invalid/stale selections, preservation of unchecked products and identical-request replay. Browser checks cover the multi-product cart, selected checkout, order details, invoice page, support dialog and management row editor. The preview uses disposable sample data; real customer orders and real payment providers are not used for verification.

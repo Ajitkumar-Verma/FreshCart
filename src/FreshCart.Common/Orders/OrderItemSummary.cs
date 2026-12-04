@@ -6,6 +6,10 @@ public sealed class OrderItemSummary
 
     public Guid? ProductVariantId { get; set; }
 
+    public Guid? ProductId { get; set; }
+
+    public string? ImageUrl { get; set; }
+
     public string ProductName { get; set; } = string.Empty;
 
     public string UnitName { get; set; } = string.Empty;

@@ -7,11 +7,11 @@ import { ProductCard } from "../components/catalog/ProductCard";
 import { Alert } from "../components/ui/Alert";
 import { customerApi } from "../apis/customerApi";
 
-export function ProductsPage({ onNavigate, onBuyNow }) {
+export function ProductsPage({ onNavigate, onBuyNow, initialSearch = "" }) {
   const [page, setPage] = useState(1), [hasMore, setHasMore] = useState(false), [loading, setLoading] = useState(true), [revision, setRevision] = useState(0);
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [filters, setFilters] = useState({ search: "", categoryId: "", minimumPrice: "", maximumPrice: "", availableOnly: false });
+  const [filters, setFilters] = useState({ search: initialSearch, categoryId: "", minimumPrice: "", maximumPrice: "", availableOnly: false });
   const [error, setError] = useState("");
   const [cartMessage, setCartMessage] = useState("");
   const [addingId, setAddingId] = useState("");

@@ -11,8 +11,8 @@ public interface ICouponService
     /// <summary>Lists active shop coupons within the actor's managed shops without exposing platform or other-shop coupons.</summary>
     Task<IReadOnlyList<Coupon>> GetManagedAsync(Guid actorUserId, CancellationToken cancellationToken = default);
 
-    /// <summary>Returns unexpired, unexhausted offers meeting shop and minimum-spend rules for the actor's current cart.</summary>
-    Task<IReadOnlyList<CouponOffer>> GetAvailableAsync(Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <summary>Returns unexpired, unexhausted offers meeting shop and minimum-spend rules for the actor's current cart or its explicitly selected variants.</summary>
+    Task<IReadOnlyList<CouponOffer>> GetAvailableAsync(Guid actorUserId, CancellationToken cancellationToken = default, IReadOnlyList<Guid>? selectedProductVariantIds = null);
 
     /// <summary>Lists active coupon records for platform administration.</summary>
     Task<IReadOnlyList<Coupon>> GetAllAsync(CancellationToken cancellationToken = default);

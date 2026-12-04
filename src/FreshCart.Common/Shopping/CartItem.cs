@@ -6,6 +6,10 @@ public sealed class CartItem
 
     public Guid ProductVariantId { get; set; }
 
+    public Guid? ProductId { get; set; }
+
+    public string? ImageUrl { get; set; }
+
     public Guid ShopId { get; set; }
 
     public string ProductName { get; set; } = string.Empty;

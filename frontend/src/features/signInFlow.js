@@ -17,7 +17,7 @@ export const signInMessages = {
 
 function safeReturnRoute(value) {
   if (typeof value !== "string" || authRoutes.includes(value)) return routes.home;
-  if ([routes.productPagePrefix, routes.categoryPagePrefix].some((prefix) => value.startsWith(prefix) && isGuid(value.slice(prefix.length)))) return value;
+  if ([routes.productPagePrefix, routes.categoryPagePrefix, routes.orderDetailPrefix, routes.orderSummaryPrefix, routes.invoicePrefix].some((prefix) => value.startsWith(prefix) && isGuid(value.slice(prefix.length)))) return value;
   return Object.values(routes).includes(value) && !value.endsWith(":") ? value : routes.home;
 }
 
@@ -51,7 +51,7 @@ export const signInFlow = {
     return intent;
   },
   request: (options = {}) => {
-    const currentRoute = window.location.hash.slice(1) || routes.home;
+    const currentRoute = window.location?.hash?.slice(1) || routes.home;
     const previous = signInFlow.isAuthRoute(currentRoute) ? signInFlow.read() : null;
     const intent = signInFlow.remember({
       returnTo: previous?.returnTo || currentRoute,

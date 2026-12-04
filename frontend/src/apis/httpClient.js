@@ -2,6 +2,9 @@ import { API_BASE_URL, apiRoutes } from "../constants/api";
 import { ApiError } from "../types/api";
 import { signInFlow, signInMessages } from "../features/signInFlow";
 
+import { toast } from "../features/toast";
+import { cartEvents } from "../features/cartSelection";
+
 const tokenKey = "freshcart.auth";
 const authEvent = "freshcart:auth";
 let refreshInFlight = null;
@@ -87,13 +90,24 @@ async function request(path, options = {}, canRetry = true) {
   return payload;
 }
 
+async function call(path, options) {
+  try {
+    const result = await request(path, options);
+    if (options?.method && options.method !== "GET" && (/^\/api\/cart(?:\/|$)/.test(path) || /\/(checkout(?:\/direct)?|reorder)$/.test(path))) cartEvents.changed();
+    return result;
+  } catch (exception) {
+    if (exception.name !== "AbortError" && exception.code !== "sign_in_required") toast.error(exception.message || "Unable to connect. Please try again.");
+    throw exception;
+  }
+}
+
 export const httpClient = {
-  get: (path, options) => request(path, options),
-  getAttachment: (path) => request(path, { responseType: "attachment" }),
-  getBlob: (path) => request(path, { responseType: "blob" }),
-  post: (path, body, options) => request(path, { ...options, method: "POST", body: JSON.stringify(body) }),
-  put: (path, body) => request(path, { method: "PUT", body: JSON.stringify(body) }),
-  patch: (path, body) => request(path, { method: "PATCH", body: JSON.stringify(body) }),
-  delete: (path) => request(path, { method: "DELETE" }),
-  postForm: (path, body) => request(path, { method: "POST", body }),
+  get: (path, options) => call(path, options),
+  getAttachment: (path) => call(path, { responseType: "attachment" }),
+  getBlob: (path) => call(path, { responseType: "blob" }),
+  post: (path, body, options) => call(path, { ...options, method: "POST", body: JSON.stringify(body) }),
+  put: (path, body) => call(path, { method: "PUT", body: JSON.stringify(body) }),
+  patch: (path, body) => call(path, { method: "PATCH", body: JSON.stringify(body) }),
+  delete: (path) => call(path, { method: "DELETE" }),
+  postForm: (path, body) => call(path, { method: "POST", body }),
 };

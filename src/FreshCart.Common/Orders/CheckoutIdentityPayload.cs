@@ -2,6 +2,9 @@ namespace FreshCart.Common.Orders;
 
 public sealed class CheckoutIdentityPayload
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<Guid>? SelectedProductVariantIds { get; set; }
+
     public Guid AddressId { get; set; }
 
     public string? CouponCode { get; set; }

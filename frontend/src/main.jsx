@@ -9,6 +9,9 @@ import { CheckoutPage } from "./pages/CheckoutPage";
 import { directPurchase } from "./features/directPurchase";
 import { CartPage } from "./pages/CartPage";
 import { HomePage } from "./pages/HomePage";
+import { InvoicePage } from "./pages/InvoicePage";
+import { OrderSummaryPage } from "./pages/OrderSummaryPage";
+import { OrderDetailsPage } from "./pages/OrderDetailsPage";
 import { OrdersPage } from "./pages/OrdersPage";
 import { ProductsPage } from "./pages/ProductsPage";
 import { EmailVerificationPage } from "./pages/EmailVerificationPage";
@@ -23,10 +26,14 @@ import { AuthPage } from "./pages/AuthPage";
 import { ForgotPasswordPage, ResetPasswordPage } from "./pages/PasswordPages";
 import { NotificationsPage } from "./pages/NotificationsPage";
 import { useNotifications } from "./hooks/useNotifications";
+import { ToastProvider } from "./components/ui/ToastProvider";
+import { useCartCount } from "./hooks/useCartCount";
+import { toast } from "./features/toast";
 import "./commerce.css";
 import "./style.css";
 import "./profile.css";
 import "./admin.css";
+import "./marketplace.css";
 
 class ErrorBoundary extends React.Component {
   state = { hasError: false };
@@ -49,6 +56,8 @@ function App() {
   const [signInRequest, setSignInRequest] = useState(() => signInFlow.read());
   const completingSignIn = useRef(false);
   const isAuthenticated = Boolean(auth?.accessToken);
+  const cartCount = useCartCount(isAuthenticated ? auth.userId : null);
+  useEffect(() => { if (notice) { toast.show(notice); setNotice(""); } }, [notice]);
   const notifications = useNotifications(isAuthenticated ? auth.userId : null);
   useEffect(() => authStorage.subscribe(setAuth), []);
   useEffect(() => signInFlow.subscribe((intent) => {
@@ -122,14 +131,15 @@ function App() {
     [routes.products]: <ProductsPage onNavigate={navigate} onBuyNow={buyNow} />,
     [routes.shops]: <ShopsPage />,
     [routes.wishlists]: protect(<WishlistsPage onNavigate={navigate} />),
+    [routes.checkout]: protect(<CheckoutPage onNavigate={navigate} />),
     [routes.cart]: protect(<CartPage onNavigate={navigate} />),
     [routes.buyNow]: protect(directSelection ? <CheckoutPage key={directSelection.variantId} onNavigate={navigate} directSelection={directSelection}
       onDirectQuantityChange={(quantity) => { const item = directPurchase.remember({ ...directSelection, quantity }); if (item) setDirectSelection(item); }}
       onDirectComplete={() => directPurchase.clear()}
       onDirectCancel={() => { directPurchase.clear(); setDirectSelection(null); navigate(routes.products); }}
     /> : <section className="section narrow"><h1>Choose a product to buy now.</h1><button className="button button--primary" onClick={() => navigate(routes.products)}>Browse products</button></section>),
-    [routes.orders]: protect(<OrdersPage roles={auth?.roles || []} />),
-    [routes.addresses]: protect(<AddressesPage onContinueCheckout={directPurchase.read() ? () => navigate(routes.buyNow) : undefined} />),
+    [routes.orders]: protect(<OrdersPage roles={auth?.roles || []} onNavigate={navigate} />),
+    [routes.addresses]: protect(<AddressesPage onContinueCheckout={() => navigate(directPurchase.read() ? routes.buyNow : routes.checkout)} />),
     [routes.verifyEmail]: <EmailVerificationPage onNavigate={navigate} />,
     [routes.profile]: protect(<ProfilePage onSignedOut={signedOut} />),
     [routes.signIn]: signIn(),
@@ -144,12 +154,12 @@ function App() {
     [routes.adminEmails]: management("emails"), [routes.adminOrders]: management("customer-orders"),
     [routes.adminReports]: management("reports"),
   };
-  const page = pages[route] || (route.startsWith(routes.productPagePrefix) ? <ProductDetailPage key={route} productId={route.slice(routes.productPagePrefix.length)} onNavigate={navigate} onBuyNow={buyNow} /> : route.startsWith(routes.categoryPagePrefix)
+  const page = pages[route] || (route.startsWith(routes.orderDetailPrefix) ? protect(<OrderDetailsPage key={route} orderId={route.slice(routes.orderDetailPrefix.length)} onNavigate={navigate} roles={auth?.roles || []} />) : route.startsWith(routes.orderSummaryPrefix) ? protect(<OrderSummaryPage key={route} orderId={route.slice(routes.orderSummaryPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.invoicePrefix) ? protect(<InvoicePage key={route} orderId={route.slice(routes.invoicePrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.productSearchPrefix) ? <ProductsPage key={route} initialSearch={decodeURIComponent(route.slice(routes.productSearchPrefix.length))} onNavigate={navigate} onBuyNow={buyNow} /> : route.startsWith(routes.productPagePrefix) ? <ProductDetailPage key={route} productId={route.slice(routes.productPagePrefix.length)} onNavigate={navigate} onBuyNow={buyNow} /> : route.startsWith(routes.categoryPagePrefix)
     ? <CategoryProductsPage key={route} categoryId={route.slice(routes.categoryPagePrefix.length)} onNavigate={navigate} onBuyNow={buyNow} />
     : <HomePage onNavigate={navigate} />);
-  return <AppShell route={route} onNavigate={navigate} isAuthenticated={isAuthenticated} roles={auth?.roles || []} user={auth} unreadCount={notifications.unread}>
+  return <AppShell route={route} onNavigate={navigate} isAuthenticated={isAuthenticated} roles={auth?.roles || []} user={auth} cartCount={cartCount} unreadCount={notifications.unread}>
     {notice && <div className="app-notice" role="status">{notice}<button className="text-button" onClick={() => setNotice("")}>Dismiss</button></div>}{page}
   </AppShell>;
 }
 
-createRoot(document.getElementById("root")).render(<ErrorBoundary><App /></ErrorBoundary>);
+createRoot(document.getElementById("root")).render(<ErrorBoundary><ToastProvider><App /></ToastProvider></ErrorBoundary>);
