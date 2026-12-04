@@ -1,7 +1,7 @@
 ###############################################################################
-# Set default behavior to automatically normalize line endings.
+# Use Windows CRLF line endings for text files in the working tree.
 ###############################################################################
-* text=auto eol=lf
+* text=auto eol=crlf
 
 ###############################################################################
 # Set default behavior for command prompt diff.

@@ -19,7 +19,7 @@ public interface ISupportRepository
     /// <summary>Sets one case status without modifying its messages.</summary>
     Task StatusAsync(Guid caseId, byte status, Guid actorUserId, CancellationToken cancellationToken = default);
 
-    /// <summary>Lists attributed messages in chronological order.</summary>
+    /// <summary>Lists attributed messages newest first, with descending insertion order for equal timestamps.</summary>
     Task<IReadOnlyList<SupportMessage>> MessagesAsync(Guid caseId, CancellationToken cancellationToken = default);
 
     /// <summary>Inserts one immutable attributed message.</summary>

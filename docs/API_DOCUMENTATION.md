@@ -387,7 +387,7 @@ Candidate and membership results additionally include `applicationRoles` and `ca
 | --- | --- |
 | GET/POST `/api/orders/{orderId}/support` | Purchaser/admin reads; purchaser creates with `subject` (3–200), `message` (5–2,000), optional owned `shopOrderId`. |
 | GET `/api/shops/{shopId}/support` | Operators see only cases explicitly assigned to this shop’s shipment. |
-| GET `/api/support/{caseId}` | Authorized case, attributed messages and attachment metadata. |
+| GET `/api/support/{caseId}` | Authorized case, newest-first attributed messages and attachment metadata. Equal timestamps use descending insertion order. |
 | POST `/api/support/{caseId}/messages` | Participant reply `{ body }`, 1–2,000 characters. |
 | PUT `/api/support/{caseId}/status` | Participant close/reopen, `{ status: 0 or 1 }`. |
 | POST `/api/support/{caseId}/messages/{messageId}/attachments` | Multipart `file`, only on the actor’s own message in an open case. |

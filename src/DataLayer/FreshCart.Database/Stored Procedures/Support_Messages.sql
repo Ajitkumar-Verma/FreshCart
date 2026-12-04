@@ -13,5 +13,5 @@ BEGIN
     FROM     dbo.SupportMessages
     WHERE    CaseId = @CaseId
              AND IsDeleted = 0
-    ORDER BY CreatedOn, InternalId;
+    ORDER BY CreatedOn DESC, InternalId DESC;
 END;
