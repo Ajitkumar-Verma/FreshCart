@@ -13,6 +13,10 @@ public sealed class ShipmentTaxSummary : TaxAmounts
 
     public string? SupplyStateCode { get; set; }
 
+    public string? SellerStateName { get; set; }
+
+    public string? SupplyStateName { get; set; }
+
     public bool IsConfigured { get; set; }
 
     public IReadOnlyList<OrderTaxLine> Items { get; set; } = Array.Empty<OrderTaxLine>();

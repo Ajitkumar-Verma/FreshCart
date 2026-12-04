@@ -1,3 +1,5 @@
+import { TaxBreakdown } from "../features/TaxBreakdown";
+import { taxApi } from "../apis/taxApi";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { directPurchaseApi } from "../apis/directPurchaseApi";
 import { allApi } from "../apis/allApi";
@@ -7,15 +9,20 @@ import { deliveryAdvanceDays, discountTypes, purchaseQuantityLimits } from "../c
 import { routes } from "../constants/routes";
 import { dateOnly, localDate, money } from "../utils/format";
 
+let razorpayScriptPromise = null;
 function loadRazorpay() {
   if (window.Razorpay) return Promise.resolve(true);
-  return new Promise((resolve) => {
+  if (razorpayScriptPromise) return razorpayScriptPromise;
+  razorpayScriptPromise = new Promise((resolve) => {
     const script = document.createElement("script");
+    const finish = (ready) => { clearTimeout(timer); script.onload = null; script.onerror = null; if (!ready) script.remove(); resolve(ready); };
+    const timer = setTimeout(() => finish(false), 30000);
     script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
+    script.onload = () => finish(Boolean(window.Razorpay));
+    script.onerror = () => finish(false);
     document.body.appendChild(script);
-  });
+  }).finally(() => { if (!window.Razorpay) razorpayScriptPromise = null; });
+  return razorpayScriptPromise;
 }
 
 export function CheckoutPage({ onNavigate, directSelection = null, onDirectQuantityChange, onDirectCancel, onDirectComplete }) {
@@ -37,6 +44,8 @@ export function CheckoutPage({ onNavigate, directSelection = null, onDirectQuant
   const [paymentMethod, setPaymentMethod] = useState("0");
   const [couponDraft, setCouponDraft] = useState("");
   const [couponCode, setCouponCode] = useState("");
+  const [paymentAvailability, setPaymentAvailability] = useState(null);
+  const [paymentError, setPaymentError] = useState("");
   const [offers, setOffers] = useState([]);
   const [offerError, setOfferError] = useState("");
   const [quote, setQuote] = useState(null);
@@ -58,6 +67,7 @@ export function CheckoutPage({ onNavigate, directSelection = null, onDirectQuant
       allApi.addresses.list(),
       isDirect ? directPurchaseApi.offers(item) : allApi.coupons.available(),
       allApi.shops.list(),
+      taxApi.payments(),
     ]);
     if (revision !== loadRevision.current) return;
     if (results[0].status === "fulfilled") setCart(results[0].value.data);
@@ -70,6 +80,8 @@ export function CheckoutPage({ onNavigate, directSelection = null, onDirectQuant
     if (results[2].status === "fulfilled") { setOffers(results[2].value.data || []); setOfferError(""); }
     else { setOffers([]); setOfferError(results[2].reason.message); }
     if (results[3].status === "fulfilled") setShops(results[3].value.data || []);
+    if (results[4].status === "fulfilled") { setPaymentAvailability(results[4].value.data); setPaymentError(""); if (!results[4].value.data.razorpayAvailable) setPaymentMethod("0"); }
+    else { setPaymentAvailability(null); setPaymentError(results[4].reason.message); }
     setLoading(false);
     if (isDirect) setUpdating(false);
   }, [directVariantId, directQuantity]);
@@ -182,7 +194,9 @@ export function CheckoutPage({ onNavigate, directSelection = null, onDirectQuant
               <FormField label="Available delivery time"><Select required disabled={!selection[shopId]?.branchId} value={selection[shopId]?.slotId || ""} onChange={(event) => choose(shopId, { slotId: event.target.value })} options={(slots[shopId] || []).filter((slot) => slot.availableCapacity > 0).map((slot) => ({ value: slot.id, label: `${String(slot.startsAt).slice(0, 5)}–${String(slot.endsAt).slice(0, 5)} · ${slot.availableCapacity} spots` }))} placeholder="Choose a time" /></FormField>
               {selection[shopId]?.branchId && slots[shopId] && !slots[shopId].some((slot) => slot.availableCapacity > 0) && <p className="muted">No delivery times are available. Choose another branch or date.</p>}
             </div>)}
-            <FormField label="Payment method"><select className="input" value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}><option value="0">Cash on delivery</option><option value="1">Pay online with Razorpay</option></select></FormField>
+            <p><button type="button" className="text-button" onClick={() => onNavigate(routes.addresses)}>Manage / update delivery addresses</button></p>
+            <FormField label="Payment method"><select className="input" value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}><option value="0">Cash on delivery</option><option value="1" disabled={!paymentAvailability?.razorpayAvailable}>Pay online with Razorpay{!paymentAvailability?.razorpayAvailable ? " (unavailable)" : ""}</option></select></FormField>
+            {!paymentAvailability?.razorpayAvailable && <p className="muted">{paymentError ? `Payment availability could not load: ${paymentError}` : "Online payment is not configured. Cash on delivery is available."}</p>}
           </fieldset>
           <Button type="submit" disabled={busy || updating || !currentQuote?.data}>{busy ? "Placing order…" : "Place order"}</Button>
         </form>
@@ -204,6 +218,7 @@ export function CheckoutPage({ onNavigate, directSelection = null, onDirectQuant
           {currentQuote?.error && <p className="field__error" role="alert">{currentQuote.error}</p>}
           {!ready && <p className="muted">Select your address and delivery times to see delivery fees and the final total.</p>}
           <dl className="amount-breakdown"><div><dt>Items</dt><dd>{money(currentQuote?.data?.subtotal ?? cart.subtotal, currency)}</dd></div><div><dt>Delivery</dt><dd>{currentQuote?.data ? money(currentQuote.data.deliveryFee, currency) : "To be calculated"}</dd></div><div><dt>Discount {couponCode && `(${couponCode})`}</dt><dd>{currentQuote?.data ? `−${money(currentQuote.data.discountAmount, currency)}` : "To be confirmed"}</dd></div><div className="amount-total"><dt>Grand total</dt><dd>{currentQuote?.data ? money(currentQuote.data.grandTotal, currency) : "To be confirmed"}</dd></div></dl>
+          {currentQuote?.data?.tax && <TaxBreakdown tax={currentQuote.data.tax} currency={currency} />}
           <small className="muted">One purchase, {shopIds.length} shop shipment{shopIds.length > 1 ? "s" : ""}. Availability and offers are checked again when you place the order.</small>
         </div>
       </aside></div>}

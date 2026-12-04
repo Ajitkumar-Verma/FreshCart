@@ -83,7 +83,8 @@ public sealed class TaxService(ITaxRepository taxes, IProductRepository products
             var summary = new ShipmentTaxSummary
             {
                 ShopId = shipment.ShopId, BranchId = shipment.BranchId,
-                Gstin = branch?.Gstin, SellerStateCode = branch?.Gstin?[..2], SupplyStateCode = address.StateCode
+                Gstin = branch?.Gstin, SellerStateCode = branch?.Gstin?[..2], SupplyStateCode = address.StateCode,
+                SellerStateName = GstStateNames.GetName(branch?.Gstin?[..2]), SupplyStateName = GstStateNames.GetName(address.StateCode)
             };
             var lines = new List<OrderTaxLine>();
             foreach (var item in shipment.Items)

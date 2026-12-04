@@ -79,7 +79,8 @@ internal static class OrderPdfRenderer
             {
                 var tax = shipment.Tax;
                 section.AddParagraph(Text(OrderDocumentMessages.TaxSeller, tax.Gstin ?? Text(OrderDocumentMessages.Unavailable),
-                    tax.SellerStateCode ?? Text(OrderDocumentMessages.Unavailable), tax.SupplyStateCode ?? Text(OrderDocumentMessages.Unavailable)));
+                    tax.SellerStateName is null ? tax.SellerStateCode ?? Text(OrderDocumentMessages.Unavailable) : $"{tax.SellerStateName} ({tax.SellerStateCode})",
+                    tax.SupplyStateName is null ? tax.SupplyStateCode ?? Text(OrderDocumentMessages.Unavailable) : $"{tax.SupplyStateName} ({tax.SupplyStateCode})"));
                 foreach (var line in tax.Items.Append(tax.Delivery))
                 {
                     if (!line.IsConfigured) continue;

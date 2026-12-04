@@ -11,7 +11,7 @@ The frontend uses reusable fields and buttons from `src/components/ui`, feature 
 | Forgot password | Generic reset-email confirmation from the API |
 | Reset password | Email-link token submission, new-password confirmation, expiry/error feedback, and sign-in after success |
 | Profile | Edit contact details, change password, and sign out |
-| Addresses | Create, edit, delete, and select a default delivery address |
+| Addresses | Create, edit, delete, select a default delivery address, and choose a named state/UT for GST |
 | Wishlists | Create, rename and delete lists; save/remove products, view products, and add saved products to the cart |
 | Buy now → Direct checkout | Purchase the selected variant and quantity without using the cart; address, branch/date/time, eligible offers, coupon entry, final total, COD and Razorpay payment |
 | Cart | Quantity changes, delivery address/date/branch/time selection, eligible coupon cards, manual coupon entry, coupon removal, authoritative checkout preview, cash on delivery and Razorpay checkout |
@@ -20,6 +20,7 @@ The frontend uses reusable fields and buttons from `src/components/ui`, feature 
 | Admin / Shop desk → Shops & branches | Create/edit/delete shops and branches; admin approval/suspension and platform-fee forms |
 | Admin / Shop desk → Products & media | Create products, edit/delete an accessible product, open a managed product by ID, create/edit/delete variants, active/default variant settings, image upload/URL, edit image URL/alt text/display order, and remove images |
 | Admin → Categories | Existing category management, activation, soft deletion and restoration |
+| Admin / Shop desk → GST settings | Product HSN/GST percentage, branch seller GSTIN, delivery SAC/GST percentage, and included-GST pricing |
 | Admin / Shop desk → Inventory | Create branch/variant stock rows and record quantity adjustments |
 | Admin / Shop desk → Delivery | Delivery zones, fees/minimum spend and recurring time-slot management |
 | Admin / Shop desk → Shop orders | Shop-scoped line items and prices, delivery branch/date, permitted status transitions, and optional status notes |
@@ -37,7 +38,7 @@ The backend remains authoritative for offer eligibility, amounts, stock, capacit
 
 Configure the existing SMTP settings and `PasswordRecovery:ResetUrl` (for example `https://shop.example.com/reset-password`) for recovery mail. The reset page removes email/token query parameters from the address bar after reading them into memory, and the page sets a no-referrer policy. Reloading after removal requires opening the original email link again or requesting a new link. Password changes end existing sessions and return the customer to sign-in.
 
-Only features exposed by the API are represented. Tracking numbers, tax configuration, automatic external refund execution, and other unimplemented backend features are not simulated. The first administrator bootstrap remains a deployment task through the documented API, rather than an anonymous storefront control. Browser interaction still needs a local hands-on check; the frontend production build and component rendering checks passed.
+Only features exposed by the API are represented. Tracking numbers, automatic external refund execution, and other unimplemented backend features are not simulated. The first administrator bootstrap remains a deployment task through the documented API, rather than an anonymous storefront control. Browser interaction still needs a local hands-on check; the frontend production build and component rendering checks passed.
 ## Sign-in required while shopping
 
 A signed-out Add to cart action opens sign-in with a friendly explanation before calling the cart API. The selected variant and quantity are kept for up to 15 minutes in the current tab. A successful login or registration adds the item once and opens Cart. Incorrect credentials keep the selection. Continue browsing, navigating away, or signing out cancels the pending add.
@@ -73,3 +74,13 @@ On Team, select a shop and type at least two characters of a person's name or em
 Customer orders initially shows the 20 most recent orders. Search by order number, purchaser name/email or any purchased product name. Cards show the order number, customer name/email, a product summary, creation date, payment/order statuses and grand total. Choose Open order to see the existing purchase document and payment actions. An order containing multiple products appears once. Clear the search for recent orders or narrow it to find a specific older order. Existing Shop orders links still open the selected customer order directly.
 
 These selections resolve IDs automatically. Existing exact IDs also work in search when available. Empty results, loading states, errors and retry controls are shown; older search responses are ignored. Publish the updated SQL project and restart the API before using these searches.
+
+## Included GST and online payment
+
+Selling prices and delivery fees already include GST. The checkout summary extracts the included GST after coupons and shows the value before GST, CGST, SGST, UTGST when relevant, IGST and total included GST. It does not add GST a second time. Order list cards show the included GST amount; purchase details, browser print/save as PDF and downloaded PDF show the saved tax breakdown, HSN/SAC, seller GSTIN and supply state. Later tax-setting changes do not rewrite an existing bill.
+
+A shop owner, shop manager or platform administrator configures rates in GST settings. Choose a shop, branch and product by name. Product GST also appears when opening a product in Products & media, including products not yet visible in the storefront. Enter verified product HSN and GST rate (zero is supported), the dispatch branch GSTIN, and the delivery SAC/rate where applicable. Customers select their delivery address state/UT by name. A non-zero taxable line requires seller registration and a delivery state. Unconfigured legacy settings remain distinguishable from an explicitly configured zero rate; partial breakdowns are labeled.
+
+Checkout reads payment availability from the API. When Razorpay credentials are absent it disables that option, explains why, and leaves COD available. Credential rejection and provider/network failures produce readable errors. Failed online checkout rolls back its local order, stock, cart and coupon changes. A saved order whose Razorpay popup fails to open can continue payment without submitting a new checkout.
+
+Publish the updated SQL project, restart the API and refresh the frontend. Configure your own Razorpay keys through User Secrets or environment variables to enable online payment. No test files were added for this change.

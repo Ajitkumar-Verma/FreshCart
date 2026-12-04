@@ -177,7 +177,7 @@ The JSON document includes `historicalDetailsAvailable`. Older orders return `fa
 
 Payment and fulfillment status are refreshed when a document is requested. `amountPaid` is the originally collected amount, `amountRefunded` is the completed refund total, and `amountDue` is the remaining collectible balance. Cancelled orders have zero amount due. Refunds preserve the original billed total. Cancelling an already paid order preserves its payment record for refund processing.
 
-Invoice JSON and PDF responses use a private, no-store cache policy. PDF downloads use `application/pdf` with a download filename. JSON success and error responses retain `ApiResponse<T>`; successful file downloads return PDF bytes. Clients can open the download in their PDF viewer to print it. These purchase documents use the existing recorded amounts. Seller tax registration and tax breakdown remain future business configuration.
+Invoice JSON and PDF responses use a private, no-store cache policy. PDF downloads use `application/pdf` with a download filename. JSON success and error responses retain `ApiResponse<T>`; successful file downloads return PDF bytes. Clients can open the download in their PDF viewer to print it. These purchase documents use the existing recorded amounts. New orders can include configured seller registration and the included-GST breakdown described below.
 
 The existing order-detail response includes `document` for customers and platform administrators. Shop operators receive only shop orders they can manage, with `isShopScoped: true`, pre-discount totals for the visible shops, and no customer-wide document. The dedicated invoice endpoints return 404 for inaccessible orders.
 
@@ -277,3 +277,29 @@ Queries are trimmed; non-empty queries must contain 2–160 characters. Search t
 Order results extend `OrderSummary` with `customerName`, `customerEmail`, `productName` and `itemCount` (number of order-item lines). `productName` is a representative product name; the UI shows a count for additional lines. Search matches every purchased product, regardless of which name is displayed. Purchaser labels come from the saved order document when present, with current account details used for legacy orders. Full purchase and payment details still require the existing authorized order endpoints.
 
 Build and publish the updated SSDT project before restarting the API. This adds `Order_Search` and `ShopMembership_SearchCandidates` and updates `ShopMembership_GetByShop` and `ShopMembership_GetById`. No table changes or account/order data migration are required. Existing membership writes continue accepting IDs; the UI resolves those values from selected names.
+
+## GST-inclusive pricing and payment availability
+
+Product prices and delivery fees include GST. GST is extracted after eligible coupon discounts; it is never added again to the grand total. For example, a recorded gross price of INR 118 with an 18% configured GST rate has INR 100 taxable value and INR 18 included tax. Within the same state this is split into CGST and SGST (UTGST for applicable union territories); interstate delivery uses IGST. Each shop uses its selected dispatch branch registration and the delivery address state, so a combined order may contain different tax splits. Component rounding reconciles to each line and order total.
+
+| Method | Route | Access / result |
+| --- | --- | --- |
+| GET, PUT | `/api/products/{productId}/tax` | Shop owner, shop Manager or platform administrator; reads/saves `gstRate` and `hsnCode` |
+| GET, PUT | `/api/shops/{shopId}/branches/{branchId}/tax` | Same management access for this shop; reads/saves `gstin`, `deliveryGstRate` and `deliverySacCode` |
+| GET | `/api/payments/options` | Authenticated; returns `cashOnDeliveryAvailable` and `razorpayAvailable`, never credentials |
+
+GST settings endpoints return the standard envelope and 200, 400, 401, 403, 404 or 500. Reads use private/no-store caching. Rates are configurable from 0 to 100 with at most two decimal places; they are not selected automatically from a fixed tax slab. HSN accepts 4, 6 or 8 digits and is required for a non-zero product rate. A positive delivery rate requires a six-digit SAC and seller GSTIN. GSTIN format and state prefix are checked locally; this does not verify registration status with GSTN. UTGST selection is derived from the branch registration state. Currency for taxable checkout is INR.
+
+Address create/update now accepts optional `stateCode`; address responses include it. The UI requires a named state/UT selection for saved addresses. Taxable checkout without a valid delivery state returns 409 `gst_address_state_required`; a positive tax rate without branch registration returns 409 `gst_configuration_missing`. Product storefront responses add `taxConfigured`, `gstRate` and `hsnCode`. Missing tax settings are distinct from a configured zero rate; existing prices remain unchanged and unconfigured lines are labeled as having no recorded GST breakdown.
+
+Cart and direct checkout preview return `tax` containing aggregate values, `pricesIncludeTax: true`, configuration completeness and per-shop/item/delivery calculations. Immutable order documents save this same breakdown, including rates, HSN/SAC, seller GSTIN and supply-state names/codes. Order summaries add nullable `includedGstAmount`; old documents without a tax snapshot leave it unavailable. No tax is backfilled onto older purchases. Invoice JSON, browser printing and PDF use the saved snapshot. Settlement/refund display does not rewrite billed GST; automated tax credit notes and statutory GST-return/e-invoice filing are outside this purchase-document feature.
+
+### Razorpay checkout errors
+
+Previously a missing key or failed Razorpay HTTP response escaped as a generic 500. Checkout now returns HTTP 503 with `payment_not_configured`, `payment_credentials_invalid` or `payment_unavailable`, while preserving the cart and rolling back order, stock and coupon changes. An INR amount below 1 is rejected with 400 `payment_amount_invalid`. The gateway uses integer paise and the exact existing GST-inclusive grand total, and enforces a 30-second provider timeout. Response bodies and credentials are not exposed. Client signature verification remains required before marking payment paid.
+
+Configure the matching Razorpay key ID and secret with User Secrets or `Razorpay__KeyId` / `Razorpay__KeySecret`; the default endpoint remains `https://api.razorpay.com/v1/`. The checked-in and local configuration currently contain no Razorpay keys. Generate test-mode keys in your own dashboard for local verification; never commit the secret. See [Razorpay API key documentation](https://github.com/razorpay/markdown-docs/blob/master/payments/dashboard/account-settings/api-keys.md) and [order creation API](https://github.com/razorpay/markdown-docs/blob/master/api/orders/create.md).
+
+Build and publish the updated SSDT project before restarting the API. It adds `ProductTaxSettings`, `BranchTaxSettings`, their focused procedures and nullable `Addresses.StateCode`; updates address/product reads and order summary reads; and retains existing order/document data. The new snapshots use the existing order-document storage.
+
+Tax implementation references: [CBIC invoice particulars](https://cbic-gst.gov.in/gst-invoice-rules.html), [CBIC IGST explanation](https://cbic-gst.gov.in/pdf/e-version-gst-fliers/eflier-IGST-23062017.pdf), [official state-code list](https://docs.ewaybillgst.gov.in/apidocs/state-code.html), and [UTGST Act](https://www.indiacode.nic.in/bitstream/123456789/2252/1/A2017_14.pdf). Product classification and applicable rates must be configured from the seller's verified tax information.

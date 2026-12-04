@@ -24,3 +24,7 @@
 .lookup-order > div { display: grid; gap: 6px; min-width: 0; }
 .lookup-order--selected { border-color: #0f8276; }
 @media (max-width: 600px) { .lookup-order { align-items: stretch; flex-direction: column; } }
+
+.gst-breakdown { margin: 16px 0; padding-top: 12px; border-top: 1px solid #d3e5e7; }
+.gst-breakdown h3 { margin: 0 0 10px; }
+.gst-shipment { margin-top: 14px; }

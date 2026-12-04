@@ -1,3 +1,4 @@
+import { TaxBreakdown, TaxShipmentDetails } from "./TaxBreakdown";
 import { useEffect, useRef, useState } from "react";
 import { allApi } from "../apis/allApi";
 import { Button } from "../components/ui/Button";
@@ -38,10 +39,11 @@ export function OrderDocumentView({ document: invoice }) {
         <p>Delivery: {dateOnly(shipment.deliveryDate)}{shipment.startsAt && ` · ${shipment.startsAt.slice(0, 5)}–${shipment.endsAt?.slice(0, 5)}`}</p>
         <div className="table-scroll"><table className="invoice-table"><caption className="sr-only">Items in {shipment.shopName || `shipment ${index + 1}`}</caption><thead><tr><th>Item</th><th>Quantity</th><th>Unit price</th><th>Line total</th></tr></thead><tbody>{shipment.items.map((item) => <tr key={item.id}><td>{item.productName}<small>{item.unitName}</small></td><td>{item.quantity}</td><td>{money(item.unitPrice, currency)}</td><td>{money(item.lineTotal, currency)}</td></tr>)}</tbody></table></div>
         <p>Items {money(shipment.subtotal, currency)} · Delivery {money(shipment.deliveryFee, currency)}{shipment.discountAmount != null && ` · Discount −${money(shipment.discountAmount, currency)}`}{shipment.grandTotal != null && <strong> · Shipment total {money(shipment.grandTotal, currency)}</strong>}</p>
+        <TaxShipmentDetails tax={shipment.tax} currency={currency} />
       </section>)}
       <dl className="amount-breakdown invoice-totals"><div><dt>Items</dt><dd>{money(invoice.totals.subtotal, currency)}</dd></div><div><dt>Delivery</dt><dd>{money(invoice.totals.deliveryFee, currency)}</dd></div><div><dt>Discount {invoice.couponCode && `(${invoice.couponCode})`}</dt><dd>−{money(invoice.totals.discountAmount, currency)}</dd></div><div className="amount-total"><dt>Grand total</dt><dd>{money(invoice.totals.grandTotal, currency)}</dd></div><div><dt>Amount paid</dt><dd>{money(invoice.amountPaid, currency)}</dd></div><div><dt>Refunded</dt><dd>{money(invoice.amountRefunded, currency)}</dd></div><div><dt>Amount due</dt><dd>{money(invoice.amountDue, currency)}</dd></div></dl>
       {invoice.payment && <p>Payment: {invoice.payment.method === 1 ? "Razorpay" : "Cash on delivery"} · {paymentStates[invoice.payment.status] || "Unknown"}{invoice.payment.gatewayReference && <><br />Reference: {invoice.payment.gatewayReference}</>}</p>}
-      <small className="muted">Amounts reflect the recorded purchase. Tax details are not configured.</small>
+      <TaxBreakdown tax={invoice.tax} currency={currency} />
     </div>
     <section className="order-timeline no-print"><h3>Order history</h3>{!invoice.timeline.length && <p className="muted">No status changes recorded.</p>}<ol>{invoice.timeline.map((entry) => <li key={entry.id}><strong>{orderStates[entry.status] || "Unknown"}</strong><span>{entry.shopOrderId ? invoice.shipments.find((shipment) => shipment.shopOrderId === entry.shopOrderId)?.shopName || "Shop shipment" : "Whole order"}</span><time dateTime={entry.createdOn}>{dateTime(entry.createdOn)}</time></li>)}</ol></section>
   </div>;
