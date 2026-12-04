@@ -2,6 +2,18 @@
 
 public static class AppErrorCodes
 {
+    public const string ReturnPolicyInvalid = "return_policy_invalid";
+    public const string ReturnNotEligible = "return_not_eligible";
+    public const string ReturnTransitionInvalid = "return_transition_invalid";
+    public const string ShipmentTrackingInvalid = "shipment_tracking_invalid";
+    public const string ApplicationNotReady = "application_not_ready";
+    public const string CheckoutRequestChanged = "checkout_request_changed";
+    public const string CheckoutQuoteChanged = "checkout_quote_changed";
+    public const string CheckoutInProgress = "checkout_in_progress";
+    public const string PaymentCreationPending = "payment_creation_pending";
+    public const string WebhookInvalid = "webhook_invalid";
+    public const string PaymentNotReady = "payment_not_ready";
+    public const string PaymentCannotResume = "payment_cannot_resume";
     public const string PaymentUnavailable = "payment_unavailable";
     public const string PaymentNotConfigured = "payment_not_configured";
     public const string PaymentCredentialsInvalid = "payment_credentials_invalid";

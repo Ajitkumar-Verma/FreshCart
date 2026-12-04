@@ -41,6 +41,12 @@ public static class DependencyInjection
         services.AddScoped<IDeliveryConfigurationService, DeliveryConfigurationService>();
         services.AddScoped<IInventoryService, InventoryService>();
         services.AddScoped<FreshCart.IService.Tax.ITaxService, FreshCart.Service.Tax.TaxService>();
+        services.AddScoped<IPaymentRecoveryService, PaymentRecoveryService>();
+        services.AddHostedService<PaymentReconciliationWorker>();
+        services.AddScoped<ICheckoutAttemptService, CheckoutAttemptService>();
+        services.AddScoped<FreshCart.IService.Operations.IReadinessService, FreshCart.Service.Operations.ReadinessService>();
+        services.AddScoped<IShipmentTrackingService, ShipmentTrackingService>();
+        services.AddScoped<IReturnService, ReturnService>();
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<IDirectPurchaseService, DirectPurchaseService>();
         services.AddScoped<IOrderDocumentService, OrderDocumentService>();
@@ -54,8 +60,11 @@ public static class DependencyInjection
         services.AddScoped<ICartService, CartService>();
         services.AddScoped<IWishlistService, WishlistService>();
         services.AddScoped<ICouponService, CouponService>();
+        services.AddScoped<FreshCart.IService.Support.ISupportService, FreshCart.Service.Support.SupportService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IPasswordService, PasswordService>();
+        services.AddScoped<FreshCart.IService.Operations.IListQueryService, FreshCart.Service.Operations.ListQueryService>();
+        services.AddScoped<IAccountSecurityService, AccountSecurityService>();
         services.AddScoped<IUserManagementService, UserManagementService>();
         services.AddScoped<IAuditLogService, AuditLogService>();
         services.AddScoped<IReportService, ReportService>();

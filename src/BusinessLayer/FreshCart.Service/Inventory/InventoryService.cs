@@ -17,6 +17,16 @@ public sealed class InventoryService(
     IUnitOfWork unitOfWork,
     IIdGenerator idGenerator) : IInventoryService
 {
+    public async Task<InventoryItem> SetReorderLevelAsync(Guid shopId, Guid inventoryId, ReorderLevelRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        await EnsureCanManageAsync(shopId, actorUserId, cancellationToken);
+        var item = await inventory.GetByIdAsync(inventoryId, cancellationToken) ?? throw new NotFoundAppException();
+        if (await branches.GetByIdAsync(shopId, item.ShopBranchId, cancellationToken) is null) throw new NotFoundAppException();
+        if (request.ReorderLevel < 0 || request.ReorderLevel > 999999999m) throw new ValidationAppException();
+        if (!await inventory.SetReorderLevelAsync(inventoryId, request.ReorderLevel, actorUserId, cancellationToken)) throw new NotFoundAppException();
+        return await inventory.GetByIdAsync(inventoryId, cancellationToken) ?? throw new NotFoundAppException();
+    }
+
     public async Task<IReadOnlyList<InventoryItem>> GetByShopAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureCanManageAsync(shopId, actorUserId, cancellationToken);

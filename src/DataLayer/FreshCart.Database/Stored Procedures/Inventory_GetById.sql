@@ -10,6 +10,7 @@ BEGIN
            product.Name AS ProductName,
            variant.UnitName AS VariantName,
            inventory.QuantityOnHand,
+           CAST(CASE WHEN inventory.QuantityOnHand<=inventory.ReorderLevel THEN 1 ELSE 0 END AS BIT) AS IsLowStock,
            inventory.ReorderLevel
     FROM dbo.Inventory AS inventory
     INNER JOIN dbo.ProductVariants AS variant ON variant.Id = inventory.ProductVariantId

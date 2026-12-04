@@ -1,4 +1,5 @@
 export const routes = {
+  verifyEmail: "verify-email",
   signIn: "sign-in", forgotPassword: "forgot-password", resetPassword: "reset-password", notifications: "notifications", adminEmails: "admin-emails", adminOrders: "admin-orders",
   wishlists: "wishlists", productPagePrefix: "product:",
   buyNow: "buy-now",

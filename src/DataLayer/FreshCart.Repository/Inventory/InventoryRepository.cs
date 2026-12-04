@@ -8,6 +8,26 @@ namespace FreshCart.Repository.Inventory;
 
 public sealed class InventoryRepository(IUnitOfWork unitOfWork) : IInventoryRepository
 {
+    public async Task<bool> SetReorderLevelAsync(Guid inventoryId, decimal reorderLevel, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        return await unitOfWork.WithConnectionAsync(
+            async (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Inventory.SetReorderLevel,
+                    parameters: new
+                    {
+                        InventoryId = inventoryId,
+                        ReorderLevel = reorderLevel,
+                        ActorUserId = actorUserId
+                    },
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return await connection.ExecuteAsync(command) > 0;
+            }, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<InventoryItem>> GetByShopAsync(Guid shopId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(

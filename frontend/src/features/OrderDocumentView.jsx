@@ -1,3 +1,4 @@
+import { ShipmentTrackingView } from "./ShipmentTracking";
 import { TaxBreakdown, TaxShipmentDetails } from "./TaxBreakdown";
 import { useEffect, useRef, useState } from "react";
 import { allApi } from "../apis/allApi";
@@ -39,6 +40,7 @@ export function OrderDocumentView({ document: invoice }) {
         <p>Delivery: {dateOnly(shipment.deliveryDate)}{shipment.startsAt && ` · ${shipment.startsAt.slice(0, 5)}–${shipment.endsAt?.slice(0, 5)}`}</p>
         <div className="table-scroll"><table className="invoice-table"><caption className="sr-only">Items in {shipment.shopName || `shipment ${index + 1}`}</caption><thead><tr><th>Item</th><th>Quantity</th><th>Unit price</th><th>Line total</th></tr></thead><tbody>{shipment.items.map((item) => <tr key={item.id}><td>{item.productName}<small>{item.unitName}</small></td><td>{item.quantity}</td><td>{money(item.unitPrice, currency)}</td><td>{money(item.lineTotal, currency)}</td></tr>)}</tbody></table></div>
         <p>Items {money(shipment.subtotal, currency)} · Delivery {money(shipment.deliveryFee, currency)}{shipment.discountAmount != null && ` · Discount −${money(shipment.discountAmount, currency)}`}{shipment.grandTotal != null && <strong> · Shipment total {money(shipment.grandTotal, currency)}</strong>}</p>
+        <ShipmentTrackingView tracking={shipment.tracking} />
         <TaxShipmentDetails tax={shipment.tax} currency={currency} />
       </section>)}
       <dl className="amount-breakdown invoice-totals"><div><dt>Items</dt><dd>{money(invoice.totals.subtotal, currency)}</dd></div><div><dt>Delivery</dt><dd>{money(invoice.totals.deliveryFee, currency)}</dd></div><div><dt>Discount {invoice.couponCode && `(${invoice.couponCode})`}</dt><dd>−{money(invoice.totals.discountAmount, currency)}</dd></div><div className="amount-total"><dt>Grand total</dt><dd>{money(invoice.totals.grandTotal, currency)}</dd></div><div><dt>Amount paid</dt><dd>{money(invoice.amountPaid, currency)}</dd></div><div><dt>Refunded</dt><dd>{money(invoice.amountRefunded, currency)}</dd></div><div><dt>Amount due</dt><dd>{money(invoice.amountDue, currency)}</dd></div></dl>

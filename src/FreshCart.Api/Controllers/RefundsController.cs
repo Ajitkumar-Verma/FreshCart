@@ -19,6 +19,30 @@ public sealed class RefundsController(
     IErrorLocalizer localizer,
     ILogger<RefundsController> logger) : ApiControllerBase(localizer, logger)
 {
+    /// <summary>Lists the requesting customer's refund history for one owned order.</summary>
+    /// <param name="orderId">Owned customer order.</param>
+    /// <param name="cancellationToken">Request cancellation token.</param>
+    /// <response code="200">Refund history returned.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="404">Owned order not found.</response>
+    /// <response code="500">History could not be retrieved.</response>
+    [HttpGet(ApiRoutes.OrderRefunds)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<RefundRecord>>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 401)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 404)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 500)]
+    public async Task<IActionResult> GetMine([FromRoute] Guid orderId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+            return CreateSuccessResponse(await refunds.GetMineAsync(orderId, GetActorId(), cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
     /// <summary>Requests a refund against a payment owned by the authenticated customer.</summary>
     /// <param name="orderId">Order GUID.</param>
     /// <param name="request">Requested amount and reason.</param>

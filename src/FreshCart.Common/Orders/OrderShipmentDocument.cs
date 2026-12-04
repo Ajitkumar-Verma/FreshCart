@@ -2,6 +2,8 @@ namespace FreshCart.Common.Orders;
 
 public sealed class OrderShipmentDocument
 {
+    public ShipmentTracking? Tracking { get; set; }
+
     public FreshCart.Common.Tax.ShipmentTaxSummary? Tax { get; set; }
 
     public Guid ShopOrderId { get; set; }

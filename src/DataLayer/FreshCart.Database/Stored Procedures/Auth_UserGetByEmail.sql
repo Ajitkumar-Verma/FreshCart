@@ -12,7 +12,7 @@ BEGIN
         NormalizedUserName,
         DisplayName,
         PhoneNumber,
-        PasswordHash, SecurityStamp
+        PasswordHash, SecurityStamp, EmailConfirmed, EmailVerificationVersion
     FROM dbo.AspNetUsers
     WHERE NormalizedEmail = @NormalizedEmail
       AND IsDeleted = 0;

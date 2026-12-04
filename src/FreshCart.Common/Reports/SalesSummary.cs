@@ -2,6 +2,8 @@ namespace FreshCart.Common.Reports;
 
 public sealed class SalesSummary
 {
+    public string? CurrencyCode { get; set; }
+
     public int OrderCount { get; set; }
 
     public decimal Subtotal { get; set; }

@@ -14,7 +14,7 @@ export function useLookupSearch(search, query, { scopeKey = "", enabled = true, 
     if (!canSearch) return;
     const timer = setTimeout(() => {
       searchRef.current(value).then((result) => {
-        if (active) setState({ items: result.data || [], loading: false, error: "" });
+        if (active) setState({ items: result.data?.items || result.data || [], hasMore: Boolean(result.data?.hasMore), loading: false, error: "" });
       }).catch((exception) => {
         if (active) setState({ items: [], loading: false, error: exception.message });
       });

@@ -60,7 +60,11 @@ builder.Services.AddOptions<OrderNotificationOptions>()
     .ValidateOnStart();
 
 builder.Services.AddFreshCartServices();
-builder.Services.AddDataProtection().SetApplicationName(PasswordPolicy.ProtectionApplicationName);
+var protectionSettings = builder.Configuration.GetSection(DataProtectionKeyOptions.SectionName).Get<DataProtectionKeyOptions>() ?? new DataProtectionKeyOptions();
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName(PasswordPolicy.ProtectionApplicationName);
+if (!string.IsNullOrWhiteSpace(protectionSettings.KeyDirectory))
+    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(Path.GetFullPath(protectionSettings.KeyDirectory, builder.Environment.ContentRootPath)));
+builder.Services.Configure<DataProtectionKeyOptions>(builder.Configuration.GetSection(DataProtectionKeyOptions.SectionName));
 builder.Services.AddOptions<PasswordRecoveryOptions>()
     .Bind(builder.Configuration.GetSection(PasswordRecoveryOptions.SectionName))
     .Validate(options => options.Language is "en" or "fr", "PasswordRecovery:Language must be en or fr.")
@@ -70,6 +74,15 @@ builder.Services.AddOptions<PasswordRecoveryOptions>()
             && string.IsNullOrEmpty(url.Query) && string.IsNullOrEmpty(url.UserInfo)
             && options.ResetUrl.Length <= 1000,
         "PasswordRecovery:ResetUrl must be an absolute HTTP(S) URL without query, fragment, or credentials.")
+    .ValidateOnStart();
+builder.Services.AddOptions<EmailVerificationOptions>()
+    .Bind(builder.Configuration.GetSection(EmailVerificationOptions.SectionName))
+    .Validate(options => options.Language is "en" or "fr", "EmailVerification:Language must be en or fr.")
+    .Validate(options => string.IsNullOrWhiteSpace(options.VerifyUrl)
+        || Uri.TryCreate(options.VerifyUrl, UriKind.Absolute, out var url)
+            && url.Scheme is "http" or "https" && string.IsNullOrEmpty(url.Query)
+            && string.IsNullOrEmpty(url.Fragment) && string.IsNullOrEmpty(url.UserInfo)
+            && options.VerifyUrl.Length <= 1000, "EmailVerification:VerifyUrl must be an absolute HTTP(S) URL without query, fragment or credentials.")
     .ValidateOnStart();
 builder.Services.AddRateLimiter(options =>
 {
@@ -86,8 +99,9 @@ builder.Services.AddRateLimiter(options =>
         await WriteAuthorizationErrorAsync(context.HttpContext, StatusCodes.Status429TooManyRequests, PasswordPolicy.TooManyRequests);
 });
 
-var connectionString = builder.Configuration.GetConnectionString("FreshCart")
-    ?? throw new InvalidOperationException(ConfigurationErrorMessages.DatabaseConnectionMissing);
+var connectionString = builder.Configuration.GetConnectionString("FreshCart");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException(ConfigurationErrorMessages.DatabaseConnectionMissing);
 
 builder.Services.AddFreshCartRepositories(connectionString);
 builder.Services.AddSingleton<IErrorLocalizer, ErrorLocalizer>();
@@ -160,7 +174,10 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             OnTokenValidated = async context =>
             {
                 var passwords = context.HttpContext.RequestServices.GetRequiredService<IPasswordService>();
+                var accounts = context.HttpContext.RequestServices.GetRequiredService<IAccountSecurityService>();
                 if (!Guid.TryParse(context.Principal?.FindFirstValue(TokenClaimNames.Subject), out var userId)
+                    || !Guid.TryParse(context.Principal?.FindFirstValue(TokenClaimNames.SessionId), out var sessionId)
+                    || !await accounts.IsSessionActiveAsync(userId, sessionId, context.HttpContext.RequestAborted)
                     || !await passwords.IsSessionValidAsync(userId,
                         context.Principal?.FindFirstValue(TokenClaimNames.SecurityStamp), context.HttpContext.RequestAborted))
                     context.Fail("The account session is no longer valid.");

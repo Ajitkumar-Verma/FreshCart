@@ -8,6 +8,7 @@ BEGIN
     SET NOCOUNT ON;
 
     SELECT TOP (@Take)
+           orderHeader.CurrencyCode,
            orderItem.ProductName,
            orderItem.UnitName,
            SUM(orderItem.Quantity) AS QuantitySold,
@@ -23,6 +24,6 @@ BEGIN
       AND orderHeader.OrderStatus <> 6
       AND orderHeader.CreatedOn >= @FromDate
       AND orderHeader.CreatedOn < DATEADD(DAY, 1, @ToDate)
-    GROUP BY orderItem.ProductName, orderItem.UnitName
+    GROUP BY orderItem.ProductName, orderItem.UnitName, orderHeader.CurrencyCode
     ORDER BY SUM(orderItem.Quantity) DESC, SUM(orderItem.LineTotal) DESC;
 END;

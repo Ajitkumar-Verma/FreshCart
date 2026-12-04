@@ -4,6 +4,8 @@ namespace FreshCart.Common.Orders;
 
 public class CheckoutRequest
 {
+    public Guid? RequestId { get; set; }
+
     [Required]
     public Guid AddressId { get; set; }
 

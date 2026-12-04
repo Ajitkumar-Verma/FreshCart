@@ -48,9 +48,12 @@ public sealed class ShopMembershipService(
             RoleName = role,
             IsActive = true
         };
+        var roles = await users.GetRolesAsync(request.UserId, cancellationToken);
         var created = await memberships.CreateAsync(membership, actorUserId, cancellationToken);
         created.UserDisplayName = user.DisplayName;
         created.UserEmail = user.Email;
+        created.ApplicationRoles = string.Join(", ", roles);
+        created.CanUseShopDesk = roles.Any(role => role is AppRoles.ShopOwner or AppRoles.ShopStaff or AppRoles.PlatformAdmin);
         return created;
     }
 
@@ -64,6 +67,8 @@ public sealed class ShopMembershipService(
             ?? throw new NotFoundAppException();
         updated.UserDisplayName = current.UserDisplayName;
         updated.UserEmail = current.UserEmail;
+        updated.ApplicationRoles = current.ApplicationRoles;
+        updated.CanUseShopDesk = current.CanUseShopDesk;
         return updated;
     }
 

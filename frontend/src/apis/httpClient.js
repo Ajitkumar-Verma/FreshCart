@@ -73,6 +73,11 @@ async function request(path, options = {}, canRetry = true) {
     }
     throw new ApiError(signInMessages.expired, 401, "sign_in_required");
   }
+  if (responseType === "attachment" && response.ok) {
+    const type = response.headers.get("content-type")?.split(";")[0];
+    if (!["image/png", "image/jpeg", "application/pdf"].includes(type)) throw new ApiError("The attachment format is not supported.", response.status);
+    return response.blob();
+  }
   if (responseType === "blob" && response.ok) {
     if (!response.headers.get("content-type")?.includes("application/pdf")) throw new ApiError("The server did not return a PDF invoice.", response.status);
     return response.blob();
@@ -84,6 +89,7 @@ async function request(path, options = {}, canRetry = true) {
 
 export const httpClient = {
   get: (path, options) => request(path, options),
+  getAttachment: (path) => request(path, { responseType: "attachment" }),
   getBlob: (path) => request(path, { responseType: "blob" }),
   post: (path, body, options) => request(path, { ...options, method: "POST", body: JSON.stringify(body) }),
   put: (path, body) => request(path, { method: "PUT", body: JSON.stringify(body) }),

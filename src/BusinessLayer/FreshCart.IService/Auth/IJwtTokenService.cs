@@ -4,8 +4,8 @@ namespace FreshCart.IService.Auth;
 
 public interface IJwtTokenService
 {
-    /// <summary>Issues a signed, expiring access token containing the account ID and role claims.</summary>
-    AuthResponse CreateToken(UserAccount user, IReadOnlyList<string> roles);
+    /// <summary>Issues a signed, expiring access token containing the account ID, persisted session family and role claims.</summary>
+    AuthResponse CreateToken(UserAccount user, IReadOnlyList<string> roles, Guid sessionId);
 
     /// <summary>Generates a cryptographically random refresh token.</summary>
     string CreateRefreshToken();

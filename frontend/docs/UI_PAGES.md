@@ -10,7 +10,7 @@ The frontend uses reusable fields and buttons from `src/components/ui`, feature 
 | Sign in / Create account | Authentication and registration with validation and loading/error feedback |
 | Forgot password | Generic reset-email confirmation from the API |
 | Reset password | Email-link token submission, new-password confirmation, expiry/error feedback, and sign-in after success |
-| Profile | Edit contact details, change password, and sign out |
+| Profile | Edit contact details, change password, verify email, list active sign-ins and end other sessions |
 | Addresses | Create, edit, delete, select a default delivery address, and choose a named state/UT for GST |
 | Wishlists | Create, rename and delete lists; save/remove products, view products, and add saved products to the cart |
 | Buy now → Direct checkout | Purchase the selected variant and quantity without using the cart; address, branch/date/time, eligible offers, coupon entry, final total, COD and Razorpay payment |
@@ -21,7 +21,7 @@ The frontend uses reusable fields and buttons from `src/components/ui`, feature 
 | Admin / Shop desk → Products & media | Create products, edit/delete an accessible product, open a managed product by ID, create/edit/delete variants, active/default variant settings, image upload/URL, edit image URL/alt text/display order, and remove images |
 | Admin → Categories | Existing category management, activation, soft deletion and restoration |
 | Admin / Shop desk → GST settings | Product HSN/GST percentage, branch seller GSTIN, delivery SAC/GST percentage, and included-GST pricing |
-| Admin / Shop desk → Inventory | Create branch/variant stock rows and record quantity adjustments |
+| Admin / Shop desk → Inventory | Create stock, adjust quantities, configure thresholds and see active low-stock alerts |
 | Admin / Shop desk → Delivery | Delivery zones, fees/minimum spend and recurring time-slot management |
 | Admin / Shop desk → Shop orders | Shop-scoped line items and prices, delivery branch/date, permitted status transitions, and optional status notes |
 | Admin / Shop desk → Team | Search existing accounts by name/email, select the matching name and email, change Staff/Manager roles, and remove memberships; team rows display names/emails and the API checks shop-level permissions |
@@ -38,7 +38,7 @@ The backend remains authoritative for offer eligibility, amounts, stock, capacit
 
 Configure the existing SMTP settings and `PasswordRecovery:ResetUrl` (for example `https://shop.example.com/reset-password`) for recovery mail. The reset page removes email/token query parameters from the address bar after reading them into memory, and the page sets a no-referrer policy. Reloading after removal requires opening the original email link again or requesting a new link. Password changes end existing sessions and return the customer to sign-in.
 
-Only features exposed by the API are represented. Tracking numbers, automatic external refund execution, and other unimplemented backend features are not simulated. The first administrator bootstrap remains a deployment task through the documented API, rather than an anonymous storefront control. Browser interaction still needs a local hands-on check; the frontend production build and component rendering checks passed.
+Only features exposed by the API are represented. Manual tracking references are now implemented. Automatic external refund execution and carrier integrations remain separate. The first administrator bootstrap remains a deployment task through the documented API, rather than an anonymous storefront control. Browser interaction still needs a local hands-on check; the frontend production build and component rendering checks passed.
 ## Sign-in required while shopping
 
 A signed-out Add to cart action opens sign-in with a friendly explanation before calling the cart API. The selected variant and quantity are kept for up to 15 minutes in the current tab. A successful login or registration adds the item once and opens Cart. Incorrect credentials keep the selection. Continue browsing, navigating away, or signing out cancels the pending add.
@@ -84,3 +84,24 @@ A shop owner, shop manager or platform administrator configures rates in GST set
 Checkout reads payment availability from the API. When Razorpay credentials are absent it disables that option, explains why, and leaves COD available. Credential rejection and provider/network failures produce readable errors. Failed online checkout rolls back its local order, stock, cart and coupon changes. A saved order whose Razorpay popup fails to open can continue payment without submitting a new checkout.
 
 Publish the updated SQL project, restart the API and refresh the frontend. Configure your own Razorpay keys through User Secrets or environment variables to enable online payment. No test files were added for this change.
+
+
+## December 4 hands-on workflows
+
+| Page / tab | How to use it |
+| --- | --- |
+| Orders | Search number/product, filter status, use Previous/Next. Continue payment reuses the existing pending Razorpay order. Details & actions includes tracking, return eligibility, refunds and support. |
+| Profile → Email and sessions | Request verification, open its link and explicitly confirm. Refresh status. End another sign-in or all other sign-ins; their access and refresh tokens immediately stop working. |
+| Shop desk → Setup readiness | Choose a shop to see missing setup. Administrators can choose platform configuration; flags expose no credentials. |
+| Shop desk → Shop orders → View items | Enter manual carrier/reference/link/exception details. Record confirmation only after Delivered. |
+| Shop desk → Returns | Owner/Manager enables eligible products/window/rules/instructions. Operators approve/reject with notes, then record goods received. Customer refund progress remains a separate outcome. |
+| Shop desk → Customer support | Reply to assigned shipment cases. Optional PNG/JPEG/PDF attachments are private. Close/reopen retains history. Admin → Customer orders handles whole-order cases. |
+| Inventory | Set branch/item thresholds. Quantity at or below the threshold displays an alert; restocking resolves it. |
+| Sales reports | Run scope and UTC range, then export the loaded CSV snapshot. Currency and branch names identify data; formula-leading text is neutralized. |
+| Team / Admin orders / catalog | Previous/Next reaches older results. Candidate labels distinguish application roles from Staff/Manager membership. |
+
+Checkout preserves its per-user/per-mode request ID in tab storage until completion. Check previous checkout reads an existing result after a lost response. Retry the same selections with that identity; continue a saved payment from Orders after leaving checkout.
+
+Returns start disabled. A return does not send money, rewrite billed GST or automatically restock goods. Verification does not block shopping. A failed attachment upload leaves the saved reply intact.
+
+Publish the updated SQL project and restart the matching .NET 10 API before using these screens. See [implementation/deployment evidence](../../docs/REQUIREMENTS_IMPLEMENTATION.md). Browser keyboard/mobile checks remain manual acceptance items; build and API checks are recorded separately.

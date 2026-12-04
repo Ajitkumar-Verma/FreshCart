@@ -4,7 +4,8 @@ CREATE PROCEDURE dbo.Payment_ConfirmRazorpay
     @PaidStatus TINYINT,
     @PendingStatus TINYINT,
     @RazorpayMethod TINYINT,
-    @UpdatedBy UNIQUEIDENTIFIER
+    @UpdatedBy UNIQUEIDENTIFIER,
+    @CancelledStatus TINYINT = 2
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -17,17 +18,17 @@ BEGIN
         UpdatedOn = SYSUTCDATETIME()
     WHERE OrderId = @OrderId
       AND Method = @RazorpayMethod
-      AND Status = @PendingStatus
+      AND Status IN (@PendingStatus, @CancelledStatus)
       AND IsDeleted = 0
       AND EXISTS
       (
           SELECT 1 FROM dbo.Orders
-          WHERE Id = @OrderId AND IsDeleted = 0 AND PaymentStatus = @PendingStatus
+          WHERE Id = @OrderId AND IsDeleted = 0 AND PaymentStatus IN (@PendingStatus, @CancelledStatus)
       );
 
     IF @@ROWCOUNT = 0 RETURN;
 
-    SELECT Id, OrderId, Method, Status, Amount, GatewayReference, PaidAt
+    SELECT Id, OrderId, Method, Status, Amount, GatewayReference, COALESCE(GatewayOrderId, CASE WHEN Method = 1 AND GatewayReference LIKE N'order[_]%' THEN GatewayReference END) AS GatewayOrderId, PaidAt
     FROM dbo.Payments
     WHERE OrderId = @OrderId AND Method = @RazorpayMethod AND IsDeleted = 0;
 END;

@@ -12,7 +12,9 @@ BEGIN
     SET NOCOUNT ON;
 
     UPDATE dbo.AspNetUsers
-    SET Email = @Email,
+    SET EmailVerificationVersion = CASE WHEN NormalizedEmail = @NormalizedEmail THEN EmailVerificationVersion ELSE NEWID() END,
+        EmailConfirmed = CASE WHEN NormalizedEmail = @NormalizedEmail THEN EmailConfirmed ELSE 0 END,
+        Email = @Email,
         NormalizedEmail = @NormalizedEmail,
         UserName = @UserName,
         NormalizedUserName = @NormalizedUserName,

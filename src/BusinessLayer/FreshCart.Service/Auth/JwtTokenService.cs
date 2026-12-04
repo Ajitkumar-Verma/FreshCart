@@ -13,7 +13,7 @@ namespace FreshCart.Service.Auth;
 
 public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenService
 {
-    public AuthResponse CreateToken(UserAccount user, IReadOnlyList<string> roles)
+    public AuthResponse CreateToken(UserAccount user, IReadOnlyList<string> roles, Guid sessionId)
     {
         var settings = options.Value;
         var signingKey = Encoding.UTF8.GetBytes(settings.SigningKey);
@@ -24,6 +24,7 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new(JwtRegisteredClaimNames.Email, user.Email),
             new(TokenClaimNames.Name, user.DisplayName),
+            new(TokenClaimNames.SessionId, sessionId.ToString()),
             new(TokenClaimNames.SecurityStamp, user.SecurityStamp ?? string.Empty)
         };
         claims.AddRange(roles.Select(role => new Claim(TokenClaimNames.Role, role)));

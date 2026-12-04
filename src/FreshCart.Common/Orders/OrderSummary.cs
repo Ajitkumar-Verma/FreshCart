@@ -4,6 +4,10 @@ public class OrderSummary
 {
     public decimal? IncludedGstAmount { get; set; }
 
+    public byte? PaymentMethod { get; set; }
+
+    public Guid? CheckoutRequestId { get; set; }
+
     public Guid Id { get; set; }
 
     public string OrderNumber { get; set; } = string.Empty;

@@ -147,7 +147,8 @@ public sealed class AuthService(
 
     private async Task<AuthResponse> IssueTokenPairAsync(UserAccount user, IReadOnlyList<string> roles, CancellationToken cancellationToken, Guid? tokenFamilyId = null)
     {
-        var response = tokenService.CreateToken(user, roles);
+        var familyId = tokenFamilyId ?? idGenerator.NewId();
+        var response = tokenService.CreateToken(user, roles, familyId);
         var refreshToken = tokenService.CreateRefreshToken();
         var refreshExpires = DateTime.UtcNow.AddDays(jwtOptions.Value.RefreshTokenExpirationDays);
         response.RefreshToken = refreshToken;
@@ -157,7 +158,7 @@ public sealed class AuthService(
             Id = idGenerator.NewId(),
             UserId = user.Id,
             TokenHash = tokenService.HashRefreshToken(refreshToken),
-            TokenFamilyId = tokenFamilyId ?? idGenerator.NewId(),
+            TokenFamilyId = familyId,
             ExpiresAt = refreshExpires
         }, user.Id, cancellationToken);
         return response;

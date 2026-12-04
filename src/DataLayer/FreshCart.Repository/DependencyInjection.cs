@@ -49,6 +49,10 @@ public static class DependencyInjection
         services.AddScoped<IDeliveryConfigurationRepository, DeliveryConfigurationRepository>();
         services.AddScoped<IInventoryRepository, InventoryRepository>();
         services.AddScoped<FreshCart.IRepository.Tax.ITaxRepository, FreshCart.Repository.Tax.TaxRepository>();
+        services.AddScoped<IPurchaseReliabilityRepository, PurchaseReliabilityRepository>();
+        services.AddScoped<FreshCart.IRepository.Operations.IReadinessRepository, FreshCart.Repository.Operations.ReadinessRepository>();
+        services.AddScoped<IShipmentTrackingRepository, ShipmentTrackingRepository>();
+        services.AddScoped<IReturnRepository, ReturnRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IOrderDocumentRepository, OrderDocumentRepository>();
         services.AddScoped<IOrderEmailRepository, OrderEmailRepository>();
@@ -60,7 +64,10 @@ public static class DependencyInjection
         services.AddScoped<ICartRepository, CartRepository>();
         services.AddScoped<IWishlistRepository, WishlistRepository>();
         services.AddScoped<ICouponRepository, CouponRepository>();
+        services.AddScoped<FreshCart.IRepository.Support.ISupportRepository, FreshCart.Repository.Support.SupportRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<FreshCart.IRepository.Operations.IListQueryRepository, FreshCart.Repository.Operations.ListQueryRepository>();
+        services.AddScoped<IAccountSecurityRepository, AccountSecurityRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
         services.AddScoped<IReportRepository, ReportRepository>();

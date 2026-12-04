@@ -56,3 +56,8 @@ Data Protection uses the `FreshCart` application name and the host's default key
 Publish the updated SSDT project before deploying the API: it adds `Auth_UserPasswordUpdate` and `Auth_RefreshTokenRevokeAll` and updates account queries to return `SecurityStamp`. No new table is required. Login and refresh serialize credential checks with token creation to coordinate with password changes.
 
 After building the API and SQL project, run `./tests/Test-Passwords.ps1` from `src`. It uses a disposable LocalDB database and local SMTP receiver. It checks generic responses, usable email links, current-password verification, password validation, token tampering and account binding, replay prevention, session revocation, unrelated-account isolation, and request limits.
+## Verified email and owned sessions
+
+Profile exposes email verification and active sign-ins. Configure EmailVerification:VerifyUrl, SMTP and a protected durable DataProtection:KeyDirectory shared between replicas. Tickets expire after one hour, bind to account/email/credential versions and cannot be reused. Shopping remains available to unverified accounts.
+
+Access tokens now carry session_id and require an active persisted family plus the existing security stamp. Owned session reads expose IDs/timestamps/isCurrent, never token hashes. Ending another session immediately invalidates its access and refresh tokens. Password recovery/change still revokes every session. Current-session local sign-out clears browser credentials. See [API additions](API_DOCUMENTATION.md#december-4-reliability-operations-and-support-apis).

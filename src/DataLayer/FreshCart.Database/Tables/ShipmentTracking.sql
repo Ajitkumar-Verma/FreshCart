@@ -1,0 +1,26 @@
+CREATE TABLE dbo.ShipmentTracking
+(
+    Id UNIQUEIDENTIFIER NOT NULL DEFAULT NEWSEQUENTIALID(),
+    InternalId BIGINT IDENTITY(1,1) NOT NULL,
+    ShopOrderId UNIQUEIDENTIFIER NOT NULL,
+    CarrierName NVARCHAR(120) NULL,
+    TrackingReference NVARCHAR(160) NULL,
+    TrackingUrl NVARCHAR(1500) NULL,
+    DeliveryException NVARCHAR(1000) NULL,
+    DeliveryConfirmation NVARCHAR(250) NULL,
+    CreatedBy UNIQUEIDENTIFIER NULL,
+    CreatedOn DATETIME2(7) NOT NULL DEFAULT SYSUTCDATETIME(),
+    CreatedDate DATE NOT NULL DEFAULT CONVERT(date,SYSUTCDATETIME()),
+    UpdatedBy UNIQUEIDENTIFIER NULL,
+    UpdatedOn DATETIME2(7) NULL,
+    IsDeleted BIT NOT NULL DEFAULT 0,
+    DeletedBy UNIQUEIDENTIFIER NULL,
+    DeletedAt DATETIME2(7) NULL,
+    CONSTRAINT PK_ShipmentTracking PRIMARY KEY NONCLUSTERED (Id),
+    CONSTRAINT UQ_ShipmentTracking_InternalId UNIQUE CLUSTERED (InternalId),
+    CONSTRAINT UQ_ShipmentTracking_Order UNIQUE (ShopOrderId),
+    CONSTRAINT FK_ShipmentTracking_Order FOREIGN KEY (ShopOrderId) REFERENCES dbo.ShopOrders(Id),
+    CONSTRAINT FK_ShipmentTracking_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_ShipmentTracking_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_ShipmentTracking_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id)
+);

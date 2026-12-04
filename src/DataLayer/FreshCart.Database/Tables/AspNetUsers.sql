@@ -7,6 +7,7 @@
     Email                nvarchar(256) NULL,
     NormalizedEmail      nvarchar(256) NULL,
     EmailConfirmed       bit NOT NULL DEFAULT 0,
+    EmailVerificationVersion UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_AspNetUsers_EmailVerificationVersion DEFAULT (NEWID()),
     PasswordHash         nvarchar(max) NULL,
     SecurityStamp        nvarchar(max) NULL,
     ConcurrencyStamp     nvarchar(max) NULL,

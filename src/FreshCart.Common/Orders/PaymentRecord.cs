@@ -14,5 +14,7 @@ public sealed class PaymentRecord
 
     public string? GatewayReference { get; set; }
 
+    public string? GatewayOrderId { get; set; }
+
     public DateTime? PaidAt { get; set; }
 }

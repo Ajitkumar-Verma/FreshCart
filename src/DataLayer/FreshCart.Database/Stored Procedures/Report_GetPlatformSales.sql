@@ -5,7 +5,8 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT COUNT(*) AS OrderCount,
+    SELECT CASE WHEN COUNT(DISTINCT orderHeader.CurrencyCode)=1 THEN MIN(orderHeader.CurrencyCode) END AS CurrencyCode,
+           COUNT(*) AS OrderCount,
            COALESCE(SUM(orderHeader.Subtotal), 0) AS Subtotal,
            COALESCE(SUM(orderHeader.DeliveryFee), 0) AS DeliveryFees,
            COALESCE(SUM(orderHeader.DiscountAmount), 0) AS Discounts,

@@ -17,6 +17,12 @@ public sealed class RefundService(
     IIdGenerator idGenerator,
     IOrderNotificationService notifications) : IRefundService
 {
+    public async Task<IReadOnlyList<RefundRecord>> GetMineAsync(Guid orderId, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        if (await orders.GetByIdAsync(orderId, actorUserId, cancellationToken) is null) throw new NotFoundAppException();
+        return await refunds.GetByOrderAsync(orderId, cancellationToken);
+    }
+
     public async Task<RefundRecord> RequestAsync(Guid orderId, RefundRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         if (request.Amount <= 0 || string.IsNullOrWhiteSpace(request.Reason))

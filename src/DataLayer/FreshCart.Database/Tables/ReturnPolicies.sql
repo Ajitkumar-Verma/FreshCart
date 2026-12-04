@@ -1,0 +1,22 @@
+CREATE TABLE dbo.ReturnPolicies
+(
+    Id UNIQUEIDENTIFIER NOT NULL DEFAULT NEWSEQUENTIALID(),
+    InternalId BIGINT IDENTITY(1,1) NOT NULL,
+    ShopId UNIQUEIDENTIFIER NOT NULL,
+    PolicyJson NVARCHAR(MAX) NOT NULL CHECK (ISJSON(PolicyJson)=1),
+    CreatedBy UNIQUEIDENTIFIER NULL,
+    CreatedOn DATETIME2(7) NOT NULL DEFAULT SYSUTCDATETIME(),
+    CreatedDate DATE NOT NULL DEFAULT CONVERT(date,SYSUTCDATETIME()),
+    UpdatedBy UNIQUEIDENTIFIER NULL,
+    UpdatedOn DATETIME2(7) NULL,
+    IsDeleted BIT NOT NULL DEFAULT 0,
+    DeletedBy UNIQUEIDENTIFIER NULL,
+    DeletedAt DATETIME2(7) NULL,
+    CONSTRAINT PK_ReturnPolicies PRIMARY KEY NONCLUSTERED (Id),
+    CONSTRAINT UQ_ReturnPolicies_InternalId UNIQUE CLUSTERED (InternalId),
+    CONSTRAINT FK_ReturnPolicies_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_ReturnPolicies_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_ReturnPolicies_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT UQ_ReturnPolicies_Shop UNIQUE (ShopId),
+    CONSTRAINT FK_ReturnPolicies_Shop FOREIGN KEY (ShopId) REFERENCES dbo.Shops(Id)
+);

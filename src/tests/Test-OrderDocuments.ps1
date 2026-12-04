@@ -1,4 +1,5 @@
 param(
+    [string] $ApiAssembly = '',
     [string] $Server = '(localdb)\MSSQLLocalDB',
     [int] $ApiPort = 5097,
     [int] $SmtpPort = 2527,
@@ -63,7 +64,8 @@ try {
     $freshCartSmtpExecutable = (Get-Process -Id $PID).Path
     $freshCartSmtpScript = Join-Path $PSScriptRoot 'Start-TestSmtp.ps1'
     $freshCartSmtpJob = Start-Process $freshCartSmtpExecutable -ArgumentList '-NoProfile', '-File', ('"' + $freshCartSmtpScript + '"'), '-Port', "$SmtpPort" -WindowStyle Hidden -PassThru
-    $freshCartProcess = Start-Process dotnet -ArgumentList 'bin/Debug/net8.0/FreshCart.Api.dll' -WorkingDirectory (Join-Path $freshCartSource 'FreshCart.Api') -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $freshCartOutput 'api.log') -RedirectStandardError (Join-Path $freshCartOutput 'api-error.log')
+    if (-not $ApiAssembly) { $ApiAssembly = Join-Path $freshCartSource 'FreshCart.Api/bin/Debug/net10.0/FreshCart.Api.dll' }
+    $freshCartProcess = Start-Process dotnet -ArgumentList ('"' + $ApiAssembly + '"') -WorkingDirectory (Join-Path $freshCartSource 'FreshCart.Api') -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $freshCartOutput 'api.log') -RedirectStandardError (Join-Path $freshCartOutput 'api-error.log')
     $ready = $false
     for ($attempt = 0; $attempt -lt 30; $attempt++) {
         if ($freshCartProcess.HasExited) { throw 'Test API exited. See api-error.log.' }

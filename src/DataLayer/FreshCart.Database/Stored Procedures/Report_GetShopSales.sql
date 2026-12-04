@@ -13,16 +13,19 @@ BEGIN
                shopOrder.ShopId,
                shopOrder.DeliveryFee,
                orderHeader.DiscountAmount,
+               orderHeader.CurrencyCode,
+               document.SnapshotJson,
                COALESCE(SUM(orderItem.LineTotal), 0) AS ShopSubtotal
         FROM dbo.ShopOrders AS shopOrder
         INNER JOIN dbo.Orders AS orderHeader ON orderHeader.Id = shopOrder.OrderId
+        LEFT JOIN dbo.OrderDocuments AS document ON document.OrderId = orderHeader.Id AND document.IsDeleted = 0
         LEFT JOIN dbo.OrderItems AS orderItem ON orderItem.ShopOrderId = shopOrder.Id AND orderItem.IsDeleted = 0
         WHERE shopOrder.IsDeleted = 0
           AND orderHeader.IsDeleted = 0
           AND orderHeader.OrderStatus <> 6
           AND orderHeader.CreatedOn >= @FromDate
           AND orderHeader.CreatedOn < DATEADD(DAY, 1, @ToDate)
-        GROUP BY shopOrder.Id, shopOrder.ShopId, shopOrder.DeliveryFee, orderHeader.Id, orderHeader.DiscountAmount
+        GROUP BY shopOrder.Id, shopOrder.ShopId, shopOrder.DeliveryFee, orderHeader.Id, orderHeader.DiscountAmount, orderHeader.CurrencyCode, document.SnapshotJson
     ),
     ShopOrderTotals AS
     (
@@ -30,11 +33,24 @@ BEGIN
                SUM(ShopSubtotal) OVER (PARTITION BY OrderId) AS OrderSubtotal
         FROM ShopOrderSubtotals
     )
-    SELECT COUNT(*) AS OrderCount,
+    , RecordedTotals AS
+    (
+        SELECT totals.*,
+               COALESCE(saved.DiscountAmount, CASE WHEN totals.OrderSubtotal > 0 THEN ROUND(totals.DiscountAmount * totals.ShopSubtotal / totals.OrderSubtotal, 2) ELSE 0 END) AS ShopDiscount
+        FROM ShopOrderTotals AS totals
+        OUTER APPLY (
+            SELECT snapshot.DiscountAmount
+            FROM OPENJSON(totals.SnapshotJson, '$.Shipments')
+            WITH (ShopOrderId UNIQUEIDENTIFIER '$.ShopOrderId', DiscountAmount DECIMAL(12,2) '$.DiscountAmount') AS snapshot
+            WHERE snapshot.ShopOrderId = totals.ShopOrderId
+        ) AS saved
+    )
+    SELECT CASE WHEN COUNT(DISTINCT CurrencyCode)=1 THEN MIN(CurrencyCode) END AS CurrencyCode,
+           COUNT(*) AS OrderCount,
            COALESCE(SUM(ShopSubtotal), 0) AS Subtotal,
            COALESCE(SUM(DeliveryFee), 0) AS DeliveryFees,
-           COALESCE(SUM(CASE WHEN OrderSubtotal > 0 THEN DiscountAmount * ShopSubtotal / OrderSubtotal ELSE 0 END), 0) AS Discounts,
-           COALESCE(SUM(ShopSubtotal + DeliveryFee - CASE WHEN OrderSubtotal > 0 THEN DiscountAmount * ShopSubtotal / OrderSubtotal ELSE 0 END), 0) AS GrossTotal
-    FROM ShopOrderTotals
+           COALESCE(SUM(ShopDiscount), 0) AS Discounts,
+           COALESCE(SUM(ShopSubtotal + DeliveryFee - ShopDiscount), 0) AS GrossTotal
+    FROM RecordedTotals
     WHERE ShopId = @ShopId;
 END;

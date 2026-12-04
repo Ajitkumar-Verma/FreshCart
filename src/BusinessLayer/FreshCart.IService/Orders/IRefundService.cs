@@ -4,6 +4,9 @@ namespace FreshCart.IService.Orders;
 
 public interface IRefundService
 {
+    /// <summary>Lists refund history only for an order owned by the requesting customer.</summary>
+    Task<IReadOnlyList<RefundRecord>> GetMineAsync(Guid orderId, Guid actorUserId, CancellationToken cancellationToken = default);
+
     /// <summary>Creates a pending refund request for an order owned by the customer.</summary>
     Task<RefundRecord> RequestAsync(Guid orderId, RefundRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
 

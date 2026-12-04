@@ -19,6 +19,32 @@ public sealed class InventoryController(
     IErrorLocalizer localizer,
     ILogger<InventoryController> logger) : ApiControllerBase(localizer, logger)
 {
+    /// <summary>Sets the selected stock row threshold for active low-stock alerts.</summary>
+    /// <param name="shopId">Authorized shop.</param>
+    /// <param name="inventoryId">Stock row belonging to the selected shop.</param>
+    /// <param name="request">Non-negative reorder level.</param>
+    /// <param name="cancellationToken">Request cancellation token.</param>
+    /// <response code="200">Updated inventory row.</response>
+    /// <response code="400">Request invalid, unavailable, unauthorized or could not be processed.</response>
+    /// <response code="401">Request invalid, unavailable, unauthorized or could not be processed.</response>
+    /// <response code="403">Request invalid, unavailable, unauthorized or could not be processed.</response>
+    /// <response code="404">Request invalid, unavailable, unauthorized or could not be processed.</response>
+    /// <response code="500">Request invalid, unavailable, unauthorized or could not be processed.</response>
+    [HttpPut(ApiRoutes.InventoryReorderLevel)]
+    [ProducesResponseType(typeof(ApiResponse<InventoryItem>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 400)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 401)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 403)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 404)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 500)]
+    public async Task<IActionResult> SetReorderLevel([FromRoute] Guid shopId, [FromRoute] Guid inventoryId, [FromBody] ReorderLevelRequest request, CancellationToken cancellationToken)
+    {
+        try { return CreateSuccessResponse(await inventory.SetReorderLevelAsync(shopId, inventoryId, request, GetActorId(), cancellationToken)); }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
     /// <summary>Lists current inventory for a shop's branches.</summary>
     /// <param name="shopId">Shop GUID.</param>
     /// <param name="cancellationToken">Request cancellation token.</param>

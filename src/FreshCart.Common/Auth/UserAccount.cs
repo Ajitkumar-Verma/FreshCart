@@ -2,6 +2,10 @@ namespace FreshCart.Common.Auth;
 
 public sealed class UserAccount
 {
+    public Guid EmailVerificationVersion { get; set; }
+
+    public bool EmailConfirmed { get; set; }
+
     public Guid Id { get; set; }
 
     public string Email { get; set; } = string.Empty;

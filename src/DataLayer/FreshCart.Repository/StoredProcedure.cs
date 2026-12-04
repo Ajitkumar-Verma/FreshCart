@@ -57,6 +57,36 @@ public static class StoredProcedure
         public const string ProductImageSoftDelete = "dbo.ProductImage_SoftDelete";
     }
 
+    public static class AccountSecurity
+    {
+        public const string ConfirmEmail = "dbo.Account_ConfirmEmail";
+        public const string Sessions = "dbo.Account_Sessions";
+        public const string SessionActive = "dbo.Account_SessionActive";
+        public const string RevokeSessions = "dbo.Account_RevokeSessions";
+    }
+
+    public static class Listing
+    {
+        public const string Orders = "dbo.Browse_Orders";
+        public const string Mine = "dbo.Browse_Mine";
+        public const string Products = "dbo.Browse_Products";
+        public const string Candidates = "dbo.Browse_Candidates";
+    }
+
+    public static class Support
+    {
+        public const string Get = "dbo.Support_Get";
+        public const string ByOrder = "dbo.Support_ByOrder";
+        public const string ByShop = "dbo.Support_ByShop";
+        public const string Create = "dbo.Support_Create";
+        public const string Status = "dbo.Support_Status";
+        public const string Messages = "dbo.Support_Messages";
+        public const string MessageCreate = "dbo.Support_MessageCreate";
+        public const string Attachments = "dbo.Support_Attachments";
+        public const string AttachmentGet = "dbo.Support_AttachmentGet";
+        public const string AttachmentCreate = "dbo.Support_AttachmentCreate";
+    }
+
     public static class Auth
     {
         public const string UserPasswordUpdate = "dbo.Auth_UserPasswordUpdate";
@@ -81,6 +111,7 @@ public static class StoredProcedure
 
     public static class Inventory
     {
+        public const string SetReorderLevel = "dbo.Inventory_SetReorderLevel";
         public const string UpdateQuantity = "dbo.Inventory_UpdateQuantity";
         public const string CreateStockMovement = "dbo.StockMovement_Create";
         public const string GetByShop = "dbo.Inventory_GetByShop";
@@ -99,6 +130,49 @@ public static class StoredProcedure
         public const string BranchGet = "dbo.BranchTax_Get";
         public const string BranchCreate = "dbo.BranchTax_Create";
         public const string BranchUpdate = "dbo.BranchTax_Update";
+    }
+
+    public static class PurchaseReliability
+    {
+        public const string OrderOwner = "dbo.Purchase_OrderOwner";
+        public const string AttemptGet = "dbo.Purchase_AttemptGet";
+        public const string AttemptCreate = "dbo.Purchase_AttemptCreate";
+        public const string AttemptAcquire = "dbo.Purchase_AttemptAcquire";
+        public const string AttemptSetState = "dbo.Purchase_AttemptSetState";
+        public const string WebhookGet = "dbo.Purchase_WebhookGet";
+        public const string WebhookCreate = "dbo.Purchase_WebhookCreate";
+        public const string PaymentGetGateway = "dbo.Purchase_PaymentGetGateway";
+        public const string PaymentCandidates = "dbo.Purchase_PaymentCandidates";
+        public const string PaymentChecked = "dbo.Purchase_PaymentChecked";
+    }
+
+    public static class Operations
+    {
+        public const string IndexReadiness = "dbo.System_IndexReadiness";
+        public const string SchemaReadiness = "dbo.System_SchemaReadiness";
+        public const string ShopReadiness = "dbo.Shop_Readiness";
+    }
+
+    public static class Shipments
+    {
+        public const string Get = "dbo.ShipmentTracking_Get";
+        public const string Create = "dbo.ShipmentTracking_Create";
+        public const string Update = "dbo.ShipmentTracking_Update";
+    }
+
+    public static class Returns
+    {
+        public const string History = "dbo.Return_History";
+        public const string HistoryCreate = "dbo.Return_HistoryCreate";
+        public const string PolicyGet = "dbo.Return_PolicyGet";
+        public const string PolicyCreate = "dbo.Return_PolicyCreate";
+        public const string PolicyUpdate = "dbo.Return_PolicyUpdate";
+        public const string Items = "dbo.Return_Items";
+        public const string ByOrder = "dbo.Return_ByOrder";
+        public const string ByShop = "dbo.Return_ByShop";
+        public const string Get = "dbo.Return_Get";
+        public const string Create = "dbo.Return_Create";
+        public const string Update = "dbo.Return_Update";
     }
 
     public static class Orders
@@ -129,6 +203,7 @@ public static class StoredProcedure
 
     public static class Refunds
     {
+        public const string GetByOrder = "dbo.Refund_GetByOrder";
         public const string GetById = "dbo.Refund_GetById";
         public const string GetPending = "dbo.Refund_GetPending";
         public const string GetReservedAmount = "dbo.Refund_GetReservedAmount";

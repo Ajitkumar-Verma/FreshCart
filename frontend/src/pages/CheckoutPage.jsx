@@ -1,3 +1,6 @@
+import { checkoutRequest } from "../features/checkoutRequest";
+import { continueOrderPayment } from "../features/paymentFlow";
+import { authStorage } from "../apis/httpClient";
 import { TaxBreakdown } from "../features/TaxBreakdown";
 import { taxApi } from "../apis/taxApi";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -9,24 +12,11 @@ import { deliveryAdvanceDays, discountTypes, purchaseQuantityLimits } from "../c
 import { routes } from "../constants/routes";
 import { dateOnly, localDate, money } from "../utils/format";
 
-let razorpayScriptPromise = null;
-function loadRazorpay() {
-  if (window.Razorpay) return Promise.resolve(true);
-  if (razorpayScriptPromise) return razorpayScriptPromise;
-  razorpayScriptPromise = new Promise((resolve) => {
-    const script = document.createElement("script");
-    const finish = (ready) => { clearTimeout(timer); script.onload = null; script.onerror = null; if (!ready) script.remove(); resolve(ready); };
-    const timer = setTimeout(() => finish(false), 30000);
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.onload = () => finish(Boolean(window.Razorpay));
-    script.onerror = () => finish(false);
-    document.body.appendChild(script);
-  }).finally(() => { if (!window.Razorpay) razorpayScriptPromise = null; });
-  return razorpayScriptPromise;
-}
-
 export function CheckoutPage({ onNavigate, directSelection = null, onDirectQuantityChange, onDirectCancel, onDirectComplete }) {
   const isDirect = Boolean(directSelection);
+  const requestMode = isDirect ? "direct" : "cart";
+  const userId = authStorage.read()?.userId;
+  const [quoteRevision, setQuoteRevision] = useState(0);
   const directVariantId = directSelection?.variantId || "";
   const directQuantity = directSelection?.quantity || 1;
   const loadRevision = useRef(0);
@@ -124,7 +114,7 @@ export function CheckoutPage({ onNavigate, directSelection = null, onDirectQuant
       }).catch((exception) => { if (active) setQuote({ key: fingerprint, error: exception.message }); });
     }, 300);
     return () => { active = false; clearTimeout(timer); };
-  }, [fingerprint, ready, updating]);
+  }, [fingerprint, ready, updating, quoteRevision]);
   const currentQuote = quote?.key === fingerprint ? quote : null;
   const choose = (shopId, values) => setSelection((current) => ({ ...current, [shopId]: { ...current[shopId], ...values } }));
   const updateItem = async (item, quantity) => {
@@ -141,42 +131,50 @@ export function CheckoutPage({ onNavigate, directSelection = null, onDirectQuant
     finally { setUpdating(false); }
   };
   const applyCoupon = (code) => { const value = code.trim().toUpperCase(); setCouponCode(value); setCouponDraft(value); };
-  const openPayment = async (order) => {
-    if (!await loadRazorpay()) throw new Error("Your order was created, but payment could not open. You can continue payment below.");
-    new window.Razorpay({
-      key: order.razorpayKeyId, amount: Math.round(Number(order.grandTotal) * 100), currency: order.currencyCode,
-      name: "FreshCart", description: "Order " + order.orderNumber, order_id: order.razorpayOrderId,
-      handler: async (response) => {
-        try {
-          await allApi.orders.verifyPayment(order.id, { razorpayOrderId: response.razorpay_order_id, razorpayPaymentId: response.razorpay_payment_id, razorpaySignature: response.razorpay_signature });
-          onNavigate(routes.orders);
-        } catch (exception) { setError("Your order is saved. " + exception.message); }
-      },
-      modal: { ondismiss: () => setMessage("Payment window closed. Your order is saved; continue payment or view Orders.") },
-    }).open();
+  const openPayment = (order) => continueOrderPayment(order.id, {
+    onPaid: () => onNavigate(routes.orders),
+    onDismiss: () => setMessage("Payment window closed. Your order is saved. You can continue payment here or from Orders."),
+    onError: (value) => setError("Your order is saved. " + value),
+  });
+  const checkPreviousCheckout = async () => {
+    const previous = checkoutRequest.read(userId, requestMode);
+    if (!previous) return;
+    try {
+      const { data } = await allApi.orders.requestStatus(previous.requestId);
+      if (data.completed && data.order) {
+        createdOrder.current = data.order; checkoutLock.current = true; setPlacedOrder(data.order);
+        checkoutRequest.clear(userId, requestMode);
+        if (isDirect) onDirectComplete?.();
+        setMessage("Your previous checkout completed. Open the saved order or continue its payment.");
+      } else setMessage(data.inProgress ? "Your previous checkout is still processing. Check again shortly." : data.needsReconciliation ? "The previous payment request is being reconciled. Retry with the same selections to check its result." : "The previous checkout did not complete. You can retry with the same selections.");
+    } catch (exception) { if (exception.status !== 404) setError(exception.message); }
   };
+  useEffect(() => { checkPreviousCheckout(); }, [userId, requestMode]);
   const checkout = async (event) => {
     event.preventDefault();
     if (!currentQuote?.data || busy || updating || checkoutLock.current) return;
     checkoutLock.current = true;
     setError(""); setMessage(""); setBusy(true);
     try {
-      const result = await (isDirect ? directPurchaseApi.checkout(checkoutBody) : allApi.orders.checkout(checkoutBody));
+      const body = { ...checkoutBody, requestId: checkoutRequest.prepare(userId, requestMode, checkoutBody, cart.items) };
+      const result = await (isDirect ? directPurchaseApi.checkout(body) : allApi.orders.checkout(body));
       const order = result.data;
       createdOrder.current = order;
       setPlacedOrder(order);
+      checkoutRequest.clear(userId, requestMode);
       if (isDirect) onDirectComplete?.();
       else await loadCart();
       if (Number(paymentMethod) === 1) await openPayment(order);
       else onNavigate(routes.orders);
-    } catch (exception) { setError(exception.message); setQuote(null); }
+    } catch (exception) { setError(exception.message); await checkPreviousCheckout(); setQuoteRevision((value) => value + 1); }
     finally { checkoutLock.current = Boolean(createdOrder.current); setBusy(false); }
   };
 
   return <section className="section"><p className="eyebrow">{isDirect ? "BUY NOW" : "YOUR BASKET"}</p><h1>{isDirect ? "Direct checkout." : "Ready when you are."}</h1>{isDirect && <p className="muted">Purchase this item directly. Items already saved in your cart stay there.</p>}
     {error && <p className="field__error" role="alert">{error}</p>}
     {message && <p role="status">{message}</p>}
-    {placedOrder ? <div className="card"><h2>Order saved: {placedOrder.orderNumber}</h2><p>Total {money(placedOrder.grandTotal, placedOrder.currencyCode)}</p><div className="workflow-actions">{Number(paymentMethod) === 1 && <Button disabled={busy} onClick={async () => { setBusy(true); setError(""); try { await openPayment(placedOrder); } catch (exception) { setError(exception.message); } finally { setBusy(false); } }}>Continue payment</Button>}<Button variant="secondary" onClick={() => onNavigate(routes.orders)}>View order</Button></div></div> : loading ? <p role="status">{isDirect ? "Loading your purchase…" : "Loading your basket…"}</p> : !cart?.items?.length ? <div className="empty-state">{isDirect ? "This product is unavailable. Choose a product to continue." : "Your basket is waiting for something lovely."}<br /><Button onClick={() => onNavigate(routes.products)}>Browse produce</Button><button className="text-button" onClick={() => onNavigate(routes.orders)}>View orders</button></div> :
+    {!placedOrder && checkoutRequest.read(userId, requestMode) && <Button variant="secondary" disabled={busy} onClick={checkPreviousCheckout}>Check previous checkout</Button>}
+    {placedOrder ? <div className="card"><h2>Order saved: {placedOrder.orderNumber}</h2><p>Total {money(placedOrder.grandTotal, placedOrder.currencyCode)}</p><div className="workflow-actions">{placedOrder.paymentMethod === 1 && placedOrder.paymentStatus === 0 && <Button disabled={busy} onClick={async () => { setBusy(true); setError(""); try { await openPayment(placedOrder); } catch (exception) { setError(exception.message); } finally { setBusy(false); } }}>Continue payment</Button>}<Button variant="secondary" onClick={() => onNavigate(routes.orders)}>View order</Button></div></div> : loading ? <p role="status">{isDirect ? "Loading your purchase…" : "Loading your basket…"}</p> : !cart?.items?.length ? <div className="empty-state">{isDirect ? "This product is unavailable. Choose a product to continue." : "Your basket is waiting for something lovely."}<br /><Button onClick={() => onNavigate(routes.products)}>Browse produce</Button><button className="text-button" onClick={() => onNavigate(routes.orders)}>View orders</button></div> :
       <div className="checkout-layout"><div>
         <div className="cart-list">{cart.items.map((item) => <div className="cart-row cart-row-edit" key={item.id}>
           <div><strong>{item.productName}</strong><small>{item.unitName} · {isDirect ? "Availability checked for your delivery branch" : item.isAvailable ? "Available" : "Unavailable"}</small></div>

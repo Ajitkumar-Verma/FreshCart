@@ -2,6 +2,13 @@ namespace FreshCart.Common.Constants;
 
 public static class OrderNotificationMessages
 {
+    public const string ReturnStatusPrefix = "return_status_";
+    public const string SupportTitle = "order_email_support_title";
+    public const string SupportBody = "order_email_support_body";
+    public const string ReturnTitle = "order_email_return_title";
+    public const string ReturnBody = "order_email_return_body";
+    public const string TrackingTitle = "order_email_tracking_title";
+    public const string TrackingBody = "order_email_tracking_body";
     public const string OrderStatusPrefix = "order_status_";
     public const string RefundStatusPrefix = "refund_status_";
     public const string PaymentStatusPrefix = "payment_status_";

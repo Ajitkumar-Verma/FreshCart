@@ -2,6 +2,8 @@ namespace FreshCart.Common.Reports;
 
 public sealed class PopularProductReportItem
 {
+    public string? CurrencyCode { get; set; }
+
     public string ProductName { get; set; } = string.Empty;
 
     public string UnitName { get; set; } = string.Empty;

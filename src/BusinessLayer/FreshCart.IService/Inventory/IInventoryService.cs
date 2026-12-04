@@ -4,6 +4,9 @@ namespace FreshCart.IService.Inventory;
 
 public interface IInventoryService
 {
+    /// <summary>Sets a non-negative reorder threshold only within the actor’s authorized shop.</summary>
+    Task<InventoryItem> SetReorderLevelAsync(Guid shopId, Guid inventoryId, ReorderLevelRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
+
     /// <summary>Lists inventory for branches managed by the caller's selected shop.</summary>
     Task<IReadOnlyList<InventoryItem>> GetByShopAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default);
 

@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Orders;
@@ -29,6 +32,10 @@ public sealed class OrderService(
     IUnitOfWork unitOfWork,
     IIdGenerator idGenerator,
     IRazorpayGateway razorpay,
+    IPaymentRecoveryService payments,
+    ICheckoutAttemptService checkoutAttempts,
+    IPurchaseReliabilityRepository reliability,
+    IShipmentTrackingRepository tracking,
     IOrderDocumentService documents,
     IOrderNotificationService notifications,
     IDirectPurchaseService directPurchases,
@@ -65,13 +72,33 @@ public sealed class OrderService(
         if (request.AddressId == Guid.Empty || request.PaymentMethod is not (PaymentMethods.CashOnDelivery or PaymentMethods.Razorpay))
             throw new ValidationAppException();
 
-        Guid createdOrderId;
+        var requestId = request.RequestId ?? idGenerator.NewId();
+        if (requestId == Guid.Empty) throw new ValidationAppException();
+        var requestHash = Hash(JsonSerializer.Serialize(new CheckoutIdentityPayload
+        {
+            AddressId = request.AddressId, CouponCode = request.CouponCode?.Trim().ToUpperInvariant(), PaymentMethod = request.PaymentMethod,
+            Shops = request.Shops.OrderBy(item => item.ShopId).ToArray(), Item = directRequest?.Item
+        }));
+        var previous = await checkoutAttempts.GetAsync(actorUserId, requestId, requestHash, cancellationToken);
+        if (previous?.State == CheckoutReliability.Completed) return await ReplayCheckoutAsync(previous, cancellationToken);
+        if (previous?.State == CheckoutReliability.Processing && previous.LeaseUntil > DateTime.UtcNow)
+            throw new ConflictAppException(AppErrorCodes.CheckoutInProgress);
+        var initial = await PrepareCheckoutAsync(request, directRequest, actorUserId, cancellationToken);
+        var snapshotHash = SnapshotHash(initial);
         if (request.PaymentMethod == PaymentMethods.Razorpay && !razorpay.GetAvailability().RazorpayAvailable)
             throw new PaymentUnavailableAppException(AppErrorCodes.PaymentNotConfigured);
+        var attempt = await checkoutAttempts.ClaimAsync(actorUserId, requestId, requestHash, snapshotHash, initial.Quote, request.PaymentMethod, cancellationToken);
+        if (attempt.State == CheckoutReliability.Completed) return await ReplayCheckoutAsync(attempt, cancellationToken);
+        Guid createdOrderId;
+        var committed = false;
+        var externalAttempted = false;
+        string? resolvedGatewayId = attempt.GatewayOrderId;
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
+            await checkoutAttempts.EnsureLeaseAsync(attempt, cancellationToken);
             var prepared = await PrepareCheckoutAsync(request, directRequest, actorUserId, cancellationToken);
+            if (SnapshotHash(prepared) != attempt.SnapshotHash) throw new ConflictAppException(AppErrorCodes.CheckoutQuoteChanged);
             var cart = prepared.Cart;
             var checkoutLines = prepared.Lines;
             var appliedCoupon = prepared.Coupon;
@@ -80,7 +107,7 @@ public sealed class OrderService(
             var discount = prepared.Quote.DiscountAmount;
             var grandTotal = prepared.Quote.GrandTotal;
             var currencyCodes = new[] { prepared.Quote.CurrencyCode };
-            var orderId = idGenerator.NewId();
+            var orderId = attempt.OrderId;
             createdOrderId = orderId;
             var orderNumber = CreateOrderNumber(orderId);
             var order = new OrderCreateCommand
@@ -145,9 +172,24 @@ public sealed class OrderService(
             string? razorpayKeyId = null;
             if (request.PaymentMethod == PaymentMethods.Razorpay)
             {
-                var gatewayOrder = await razorpay.CreateOrderAsync(grandTotal, currencyCodes[0], orderNumber, cancellationToken);
-                razorpayOrderId = gatewayOrder.Id;
-                razorpayKeyId = gatewayOrder.KeyId;
+                if (resolvedGatewayId is not null || attempt.NeedsReconciliation)
+                {
+                    externalAttempted = true;
+                    var existing = resolvedGatewayId is not null ? await razorpay.GetOrderAsync(resolvedGatewayId, cancellationToken)
+                        : await razorpay.FindOrderAsync(orderNumber, cancellationToken);
+                    if (existing is null) throw new ConflictAppException(AppErrorCodes.PaymentCreationPending);
+                    if (existing.Receipt != orderNumber || existing.Amount != decimal.ToInt64(grandTotal * 100m) || existing.Currency != currencyCodes[0])
+                        throw new ConflictAppException(AppErrorCodes.RazorpayPaymentMismatch);
+                    resolvedGatewayId = existing.Id;
+                }
+                else
+                {
+                    externalAttempted = true;
+                    var gatewayOrder = await razorpay.CreateOrderAsync(grandTotal, currencyCodes[0], orderNumber, cancellationToken);
+                    resolvedGatewayId = gatewayOrder.Id;
+                }
+                razorpayOrderId = resolvedGatewayId;
+                razorpayKeyId = razorpay.GetPublicKeyId();
             }
 
             await orders.CreatePaymentAsync(new PaymentCreateCommand
@@ -176,54 +218,64 @@ public sealed class OrderService(
             await documents.CaptureAsync(orderId, request, appliedCoupon?.ShopId, actorUserId, prepared.Quote.Tax!, cancellationToken);
             await notifications.QueueAsync(orderId, OrderNotificationMessages.PlacedTitle, OrderNotificationMessages.PlacedBody,
                 [orderNumber, order.CurrencyCode, grandTotal], actorUserId, cancellationToken);
+            await checkoutAttempts.SetStateAsync(attempt, CheckoutReliability.Completed, resolvedGatewayId, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
+            committed = true;
 
             var createdOrder = await orders.GetByIdAsync(createdOrderId, actorUserId, cancellationToken)
                 ?? throw new NotFoundAppException();
+            createdOrder.CheckoutRequestId = requestId;
             createdOrder.RazorpayOrderId = razorpayOrderId;
             createdOrder.RazorpayKeyId = razorpayKeyId;
             return createdOrder;
         }
-        catch
+        catch (Exception exception)
         {
             await unitOfWork.RollbackAsync(CancellationToken.None);
+            if (!committed)
+            {
+                var uncertain = attempt.NeedsReconciliation || exception is PaymentUnavailableAppException { OutcomeUncertain: true }
+                    || externalAttempted && exception is not PaymentUnavailableAppException;
+                await checkoutAttempts.SetStateAsync(attempt, resolvedGatewayId is not null ? CheckoutReliability.GatewayReady
+                    : uncertain ? CheckoutReliability.Uncertain : CheckoutReliability.Retryable, resolvedGatewayId, CancellationToken.None);
+            }
             throw;
         }
-
     }
 
-    public async Task<PaymentRecord> ConfirmRazorpayPaymentAsync(Guid orderId, RazorpayVerificationRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    private async Task<OrderSummary> ReplayCheckoutAsync(CheckoutAttempt attempt, CancellationToken cancellationToken)
     {
-        if (request is null || string.IsNullOrWhiteSpace(request.RazorpayOrderId) || string.IsNullOrWhiteSpace(request.RazorpayPaymentId) ||
-            !razorpay.VerifyPaymentSignature(request.RazorpayOrderId, request.RazorpayPaymentId, request.RazorpaySignature))
-            throw new ValidationAppException();
+        var order = await orders.GetByIdAsync(attempt.OrderId, attempt.UserId, cancellationToken) ?? throw new NotFoundAppException();
+        order.CheckoutRequestId = attempt.RequestId;
+        order.RazorpayOrderId = attempt.GatewayOrderId;
+        order.RazorpayKeyId = attempt.GatewayOrderId is null ? null : razorpay.GetPublicKeyId();
+        return order;
+    }
 
-        await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-        try
-        {
-            var order = await orders.GetByIdAsync(orderId, actorUserId, cancellationToken)
-                ?? throw new NotFoundAppException();
-            if (order.PaymentStatus != PaymentStatuses.Pending)
-                throw new ConflictAppException(AppErrorCodes.PaymentAlreadyProcessed);
-            var payment = await orders.GetPaymentByOrderIdAsync(orderId, cancellationToken)
-                ?? throw new NotFoundAppException();
-            if (payment.Method != PaymentMethods.Razorpay || payment.Status != PaymentStatuses.Pending || payment.GatewayReference != request.RazorpayOrderId)
-                throw new ConflictAppException(AppErrorCodes.RazorpayPaymentMismatch);
+    private static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
 
-            var confirmed = await orders.ConfirmRazorpayPaymentAsync(orderId, request.RazorpayPaymentId, actorUserId, cancellationToken)
-                ?? throw new ConflictAppException(AppErrorCodes.PaymentConfirmationConflict);
-            if (!await orders.SetOrderPaymentStatusAsync(orderId, PaymentStatuses.Paid, actorUserId, cancellationToken))
-                throw new ConflictAppException(AppErrorCodes.PaymentConfirmationConflict);
-            await notifications.QueueAsync(orderId, OrderNotificationMessages.PaymentTitle, OrderNotificationMessages.PaymentBody,
-                [order.OrderNumber], actorUserId, cancellationToken);
-            await unitOfWork.CommitAsync(cancellationToken);
-            return confirmed;
-        }
-        catch
+    private static string SnapshotHash(PreparedCheckout prepared)
+    {
+        prepared.Lines = prepared.Lines.OrderBy(line => line.ShopId).ToList();
+        foreach (var line in prepared.Lines) line.Items = line.Items.OrderBy(item => item.ProductVariantId).ToList();
+        return Hash(JsonSerializer.Serialize(prepared.Quote) + JsonSerializer.Serialize(prepared.Lines));
+    }
+
+    public Task<PaymentRecord> ConfirmRazorpayPaymentAsync(Guid orderId, RazorpayVerificationRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        return payments.VerifyAsync(orderId, request, actorUserId, cancellationToken);
+    }
+
+    public async Task<CheckoutRequestStatus> GetCheckoutStatusAsync(Guid requestId, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        var attempt = await reliability.GetAttemptAsync(actorUserId, requestId, cancellationToken) ?? throw new NotFoundAppException();
+        return new CheckoutRequestStatus
         {
-            await unitOfWork.RollbackAsync(CancellationToken.None);
-            throw;
-        }
+            RequestId = requestId, Completed = attempt.State == CheckoutReliability.Completed,
+            InProgress = attempt.State == CheckoutReliability.Processing && attempt.LeaseUntil > DateTime.UtcNow,
+            NeedsReconciliation = attempt.State == CheckoutReliability.Uncertain,
+            Order = attempt.State == CheckoutReliability.Completed ? await ReplayCheckoutAsync(attempt, cancellationToken) : null
+        };
     }
 
     public async Task<OrderDetail> GetByIdAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, bool isShopOperator, CancellationToken cancellationToken = default)
@@ -248,6 +300,7 @@ public sealed class OrderService(
         var detail = new OrderDetail
         {
             Id = order!.Id,
+            PaymentMethod = order.PaymentMethod,
             IncludedGstAmount = order.IncludedGstAmount,
             OrderNumber = order.OrderNumber,
             OrderStatus = order.OrderStatus,
@@ -274,6 +327,7 @@ public sealed class OrderService(
                 OrderNumber = shopOrder.OrderNumber,
                 ShopOrderTotal = shopOrder.ShopOrderTotal,
                 CreatedOn = shopOrder.CreatedOn,
+                Tracking = await tracking.GetAsync(shopOrder.Id, cancellationToken),
                 Items = await orders.GetItemsByShopOrderIdAsync(shopOrder.Id, cancellationToken)
             });
         }

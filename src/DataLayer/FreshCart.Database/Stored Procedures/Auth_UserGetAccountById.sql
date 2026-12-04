@@ -4,7 +4,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT Id, Email, NormalizedEmail, UserName, NormalizedUserName, DisplayName, PhoneNumber, PasswordHash, SecurityStamp
+    SELECT Id, Email, NormalizedEmail, UserName, NormalizedUserName, DisplayName, PhoneNumber, PasswordHash, SecurityStamp, EmailConfirmed, EmailVerificationVersion
     FROM dbo.AspNetUsers
     WHERE Id = @UserId
       AND IsDeleted = 0;

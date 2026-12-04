@@ -272,7 +272,7 @@ Restart the running API to load the new routes. No new database objects or addit
 | GET | `/api/shops/{shopId}/memberships/candidates?query={text}` | Shop owner, shop Manager or platform administrator, with membership management access for this shop | Up to 20 active accounts matching display name, email or exact account ID. Excludes the owner and existing non-deleted memberships. Empty query returns an empty list. |
 | GET | `/api/orders/search?query={text}` | Platform administrator only | Up to 20 matching orders, newest first, or recent orders when the query is empty. Matches order number, exact order ID, purchaser name/email and any purchased product name. |
 
-Queries are trimmed; non-empty queries must contain 2–160 characters. Search treats characters such as `%` literally. Both endpoints return `ApiResponse<T>` with private/no-store caching and 200, 400, 401, 403 or 500 responses. Authorization is checked before accessing lookup data. Account results expose only `userId`, `displayName` and `email`. Membership list/create/update responses now additionally expose `userDisplayName` and `userEmail`. Invalid/deactivated accounts are rejected when adding a member.
+Queries are trimmed; non-empty queries must contain 2–160 characters. Search treats characters such as `%` literally. Both endpoints return `ApiResponse<T>` with private/no-store caching and 200, 400, 401, 403 or 500 responses. Authorization is checked before accessing lookup data. Account results expose `userId`, `displayName`, `email`, `applicationRoles` and `canUseShopDesk`; credentials are never returned. Membership list/create/update responses now additionally expose `userDisplayName` and `userEmail`. Invalid/deactivated accounts are rejected when adding a member.
 
 Order results extend `OrderSummary` with `customerName`, `customerEmail`, `productName` and `itemCount` (number of order-item lines). `productName` is a representative product name; the UI shows a count for additional lines. Search matches every purchased product, regardless of which name is displayed. Purchaser labels come from the saved order document when present, with current account details used for legacy orders. Full purchase and payment details still require the existing authorized order endpoints.
 
@@ -296,10 +296,101 @@ Cart and direct checkout preview return `tax` containing aggregate values, `pric
 
 ### Razorpay checkout errors
 
-Previously a missing key or failed Razorpay HTTP response escaped as a generic 500. Checkout now returns HTTP 503 with `payment_not_configured`, `payment_credentials_invalid` or `payment_unavailable`, while preserving the cart and rolling back order, stock and coupon changes. An INR amount below 1 is rejected with 400 `payment_amount_invalid`. The gateway uses integer paise and the exact existing GST-inclusive grand total, and enforces a 30-second provider timeout. Response bodies and credentials are not exposed. Client signature verification remains required before marking payment paid.
+Previously a missing key or failed Razorpay HTTP response escaped as a generic 500. Checkout now returns HTTP 503 with `payment_not_configured`, `payment_credentials_invalid` or `payment_unavailable`, while preserving the cart and rolling back order, stock and coupon changes. An INR amount below 1 is rejected with 400 `payment_amount_invalid`. The gateway uses integer paise and the exact existing GST-inclusive grand total, and enforces a 30-second provider timeout. Response bodies and credentials are not exposed. Client signature verification and a matching captured provider payment are required before marking payment paid.
 
 Configure the matching Razorpay key ID and secret with User Secrets or `Razorpay__KeyId` / `Razorpay__KeySecret`; the default endpoint remains `https://api.razorpay.com/v1/`. The checked-in and local configuration currently contain no Razorpay keys. Generate test-mode keys in your own dashboard for local verification; never commit the secret. See [Razorpay API key documentation](https://github.com/razorpay/markdown-docs/blob/master/payments/dashboard/account-settings/api-keys.md) and [order creation API](https://github.com/razorpay/markdown-docs/blob/master/api/orders/create.md).
 
 Build and publish the updated SSDT project before restarting the API. It adds `ProductTaxSettings`, `BranchTaxSettings`, their focused procedures and nullable `Addresses.StateCode`; updates address/product reads and order summary reads; and retains existing order/document data. The new snapshots use the existing order-document storage.
 
 Tax implementation references: [CBIC invoice particulars](https://cbic-gst.gov.in/gst-invoice-rules.html), [CBIC IGST explanation](https://cbic-gst.gov.in/pdf/e-version-gst-fliers/eflier-IGST-23062017.pdf), [official state-code list](https://docs.ewaybillgst.gov.in/apidocs/state-code.html), and [UTGST Act](https://www.indiacode.nic.in/bitstream/123456789/2252/1/A2017_14.pdf). Product classification and applicable rates must be configured from the seller's verified tax information.
+
+## December 4 reliability, operations and support APIs
+
+Publish the updated SSDT project and restart the .NET 10 API before using these routes. See [deployment/configuration and verification](REQUIREMENTS_IMPLEMENTATION.md). JSON successes/errors use the existing localized envelope. Protected reads use private/no-store caching. File downloads return file bytes on success and the JSON envelope on error.
+
+### Persistent checkout and payment recovery
+
+Both `POST /api/orders/checkout` and `POST /api/orders/direct/checkout` accept optional UUID `requestId`. New clients must generate one per purchase and retain it across retries. Success/replay retains HTTP 201 and the original order. Response fields additionally include `checkoutRequestId` and nullable `paymentMethod`; persisted payments expose `gatewayOrderId` separately from the eventual payment reference.
+
+| Method / route | Access and result |
+| --- | --- |
+| GET `/api/orders/checkout/requests/{requestId}` | Owner only; 200 with `requestId`, `completed`, `inProgress`, `needsReconciliation` and optional original `order`; 404 outside the actor’s scope. |
+| POST `/api/orders/{orderId}/payment/resume` | Owner only; checks provider capture before returning the existing gateway order/public key. Returns the current paid result without another charge; never recreates the order/stock. |
+| POST `/api/payments/razorpay/webhook` | No bearer token; requires HMAC authentication over exact raw body and event identity. |
+
+Reused identities with changed payload or quote return 409 `checkout_request_changed` / `checkout_quote_changed`; an active claim returns 409 `checkout_in_progress`. Unknown provider creation returns controlled 503 `payment_creation_pending`, retaining the identity for receipt lookup. Missing credentials/provider errors remain controlled 503 errors. Paid or cancelled/ineligible orders cannot start another charge; invalid recovery state returns 409 `payment_cannot_resume` / `payment_not_ready`.
+
+Webhook requirements: maximum raw body 262,144 bytes; `X-Razorpay-Signature` is hexadecimal HMAC-SHA256 using `Razorpay:WebhookSecret`; `X-Razorpay-Event-Id` is required, at most 128 characters. Supported events are `payment.captured` and `order.paid`, reading `payload.payment.entity`. Amount (integer paise), currency, order and captured status must match. Invalid authentication returns 401; invalid event shape returns 400; conflicting identity or amount returns 409. Unknown local payment returns 503 so delivery can retry. Provider order identifiers and webhook event identities are compared exactly, including letter case. Valid duplicates return 200 without repeated financial changes/notifications; unrelated authenticated event types are acknowledged and ignored.
+
+The existing Razorpay verification endpoint now also fetches the captured provider payment; callback signature alone cannot mark an authorized-but-uncaptured payment paid. Background polling reconciles pending saved payments. Actual late capture after cancellation updates money while retaining cancelled fulfillment. Refunded states do not move backward on late events.
+
+### Health, readiness, inventory and refund visibility
+
+| Method / route | Access and behavior |
+| --- | --- |
+| GET `/health/live` | Anonymous 200, coarse process liveness. |
+| GET `/health/ready` | Anonymous 200 or controlled 503; database/current-schema readiness only, no connection/settings values. |
+| GET `/api/readiness?shopId={optional}` | Platform administrator, or selected shop owner/Manager; 200 flags and runtime version. Omitted shop is administrator-only. |
+| PUT `/api/shops/{shopId}/inventory/{inventoryId}/reorder-level` | Shop operator; `{ "reorderLevel": 10 }`, nonnegative up to 999,999,999; returns the current stock row. |
+| GET `/api/orders/{orderId}/refunds` | Purchaser only; refund amounts/statuses/references without changing original billed amounts. |
+| GET/PUT `/api/shops/{shopId}/orders/{shopOrderId}/tracking` | Shop operator with access to that specific shipment. |
+
+Readiness distinguishes database/schema, provider, webhook, SMTP, password recovery, verification URL, durable key-path configuration and shop setup. Administrator Identity-index readiness reports declared key-width risks without modifying data. Integration flags confirm presence/basic configuration, not live-provider certification. `ready` aggregates required checks; optional integration/index findings remain visible separately.
+
+Tracking fields are optional `carrierName` (120), `trackingReference` (160), `trackingUrl` (1,500), `deliveryException` (1,000) and `deliveryConfirmation` (250). URLs allow absolute HTTP(S), no credentials. Cancelled shipments reject updates; confirmation requires Delivered. Unchanged payloads do not queue duplicate messages. Tracking is included in owned order shipment views; financial snapshots are preserved. These are manual references/confirmation text, not a carrier API or photograph service.
+
+Inventory reads return `isLowStock` for current quantity at or below the configured threshold. Repeated reads do not create messages; restocking resolves the active condition. Reports return nullable `currencyCode` (mixed/empty summaries have no single currency); popular products are grouped by currency. Shop sales use saved shipment discounts, preserving shop-specific coupon allocation. Legacy documents without allocation use the prior proportional fallback. Report dates are inclusive UTC dates. CSV exports use the loaded, permitted snapshot and neutralize formula-leading text.
+
+### Returns
+
+| Method / route | Access / request |
+| --- | --- |
+| GET/PUT `/api/shops/{shopId}/return-policy` | Operators read; owner/Manager/admin writes `enabled`, `windowDays`, `productIds`, `rules`, `instructions`. |
+| GET/POST `/api/orders/{orderId}/returns` | Purchaser only; reads `{ requests, eligibleItems }`; creates with `orderItemId`, positive `quantity`, `reason` (max 500). |
+| GET `/api/shops/{shopId}/returns` | Authorized shop operator, only that shop’s requests. |
+| PUT `/api/shops/{shopId}/returns/{returnId}` | Operator; `status` and optional `note` (max 500); rejection requires a note. |
+| POST `/api/orders/{orderId}/returns/{returnId}/refund` | Purchaser; links an available pending refund after goods are Received. Repeated linked requests return the same reference. |
+
+All successful return operations return 200 envelopes. Invalid eligibility/transitions return 409; invalid policy/fields return 400; missing/other-customer or mismatched-shop requests return 404; unauthorized operators return 403.
+
+Status values: Requested 0, Approved 1, Received 2, Rejected 3, Refund requested 4. Normal transitions are 0→1/3 and 1→2/3. Receiving paid goods can append 2 then 4 in the same transaction and create a pending refund reservation, capped by refundable captured money. No transfer, settlement, automatic restock or tax credit note occurs. `history` retains status, actor, time, note and refund reference. Record currency accompanies estimates. Quantity/value limits apply to all non-rejected requests. Policies start disabled; enabling requires 1–365 days, selected products, rules and instructions (each max 1,000). Eligibility uses current policy at request time.
+
+### Email verification and sessions
+
+| Method / route | Behavior |
+| --- | --- |
+| GET `/api/account/email-verification` | Owned `{ email, verified, canSend }`. |
+| POST `/api/account/email-verification/send` | Sends an expiring account/email/credential-bound link through configured SMTP. |
+| POST `/api/auth/verify-email` | Anonymous `{ email, token }`; returns verified on one successful use. |
+| GET `/api/account/sessions` | Owned session families: `id`, `createdOn`, `lastRenewedOn`, `expiresAt`, `isCurrent`; no credentials/hashes. |
+| DELETE `/api/account/sessions/{sessionId}` | Ends another owned session; rejecting current/invalid IDs with 400 and other-owned/nonactive IDs with 404. |
+| DELETE `/api/account/sessions/others` | Ends all families except the current one. |
+
+Verification send/confirm share the existing bounded password-operation rate limiter and can return 429. Links expire after 60 minutes and cannot be reused, used for another email/account, or survive an email/password version change. Invalid links return 400 `email_verification_invalid`; absent configuration returns controlled configuration failure; mail transport failure returns 503. Session revocation rejects outstanding access as well as refresh tokens immediately. Shopping is not gated on verification in this change. Configure `EmailVerification:VerifyUrl`, `EmailVerification:Language` and protected durable `DataProtection:KeyDirectory`; no request-controlled redirect URL is accepted.
+
+### Paginated queries
+
+Responses are `PageResult<T>` inside the envelope: `{ items, page, pageSize, hasMore }`. Page starts at 1 (max 100,000); size defaults to 20 (max 100); trimmed query max 160 characters. Stable tie-break ordering prevents duplicates for equal names/timestamps in an unchanged data set. Existing array routes remain compatible.
+
+| GET route | Access / filters |
+| --- | --- |
+| `/api/products/page` | Anonymous; query, shopId, categoryId, minimumPrice, maximumPrice, availableOnly. |
+| `/api/orders/page` | Purchaser’s history only; query matches number/product and optional numeric status 0–6. |
+| `/api/orders/search/page` | Platform administrator; order/customer/product query and optional status. |
+| `/api/shops/{shopId}/memberships/candidates/page` | Owner/Manager; name/email query (at least 2 characters for results), excluding owner/current members. |
+
+Candidate and membership results additionally include `applicationRoles` and `canUseShopDesk`. A membership does not grant a global application role.
+
+### Private order support
+
+| Method / route | Behavior |
+| --- | --- |
+| GET/POST `/api/orders/{orderId}/support` | Purchaser/admin reads; purchaser creates with `subject` (3–200), `message` (5–2,000), optional owned `shopOrderId`. |
+| GET `/api/shops/{shopId}/support` | Operators see only cases explicitly assigned to this shop’s shipment. |
+| GET `/api/support/{caseId}` | Authorized case, attributed messages and attachment metadata. |
+| POST `/api/support/{caseId}/messages` | Participant reply `{ body }`, 1–2,000 characters. |
+| PUT `/api/support/{caseId}/status` | Participant close/reopen, `{ status: 0 or 1 }`. |
+| POST `/api/support/{caseId}/messages/{messageId}/attachments` | Multipart `file`, only on the actor’s own message in an open case. |
+| GET `/api/support/{caseId}/attachments/{attachmentId}` | Participant-authorized attachment bytes; no public file URL. |
+
+Participants are the purchaser, platform support and—only for a shipment case—that shop’s permitted operators. Whole-order cases are not readable by shop teams. Unauthorized case/file reads return 404; closed-case writes return 409. Attachment MIME and signature must match PNG/JPEG/PDF, up to 5 MiB; per-case limits are 10 files/25 MiB. Invalid uploads return 400; HTTP-size limits can reject oversized requests with 413. Successful JSON operations return 200. Files use generated safe filenames, attachment disposition, private/no-store and nosniff. Operator replies queue the purchaser notification in the same unit of work; SMTP delivery failure later does not erase the message.

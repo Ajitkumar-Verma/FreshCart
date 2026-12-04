@@ -9,6 +9,24 @@ namespace FreshCart.Repository.Orders;
 
 public sealed class RefundRepository(IUnitOfWork unitOfWork) : IRefundRepository
 {
+    public async Task<IReadOnlyList<RefundRecord>> GetByOrderAsync(Guid orderId, CancellationToken cancellationToken = default)
+    {
+        return await unitOfWork.WithConnectionAsync(
+            async (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Refunds.GetByOrder,
+                    parameters: new
+                    {
+                        OrderId = orderId
+                    },
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return (await connection.QueryAsync<RefundRecord>(command)).AsList();
+            }, cancellationToken);
+    }
+
     public async Task<RefundRecord?> GetByIdAsync(Guid refundId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(

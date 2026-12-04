@@ -10,6 +10,6 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    INSERT INTO dbo.Payments (Id, OrderId, Method, Status, Amount, GatewayReference, CreatedBy)
-    VALUES (@Id, @OrderId, @Method, @Status, @Amount, @GatewayReference, @CreatedBy);
+    INSERT INTO dbo.Payments (Id, OrderId, Method, Status, Amount, GatewayReference, GatewayOrderId, CreatedBy)
+    VALUES (@Id, @OrderId, @Method, @Status, @Amount, @GatewayReference, CASE WHEN @Method = 1 THEN @GatewayReference ELSE NULL END, @CreatedBy);
 END;

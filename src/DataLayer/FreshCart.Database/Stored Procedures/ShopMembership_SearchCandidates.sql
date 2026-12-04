@@ -8,6 +8,8 @@ BEGIN
 
     SELECT TOP (@Take) account.Id AS UserId,
            COALESCE(NULLIF(account.DisplayName, N''), account.Email, N'') AS DisplayName,
+           COALESCE((SELECT STRING_AGG(role.Name, N', ') FROM dbo.AspNetUserRoles AS assignment INNER JOIN dbo.AspNetRoles AS role ON role.Id = assignment.RoleId AND role.IsDeleted = 0 WHERE assignment.UserId = account.Id AND assignment.IsDeleted = 0), N'') AS ApplicationRoles,
+           CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.AspNetUserRoles AS assignment INNER JOIN dbo.AspNetRoles AS role ON role.Id = assignment.RoleId AND role.IsDeleted = 0 WHERE assignment.UserId = account.Id AND assignment.IsDeleted = 0 AND role.NormalizedName IN (N'SHOPOWNER', N'SHOPSTAFF', N'PLATFORMADMIN')) THEN 1 ELSE 0 END AS BIT) AS CanUseShopDesk,
            COALESCE(account.Email, N'') AS Email
     FROM dbo.AspNetUsers AS account
     INNER JOIN dbo.Shops AS shop ON shop.Id = @ShopId AND shop.IsDeleted = 0

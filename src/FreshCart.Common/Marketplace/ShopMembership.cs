@@ -6,6 +6,10 @@ public sealed class ShopMembership
 
     public Guid ShopId { get; set; }
 
+    public string ApplicationRoles { get; set; } = string.Empty;
+
+    public bool CanUseShopDesk { get; set; }
+
     public Guid UserId { get; set; }
 
     public string UserDisplayName { get; set; } = string.Empty;

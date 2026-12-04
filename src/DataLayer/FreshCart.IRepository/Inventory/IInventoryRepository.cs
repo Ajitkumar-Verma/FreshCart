@@ -4,6 +4,9 @@ namespace FreshCart.IRepository.Inventory;
 
 public interface IInventoryRepository
 {
+    /// <summary>Sets one inventory row reorder threshold and preserves its quantity.</summary>
+    Task<bool> SetReorderLevelAsync(Guid inventoryId, decimal reorderLevel, Guid actorUserId, CancellationToken cancellationToken = default);
+
     /// <summary>Lists inventory for all active branches of a shop.</summary>
     Task<IReadOnlyList<InventoryItem>> GetByShopAsync(Guid shopId, CancellationToken cancellationToken = default);
 

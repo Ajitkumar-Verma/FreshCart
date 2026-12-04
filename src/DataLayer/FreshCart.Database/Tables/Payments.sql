@@ -7,6 +7,8 @@ CREATE TABLE dbo.Payments
     Status           tinyint NOT NULL DEFAULT 0,
     Amount           decimal(12,2) NOT NULL,
     GatewayReference nvarchar(200) NULL,
+    GatewayOrderId NVARCHAR(80) NULL,
+    LastReconciledAt DATETIME2(7) NULL,
     PaidAt           datetime2 NULL,
     CreatedBy        UNIQUEIDENTIFIER NULL,
     CreatedOn        DATETIME2(7) NOT NULL CONSTRAINT DF_Payments_CreatedOn DEFAULT (SYSUTCDATETIME()),

@@ -11,6 +11,7 @@ import { CartPage } from "./pages/CartPage";
 import { HomePage } from "./pages/HomePage";
 import { OrdersPage } from "./pages/OrdersPage";
 import { ProductsPage } from "./pages/ProductsPage";
+import { EmailVerificationPage } from "./pages/EmailVerificationPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { ShopsPage } from "./pages/ShopsPage";
 import { AddressesPage } from "./pages/AddressesPage";
@@ -35,6 +36,7 @@ class ErrorBoundary extends React.Component {
 
 function readRoute() {
   const query = new URLSearchParams(window.location.search);
+  if (query.has("verificationToken") && query.has("verifyEmail")) return routes.verifyEmail;
   if (query.has("token") && query.has("email")) return routes.resetPassword;
   return window.location.hash.slice(1) || (window.location.pathname.endsWith("/reset-password") ? routes.resetPassword : routes.home);
 }
@@ -128,6 +130,7 @@ function App() {
     /> : <section className="section narrow"><h1>Choose a product to buy now.</h1><button className="button button--primary" onClick={() => navigate(routes.products)}>Browse products</button></section>),
     [routes.orders]: protect(<OrdersPage roles={auth?.roles || []} />),
     [routes.addresses]: protect(<AddressesPage onContinueCheckout={directPurchase.read() ? () => navigate(routes.buyNow) : undefined} />),
+    [routes.verifyEmail]: <EmailVerificationPage onNavigate={navigate} />,
     [routes.profile]: protect(<ProfilePage onSignedOut={signedOut} />),
     [routes.signIn]: signIn(),
     [routes.forgotPassword]: <ForgotPasswordPage onNavigate={navigate} />,
@@ -142,7 +145,7 @@ function App() {
     [routes.adminReports]: management("reports"),
   };
   const page = pages[route] || (route.startsWith(routes.productPagePrefix) ? <ProductDetailPage key={route} productId={route.slice(routes.productPagePrefix.length)} onNavigate={navigate} onBuyNow={buyNow} /> : route.startsWith(routes.categoryPagePrefix)
-    ? <CategoryProductsPage categoryId={route.slice(routes.categoryPagePrefix.length)} onNavigate={navigate} onBuyNow={buyNow} />
+    ? <CategoryProductsPage key={route} categoryId={route.slice(routes.categoryPagePrefix.length)} onNavigate={navigate} onBuyNow={buyNow} />
     : <HomePage onNavigate={navigate} />);
   return <AppShell route={route} onNavigate={navigate} isAuthenticated={isAuthenticated} roles={auth?.roles || []} user={auth} unreadCount={notifications.unread}>
     {notice && <div className="app-notice" role="status">{notice}<button className="text-button" onClick={() => setNotice("")}>Dismiss</button></div>}{page}

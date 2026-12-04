@@ -13,6 +13,7 @@ namespace FreshCart.Service.Orders;
 
 public sealed class OrderDocumentService(
     IOrderRepository orders,
+    IShipmentTrackingRepository tracking,
     IOrderDocumentRepository documents,
     IRefundRepository refunds,
     IAddressRepository addresses,
@@ -78,6 +79,7 @@ public sealed class OrderDocumentService(
             var current = shopOrders.SingleOrDefault(item => item.Id == shipment.ShopOrderId);
             if (current is not null)
                 shipment.Status = current.Status;
+            shipment.Tracking = await tracking.GetAsync(shipment.ShopOrderId, cancellationToken);
         }
         document.Payment = await orders.GetPaymentByOrderIdAsync(orderId, cancellationToken);
         if (document.Payment is not null)

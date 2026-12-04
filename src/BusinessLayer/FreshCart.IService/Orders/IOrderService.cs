@@ -4,6 +4,9 @@ namespace FreshCart.IService.Orders;
 
 public interface IOrderService
 {
+    /// <summary>Returns the owned durable checkout request status without placing or charging an order.</summary>
+    Task<CheckoutRequestStatus> GetCheckoutStatusAsync(Guid requestId, Guid actorUserId, CancellationToken cancellationToken = default);
+
     /// <summary>Returns recent or matching orders with customer and product labels only after platform administrator access is verified.</summary>
     Task<IReadOnlyList<OrderLookupResult>> SearchAsync(string? query, bool isPlatformAdmin, CancellationToken cancellationToken = default);
 

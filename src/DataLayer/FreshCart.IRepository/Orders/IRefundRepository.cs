@@ -4,6 +4,9 @@ namespace FreshCart.IRepository.Orders;
 
 public interface IRefundRepository
 {
+    /// <summary>Lists non-deleted refund requests for one order already authorized by the service.</summary>
+    Task<IReadOnlyList<RefundRecord>> GetByOrderAsync(Guid orderId, CancellationToken cancellationToken = default);
+
     /// <summary>Returns one refund and its parent order identifiers.</summary>
     Task<RefundRecord?> GetByIdAsync(Guid refundId, CancellationToken cancellationToken = default);
 
