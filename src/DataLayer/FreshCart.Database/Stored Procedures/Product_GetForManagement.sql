@@ -10,6 +10,9 @@ BEGIN
         product.ShopId,
         product.CategoryId,
         product.Name,
+        product.IsActive,
+        shop.Name AS ShopName,
+        category.Name AS CategoryName,
         (SELECT TOP (1) image.ImageUrl
          FROM dbo.ProductImages AS image
          WHERE image.ProductId = product.Id AND image.IsDeleted = 0
@@ -29,6 +32,8 @@ BEGIN
               AND inventory.IsDeleted = 0
         ) THEN 1 ELSE 0 END AS BIT) AS IsAvailable
     FROM dbo.Products AS product
+    INNER JOIN dbo.Shops AS shop ON shop.Id = product.ShopId
+    INNER JOIN dbo.Categories AS category ON category.Id = product.CategoryId
     INNER JOIN dbo.ProductVariants AS variant
         ON variant.ProductId = product.Id
        AND variant.IsDefault = 1

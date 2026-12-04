@@ -120,8 +120,28 @@ export function CategoryManagementPage({
   if (!isAdmin) return <section className="section narrow"><p className="eyebrow">ADMIN ACCESS</p><h1>Categories are managed by a platform admin.</h1><p className="muted">Ask a platform admin to create or update product categories.</p></section>;
   return <section className={embedded ? "category-management-embedded" : "section"}><p className="eyebrow">CATALOG SETUP</p><h1>Categories.</h1><p className="muted">Categories group similar products, for example Fruits, Vegetables, or Dairy.</p>
     <div className="workflow-grid category-page-grid">
-      <FormDialog title="Category" editKey={editId} revision={message} busy={busy} onClose={reset}><CategoryForm busy={busy} categories={categories} editId={editId} form={form} reset={reset} setForm={setForm} setSlugWasEdited={setSlugWasEdited} slugWasEdited={slugWasEdited} submit={submit} /></FormDialog>
-      <EntityRows title="Product categories" items={categories} label={(category) => category.name} detail={(category) => category.slug} columns={[{ key: "name", label: "Category", value: (category) => category.name }, { key: "slug", label: "URL slug", value: (category) => category.slug }, { key: "order", label: "Display order", value: (category) => category.sortOrder }, { key: "status", label: "Status", value: (category) => category.isDeleted ? "Deleted" : category.isActive ? "Active" : "Inactive" }]} onEdit={(category) => { if (!category.isDeleted) edit(category); }} onDelete={(category) => { if (!category.isDeleted) return remove(category); }} extra={(category) => category.isDeleted ? <button className="button" onClick={() => restore(category)}>Restore</button> : <button className="button" onClick={() => toggleActivation(category)}>{category.isActive ? "Deactivate" : "Activate"}</button>} />
+
+      <EntityRows title="Product categories" items={categories} label={category => category.name} detail={category => category.slug} columns={[{
+        key: "name",
+        label: "Category",
+        value: category => category.name
+      }, {
+        key: "slug",
+        label: "URL slug",
+        value: category => category.slug
+      }, {
+        key: "order",
+        label: "Display order",
+        value: category => category.sortOrder
+      }, {
+        key: "status",
+        label: "Status",
+        value: category => category.isDeleted ? "Deleted" : category.isActive ? "Active" : "Inactive"
+      }]} onEdit={category => {
+        if (!category.isDeleted) edit(category);
+      }} onDelete={category => {
+        if (!category.isDeleted) return remove(category);
+      }} extra={category => category.isDeleted ? <button className="button" onClick={() => restore(category)}>Restore</button> : <button className="button" onClick={() => toggleActivation(category)}>{category.isActive ? "Deactivate" : "Activate"}</button>} toolbarActions={<FormDialog title="Category" editKey={editId} revision={message} busy={busy} onClose={reset}><CategoryForm busy={busy} categories={categories} editId={editId} form={form} reset={reset} setForm={setForm} setSlugWasEdited={setSlugWasEdited} slugWasEdited={slugWasEdited} submit={submit} /></FormDialog>} />
     </div>
     {error && <p className="field__error" role="alert">{error}</p>}{message && <p className="success-text" role="status">{message}</p>}
   </section>;

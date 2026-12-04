@@ -17,7 +17,8 @@ export const signInMessages = {
 
 function safeReturnRoute(value) {
   if (typeof value !== "string" || authRoutes.includes(value)) return routes.home;
-  if ([routes.productPagePrefix, routes.categoryPagePrefix, routes.orderDetailPrefix, routes.orderSummaryPrefix, routes.invoicePrefix].some((prefix) => value.startsWith(prefix) && isGuid(value.slice(prefix.length)))) return value;
+  if ([routes.productPagePrefix, routes.categoryPagePrefix, routes.orderDetailPrefix, routes.orderSummaryPrefix, routes.invoicePrefix, routes.wishlistDetailPrefix, routes.wishlistEditPrefix, routes.wishlistAddPrefix].some((prefix) => value.startsWith(prefix) && isGuid(value.slice(prefix.length)))) return value;
+  if (value.startsWith(routes.managedProductPrefix)) { const [productId, section] = value.slice(routes.managedProductPrefix.length).split(":"); if (isGuid(productId) && (!section || ["overview", "details", "variants", "tax", "images"].includes(section))) return value; }
   return Object.values(routes).includes(value) && !value.endsWith(":") ? value : routes.home;
 }
 

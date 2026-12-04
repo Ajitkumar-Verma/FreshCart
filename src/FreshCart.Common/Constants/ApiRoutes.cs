@@ -49,6 +49,7 @@ public static class ApiRoutes
     public const string SuperUsers = "api/superusers";
     public const string BootstrapSuperUser = "bootstrap";
     public const string Products = "api/products";
+    public const string ProductManagedList = "managed";
     public const string ProductById = "{productId:guid}";
     public const string ProductManageById = "managed/{productId:guid}";
     public const string ProductVariants = "api/products/{productId:guid}/variants";

@@ -10,6 +10,9 @@ public interface IProductService
     /// <summary>Returns one active product by its public GUID, or null when it does not exist.</summary>
     Task<Product?> GetByIdAsync(Guid productId, CancellationToken cancellationToken = default);
 
+    /// <summary>Lists non-deleted products only from shops the actor is authorized to manage.</summary>
+    Task<IReadOnlyList<Product>> GetManagedAsync(Guid actorUserId, CancellationToken cancellationToken = default);
+
     /// <summary>Returns one product from its manager-facing view after verifying shop ownership.</summary>
     Task<Product> GetManagedByIdAsync(Guid productId, Guid actorUserId, CancellationToken cancellationToken = default);
 

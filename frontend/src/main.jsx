@@ -20,6 +20,10 @@ import { ShopsPage } from "./pages/ShopsPage";
 import { AddressesPage } from "./pages/AddressesPage";
 import { ManagementPage } from "./pages/ManagementPage";
 import { CategoryProductsPage } from "./pages/CategoryProductsPage";
+import { WishlistEditorPage } from "./pages/WishlistEditorPage";
+import { WishlistDetailsPage } from "./pages/WishlistDetailsPage";
+import { WishlistAddProductPage } from "./pages/WishlistAddProductPage";
+import { ProductManagementPage } from "./pages/ProductManagementPage";
 import { WishlistsPage } from "./pages/WishlistsPage";
 import { ProductDetailPage } from "./pages/ProductDetailPage";
 import { AuthPage } from "./pages/AuthPage";
@@ -34,6 +38,7 @@ import "./style.css";
 import "./profile.css";
 import "./admin.css";
 import "./marketplace.css";
+import "./design-system.css";
 
 class ErrorBoundary extends React.Component {
   state = { hasError: false };
@@ -125,11 +130,12 @@ function App() {
     onAuthenticated={() => completeSignIn(target)}
   />;
   const protect = (content) => isAuthenticated ? content : signIn(route, true);
-  const management = (initialTab) => protect(<ManagementPage key={initialTab} roles={auth?.roles || []} initialTab={initialTab} />);
+  const management = (initialTab) => protect(<ManagementPage key={initialTab} roles={auth?.roles || []} initialTab={initialTab} onNavigate={navigate} />);
   const pages = {
     [routes.home]: <HomePage onNavigate={navigate} />,
     [routes.products]: <ProductsPage onNavigate={navigate} onBuyNow={buyNow} />,
     [routes.shops]: <ShopsPage />,
+    [routes.wishlistCreate]: protect(<WishlistEditorPage onNavigate={navigate} />),
     [routes.wishlists]: protect(<WishlistsPage onNavigate={navigate} />),
     [routes.checkout]: protect(<CheckoutPage onNavigate={navigate} />),
     [routes.cart]: protect(<CartPage onNavigate={navigate} />),
@@ -154,7 +160,7 @@ function App() {
     [routes.adminEmails]: management("emails"), [routes.adminOrders]: management("customer-orders"),
     [routes.adminReports]: management("reports"),
   };
-  const page = pages[route] || (route.startsWith(routes.orderDetailPrefix) ? protect(<OrderDetailsPage key={route} orderId={route.slice(routes.orderDetailPrefix.length)} onNavigate={navigate} roles={auth?.roles || []} />) : route.startsWith(routes.orderSummaryPrefix) ? protect(<OrderSummaryPage key={route} orderId={route.slice(routes.orderSummaryPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.invoicePrefix) ? protect(<InvoicePage key={route} orderId={route.slice(routes.invoicePrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.productSearchPrefix) ? <ProductsPage key={route} initialSearch={decodeURIComponent(route.slice(routes.productSearchPrefix.length))} onNavigate={navigate} onBuyNow={buyNow} /> : route.startsWith(routes.productPagePrefix) ? <ProductDetailPage key={route} productId={route.slice(routes.productPagePrefix.length)} onNavigate={navigate} onBuyNow={buyNow} /> : route.startsWith(routes.categoryPagePrefix)
+  const page = pages[route] || (route.startsWith(routes.wishlistDetailPrefix) ? protect(<WishlistDetailsPage key={route} wishlistId={route.slice(routes.wishlistDetailPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.wishlistEditPrefix) ? protect(<WishlistEditorPage key={route} wishlistId={route.slice(routes.wishlistEditPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.wishlistAddPrefix) ? protect(<WishlistAddProductPage key={route} wishlistId={route.slice(routes.wishlistAddPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.managedProductPrefix) ? protect(<ProductManagementPage key={route.slice(routes.managedProductPrefix.length).split(":")[0]} productId={route.slice(routes.managedProductPrefix.length).split(":")[0]} section={route.slice(routes.managedProductPrefix.length).split(":")[1] || "overview"} onNavigate={navigate} />) : route.startsWith(routes.orderDetailPrefix) ? protect(<OrderDetailsPage key={route} orderId={route.slice(routes.orderDetailPrefix.length)} onNavigate={navigate} roles={auth?.roles || []} />) : route.startsWith(routes.orderSummaryPrefix) ? protect(<OrderSummaryPage key={route} orderId={route.slice(routes.orderSummaryPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.invoicePrefix) ? protect(<InvoicePage key={route} orderId={route.slice(routes.invoicePrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.productSearchPrefix) ? <ProductsPage key={route} initialSearch={decodeURIComponent(route.slice(routes.productSearchPrefix.length))} onNavigate={navigate} onBuyNow={buyNow} /> : route.startsWith(routes.productPagePrefix) ? <ProductDetailPage key={route} productId={route.slice(routes.productPagePrefix.length)} onNavigate={navigate} onBuyNow={buyNow} /> : route.startsWith(routes.categoryPagePrefix)
     ? <CategoryProductsPage key={route} categoryId={route.slice(routes.categoryPagePrefix.length)} onNavigate={navigate} onBuyNow={buyNow} />
     : <HomePage onNavigate={navigate} />);
   return <AppShell route={route} onNavigate={navigate} isAuthenticated={isAuthenticated} roles={auth?.roles || []} user={auth} cartCount={cartCount} unreadCount={notifications.unread}>

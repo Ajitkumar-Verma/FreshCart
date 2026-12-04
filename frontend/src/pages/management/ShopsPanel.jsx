@@ -65,10 +65,7 @@ export function ShopsPanel({
     }
   };
   return <div className="workflow-grid">
-    <FormDialog title="Shop" editKey={editId} revision={action.revision} busy={action.busy} onClose={() => {
-      setEditId("");
-      setForm(initial.shop);
-    }}><ShopEditorForm editId={editId} form={form} saveShop={saveShop} setEditId={setEditId} setForm={setForm} /></FormDialog>
+
     <EntityRows items={shops} title="Shops" label={s => s.name} detail={s => `${s.slug} · ${["Pending", "Approved", "Suspended"][s.status] || "Shop"}`} onEdit={s => {
       setEditId(s.id);
       setForm({
@@ -86,14 +83,14 @@ export function ShopsPanel({
           status: s.status === 1 ? 2 : 1
         }), "Shop status updated.");
         reload();
-      }}>{s.status === 1 ? "Suspend" : "Approve"}</button><PlatformFeeForm shop={s} onSaved={reload} /></>} columns={managementColumns.shops} />
+      }}>{s.status === 1 ? "Suspend" : "Approve"}</button><PlatformFeeForm shop={s} onSaved={reload} /></>} columns={managementColumns.shops} toolbarActions={<FormDialog title="Shop" editKey={editId} revision={action.revision} busy={action.busy} onClose={() => {
+      setEditId("");
+      setForm(initial.shop);
+    }}><ShopEditorForm editId={editId} form={form} saveShop={saveShop} setEditId={setEditId} setForm={setForm} /></FormDialog>} />
     <div className="management-panel workflow-wide"><div className="panel-heading"><h3>Branches</h3><Select value={shopId} onChange={e => setShopId(e.target.value)} options={shops.map(s => ({
           value: s.id,
           label: s.name
-        }))} /></div><FormDialog title="Branch" editKey={branchEdit} revision={action.revision} busy={action.busy} onClose={() => {
-        setBranchEdit("");
-        setBranch(initial.branch);
-      }}><BranchEditorForm branch={branch} branchEdit={branchEdit} saveBranch={saveBranch} setBranch={setBranch} setBranchEdit={setBranchEdit} /></FormDialog><EntityRows items={branches} title="Branches" label={b => [b.name].join("")} detail={b => [b.addressLine, ", ", b.city, " \xB7 ", b.postalCode].join("")} onEdit={b => {
+        }))} /></div><EntityRows items={branches} title="Branches" label={b => [b.name].join("")} detail={b => [b.addressLine, ", ", b.city, " \xB7 ", b.postalCode].join("")} onEdit={b => {
         setBranchEdit(b.id);
         setBranch({
           name: b.name,
@@ -107,5 +104,8 @@ export function ShopsPanel({
       }} onDelete={async b => {
         await action.run(() => allApi.branches.remove(shopId, b.id), "Branch deleted.");
         loadBranches();
-      }} columns={managementColumns.branches} /></div>{action.alert}</div>;
+      }} columns={managementColumns.branches} toolbarActions={<FormDialog title="Branch" editKey={branchEdit} revision={action.revision} busy={action.busy} onClose={() => {
+        setBranchEdit("");
+        setBranch(initial.branch);
+      }}><BranchEditorForm branch={branch} branchEdit={branchEdit} saveBranch={saveBranch} setBranch={setBranch} setBranchEdit={setBranchEdit} /></FormDialog>} /></div>{action.alert}</div>;
 }

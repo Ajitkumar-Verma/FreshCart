@@ -2,6 +2,8 @@
 
 public sealed class Product
 {
+    public bool IsActive { get; set; }
+
     public bool TaxConfigured { get; set; }
 
     public decimal GstRate { get; set; }
@@ -17,6 +19,10 @@ public sealed class Product
     public Guid CategoryId { get; set; }
 
     public string? ImageUrl { get; set; }
+
+    public string? ShopName { get; set; }
+
+    public string? CategoryName { get; set; }
 
     public string Name { get; set; } = string.Empty;
 

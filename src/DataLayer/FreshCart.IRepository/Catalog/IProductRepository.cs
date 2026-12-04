@@ -10,6 +10,9 @@ public interface IProductRepository
     /// <summary>Loads one active catalog row by GUID using the catalog detail stored procedure.</summary>
     Task<Product?> GetByIdAsync(Guid productId, CancellationToken cancellationToken = default);
 
+    /// <summary>Lists all non-deleted products, including inactive products, within one shop.</summary>
+    Task<IReadOnlyList<Product>> GetManagedByShopAsync(Guid shopId, CancellationToken cancellationToken = default);
+
     /// <summary>Returns a product and default variant without storefront approval filters for owner management.</summary>
     Task<Product?> GetForManagementAsync(Guid productId, CancellationToken cancellationToken = default);
 

@@ -25,10 +25,7 @@ export function AdminPanel() {
   useEffect(() => {
     load();
   }, []);
-  return <div className="management-panel"><FormDialog title="Create account">{close => <ManagedUserCreate onCreated={async () => {
-        await load();
-        close();
-      }} />}</FormDialog>{editId && <FormDialog title="User" editKey={editId} revision={action.revision} busy={action.busy} onClose={() => {
+  return <div className="management-panel">{editId && <FormDialog title="User" editKey={editId} revision={action.revision} busy={action.busy} onClose={() => {
       setEditId("");
     }} hideTrigger><UserEditorForm action={action} editId={editId} form={form} load={load} setEditId={setEditId} setForm={setForm} /></FormDialog>}<EntityRows items={users} title="User accounts" columns={[{
       key: "name",
@@ -46,7 +43,7 @@ export function AdminPanel() {
       key: "phone",
       label: "Phone",
       value: user => user.phoneNumber || "—"
-    }]} label={u => [u.displayName].join("")} detail={u => ["Account ID: ", u.id].join("")} onEdit={u => {
+    }]} label={u => [u.displayName].join("")} detail={u => u.email} onEdit={u => {
       setEditId(u.id);
       setForm({
         email: u.email,
@@ -56,5 +53,8 @@ export function AdminPanel() {
     }} onDelete={async u => {
       await action.run(() => adminApi.deleteUser(u.id), "User deactivated.");
       load();
-    }} />{action.alert}</div>;
+    }} toolbarActions={<FormDialog title="Create account">{close => <ManagedUserCreate onCreated={async () => {
+        await load();
+        close();
+      }} />}</FormDialog>} />{action.alert}</div>;
 }

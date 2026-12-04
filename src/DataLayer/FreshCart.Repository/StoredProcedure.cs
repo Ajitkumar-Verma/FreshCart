@@ -35,6 +35,7 @@ public static class StoredProcedure
         public const string CategorySoftDelete = "dbo.Category_SoftDelete";
         public const string ProductGetAvailable = "dbo.Product_GetAvailable";
         public const string ProductGetById = "dbo.Product_GetById";
+        public const string ProductGetManagedByShop = "dbo.Product_GetManagedByShop";
         public const string ProductGetForManagement = "dbo.Product_GetForManagement";
         public const string ProductGetShopId = "dbo.Product_GetShopId";
         public const string ProductCreate = "dbo.Product_Create";

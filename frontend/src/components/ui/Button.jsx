@@ -1,1 +1,1 @@
-export function Button({ variant = "primary", children, ...props }) { return <button className={`button button--${variant}`} {...props}>{children}</button>; }
+export function Button({ variant = "primary", children, size = "medium", fullWidth = false, ...props }) { return <button className={`button button--${variant} button--${size}${fullWidth ? " button--block" : ""}`} {...props}>{children}</button>; }

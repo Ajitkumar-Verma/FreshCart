@@ -18,6 +18,28 @@ public sealed class ProductsController(
     IErrorLocalizer localizer,
     ILogger<ProductsController> logger) : ApiControllerBase(localizer, logger)
 {
+    /// <summary>Lists products from the authenticated actor's managed shops, including inactive products.</summary>
+    /// <param name="cancellationToken">Cancels the authorized product query.</param>
+    /// <response code="200">Products within the actor's managed shops.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="500">Products could not be loaded.</response>
+    [HttpGet(ApiRoutes.ProductManagedList)]
+    [Authorize]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Product>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetManaged(CancellationToken cancellationToken)
+    {
+        try
+        {
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+            return CreateSuccessResponse(await products.GetManagedAsync(GetActorId(), cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
     /// <summary>Lists active products, optionally filtered by shop, category, and search text.</summary>
     /// <param name="shopId">Optional shop GUID used to limit results.</param>
     /// <param name="categoryId">Optional category GUID used to limit results.</param>

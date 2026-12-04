@@ -9,7 +9,9 @@ BEGIN
         v.Id AS ProductVariantId,
         p.ShopId,
         p.CategoryId,
-        p.Name,
+        p.Name, p.IsActive,
+        shop.Name AS ShopName,
+        c.Name AS CategoryName,
         (SELECT TOP (1) image.ImageUrl
          FROM dbo.ProductImages AS image
          WHERE image.ProductId = p.Id AND image.IsDeleted = 0

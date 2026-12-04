@@ -33,7 +33,7 @@ export function CategoryProductsPage({ categoryId, onNavigate, onBuyNow }) {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    Promise.all([freshcartApi.listCategories(), allApi.browse.products({ categoryId, page })])
+    Promise.all([freshcartApi.listCategories(), allApi.browse.products({ categoryId, page, pageSize: 8 })])
       .then(([categoryResult, productResult]) => {
         if (!active) return;
         setCategory((categoryResult.data || []).find((item) => item.id === categoryId) || null);
@@ -45,7 +45,7 @@ export function CategoryProductsPage({ categoryId, onNavigate, onBuyNow }) {
     return () => { active = false; };
   }, [categoryId, page, revision]);
 
-  return <section className="section">
+  return <section className="section catalog-page">
     <button className="text-button category-back" onClick={() => onNavigate("products")}>← All products</button>
     <p className="eyebrow">FRESH BY CATEGORY</p>
     <h1>{category?.name || "Category"}</h1>

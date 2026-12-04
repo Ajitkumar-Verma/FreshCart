@@ -52,6 +52,24 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
             cancellationToken: cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Product>> GetManagedByShopAsync(Guid shopId, CancellationToken cancellationToken = default)
+    {
+        return await unitOfWork.WithConnectionAsync(
+            async (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Catalog.ProductGetManagedByShop,
+                    parameters: new
+                    {
+                        ShopId = shopId
+                    },
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return (await connection.QueryAsync<Product>(command)).AsList();
+            }, cancellationToken);
+    }
+
     public async Task<Product?> GetForManagementAsync(Guid productId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(

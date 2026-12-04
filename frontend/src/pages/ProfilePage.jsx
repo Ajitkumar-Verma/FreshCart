@@ -36,7 +36,7 @@ export function ProfilePage({ onSignedOut }) {
     } catch (exception) { setPasswordError(exception.message); }
     finally { setChanging(false); }
   };
-  return <section className="section narrow"><p className="eyebrow">YOUR ACCOUNT</p><h1>Make it yours.</h1>{profile.id && <p className="muted break-word">Account ID: {profile.id}</p>}
+  return <section className="section narrow"><p className="eyebrow">YOUR ACCOUNT</p><h1>Make it yours.</h1>
     <form className="form-card" onSubmit={save}><FormField label="Email"><TextInput type="email" required maxLength={256} value={profile.email || ""} onChange={(event) => setProfile({ ...profile, email: event.target.value })} /></FormField><FormField label="Display name"><TextInput required maxLength={160} value={profile.displayName || ""} onChange={(event) => setProfile({ ...profile, displayName: event.target.value })} /></FormField><FormField label="Phone"><TextInput maxLength={30} value={profile.phoneNumber || ""} onChange={(event) => setProfile({ ...profile, phoneNumber: event.target.value })} /></FormField><Button type="submit" disabled={saving}>{saving ? "Saving…" : "Save profile"}</Button>{message && <p role="status">{message}</p>}{error && <p className="field__error" role="alert">{error}</p>}</form>
     <AccountSecurity email={savedEmail} />
     <form className="form-card security-card" onSubmit={changePassword}><h2>Change password</h2><p className="muted">Use 12–128 characters. All your sessions will end after the change, and you’ll sign in again.</p>

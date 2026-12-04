@@ -32,6 +32,14 @@ public sealed class ProductService(
         return products.GetByIdAsync(productId, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Product>> GetManagedAsync(Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        var result = new List<Product>();
+        foreach (var shop in await shops.GetManagedByUserAsync(actorUserId, cancellationToken))
+            result.AddRange(await products.GetManagedByShopAsync(shop.Id, cancellationToken));
+        return result.OrderBy(product => product.Name).ThenBy(product => product.ProductId).ToArray();
+    }
+
     public async Task<Product> GetManagedByIdAsync(Guid productId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         if (productId == Guid.Empty) throw new ValidationAppException(AppErrorCodes.ProductIdInvalid);

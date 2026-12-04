@@ -74,10 +74,40 @@ export function ShopTeamPanel({
         value: shop.id,
         label: shop.name
       }))} /></FormField>
-    {shopId && <FormDialog title="Team member" editKey={editing} revision={message} busy={busy} onClose={reset}><ShopMemberForm act={act} busy={busy} candidates={candidates} editing={editing} page={page} query={query} reset={reset} roleName={roleName} selected={selected} setPage={setPage} setQuery={setQuery} setRoleName={setRoleName} setSelected={setSelected} shopId={shopId} /></FormDialog>}
+
     {error && <p className="field__error" role="alert">{error}</p>}{message && <p role="status">{message}</p>}
     {loadingMembers && <p role="status">Loading team…</p>}
-    <EntityRows title="Team members" items={members} label={(member) => member.userDisplayName || member.userEmail || "Team member"} detail={(member) => member.userEmail} columns={[{ key: "name", label: "Name", value: (member) => member.userDisplayName || member.userEmail }, { key: "email", label: "Email", value: (member) => member.userEmail }, { key: "role", label: "Shop role", value: (member) => member.roleName }, { key: "access", label: "Shop desk access", value: (member) => member.canUseShopDesk ? "Enabled" : "Application role required" }]} onEdit={(member) => { setEditing(member.id); setSelected({ userId: member.userId, displayName: member.userDisplayName, email: member.userEmail }); setRoleName(member.roleName); }} onDelete={(member) => act(async () => { await allApi.memberships.remove(shopId, member.id); if (editing === member.id) reset(); candidates.refresh(); }, "Member removed.")} />
+    <EntityRows context={{
+      shopName: shops.find(shop => shop.id === shopId)?.name
+    }} title="Team members" items={members} label={member => member.userDisplayName || member.userEmail || "Team member"} detail={member => member.userEmail} columns={[{
+      key: "name",
+      label: "Name",
+      value: member => member.userDisplayName || member.userEmail
+    }, {
+      key: "email",
+      label: "Email",
+      value: member => member.userEmail
+    }, {
+      key: "role",
+      label: "Shop role",
+      value: member => member.roleName
+    }, {
+      key: "access",
+      label: "Shop desk access",
+      value: member => member.canUseShopDesk ? "Enabled" : "Application role required"
+    }]} onEdit={member => {
+      setEditing(member.id);
+      setSelected({
+        userId: member.userId,
+        displayName: member.userDisplayName,
+        email: member.userEmail
+      });
+      setRoleName(member.roleName);
+    }} onDelete={member => act(async () => {
+      await allApi.memberships.remove(shopId, member.id);
+      if (editing === member.id) reset();
+      candidates.refresh();
+    }, "Member removed.")} toolbarActions={shopId && <FormDialog title="Team member" editKey={editing} revision={message} busy={busy} onClose={reset}><ShopMemberForm act={act} busy={busy} candidates={candidates} editing={editing} page={page} query={query} reset={reset} roleName={roleName} selected={selected} setPage={setPage} setQuery={setQuery} setRoleName={setRoleName} setSelected={setSelected} shopId={shopId} /></FormDialog>} />
     {shopId && !loadingMembers && !members.length && !error && <p className="muted">No team members added.</p>}
   </div>;
 }

@@ -3,11 +3,18 @@ CREATE PROCEDURE dbo.Browse_Products
 AS
 BEGIN
     SET NOCOUNT ON;
+    DECLARE @SearchPattern NVARCHAR(362) = N'%' + REPLACE(REPLACE(REPLACE(REPLACE(LTRIM(RTRIM(@Search)), N'~', N'~~'), N'%', N'~%'), N'_', N'~_'), N'[', N'~[') + N'%';
     SELECT   p.Id AS ProductId,
              v.Id AS ProductVariantId,
              p.ShopId,
              p.CategoryId,
-             p.Name,
+             p.Name, p.IsActive,
+             shop.Name AS ShopName,
+             c.Name AS CategoryName,
+             (SELECT TOP (1) image.ImageUrl
+              FROM dbo.ProductImages AS image
+              WHERE image.ProductId = p.Id AND image.IsDeleted = 0
+              ORDER BY image.SortOrder, image.InternalId) AS ImageUrl,
              p.Description,
              v.SKU,
              v.UnitName,
@@ -49,8 +56,12 @@ BEGIN
                   OR p.ShopId = @ShopId)
              AND (@CategoryId IS NULL
                   OR p.CategoryId = @CategoryId)
-             AND (@Search IS NULL
-                  OR p.Name LIKE N'%' + @Search + N'%')
+             AND (@Search IS NULL OR @Search = N''
+                  OR p.Name LIKE @SearchPattern ESCAPE N'~'
+                  OR p.Description LIKE @SearchPattern ESCAPE N'~'
+                  OR shop.Name LIKE @SearchPattern ESCAPE N'~'
+                  OR c.Name LIKE @SearchPattern ESCAPE N'~'
+                  OR v.SKU LIKE @SearchPattern ESCAPE N'~')
              AND (@MinimumPrice IS NULL
                   OR v.UnitPrice >= @MinimumPrice)
              AND (@MaximumPrice IS NULL

@@ -6,6 +6,10 @@ public sealed class AuditLogEntry
 
     public Guid ActorUserId { get; set; }
 
+    public string? ActorName { get; set; }
+
+    public string? EntityDisplayName { get; set; }
+
     public string Action { get; set; } = string.Empty;
 
     public string EntityName { get; set; } = string.Empty;

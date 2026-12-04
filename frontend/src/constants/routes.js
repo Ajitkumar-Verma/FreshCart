@@ -1,6 +1,7 @@
 export const routes = {
   verifyEmail: "verify-email",
   signIn: "sign-in", forgotPassword: "forgot-password", resetPassword: "reset-password", notifications: "notifications", adminEmails: "admin-emails", adminOrders: "admin-orders",
+  wishlistCreate: "wishlist-new", wishlistDetailPrefix: "wishlist:", wishlistEditPrefix: "wishlist-edit:", wishlistAddPrefix: "wishlist-add:", managedProductPrefix: "manage-product:",
   wishlists: "wishlists", productPagePrefix: "product:",
   checkout: "checkout", productSearchPrefix: "products:", orderDetailPrefix: "order:", orderSummaryPrefix: "order-summary:", invoicePrefix: "invoice:",
   buyNow: "buy-now",

@@ -213,6 +213,7 @@
     <Build Include="Stored Procedures\Product_GetAvailable.sql" />
     <Build Include="Stored Procedures\Product_GetById.sql" />
     <Build Include="Stored Procedures\Product_GetForManagement.sql" />
+    <Build Include="Stored Procedures\Product_GetManagedByShop.sql" />
     <Build Include="Stored Procedures\Product_GetShopId.sql" />
     <Build Include="Stored Procedures\Product_Create.sql" />
     <Build Include="Stored Procedures\ProductVariant_Create.sql" />
