@@ -24,7 +24,7 @@ Follow the [Windows setup and smoke checks](docs/GETTING_STARTED.md) to publish 
 | [`src/BusinessLayer/`](src/BusinessLayer/) | Service contracts and business rules |
 | [`src/DataLayer/`](src/DataLayer/) | Repository contracts, SQL Server access, and the SSDT database project |
 
-The API targets .NET 10. Install the matching SDK/runtime and follow the [requirements implementation and deployment guide](docs/REQUIREMENTS_IMPLEMENTATION.md). [Microsoft .NET support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)
+The API targets .NET 8. Install the matching SDK/runtime and follow the [requirements implementation and deployment guide](docs/REQUIREMENTS_IMPLEMENTATION.md). [Microsoft .NET support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)
 
 ## Developer guides
 

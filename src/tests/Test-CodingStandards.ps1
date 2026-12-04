@@ -62,7 +62,7 @@ $french = Get-Content -LiteralPath (Join-Path $source 'FreshCart.Common/Resource
 Assert-Standard (@(Compare-Object @($english.Keys | Sort-Object) @($french.Keys | Sort-Object)).Count -eq 0) 'English and French catalogs must contain the same message keys.'
 
 # These checks protect MVC validation and wire formats while changing DTO declaration styles.
-$common = if ($CommonAssembly) { $CommonAssembly } else { Join-Path $source 'FreshCart.Common/bin/Debug/net10.0/FreshCart.Common.dll' }
+$common = if ($CommonAssembly) { $CommonAssembly } else { Join-Path $source 'FreshCart.Common/bin/Debug/net8.0/FreshCart.Common.dll' }
 if (-not (Test-Path -LiteralPath $common)) { throw 'Build the API before running coding-standard checks.' }
 Add-Type -Path $common
 $expectedPaymentNames = @{

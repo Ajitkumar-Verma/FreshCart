@@ -4,8 +4,8 @@ Start with a local development database and test accounts. The basic catalog and
 
 ## 1. Install the tools and publish the database
 
-- Install .NET 10 SDK and ASP.NET Core 10 runtime; use a compatible IDE or the CLI.
-- Install Node.js 24+ with npm and PowerShell 7.6+ for release checks.
+- Install .NET 8 SDK and ASP.NET Core 10 runtime; use a compatible IDE or the CLI.
+- Install Node.js 24+ with npm and PowerShell 7.4+ for release checks.
 - Install Visual Studio with SQL Server Data Tools (SSDT) and use a SQL Server instance you control, such as LocalDB or SQL Server Express.
 
 In Visual Studio, open [FreshCart.sln](../FreshCart.sln), then right-click **FreshCart.Database** and choose **Publish**. Select your local SQL Server instance and a fresh database name such as `FreshCartDev`. Review the generated script before publishing. The [post-deployment script](../src/DataLayer/FreshCart.Database/Scripts/Script.PostDeployment.sql) seeds application roles and runs database setup scripts. The role seed does not create shoppers, shops, or products.
@@ -58,4 +58,10 @@ Open `http://localhost:5173`. The frontend uses `VITE_API_BASE_URL` and defaults
 
 ## December 4 update
 
-Publish the updated SQL project before restarting the .NET 10 API. Configure a database connection explicitly: the machine-specific default was removed. See [implementation details](REQUIREMENTS_IMPLEMENTATION.md) for webhook signing, verification email, durable keys, policies, release checks and remaining index/repository work.
+Publish the updated SQL project before restarting the .NET 8 API. Configure a database connection explicitly: the machine-specific default was removed. See [implementation details](REQUIREMENTS_IMPLEMENTATION.md) for webhook signing, verification email, durable keys, policies, release checks and remaining index/repository work.
+
+## Build with the current Visual Studio installation
+
+The application targets .NET 8 and supports the installed Visual Studio 2022 version 17.13. Close and reopen the solution after this target change so Visual Studio reloads its project references. Build the solution normally. No .NET 10 SDK is required.
+
+From the repository root, the optional standalone development command is `./src/scripts/Start-Api.ps1`. Add `-BuildOnly` to check the build, or `-Port 5090` to choose another port. It builds into an isolated output folder and does not stop any existing process.

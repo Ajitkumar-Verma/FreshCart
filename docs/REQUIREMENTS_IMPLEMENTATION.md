@@ -48,9 +48,9 @@ Whole-order support cases are for the customer and platform support. Shop staff 
 
 ## Runtime and settings
 
-Application projects now target .NET 10. Authentication and patched cryptography packages are pinned to 10.0.15; React/React DOM are pinned to the existing lockfile version, 19.3.1. Backend and production npm advisory checks reported zero known vulnerabilities. See [Microsoft’s support policy](https://dotnet.microsoft.com/en-us/platform/support/policy).
+Application projects now target .NET 8. Authentication is pinned to 8.0.34 and patched cryptography to 8.0.2; React/React DOM are pinned to the existing lockfile version, 19.3.1. Backend and production npm advisory checks reported zero known vulnerabilities. See [Microsoft’s support policy](https://dotnet.microsoft.com/en-us/platform/support/policy).
 
-Install .NET 10 SDK/runtime, PowerShell 7.6+, Node.js 24+, and Visual Studio MSBuild with SSDT. Use a compatible IDE or CLI for .NET 10. This session used an isolated SDK at `src/FreshCart.Api/obj/Dotnet10/dotnet.exe` without replacing the system installation.
+Install .NET 8 SDK/runtime, PowerShell 7.4+, Node.js 24+, and Visual Studio MSBuild with SSDT. The application was retargeted to .NET 8 at the project owner’s request for compatibility with the installed Visual Studio 2022 version 17.13. The installed standalone SDK can build this target; .NET 10 is no longer required.
 
 | Setting | Purpose |
 | --- | --- |
@@ -68,7 +68,7 @@ Verification fails after use, expiry, email changes (including changing away and
 
 1. Back up the intended database. Build SSDT and review the deployment report/script against that database before publishing. New tables cover checkout/event identity, tracking, returns/history and support; payment/user columns and focused procedures also change.
 2. Configure the database, gateway/webhook, email links and durable key storage. Private local configuration is no longer copied into build/publish output.
-3. Build/restart the matching .NET 10 API and restart/refresh the frontend. The user API on port 5089 was not stopped or restarted by this implementation.
+3. Build/restart the matching .NET 8 API and restart/refresh the frontend. The user API on port 5089 was not stopped or restarted by this implementation.
 4. Use Setup readiness and disposable accounts. Verify real gateway/webhook/email delivery separately from local fixtures.
 5. Configure each shop’s policies. Prices already include GST; reconcile the order summary, browser print and PDF without adding it twice.
 
@@ -84,8 +84,16 @@ Supply `-DotnetExecutable`, `-MSBuild`, `-SqlPackage` or `-FrontendPath` for dif
 
 ## Verification and remaining work
 
-Local API, SQL and frontend builds and coding standards passed. Disposable LocalDB/payment/SMTP checks passed for concurrent checkout/replay, receipt recovery, signed duplicate/late events, background capture, refund preservation, readiness permissions, pagination/ownership, stock alerts, tracking, return limits/history/refunds, private support/files, exact shop coupon reporting, email binding/reuse and immediate session revocation. Existing password and order-document/PDF/email regressions passed. No new tracked test files were added; existing runners accept isolated assembly paths and .NET 10 outputs.
+Local API, SQL and frontend builds and coding standards passed. Disposable LocalDB/payment/SMTP checks passed for concurrent checkout/replay, receipt recovery, signed duplicate/late events, background capture, refund preservation, readiness permissions, pagination/ownership, stock alerts, tracking, return limits/history/refunds, private support/files, exact shop coupon reporting, email binding/reuse and immediate session revocation. Existing password and order-document/PDF/email regressions passed. No new tracked test files were added; existing runners accept isolated assembly paths and .NET 8 outputs.
 
 ENG-02 retains two confirmed launch tasks: Identity login/token natural indexes declare keys beyond SQL Server’s 1,700-byte limit, and 1,081 generated/local-configuration files remain tracked. Readiness reports the index issue; strict release verification reports tracked-file counts without exposing values. No account keys were truncated, uniqueness weakened, local work deleted or credential values printed. Plan the index migration against a backed-up database. Privately review/untrack generated configuration copies and rotate any real exposed credentials before public release.
 
 TAX-01 is deferred by the chosen scope: retain purchase invoices and saved GST breakdowns. Statutory seller numbering, tax credit notes, e-invoicing, carrier APIs and automatic provider refunds require separately agreed accounting/provider requirements. No production deployment or live-provider certification was performed.
+
+## Visual Studio compatibility correction
+
+All six application projects target net8.0. Existing feature code and database contracts are unchanged by this correction. The setup, release workflow and existing check runners now use .NET 8. From src, use `./scripts/Start-Api.ps1 -BuildOnly` to build, or `./scripts/Start-Api.ps1` to build and run with the existing development settings. The standalone helper detects the target and installed SDK; it does not install software or stop an existing API.
+
+.NET 8 reached end of support on November 10, 2026. It is retained here by explicit owner choice for IDE compatibility; a supported-runtime upgrade remains a future deployment task. See the linked Microsoft support policy.
+
+The .NET 8 correction was verified with both the installed standalone SDK and Visual Studio 2022 17.13 MSBuild. Builds completed without warnings/errors. The 413-file standards check, existing password/order-document checks, and disposable checkout/payment/tracking/returns/support/session/GST/PDF workflows passed on .NET 8. The selected NuGet package audit reported no known vulnerabilities.

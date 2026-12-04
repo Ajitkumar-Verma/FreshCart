@@ -306,7 +306,7 @@ Tax implementation references: [CBIC invoice particulars](https://cbic-gst.gov.i
 
 ## December 4 reliability, operations and support APIs
 
-Publish the updated SSDT project and restart the .NET 10 API before using these routes. See [deployment/configuration and verification](REQUIREMENTS_IMPLEMENTATION.md). JSON successes/errors use the existing localized envelope. Protected reads use private/no-store caching. File downloads return file bytes on success and the JSON envelope on error.
+Publish the updated SSDT project and restart the .NET 8 API before using these routes. See [deployment/configuration and verification](REQUIREMENTS_IMPLEMENTATION.md). JSON successes/errors use the existing localized envelope. Protected reads use private/no-store caching. File downloads return file bytes on success and the JSON envelope on error.
 
 ### Persistent checkout and payment recovery
 

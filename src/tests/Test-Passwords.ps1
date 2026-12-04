@@ -65,7 +65,7 @@ try {
     $freshCartSmtpExecutable = (Get-Process -Id $PID).Path
     $freshCartSmtpScript = Join-Path $PSScriptRoot 'Start-TestSmtp.ps1'
     $freshCartSmtpJob = Start-Process $freshCartSmtpExecutable -ArgumentList '-NoProfile', '-File', ('"' + $freshCartSmtpScript + '"'), '-Port', "$SmtpPort", '-AcceptAll', '-MessageDirectory', ('"' + $freshCartOutput + '"') -WindowStyle Hidden -PassThru
-    if (-not $ApiAssembly) { $ApiAssembly = Join-Path $freshCartSource 'FreshCart.Api/bin/Debug/net10.0/FreshCart.Api.dll' }
+    if (-not $ApiAssembly) { $ApiAssembly = Join-Path $freshCartSource 'FreshCart.Api/bin/Debug/net8.0/FreshCart.Api.dll' }
     $freshCartProcess = Start-Process dotnet -ArgumentList ('"' + $ApiAssembly + '"') -WorkingDirectory (Join-Path $freshCartSource 'FreshCart.Api') -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $freshCartOutput 'api.log') -RedirectStandardError (Join-Path $freshCartOutput 'api-error.log')
     $ready = $false
     for ($attempt = 0; $attempt -lt 30; $attempt++) {

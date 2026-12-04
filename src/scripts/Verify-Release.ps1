@@ -1,5 +1,5 @@
 param(
-    [string] $DotnetExecutable = 'dotnet',
+    [string] $DotnetExecutable = '',
     [string] $MSBuild = '',
     [string] $FrontendPath = '',
     [string] $SqlPackage = '',
@@ -16,7 +16,8 @@ New-Item -ItemType Directory -Path $freshCartOutput -Force | Out-Null
 $freshCartStaleConfig = Join-Path $freshCartOutput 'appsettings.Local.json'
 if (Test-Path -LiteralPath $freshCartStaleConfig) { Remove-Item -LiteralPath $freshCartStaleConfig }
 if (-not $FrontendPath) { $FrontendPath = Join-Path $freshCartRoot 'frontend' }
-$freshCartDotnet = (Get-Command $DotnetExecutable -ErrorAction Stop).Source
+. (Join-Path $PSScriptRoot 'Resolve-Dotnet.ps1')
+$freshCartDotnet = Resolve-FreshCartDotnet -SourceRoot $freshCartSource -Executable $DotnetExecutable
 $freshCartOriginalPath = $env:PATH
 
 function Assert-ReleaseExit([string] $Step) {
@@ -28,8 +29,8 @@ try {
     $env:PATH = (Split-Path $freshCartDotnet) + [IO.Path]::PathSeparator + $freshCartOriginalPath
     $freshCartSdk = & $freshCartDotnet --version
     Assert-ReleaseExit 'SDK check'
-    if ([version]($freshCartSdk -replace '-.*$', '') -lt [version]'10.0') { throw 'Install the .NET 10 SDK or supply -DotnetExecutable.' }
-    if ([Environment]::Version.Major -lt 10) { throw 'Use PowerShell 7.6 or newer for the reflection-based standards check.' }
+    if ([version]($freshCartSdk -replace '-.*$', '') -lt [version]'8.0') { throw 'Install the .NET 8 SDK or supply -DotnetExecutable.' }
+    if ([Environment]::Version.Major -lt 8) { throw 'Use PowerShell 7.4 or newer for the reflection-based standards check.' }
 
     Write-Host 'Checking repository hygiene without reading credential values.'
     $freshCartTracked = & git -C $freshCartRoot ls-files -- 'work' 'frontend/.env.local' ':(glob)**/appsettings.Local.json'

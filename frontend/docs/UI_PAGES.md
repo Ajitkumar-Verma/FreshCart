@@ -104,4 +104,4 @@ Checkout preserves its per-user/per-mode request ID in tab storage until complet
 
 Returns start disabled. A return does not send money, rewrite billed GST or automatically restock goods. Verification does not block shopping. A failed attachment upload leaves the saved reply intact.
 
-Publish the updated SQL project and restart the matching .NET 10 API before using these screens. See [implementation/deployment evidence](../../docs/REQUIREMENTS_IMPLEMENTATION.md). Browser keyboard/mobile checks remain manual acceptance items; build and API checks are recorded separately.
+Publish the updated SQL project and restart the matching .NET 8 API before using these screens. See [implementation/deployment evidence](../../docs/REQUIREMENTS_IMPLEMENTATION.md). Browser keyboard/mobile checks remain manual acceptance items; build and API checks are recorded separately.

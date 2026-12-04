@@ -92,7 +92,7 @@ See the [complete UI page guide](../frontend/docs/UI_PAGES.md) and [API referenc
 
 ### Technical setup
 
-- [ ] Install .NET 10 SDK/runtime, PowerShell 7.6+, Node.js 24+ and the repository's development prerequisites and follow [Getting started](GETTING_STARTED.md).
+- [ ] Install .NET 8 SDK/runtime, PowerShell 7.4+, Node.js 24+ and the repository's development prerequisites and follow [Getting started](GETTING_STARTED.md).
 - [ ] Build and publish the current SSDT SQL project to the intended development database.
 - [ ] Configure the database connection, JWT signing configuration, API URL, frontend URL, and allowed CORS origins.
 - [ ] Build/restart the API after backend changes and refresh the frontend after UI changes.
@@ -243,7 +243,7 @@ These are the agreed requirements with source status updated after the December 
 
 PAY-01 through PAY-03 should be designed together before enabling automated production recovery. An unknown external payment outcome must be reconciled rather than treated as proof that no payment/order exists.
 
-The runtime now targets .NET 10; health/readiness endpoints and password/verification rate limits exist. Confirmed Identity index-width and tracked generated/local-configuration findings remain launch tasks. No account keys were truncated or local work deleted.
+The runtime now targets .NET 8; health/readiness endpoints and password/verification rate limits exist. Confirmed Identity index-width and tracked generated/local-configuration findings remain launch tasks. No account keys were truncated or local work deleted.
 
 ### Next improvements
 
@@ -329,7 +329,7 @@ Every implementation task must follow [Architecture rules](ARCHITECTURE_RULES.md
 - Define how a new requirement preserves historical orders, access boundaries, rounding, rollback, and existing clients.
 - Mark future operations as proposed in the API guide until implemented. Document any new fields, procedures, configuration, and deployment steps alongside the feature.
 
-The implementation adds matching API, service, repository, SQL and React features. Publish the database and restart the matching API before using new screens. Existing check runners were adapted for .NET 10; no new tracked test files were added. No hosted Site or production deployment was performed.
+The implementation adds matching API, service, repository, SQL and React features. Publish the database and restart the matching API before using new screens. Existing check runners were adapted for .NET 8; no new tracked test files were added. No hosted Site or production deployment was performed.
 
 For each completed requirement, record the implementation date, affected layers, deployment/configuration needs, verification result, and remaining limitations. Keep this guide's status table and [UI guide](../frontend/docs/UI_PAGES.md) current. Preserve the [dated project review](PROJECT_REVIEW.md) as historical evidence.
 

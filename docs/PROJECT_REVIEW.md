@@ -57,3 +57,9 @@ The standards check passed across 292 active C# files. It also checked SQL objec
 The application targets .NET 10 and now has health/readiness, release automation, persistent checkout recovery, signed payment events/polling, manual tracking, configured returns/history, refund progress, email/session controls, pagination, thresholds, CSV exports and private support/files. API/SQL/frontend builds, 413-file standards checks, package audits and disposable workflow regressions passed. Existing password/order-document regressions passed. See [implementation evidence](REQUIREMENTS_IMPLEMENTATION.md).
 
 Identity natural-key index-width findings remain confirmed; no truncation or uniqueness migration was applied. There are still 1,081 tracked generated/local-configuration files. Privately review/untrack copies and handle any real credential exposure before public release. Strict verification reports the count without reading values. Hosted CI, production migration and live gateway/email certification were not performed.
+
+## Visual Studio compatibility correction — December 4
+
+After the owner requested .NET 8, all application targets, framework-specific dependencies, existing check-runner paths and CI setup were changed to net8.0. This supersedes the earlier .NET 10 runtime selection while preserving the implemented application features. Visual Studio 2022 17.13 is the installed IDE. .NET 8 is out of support as of November 10, 2026; a supported-runtime upgrade remains a future deployment task.
+
+Retarget verification passed using installed Visual Studio MSBuild and the standalone SDK: all six projects produced net8.0 outputs. Coding standards (413 files), password/order-document regressions, payment recovery, shipment/return/refund/support access boundaries, verification/session controls and GST-inclusive snapshots/PDF checks passed. No application feature or database schema changes were required for retargeting.
