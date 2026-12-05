@@ -61,3 +61,17 @@ After building the API and SQL project, run `./tests/Test-Passwords.ps1` from `s
 Profile exposes email verification and active sign-ins. Configure EmailVerification:VerifyUrl, SMTP and a protected durable DataProtection:KeyDirectory shared between replicas. Tickets expire after one hour, bind to account/email/credential versions and cannot be reused. Shopping remains available to unverified accounts.
 
 Access tokens now carry session_id and require an active persisted family plus the existing security stamp. Owned session reads expose IDs/timestamps/isCurrent, never token hashes. Ending another session immediately invalidates its access and refresh tokens. Password recovery/change still revokes every session. Current-session local sign-out clears browser credentials. See [API additions](API_DOCUMENTATION.md#december-4-reliability-operations-and-support-apis).
+
+## Shared SMTP and account emails
+
+The selected Gmail server, port 587, STARTTLS, sender address and SMTP username are in src/FreshCart.Api/appsettings.json. The SMTP password remains outside the repository in Development User Secrets or the deployment secret Smtp__Password. Local verification/reset/order destinations are in appsettings.Development.json; production must supply its trusted HTTPS frontend destinations. The same scoped IEmailSender/SmtpEmailSender transport is used by every mail workflow.
+
+| Event | Email behavior |
+| --- | --- |
+| Customer registration, platform-admin creation/bootstrap, managed-account creation | After commit, attempt a localized welcome email and a separate expiring verification link when configured. |
+| Forgot password | Existing generic response; send a 30-minute account-bound reset link only for an existing account. |
+| Successful reset/change password | After commit and session revocation, attempt a security confirmation containing neither the password nor reset tokens. |
+| Manual email verification | Existing one-hour verification link with its existing error and rate-limit behavior. |
+| Order/payment/status/cancellation/refund/tracking/return/support changes | Existing persisted order email queue and retry worker, using the shared SMTP configuration. |
+
+Account welcome, automatic verification and password confirmations are immediate bounded attempts, not persistent queued mail. Their transport failures are logged by type and do not roll back a completed account/password operation. Verification can be resent from Profile. Failed or duplicate account creation and rejected password updates do not send these confirmations. Order email retry behavior is unchanged. See src/FreshCart.Api/README.Email.md for Windows setup and delivery checks.

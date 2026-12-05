@@ -2,6 +2,14 @@
 
 SMTP sends verification links, password-reset links and order emails. The Identity index migration is a separate database task and does not configure email.
 
+## Shared configuration and email workflows
+
+appsettings.json contains the selected Gmail host, port, STARTTLS setting, sender and SMTP username. The password stays empty in that file; Smtp:Password is supplied by local User Secrets in Development or Smtp__Password/deployment secrets in production. No SMTP credential is stored in the database. appsettings.Development.json defines the localhost verification, reset and order links; configure trusted HTTPS destinations separately for deployment. Environment variables and User Secrets can override these defaults.
+
+All email paths use IEmailSender/SmtpEmailSender. AccountEmailService sends a welcome message and requests the existing expiring verification link after successful self-registration, platform-administrator creation/bootstrap and managed-account creation. Reset/change password sends a security confirmation after commit; passwords and reset tokens are never included in that confirmation. Forgot password and manual verification keep their existing token and failure behavior. Order placement/status/payment/cancellation/refund/support messages continue through the persisted order email queue and its retry worker.
+
+Account welcome, automatic verification and password-update confirmations are bounded immediate attempts after commit, not queued messages. A transport failure is logged by type without account credentials and does not undo the completed account/password operation. Customers can request another verification or reset link. Order email retries remain separate. Localhost email links must be opened on the computer running the frontend.
+
 ## Details to provide
 
 Share the provider, SMTP host, port, security mode, sender email/name, SMTP username, trusted frontend URLs and test recipient. Do not share passwords or API keys in chat or source control.

@@ -10,7 +10,7 @@ public interface IUserManagementService
     /// <summary>Returns one active account or raises a not-found application error.</summary>
     Task<ManagedUserResponse> GetByIdAsync(Guid userId, CancellationToken cancellationToken = default);
 
-    /// <summary>Creates an account with an allowed non-administrator role.</summary>
+    /// <summary>Creates an account with an allowed non-administrator role and attempts welcome/verification emails after commit.</summary>
     Task<ManagedUserResponse> CreateAsync(CreateManagedUserRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>Updates an account profile without changing its role or password.</summary>

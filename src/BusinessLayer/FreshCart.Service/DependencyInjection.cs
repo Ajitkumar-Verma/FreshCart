@@ -30,6 +30,7 @@ public static class DependencyInjection
     {
         services.AddHttpClient<IRazorpayGateway, RazorpayGateway>();
         services.AddScoped<IEmailSender, SmtpEmailSender>();
+        services.AddScoped<IAccountEmailService, AccountEmailService>();
         // Business services are scoped so they share request-scoped repositories and unit of work.
         services.AddScoped<IProductService, ProductService>();
         services.AddScoped<IProductImageService, ProductImageService>();

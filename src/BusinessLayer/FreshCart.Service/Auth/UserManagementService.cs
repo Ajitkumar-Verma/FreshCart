@@ -4,6 +4,7 @@ using FreshCart.Common.Exceptions;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Auth;
 using FreshCart.IService.Auth;
+using FreshCart.IService.Notifications;
 using Microsoft.AspNetCore.Identity;
 using System.Data;
 
@@ -13,6 +14,7 @@ public sealed class UserManagementService(
     IUserRepository users,
     IPasswordHasher<UserAccount> passwordHasher,
     IIdGenerator idGenerator,
+    IAccountEmailService accountEmails,
     IUnitOfWork unitOfWork) : IUserManagementService
 {
     private static readonly string[] AssignableRoles = [AppRoles.Customer, AppRoles.ShopOwner, AppRoles.ShopStaff];
@@ -55,6 +57,7 @@ public sealed class UserManagementService(
         };
         account.PasswordHash = passwordHasher.HashPassword(account, request.Password);
 
+        ManagedUserResponse response;
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
@@ -65,15 +68,16 @@ public sealed class UserManagementService(
 
             await users.CreateAsync(account, cancellationToken);
             await users.AssignRoleAsync(account.Id, roleId, cancellationToken);
-            var response = await GetByIdAsync(account.Id, cancellationToken);
+            response = await GetByIdAsync(account.Id, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
-            return response;
         }
         catch
         {
             await unitOfWork.RollbackAsync(CancellationToken.None);
             throw;
         }
+        await accountEmails.SendWelcomeAsync(account, cancellationToken);
+        return response;
     }
 
     public async Task<ManagedUserResponse> UpdateAsync(Guid userId, UpdateManagedUserRequest request, Guid updatedBy, CancellationToken cancellationToken = default)

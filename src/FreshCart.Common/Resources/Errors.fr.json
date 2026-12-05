@@ -179,5 +179,9 @@
   "support_case_closed": "Ce dossier est fermé. Rouvrez-le avant de répondre ou de joindre un fichier.",
   "order_email_support_title": "Réponse à votre demande concernant une commande",
   "order_email_support_body": "Une nouvelle réponse concerne la commande {0}, dossier : {1}.",
-  "profile_picture_invalid": "Choisissez une photo de profil JPEG ou PNG valide de 2 Mo maximum."
+  "profile_picture_invalid": "Choisissez une photo de profil JPEG ou PNG valide de 2 Mo maximum.",
+  "account_welcome_email_title": "Bienvenue sur FreshCart",
+  "account_welcome_email_body": "Bonjour {0},\nVotre compte FreshCart a été créé. Vous pouvez découvrir les commerces locaux et gérer vos commandes. Si la vérification par e-mail est disponible, un message séparé contient votre lien. Si vous n'avez pas créé ce compte, contactez l'assistance FreshCart.",
+  "password_changed_email_title": "Votre mot de passe FreshCart a été modifié",
+  "password_changed_email_body": "Bonjour {0},\nVotre mot de passe FreshCart a été modifié. Les sessions de connexion existantes ont été révoquées. Si vous n'êtes pas à l'origine de ce changement, utilisez Mot de passe oublié sur la page de connexion et contactez l'assistance. FreshCart ne vous demandera jamais d'envoyer votre mot de passe par e-mail."
 }

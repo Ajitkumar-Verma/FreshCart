@@ -179,5 +179,9 @@
   "support_case_closed": "This case is closed. Reopen it before replying or attaching a file.",
   "order_email_support_title": "Reply to your order support case",
   "order_email_support_body": "There is a new reply for order {0}, case: {1}.",
-  "profile_picture_invalid": "Choose a valid JPEG or PNG profile picture no larger than 2 MB."
+  "profile_picture_invalid": "Choose a valid JPEG or PNG profile picture no larger than 2 MB.",
+  "account_welcome_email_title": "Welcome to FreshCart",
+  "account_welcome_email_body": "Hello {0},\nYour FreshCart account has been created. You can now browse local shops and manage your orders. If email verification is available, a separate message contains your verification link. If you did not create this account, contact FreshCart support.",
+  "password_changed_email_title": "Your FreshCart password was updated",
+  "password_changed_email_body": "Hello {0},\nYour FreshCart password was successfully updated. Existing sign-in sessions have been revoked. If you did not make this change, use Forgot password on the FreshCart sign-in page and contact support. FreshCart will never ask you to send your password by email."
 }

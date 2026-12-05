@@ -25,6 +25,7 @@ public sealed class PasswordService(
     IPasswordHasher<UserAccount> passwordHasher,
     IDataProtectionProvider protection,
     IEmailSender emailSender,
+    IAccountEmailService accountEmails,
     IOptions<PasswordRecoveryOptions> recoveryOptions,
     IOptions<SmtpOptions> smtpOptions,
     IErrorLocalizer localizer,
@@ -83,11 +84,13 @@ public sealed class PasswordService(
             throw new ValidationAppException(PasswordPolicy.InvalidResetToken);
         }
 
+        UserAccount user;
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
-            var user = await users.GetByIdAsync(ticket.UserId, cancellationToken);
-            if (user is null || user.NormalizedEmail != request.Email.Trim().ToUpperInvariant()
+            user = await users.GetByIdAsync(ticket.UserId, cancellationToken)
+                ?? throw new ValidationAppException(PasswordPolicy.InvalidResetToken);
+            if (user.NormalizedEmail != request.Email.Trim().ToUpperInvariant()
                 || user.NormalizedEmail != ticket.NormalizedEmail || user.SecurityStamp != ticket.SecurityStamp)
                 throw new ValidationAppException(PasswordPolicy.InvalidResetToken);
             await UpdatePasswordAsync(user, request.NewPassword, cancellationToken);
@@ -98,15 +101,17 @@ public sealed class PasswordService(
             await unitOfWork.RollbackAsync(CancellationToken.None);
             throw;
         }
+        await accountEmails.SendPasswordChangedAsync(user, cancellationToken);
     }
 
     public async Task ChangeAsync(Guid userId, ChangePasswordRequest request, CancellationToken cancellationToken = default)
     {
         ValidatePassword(request.NewPassword);
+        UserAccount user;
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
-            var user = await users.GetByIdAsync(userId, cancellationToken) ?? throw new UnauthorizedAppException();
+            user = await users.GetByIdAsync(userId, cancellationToken) ?? throw new UnauthorizedAppException();
             if (passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.CurrentPassword) == PasswordVerificationResult.Failed)
                 throw new ValidationAppException(PasswordPolicy.CurrentPasswordInvalid);
             await UpdatePasswordAsync(user, request.NewPassword, cancellationToken);
@@ -117,6 +122,7 @@ public sealed class PasswordService(
             await unitOfWork.RollbackAsync(CancellationToken.None);
             throw;
         }
+        await accountEmails.SendPasswordChangedAsync(user, cancellationToken);
     }
 
     public async Task<bool> IsSessionValidAsync(Guid userId, string? securityStamp, CancellationToken cancellationToken = default)

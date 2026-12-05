@@ -4,6 +4,7 @@ using FreshCart.Common.Configuration;
 using FreshCart.Common.Exceptions;
 using FreshCart.IRepository.Auth;
 using FreshCart.IService.Auth;
+using FreshCart.IService.Notifications;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using System.Data;
@@ -19,6 +20,7 @@ public sealed class AuthService(
     IRefreshTokenRepository refreshTokens,
     IOptions<BootstrapOptions> bootstrapOptions,
     IOptions<JwtOptions> jwtOptions,
+    IAccountEmailService accountEmails,
     FreshCart.Common.Persistence.IIdGenerator idGenerator,
     FreshCart.Common.Persistence.IUnitOfWork unitOfWork) : IAuthService
 {
@@ -93,6 +95,7 @@ public sealed class AuthService(
 
     private async Task<AuthResponse> CreateAccountAsync(UserAccount user, string roleName, bool requireFirstRoleAssignment, CancellationToken cancellationToken)
     {
+        AuthResponse response;
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
@@ -114,15 +117,16 @@ public sealed class AuthService(
             await users.AssignRoleAsync(user.Id, roleId.Value, cancellationToken);
 
             var roles = await users.GetRolesAsync(user.Id, cancellationToken);
-            var response = await IssueTokenPairAsync(user, roles, cancellationToken);
+            response = await IssueTokenPairAsync(user, roles, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
-            return response;
         }
         catch
         {
             await unitOfWork.RollbackAsync(CancellationToken.None);
             throw;
         }
+        await accountEmails.SendWelcomeAsync(user, cancellationToken);
+        return response;
     }
 
     private UserAccount MakeUser(string email, string displayName, string? phoneNumber, string password)
