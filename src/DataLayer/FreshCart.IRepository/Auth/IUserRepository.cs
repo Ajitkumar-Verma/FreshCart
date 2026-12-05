@@ -4,6 +4,12 @@ namespace FreshCart.IRepository.Auth;
 
 public interface IUserRepository
 {
+    /// <summary>Returns the picture bytes of an active account or null when no picture is set.</summary>
+    Task<ProfilePicture?> GetProfilePictureAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Replaces or clears the picture of an active account and reports whether it exists.</summary>
+    Task<bool> SetProfilePictureAsync(Guid userId, byte[]? content, string? contentType, CancellationToken cancellationToken = default);
+
     /// <summary>Finds a non-deleted account by normalized email for credential verification.</summary>
     Task<UserAccount?> GetByNormalizedEmailAsync(string normalizedEmail, CancellationToken cancellationToken = default);
 

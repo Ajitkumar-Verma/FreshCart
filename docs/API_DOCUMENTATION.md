@@ -414,3 +414,15 @@ GET /api/products/managed requires authentication and returns non-deleted produc
 Catalog product responses now include isActive, shopName and categoryName alongside imageUrl. The paged Browse_Products procedure also returns images, so product cards use the same actual image metadata as product details. Both unpaged search and paged query search match product name, description, shop name, category name or default-variant SKU. SQL wildcard characters %, _ and [ are escaped as literal input. Existing public activation, approval and stock/price/category filters remain enforced.
 
 Admin audit-log responses add actorName and entityDisplayName, resolving related records for readable activity views. Technical keys remain in API contracts for compatibility and are not rendered by the frontend. Existing admin authorization and date/account/action filters are unchanged.
+
+## Private profile pictures
+
+All operations require a valid bearer session and derive the owner from its subject; there is no user-ID parameter. GET /api/account/profile now includes hasProfilePicture. Existing PUT profile fields are unchanged.
+
+| Method | Route | Request / result |
+| --- | --- | --- |
+| GET | /api/account/profile/picture | JPEG/PNG bytes, no-store and nosniff; 404 when absent |
+| POST | /api/account/profile/picture | multipart/form-data file, JPEG/PNG up to 2 MiB; 200 boolean envelope |
+| DELETE | /api/account/profile/picture | Clear the picture; 200 boolean envelope, including when already absent |
+
+Errors use the standard localized envelope: 400 invalid file (profile_picture_invalid) or multipart size/binding failure (validation_error), 401 absent/revoked session, 404 unavailable account/picture, 500 unexpected failure. The upload body limit includes 64 KiB of multipart overhead. File signatures and bounded stream reads are enforced by ProfilePictureService. Auth_UserPictureGet and Auth_UserPictureSet read/write only the current active account in AspNetUsers; profile responses never include the binary contents. Deploy the two nullable picture columns and stored procedures with the database project before starting the updated API. Photos are small private account data stored in the database and included in its backups.

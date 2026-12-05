@@ -60,3 +60,10 @@ Build the API, database and frontend. Run the existing frontend and coding-stand
 Shops and Branches always use two stacked full-width grids with matching toolbar/table dimensions. Put the named shop scope selector inside the Branches toolbar beside Search and Add branch. Do not mix a half-width Shops card with a spanning Branches card. Zones and delivery time windows retain their equal side-by-side layout at wide widths.
 
 Input-and-action rows must use FieldActionRow: put labels above the input, align the medium action with the 40px control row, and place helper/error text underneath. Do not bottom-align the button against the combined label/input/hint height. Narrow screens may put the action on its own following row.
+
+## Profile and delivery addresses
+
+- Profile is a read-only overview with named links to separate routes for Personal details, Profile picture, Remove picture, Change password, Email verification and Active sign-ins. Do not place these forms together on the overview.
+- Delivery addresses use a full-width Saved addresses grid with Search and Add address in its toolbar. View, Create, Edit, Delete confirmation and Set default confirmation have separate routes. Keep the selected address internal; render recipient/location names, never IDs. Reuse AccountPageLayout, AddressForm, AddressSummary and AccountFormActions.
+- ProfileAvatar is shared by the profile and account header. Read private photo bytes using the authenticated API client and a temporary object URL; revoke URLs on cleanup, clear the avatar on sign-out, and fall back to initials. Do not put photos or bearer tokens in public image URLs, local storage or form JSON.
+- Picture upload accepts JPEG/PNG up to 2 MB and previews before Save. The API verifies the size and file signature; binary data and its type are persisted by named stored procedures. Picture events refresh the header/overview after saving or removal. Preserve drafts on failure and use the shared five-second API error toasts.

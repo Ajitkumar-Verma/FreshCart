@@ -90,6 +90,8 @@ public static class StoredProcedure
 
     public static class Auth
     {
+        public const string UserPictureGet = "dbo.Auth_UserPictureGet";
+        public const string UserPictureSet = "dbo.Auth_UserPictureSet";
         public const string UserPasswordUpdate = "dbo.Auth_UserPasswordUpdate";
         public const string RefreshTokenRevokeAll = "dbo.Auth_RefreshTokenRevokeAll";
         public const string RefreshTokenGetActive = "dbo.Auth_RefreshTokenGetActive";

@@ -1,4 +1,4 @@
-﻿namespace FreshCart.Common.Constants;
+namespace FreshCart.Common.Constants;
 
 public static class AppErrorCodes
 {
@@ -90,5 +90,6 @@ public static class AppErrorCodes
     public const string OrderStatusSyncConflict = "order_status_sync_conflict";
     public const string DisputeOrderNotDelivered = "dispute_order_not_delivered";
     public const string DisputeAlreadyExists = "dispute_already_exists";
+    public const string ProfilePictureInvalid = "profile_picture_invalid";
     public const string RequestSucceeded = "request_succeeded";
 }

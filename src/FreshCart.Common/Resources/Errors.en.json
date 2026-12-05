@@ -178,5 +178,6 @@
   "support_attachment_invalid": "Use a PNG, JPEG or PDF up to 5 MB. Each case allows 10 files and 25 MB in total.",
   "support_case_closed": "This case is closed. Reopen it before replying or attaching a file.",
   "order_email_support_title": "Reply to your order support case",
-  "order_email_support_body": "There is a new reply for order {0}, case: {1}."
+  "order_email_support_body": "There is a new reply for order {0}, case: {1}.",
+  "profile_picture_invalid": "Choose a valid JPEG or PNG profile picture no larger than 2 MB."
 }

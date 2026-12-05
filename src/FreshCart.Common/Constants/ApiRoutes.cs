@@ -140,6 +140,7 @@ public static class ApiRoutes
     public const string RefundSettlement = "{refundId:guid}/settlement";
     public const string Account = "api/account";
     public const string AccountProfile = "profile";
+    public const string AccountProfilePicture = "profile/picture";
     public const string ShopInventoryLowStock = "low-stock";
     public const string AuditLogs = "api/audit-logs";
     public const string ShopReports = "api/shops/{shopId:guid}/reports";

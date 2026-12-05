@@ -1,4 +1,4 @@
-﻿using Dapper;
+using Dapper;
 using FreshCart.Common.Auth;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Auth;
@@ -8,6 +8,44 @@ namespace FreshCart.Repository.Auth;
 
 public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
 {
+    public Task<ProfilePicture?> GetProfilePictureAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        return unitOfWork.WithConnectionAsync(
+            (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Auth.UserPictureGet,
+                    parameters: new
+                    {
+                        UserId = userId
+                    },
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return connection.QuerySingleOrDefaultAsync<ProfilePicture>(command);
+            }, cancellationToken);
+    }
+
+    public Task<bool> SetProfilePictureAsync(Guid userId, byte[]? content, string? contentType, CancellationToken cancellationToken = default)
+    {
+        return unitOfWork.WithConnectionAsync(
+            (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Auth.UserPictureSet,
+                    parameters: new
+                    {
+                        UserId = userId,
+                        Content = content,
+                        ContentType = contentType
+                    },
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return connection.QuerySingleAsync<bool>(command);
+            }, cancellationToken);
+    }
+
     public async Task UpdatePasswordAsync(Guid userId, string passwordHash, string securityStamp, CancellationToken cancellationToken = default)
     {
         await unitOfWork.WithConnectionAsync(

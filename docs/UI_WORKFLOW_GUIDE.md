@@ -78,3 +78,13 @@ Details show curated names and business information instead of raw IDs or intern
 ## Local API version and product loading
 
 If GET /api/products/managed returns 404, check that the running Swagger includes that exact list route; the older managed/{productId} detail route alone does not provide the list. Rebuild and restart the API that owns port 5089. The catalog now shows loading state and a visible Retry action when it cannot load, rather than silently presenting an empty grid. Shops and Branches are equal full-width grids stacked in order, with the branch shop selector inside its toolbar.
+
+## Your profile and delivery addresses
+
+Open Account → Your profile to see your picture, name, email and phone. Choose a card for Personal details, Profile picture, Change password, Email verification, Active sign-ins or Delivery addresses. Each opens its own page; Cancel and breadcrumbs return without saving.
+
+On Profile picture, select a JPEG/PNG up to 2 MB, review the preview and Save picture. The saved photo appears in the profile and account header after refresh/sign-in too. Remove picture opens a separate confirmation page and restores initials. Pictures are available only to the signed-in owner.
+
+Delivery addresses starts with a searchable grid. Add address opens a new page; a row opens details. Its three-dot menu opens View, Edit, Make default or Delete. Default and Delete require confirmation on a dedicated page. Existing order snapshots retain their original shipping details. After saving, return to the list and continue checkout.
+
+Flow: Account → Profile overview → Selected action page → Save/confirm → Profile overview. Account → Delivery addresses → Add / View → Edit / Set default / Delete → Saved addresses → Checkout.

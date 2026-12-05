@@ -66,6 +66,7 @@ public static class DependencyInjection
         services.AddScoped<FreshCart.IService.Operations.IListQueryService, FreshCart.Service.Operations.ListQueryService>();
         services.AddScoped<IAccountSecurityService, AccountSecurityService>();
         services.AddScoped<IUserManagementService, UserManagementService>();
+        services.AddScoped<IProfilePictureService, ProfilePictureService>();
         services.AddScoped<IAuditLogService, AuditLogService>();
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IJwtTokenService, JwtTokenService>();

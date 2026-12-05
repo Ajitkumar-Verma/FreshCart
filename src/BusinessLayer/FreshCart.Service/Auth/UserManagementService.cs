@@ -145,6 +145,7 @@ public sealed class UserManagementService(
         new()
         {
             Id = user.Id,
+            HasProfilePicture = user.HasProfilePicture,
             Email = user.Email,
             DisplayName = user.DisplayName,
             PhoneNumber = user.PhoneNumber,

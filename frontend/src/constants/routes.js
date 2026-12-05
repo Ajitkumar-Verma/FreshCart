@@ -6,6 +6,8 @@ export const routes = {
   checkout: "checkout", productSearchPrefix: "products:", orderDetailPrefix: "order:", orderSummaryPrefix: "order-summary:", invoicePrefix: "invoice:",
   buyNow: "buy-now",
   home: "home", products: "products", shops: "shops", cart: "cart", orders: "orders",
+  profileEdit: "profile-edit", profilePicture: "profile-picture", profilePictureRemove: "profile-picture-remove", profilePassword: "profile-password", profileEmail: "profile-email", profileSessions: "profile-sessions",
+  addressCreate: "address-new", addressDetailPrefix: "address:", addressEditPrefix: "address-edit:", addressDeletePrefix: "address-delete:", addressDefaultPrefix: "address-default:",
   profile: "profile", management: "management", addresses: "addresses", categoryPagePrefix: "category:",
   adminUsers: "admin-users", adminRefunds: "admin-refunds", adminDisputes: "admin-disputes",
   adminReviews: "admin-reviews", adminProducts: "admin-products", adminCategories: "admin-categories", adminInventory: "admin-inventory", adminReports: "admin-reports", adminAudit: "admin-audit",

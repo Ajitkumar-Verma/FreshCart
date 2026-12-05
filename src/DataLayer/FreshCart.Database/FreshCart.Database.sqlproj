@@ -97,6 +97,8 @@
     <Build Include="Tables\AspNetUserLogins.sql" />
     <Build Include="Tables\AspNetUserRoles.sql" />
     <Build Include="Tables\AspNetUsers.sql" />
+    <Build Include="Stored Procedures\Auth_UserPictureGet.sql" />
+    <Build Include="Stored Procedures\Auth_UserPictureSet.sql" />
     <Build Include="Tables\AspNetUserTokens.sql" />
     <Build Include="Tables\RefreshTokens.sql" />
     <Build Include="Tables\AuditLogs.sql" />

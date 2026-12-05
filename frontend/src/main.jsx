@@ -18,6 +18,13 @@ import { EmailVerificationPage } from "./pages/EmailVerificationPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { ShopsPage } from "./pages/ShopsPage";
 import { AddressesPage } from "./pages/AddressesPage";
+import { AddressEditorPage } from "./pages/AddressEditorPage";
+import { AddressDetailsPage } from "./pages/AddressDetailsPage";
+import { AddressActionPage } from "./pages/AddressActionPage";
+import { ProfileEditPage } from "./pages/ProfileEditPage";
+import { ProfilePicturePage } from "./pages/ProfilePicturePage";
+import { ProfilePasswordPage } from "./pages/ProfilePasswordPage";
+import { ProfileSecurityPage } from "./pages/ProfileSecurityPage";
 import { ManagementPage } from "./pages/ManagementPage";
 import { CategoryProductsPage } from "./pages/CategoryProductsPage";
 import { WishlistEditorPage } from "./pages/WishlistEditorPage";
@@ -145,9 +152,16 @@ function App() {
       onDirectCancel={() => { directPurchase.clear(); setDirectSelection(null); navigate(routes.products); }}
     /> : <section className="section narrow"><h1>Choose a product to buy now.</h1><button className="button button--primary" onClick={() => navigate(routes.products)}>Browse products</button></section>),
     [routes.orders]: protect(<OrdersPage roles={auth?.roles || []} onNavigate={navigate} />),
-    [routes.addresses]: protect(<AddressesPage onContinueCheckout={() => navigate(directPurchase.read() ? routes.buyNow : routes.checkout)} />),
+    [routes.addresses]: protect(<AddressesPage onNavigate={navigate} onContinueCheckout={() => navigate(directPurchase.read() ? routes.buyNow : routes.checkout)} />),
     [routes.verifyEmail]: <EmailVerificationPage onNavigate={navigate} />,
-    [routes.profile]: protect(<ProfilePage onSignedOut={signedOut} />),
+    [routes.profile]: protect(<ProfilePage onNavigate={navigate} onSignedOut={signedOut} />),
+    [routes.profileEdit]: protect(<ProfileEditPage onNavigate={navigate} />),
+    [routes.profilePicture]: protect(<ProfilePicturePage key="upload" onNavigate={navigate} />),
+    [routes.profilePictureRemove]: protect(<ProfilePicturePage key="remove" removing onNavigate={navigate} />),
+    [routes.profilePassword]: protect(<ProfilePasswordPage onNavigate={navigate} onSignedOut={signedOut} />),
+    [routes.profileEmail]: protect(<ProfileSecurityPage key="email" section="email" onNavigate={navigate} />),
+    [routes.profileSessions]: protect(<ProfileSecurityPage key="sessions" section="sessions" onNavigate={navigate} />),
+    [routes.addressCreate]: protect(<AddressEditorPage onNavigate={navigate} />),
     [routes.signIn]: signIn(),
     [routes.forgotPassword]: <ForgotPasswordPage onNavigate={navigate} />,
     [routes.resetPassword]: <ResetPasswordPage onNavigate={navigate} onPasswordReset={signedOut} />,
@@ -160,7 +174,7 @@ function App() {
     [routes.adminEmails]: management("emails"), [routes.adminOrders]: management("customer-orders"),
     [routes.adminReports]: management("reports"),
   };
-  const page = pages[route] || (route.startsWith(routes.wishlistDetailPrefix) ? protect(<WishlistDetailsPage key={route} wishlistId={route.slice(routes.wishlistDetailPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.wishlistEditPrefix) ? protect(<WishlistEditorPage key={route} wishlistId={route.slice(routes.wishlistEditPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.wishlistAddPrefix) ? protect(<WishlistAddProductPage key={route} wishlistId={route.slice(routes.wishlistAddPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.managedProductPrefix) ? protect(<ProductManagementPage key={route.slice(routes.managedProductPrefix.length).split(":")[0]} productId={route.slice(routes.managedProductPrefix.length).split(":")[0]} section={route.slice(routes.managedProductPrefix.length).split(":")[1] || "overview"} onNavigate={navigate} />) : route.startsWith(routes.orderDetailPrefix) ? protect(<OrderDetailsPage key={route} orderId={route.slice(routes.orderDetailPrefix.length)} onNavigate={navigate} roles={auth?.roles || []} />) : route.startsWith(routes.orderSummaryPrefix) ? protect(<OrderSummaryPage key={route} orderId={route.slice(routes.orderSummaryPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.invoicePrefix) ? protect(<InvoicePage key={route} orderId={route.slice(routes.invoicePrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.productSearchPrefix) ? <ProductsPage key={route} initialSearch={decodeURIComponent(route.slice(routes.productSearchPrefix.length))} onNavigate={navigate} onBuyNow={buyNow} /> : route.startsWith(routes.productPagePrefix) ? <ProductDetailPage key={route} productId={route.slice(routes.productPagePrefix.length)} onNavigate={navigate} onBuyNow={buyNow} /> : route.startsWith(routes.categoryPagePrefix)
+  const page = pages[route] || (route.startsWith(routes.addressDetailPrefix) ? protect(<AddressDetailsPage key={route} addressId={route.slice(routes.addressDetailPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.addressEditPrefix) ? protect(<AddressEditorPage key={route} addressId={route.slice(routes.addressEditPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.addressDeletePrefix) ? protect(<AddressActionPage key={route} action="delete" addressId={route.slice(routes.addressDeletePrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.addressDefaultPrefix) ? protect(<AddressActionPage key={route} action="default" addressId={route.slice(routes.addressDefaultPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.wishlistDetailPrefix) ? protect(<WishlistDetailsPage key={route} wishlistId={route.slice(routes.wishlistDetailPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.wishlistEditPrefix) ? protect(<WishlistEditorPage key={route} wishlistId={route.slice(routes.wishlistEditPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.wishlistAddPrefix) ? protect(<WishlistAddProductPage key={route} wishlistId={route.slice(routes.wishlistAddPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.managedProductPrefix) ? protect(<ProductManagementPage key={route.slice(routes.managedProductPrefix.length).split(":")[0]} productId={route.slice(routes.managedProductPrefix.length).split(":")[0]} section={route.slice(routes.managedProductPrefix.length).split(":")[1] || "overview"} onNavigate={navigate} />) : route.startsWith(routes.orderDetailPrefix) ? protect(<OrderDetailsPage key={route} orderId={route.slice(routes.orderDetailPrefix.length)} onNavigate={navigate} roles={auth?.roles || []} />) : route.startsWith(routes.orderSummaryPrefix) ? protect(<OrderSummaryPage key={route} orderId={route.slice(routes.orderSummaryPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.invoicePrefix) ? protect(<InvoicePage key={route} orderId={route.slice(routes.invoicePrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.productSearchPrefix) ? <ProductsPage key={route} initialSearch={decodeURIComponent(route.slice(routes.productSearchPrefix.length))} onNavigate={navigate} onBuyNow={buyNow} /> : route.startsWith(routes.productPagePrefix) ? <ProductDetailPage key={route} productId={route.slice(routes.productPagePrefix.length)} onNavigate={navigate} onBuyNow={buyNow} /> : route.startsWith(routes.categoryPagePrefix)
     ? <CategoryProductsPage key={route} categoryId={route.slice(routes.categoryPagePrefix.length)} onNavigate={navigate} onBuyNow={buyNow} />
     : <HomePage onNavigate={navigate} />);
   return <AppShell route={route} onNavigate={navigate} isAuthenticated={isAuthenticated} roles={auth?.roles || []} user={auth} cartCount={cartCount} unreadCount={notifications.unread}>

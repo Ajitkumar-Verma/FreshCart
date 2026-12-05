@@ -1,4 +1,4 @@
-﻿CREATE TABLE dbo.AspNetUsers
+CREATE TABLE dbo.AspNetUsers
 (
     Id                   UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_AspNetUsers_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId           BIGINT IDENTITY(1,1) NOT NULL,
@@ -18,6 +18,8 @@
     LockoutEnabled       bit NOT NULL DEFAULT 0,
     AccessFailedCount    int NOT NULL DEFAULT 0,
     DisplayName          nvarchar(160) NULL,
+    ProfilePicture       VARBINARY(MAX) NULL,
+    ProfilePictureContentType VARCHAR(32) NULL,
     CreatedBy            UNIQUEIDENTIFIER NULL,
     CreatedOn            DATETIME2(7) NOT NULL CONSTRAINT DF_AspNetUsers_CreatedOn DEFAULT (SYSUTCDATETIME()),
     CreatedDate          DATE NOT NULL CONSTRAINT DF_AspNetUsers_CreatedDate DEFAULT (CONVERT(date, SYSUTCDATETIME())),

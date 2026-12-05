@@ -1,14 +1,28 @@
-import { gstStates } from "../constants/gstStates";
 import { useEffect, useState } from "react";
 import { allApi } from "../apis/allApi";
+import { DataGrid } from "../components/ui/DataGrid";
 import { Button } from "../components/ui/Button";
-import { FormField, Select, TextInput } from "../components/ui/FormField";
+import { Icon } from "../components/ui/Icon";
+import { AccountPageLayout } from "../components/account/AccountPageLayout";
+import { routes } from "../constants/routes";
 
-const blank = { label: "Home", recipientName: "", phone: "", addressLine: "", city: "", postalCode: "", stateCode: "", isDefault: false };
-export function AddressesPage({ onContinueCheckout }) {
-  const [items, setItems] = useState([]); const [form, setForm] = useState(blank); const [editId, setEditId] = useState(""); const [error, setError] = useState(""); const [message, setMessage] = useState("");
-  const load = async () => { try { const result = await allApi.addresses.list(); setItems(result.data || []); } catch (e) { setError(e.message); } };
-  useEffect(() => { load(); }, []);
-  const save = async (e) => { e.preventDefault(); setError(""); try { if (editId) await allApi.addresses.update(editId, form); else await allApi.addresses.create(form); setMessage(editId ? "Address updated." : "Address added."); setEditId(""); setForm(blank); load(); } catch (err) { setError(err.message); } };
-  return <section className="section narrow"><p className="eyebrow">YOUR DELIVERY DETAILS</p><h1>Addresses.</h1>{onContinueCheckout && <Button variant="secondary" onClick={onContinueCheckout}>Continue direct checkout</Button>}<form className="form-card" onSubmit={save}><h2>{editId ? "Edit address" : "Add an address"}</h2><div className="form-grid">{[["label", "Label"], ["recipientName", "Recipient"], ["phone", "Phone"], ["city", "City"], ["postalCode", "Postal code"]].map(([key, label]) => <FormField key={key} label={label}><TextInput required value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} /></FormField>)}</div><FormField label="State / Union territory" hint="Used to calculate CGST/SGST or IGST for your delivery."><Select required value={form.stateCode || ""} onChange={(event) => setForm({ ...form, stateCode: event.target.value })} options={gstStates} /></FormField><FormField label="Address line"><TextInput required value={form.addressLine} onChange={(e) => setForm({ ...form, addressLine: e.target.value })} /></FormField><label className="check-row"><input type="checkbox" checked={form.isDefault} onChange={(e) => setForm({ ...form, isDefault: e.target.checked })} />Make this my default address</label><Button type="submit">{editId ? "Save changes" : "Add address"}</Button>{editId && <button type="button" className="text-button" onClick={() => { setEditId(""); setForm(blank); }}>Cancel</button>}{error && <p className="field__error">{error}</p>}{message && <p className="success-text">{message}</p>}</form><div className="management-panel"><h2>Saved addresses</h2>{items.map((item) => <div className="user-row" key={item.id}><div><strong>{item.label}{item.isDefault ? " · Default" : ""}</strong><small>{item.recipientName} · {item.addressLine}, {item.city} {item.postalCode} · {item.phone}{item.stateCode && ` · ${gstStates.find((state) => state.value === item.stateCode)?.label || item.stateCode}`}</small></div><div className="workflow-actions">{!item.isDefault && <button className="text-button" onClick={async () => { await allApi.addresses.setDefault(item.id); load(); }}>Make default</button>}<button className="text-button" onClick={() => { setEditId(item.id); setForm({ label: item.label, recipientName: item.recipientName, phone: item.phone, addressLine: item.addressLine, city: item.city, postalCode: item.postalCode, stateCode: item.stateCode || "", isDefault: item.isDefault }); }}>Edit</button><button className="text-button danger-text" onClick={async () => { if (window.confirm("Delete this address?")) { try { await allApi.addresses.remove(item.id); load(); } catch (e) { setError(e.message); } } }}>Delete</button></div></div>)}{!items.length && <p className="muted">Add an address to check out.</p>}</div></section>;
+export function AddressesPage({ onNavigate, onContinueCheckout }) {
+  const [items, setItems] = useState([]), [loading, setLoading] = useState(true), [error, setError] = useState("");
+  useEffect(() => { let active = true; allApi.addresses.list().then((result) => { if (active) setItems(result.data || []); }).catch((exception) => { if (active) setError(exception.message); }).finally(() => { if (active) setLoading(false); }); return () => { active = false; }; }, []);
+  const open = (address) => onNavigate(routes.addressDetailPrefix + address.id);
+  return <AccountPageLayout title="Delivery addresses" onNavigate={onNavigate} wide>
+    {error && <p role="alert">{error}</p>}<div className="management-panel"><DataGrid title="Saved addresses" items={items} loading={loading} columns={[
+      { key: "label", label: "Label", value: (item) => item.label },
+      { key: "recipient", label: "Recipient", value: (item) => item.recipientName },
+      { key: "address", label: "Delivery location", value: (item) => item.addressLine + ", " + item.city + " " + item.postalCode },
+      { key: "default", label: "Default", value: (item) => item.isDefault ? "Default" : "—", width: 100 },
+    ]} onRowClick={open} toolbarActions={<Button variant="secondary" onClick={() => onNavigate(routes.addressCreate)}><Icon name="plus" size={17} />Add address</Button>} actions={(item) => [
+      { label: "View details", onClick: () => open(item) },
+      { label: "Edit", onClick: () => onNavigate(routes.addressEditPrefix + item.id) },
+      !item.isDefault && { label: "Make default", onClick: () => onNavigate(routes.addressDefaultPrefix + item.id) },
+      { label: "Delete", danger: true, onClick: () => onNavigate(routes.addressDeletePrefix + item.id) },
+    ]} /></div>
+    {!loading && !error && !items.length && <p className="muted">Add a delivery address to continue with checkout.</p>}
+    {onContinueCheckout && items.length > 0 && <div className="account-form-actions"><Button variant="secondary" onClick={onContinueCheckout}>Continue to checkout</Button></div>}
+  </AccountPageLayout>;
 }

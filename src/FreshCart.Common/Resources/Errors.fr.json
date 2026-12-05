@@ -178,5 +178,6 @@
   "support_attachment_invalid": "Utilisez un PNG, JPEG ou PDF de 5 Mo au maximum. Chaque dossier accepte 10 fichiers et 25 Mo au total.",
   "support_case_closed": "Ce dossier est fermé. Rouvrez-le avant de répondre ou de joindre un fichier.",
   "order_email_support_title": "Réponse à votre demande concernant une commande",
-  "order_email_support_body": "Une nouvelle réponse concerne la commande {0}, dossier : {1}."
+  "order_email_support_body": "Une nouvelle réponse concerne la commande {0}, dossier : {1}.",
+  "profile_picture_invalid": "Choisissez une photo de profil JPEG ou PNG valide de 2 Mo maximum."
 }
