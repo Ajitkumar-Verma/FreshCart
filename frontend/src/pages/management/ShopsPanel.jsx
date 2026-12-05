@@ -64,7 +64,7 @@ export function ShopsPanel({
       loadBranches();
     }
   };
-  return <div className="workflow-grid">
+  return <div className="shop-branch-layout">
 
     <EntityRows items={shops} title="Shops" label={s => s.name} detail={s => `${s.slug} · ${["Pending", "Approved", "Suspended"][s.status] || "Shop"}`} onEdit={s => {
       setEditId(s.id);
@@ -87,25 +87,30 @@ export function ShopsPanel({
       setEditId("");
       setForm(initial.shop);
     }}><ShopEditorForm editId={editId} form={form} saveShop={saveShop} setEditId={setEditId} setForm={setForm} /></FormDialog>} />
-    <div className="management-panel workflow-wide"><div className="panel-heading"><h3>Branches</h3><Select value={shopId} onChange={e => setShopId(e.target.value)} options={shops.map(s => ({
-          value: s.id,
-          label: s.name
-        }))} /></div><EntityRows items={branches} title="Branches" label={b => [b.name].join("")} detail={b => [b.addressLine, ", ", b.city, " \xB7 ", b.postalCode].join("")} onEdit={b => {
-        setBranchEdit(b.id);
-        setBranch({
-          name: b.name,
-          addressLine: b.addressLine,
-          city: b.city,
-          postalCode: b.postalCode,
-          latitude: b.latitude ?? "",
-          longitude: b.longitude ?? "",
-          isActive: b.isActive
-        });
-      }} onDelete={async b => {
-        await action.run(() => allApi.branches.remove(shopId, b.id), "Branch deleted.");
-        loadBranches();
-      }} columns={managementColumns.branches} toolbarActions={<FormDialog title="Branch" editKey={branchEdit} revision={action.revision} busy={action.busy} onClose={() => {
+    <EntityRows items={branches} title="Branches" label={b => [b.name].join("")} detail={b => [b.addressLine, ", ", b.city, " \xB7 ", b.postalCode].join("")} onEdit={b => {
+      setBranchEdit(b.id);
+      setBranch({
+        name: b.name,
+        addressLine: b.addressLine,
+        city: b.city,
+        postalCode: b.postalCode,
+        latitude: b.latitude ?? "",
+        longitude: b.longitude ?? "",
+        isActive: b.isActive
+      });
+    }} onDelete={async b => {
+      await action.run(() => allApi.branches.remove(shopId, b.id), "Branch deleted.");
+      loadBranches();
+    }} columns={managementColumns.branches} toolbarActions={<><Select value={shopId} onChange={event => {
+        setShopId(event.target.value);
+        setBranches([]);
         setBranchEdit("");
         setBranch(initial.branch);
-      }}><BranchEditorForm branch={branch} branchEdit={branchEdit} saveBranch={saveBranch} setBranch={setBranch} setBranchEdit={setBranchEdit} /></FormDialog>} /></div>{action.alert}</div>;
+      }} options={shops.map(s => ({
+        value: s.id,
+        label: s.name
+      }))} aria-label="Shop for branches" className="input scope-select" /><FormDialog title="Branch" editKey={branchEdit} revision={action.revision} busy={action.busy} onClose={() => {
+        setBranchEdit("");
+        setBranch(initial.branch);
+      }}><BranchEditorForm branch={branch} branchEdit={branchEdit} saveBranch={saveBranch} setBranch={setBranch} setBranchEdit={setBranchEdit} /></FormDialog></>} />{action.alert}</div>;
 }

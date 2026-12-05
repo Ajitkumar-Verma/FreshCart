@@ -15,6 +15,7 @@ Apply these rules when adding or changing any customer or management screen. Con
 - A single resource grid uses the available content width. Two related grids use equal columns at wide widths and stack at smaller widths. Use bounded vertical scrolling and horizontal scrolling when columns cannot fit.
 - Use fixed table layout and column definitions. Keep action width fixed. Reserve scrollbar space on the document and grid so searching, loading or an empty result cannot move headers or the toolbar.
 - Keep the title/count on the left. Search, the optional filter control and Create/Add belong in that grid's toolbar, with Create/Add on the right. Do not place a detached create button above a different resource or below the grid.
+- Pass create/edit dialogs through EntityRows.toolbarActions so their Add trigger shares the search row and common medium control size. Coupon management follows this same pattern; its title is Coupons because both active and inactive records can appear.
 - Use the same light surface for grid containers, empty states and their surrounding resource sections. Avoid nested boxes with different background shades and redundant padding.
 - Row names open their supported editor/detail route. The three-dot menu groups supported actions; never expose actions the API does not implement.
 
@@ -52,3 +53,10 @@ The header search accepts product name, description, shop name, category name or
 Product management uses GET /api/products/managed. The service determines manageable shops and repository calls use the named Product_GetManagedByShop procedure. Customer accounts without manageable shops receive an empty list. No authorization decisions belong only in the UI.
 
 Build the API, database and frontend. Run the existing frontend and coding-standards checks, then exercise changed workflows with disposable local data. Browser checks should include laptop/mobile geometry, equal column widths before and after an empty search, filter apply/close/reopen/reset, outside-click dismissal, named record details and the separate pages. Do not add tracked test files unless the owner requests them.
+
+
+## Shops and branches
+
+Shops and Branches always use two stacked full-width grids with matching toolbar/table dimensions. Put the named shop scope selector inside the Branches toolbar beside Search and Add branch. Do not mix a half-width Shops card with a spanning Branches card. Zones and delivery time windows retain their equal side-by-side layout at wide widths.
+
+Input-and-action rows must use FieldActionRow: put labels above the input, align the medium action with the 40px control row, and place helper/error text underneath. Do not bottom-align the button against the combined label/input/hint height. Narrow screens may put the action on its own following row.

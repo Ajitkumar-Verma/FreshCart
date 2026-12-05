@@ -73,3 +73,8 @@ Advanced filters now open a shared popup. Choose fields and click Apply to close
 Wishlists now open separate list, detail, create/edit and add-product pages. Open a named product row in management to reach its overview; choose Details, Packs & prices, GST or Images. Inactive products remain available by name in the authorized management grid.
 
 Details show curated names and business information instead of raw IDs or internal flags. Grid columns and toolbar positions stay fixed for empty search results. Create/Add appears beside Search in each grid, including the paired zones/time-window grids. Product pages request eight compact cards, four per row at laptop widths, with a separate pagination row and a 24px gap. The storefront uses a forest/leaf produce palette with white panels and consistent medium controls. See [frontend rules](FRONTEND_ARCHITECTURE_RULES.md) for the implementation contract.
+
+
+## Local API version and product loading
+
+If GET /api/products/managed returns 404, check that the running Swagger includes that exact list route; the older managed/{productId} detail route alone does not provide the list. Rebuild and restart the API that owns port 5089. The catalog now shows loading state and a visible Retry action when it cannot load, rather than silently presenting an empty grid. Shops and Branches are equal full-width grids stacked in order, with the branch shop selector inside its toolbar.

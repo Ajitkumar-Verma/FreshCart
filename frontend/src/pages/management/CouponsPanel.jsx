@@ -54,10 +54,10 @@ export function CouponsPanel({
       load();
     }
   };
-  return <div className="workflow-grid"><FormDialog title="Coupon" editKey={editId} revision={action.revision} busy={action.busy} onClose={() => {
+  return <div><EntityRows toolbarActions={<FormDialog title="Coupon" editKey={editId} revision={action.revision} busy={action.busy} onClose={() => {
       setEditId("");
       setForm(blank);
-    }}><CouponEditorForm blank={blank} editId={editId} form={form} isAdmin={isAdmin} save={save} setEditId={setEditId} setForm={setForm} shops={shops} /></FormDialog><EntityRows items={items} title="Active coupons" label={c => c.code} detail={c => `${c.discountType === 0 ? `${c.discountValue}%` : `₹${c.discountValue}`} · ${c.isActive ? "Active" : "Inactive"}`} onEdit={c => {
+    }}><CouponEditorForm blank={blank} editId={editId} form={form} isAdmin={isAdmin} save={save} setEditId={setEditId} setForm={setForm} shops={shops} /></FormDialog>} items={items} title="Coupons" label={c => c.code} detail={c => `${c.discountType === 0 ? `${c.discountValue}%` : `₹${c.discountValue}`} · ${c.isActive ? "Active" : "Inactive"}`} onEdit={c => {
       setEditId(c.id);
       setForm({
         ...c,
