@@ -90,3 +90,7 @@ Build the API, then run these commands from `src`:
 ```
 
 The standards check scans active C# source for record/init declarations, mutable DTO properties, interface documentation, layer imports, and repository parameter formatting. It checks SQL object filenames and project includes, resource-key parity, request-property validation, and JSON compatibility. It covers these selected rules; code review is still required for business rules, authorization, transaction scope, and SQL workflow design. The API regressions exercise password recovery/session revocation and combined checkout/documents/email delivery using temporary databases.
+
+## Frontend architecture and interaction rules
+
+All frontend work must also follow [FreshCart frontend architecture and design rules](FRONTEND_ARCHITECTURE_RULES.md): explicit human-readable detail fields, fixed and full-width grids, Create actions in the toolbar, shared medium controls, filter popups with Apply/Reset and retained state, separate wishlist/product-management routes, compact eight-product pages, shared produce-store color tokens and accessible menus/dialogs. Technical identifiers remain internal; authorized APIs return related display names.

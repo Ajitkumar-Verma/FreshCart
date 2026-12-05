@@ -1,0 +1,54 @@
+# FreshCart frontend architecture and design rules
+
+Apply these rules when adding or changing any customer or management screen. Continue following [the application architecture rules](ARCHITECTURE_RULES.md), including .NET 8, class get/set DTOs, scoped services/repositories and named stored procedures. Keep working source files in Windows CRLF format.
+
+## Human-readable information
+
+- Present business names, product names, shop/branch names, customer names and emails. Do not render technical GUIDs, database keys, actor keys, route identifiers, raw JSON or internal audit flags in visible text.
+- Keep identifiers internal to API requests, React keys, select values and navigation. Ownership checks remain on the API.
+- Detail views use explicit field definitions in constants/detailFields.js. Do not dump every DTO property with Object.entries. Omit unavailable relationships rather than displaying their IDs. Ignore isActive/isDeleted and generic created/updated timestamps in ordinary record details; meaningful business dates, order numbers and operational status remain available where needed.
+- Resolve related names through authorized API data. Audit responses supply actorName and entityDisplayName. Team details receive the selected shop's display name. Display creator/updater names only when a corresponding display-name field exists.
+
+## Shared tables and page layout
+
+- Use DataGrid and EntityRows for resource listings. Keep headers, rows and the empty-results message inside the same semantic table.
+- A single resource grid uses the available content width. Two related grids use equal columns at wide widths and stack at smaller widths. Use bounded vertical scrolling and horizontal scrolling when columns cannot fit.
+- Use fixed table layout and column definitions. Keep action width fixed. Reserve scrollbar space on the document and grid so searching, loading or an empty result cannot move headers or the toolbar.
+- Keep the title/count on the left. Search, the optional filter control and Create/Add belong in that grid's toolbar, with Create/Add on the right. Do not place a detached create button above a different resource or below the grid.
+- Use the same light surface for grid containers, empty states and their surrounding resource sections. Avoid nested boxes with different background shades and redundant padding.
+- Row names open their supported editor/detail route. The three-dot menu groups supported actions; never expose actions the API does not implement.
+
+## Filter popup behavior
+
+- All advanced filters use components/ui/FilterDialog.jsx, backed by the shared Modal. Keep search visible in the toolbar.
+- Clicking Filters opens the popup. Draft edits must not apply automatically. Apply submits the selected fields and closes the popup. Close/Escape/backdrop dismiss the popup without applying changes.
+- Store draft/applied selections in the owning page or feature component, outside the popup. Closing/reopening and paging must retain selections. Reset clears them; browser refresh restores page defaults. Header text search is represented by its search route.
+- Show a small applied-filter indicator. Include Reset in filter forms. Keep ownership, stock, price, tax and payment validation on the API.
+
+## Controls and spacing
+
+- Use the shared Button component or its common button classes. The default medium action is 40px tall, 14px type, 8px/16px padding and a 7px radius. Reuse design-system tokens; do not choose ad hoc sizes in individual pages.
+- Buttons do not stretch vertically inside form grids. Full-width buttons require an intentional layout need, such as the checkout sidebar. Icon controls and text links have explicit semantic exceptions.
+- Pagination is a separate row after the results. Reserve 24px above it and a 12px gap between Previous, the page label and Next.
+- Use accessible labels, visible focus, disabled/submitting states and keyboard-friendly menus. The account dropdown closes on outside pointer interaction, Escape and navigation.
+
+## Product and wishlist pages
+
+- Product catalog requests use pageSize=8. At laptop widths, show four compact cards per row and two rows; use fewer columns responsively. Cards use a consistent compact image, name, pack/GST metadata, price/availability and equal medium Add to cart / Buy now controls.
+- Use real image URLs from the paged catalog API. Missing images use the common placeholder; no fabricated product photos or discounts.
+- Wishlists have separate list, detail, create/edit and add-product routes. Reuse WishlistNameForm; do not combine every action into one long page.
+- Product management opens a dedicated overview. Details, variants/prices, GST and images have separate navigable sections. Keep their forms/components separate. Inactive products remain accessible through the authorized managed-product listing; do not ask users to paste product IDs.
+
+## Color and styling ownership
+
+- FreshCart sells vegetables, fruit and food: use the deep forest header (#183d30), leaf navigation (#29503d), muted leaf action accent (#456d50), white panels and a soft warm background (#f5f7f3). Use pale sage for the search action; avoid the previous yellow search block.
+- The shared tokens and component rules live in frontend/src/design-system.css and load after feature styles. New feature styles should consume these tokens rather than add competing palettes or control dimensions. Reserve red for errors/destructive actions and semantic green for availability.
+- Keep body text readable and use smaller metadata only for secondary information. Do not make account/header text low contrast.
+
+## API and verification
+
+The header search accepts product name, description, shop name, category name or SKU. It calls the existing paged product API; public results still require approved shops and active categories/products/default variants. Wildcard characters are treated as literal search text. The paged API supplies real shop/category names and image metadata.
+
+Product management uses GET /api/products/managed. The service determines manageable shops and repository calls use the named Product_GetManagedByShop procedure. Customer accounts without manageable shops receive an empty list. No authorization decisions belong only in the UI.
+
+Build the API, database and frontend. Run the existing frontend and coding-standards checks, then exercise changed workflows with disposable local data. Browser checks should include laptop/mobile geometry, equal column widths before and after an empty search, filter apply/close/reopen/reset, outside-click dismissal, named record details and the separate pages. Do not add tracked test files unless the owner requests them.

@@ -64,3 +64,12 @@ API failures show a dismissible message at the bottom left for five seconds, inc
 The application remains on .NET 8 and Windows CRLF. No new tracked test files were added. Build the API and frontend after updating. The five modified SQL read procedures add image/product-link metadata; apply them with the database project when setting up another database. They have been applied to the configured local development database. Restart the API through Visual Studio to load the updated checkout contract and service code, then refresh the browser.
 
 Validation includes API/frontend/database builds, the existing coding-standards and frontend checks, existing checkout/document/PDF/email regression checks, and disposable selected-checkout checks. Selected checkout checks cover partial totals, coupon scope, invalid/stale selections, preservation of unchecked products and identical-request replay. Browser checks cover the multi-product cart, selected checkout, order details, invoice page, support dialog and management row editor. The preview uses disposable sample data; real customer orders and real payment providers are not used for verification.
+
+
+## Refined resource workflows
+
+Advanced filters now open a shared popup. Choose fields and click Apply to close the popup and filter results. Reopen it to see the current selections. Reset clears the filters; a browser refresh restores defaults. In the header, enter a product name, description, shop, category or SKU and press Enter or click the search icon.
+
+Wishlists now open separate list, detail, create/edit and add-product pages. Open a named product row in management to reach its overview; choose Details, Packs & prices, GST or Images. Inactive products remain available by name in the authorized management grid.
+
+Details show curated names and business information instead of raw IDs or internal flags. Grid columns and toolbar positions stay fixed for empty search results. Create/Add appears beside Search in each grid, including the paired zones/time-window grids. Product pages request eight compact cards, four per row at laptop widths, with a separate pagination row and a 24px gap. The storefront uses a forest/leaf produce palette with white panels and consistent medium controls. See [frontend rules](FRONTEND_ARCHITECTURE_RULES.md) for the implementation contract.

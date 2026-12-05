@@ -405,3 +405,12 @@ GET /api/coupons/available optionally accepts repeated `selectedProductVariantId
 POST /api/orders/checkout/preview and POST /api/orders/checkout use the same explicit selection. Successful checkout soft-deletes only purchased cart lines inside the existing transaction. Unselected lines and their quantities remain unchanged. Selected IDs are sorted into the checkout identity hash, so retrying an identical request ID replays the saved order while changing its selection returns 409.
 
 Cart lines now include nullable `productId` and `imageUrl`; catalog products include nullable `imageUrl`. Order detail items include nullable current `productId` and `imageUrl` for product navigation without changing recorded names, quantities, prices or tax snapshots. Missing/deleted products retain historical text, and missing images have a storefront placeholder.
+
+
+## Readable catalog management and search
+
+GET /api/products/managed requires authentication and returns non-deleted products, including inactive products, only from shops the actor can manage. The service enumerates authorized shops and calls the named Product_GetManagedByShop read procedure. Anonymous requests return 401; an authenticated account with no manageable shops receives an empty list. The existing managed-product detail endpoint continues enforcing shop access.
+
+Catalog product responses now include isActive, shopName and categoryName alongside imageUrl. The paged Browse_Products procedure also returns images, so product cards use the same actual image metadata as product details. Both unpaged search and paged query search match product name, description, shop name, category name or default-variant SKU. SQL wildcard characters %, _ and [ are escaped as literal input. Existing public activation, approval and stock/price/category filters remain enforced.
+
+Admin audit-log responses add actorName and entityDisplayName, resolving related records for readable activity views. Technical keys remain in API contracts for compatibility and are not rendered by the frontend. Existing admin authorization and date/account/action filters are unchanged.

@@ -1,13 +1,13 @@
 /* Shared frontend tokens and layout rules. Load after legacy feature styles. */
 :root {
   --surface: #ffffff;
-  --surface-muted: #f4f5f7;
+  --surface-muted: #f5f7f3;
   --surface-hover: #eef0f3;
   --text-primary: #27313f;
   --text-secondary: #647082;
   --border: #dce1e7;
-  --accent: #4b5563;
-  --accent-hover: #374151;
+  --accent: #456d50;
+  --accent-hover: #34543e;
   --control-height: 40px;
   --control-radius: 7px;
   --ink: var(--text-primary);
@@ -95,5 +95,8 @@ textarea.input, .textarea, .rich-editor { height: auto; min-height: 96px; }
 
 html { scrollbar-gutter:stable; }.data-grid__scroll { scrollbar-gutter:stable; }
 
-/* Storefront header: charcoal, slate navigation, restrained blue accents. */
-.market-header { background:#202c3b; color:#f8fafc; border-bottom-color:#344357; }.market-header__main { background:#202c3b; }.market-header .brand { color:#fff; }.market-header .brand__mark { color:#b8cce0; }.market-header .brand small, .header-tools small, .header-orders small, .account-dropdown small { color:#c3cddd; }.header-tools strong { color:#f8fafc; }.header-cart b { color:#b8d4f0; }.unread-badge { border-color:#202c3b; }.header-search { border-color:#c9d5e3; }.header-search button { background:#d3dfec; color:#334b68; }.header-search:focus-within { outline-color:#8eaccd; }.market-nav { background:#334358; }.market-nav button { color:#e4ebf4; }.market-nav button:hover, .market-nav .nav-link--active { color:#fff; background:#43566f; border-color:#7e96b3; }.account-dropdown__menu { background:#fff; color:#374151; }.account-dropdown__menu button { color:#374151; }.account-dropdown__menu button:hover { background:#edf2f8; }
+
+/* Produce storefront: forest green, leaf accents and warm white surfaces. */
+.market-header { background:#183d30; color:#f7faf5; border-bottom-color:#2d5140; }.market-header__main { background:#183d30; }.market-header .brand { color:#fff; }.market-header .brand__mark { color:#c5dbb5; }.market-header .brand small, .header-tools small, .header-orders small, .account-dropdown small { color:#d2dfcb; }.header-tools strong { color:#fff; }.header-cart b { color:#d6e6bd; }.unread-badge { border-color:#183d30; }.header-search { border-color:#d2decf; }.header-search button { background:#dce7d7; color:#2c4e38; }.header-search:focus-within { outline-color:#b8cead; }.market-nav { background:#29503d; }.market-nav button { color:#e3eddc; }.market-nav button:hover, .market-nav .nav-link--active { color:#fff; background:#3b634b; border-color:#829e78; }.account-dropdown__menu { background:#fff; color:#34463a; }.account-dropdown__menu button { color:#34463a; }.account-dropdown__menu button:hover { background:#edf3e9; }
+.pagination { display:flex; align-items:center; gap:12px; margin-top:24px; padding-top:8px; margin-bottom:16px; }.catalog-page .pagination { margin-top:24px; }.filter-dialog-fields .form-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }.filter-dialog-fields .workflow-actions { grid-column:1 / -1; justify-content:flex-end; margin-top:8px; }.filter-dialog-fields .form-grid > .button { margin-bottom:0; }.filter-dialog-fields .field { margin-bottom:12px; }
+@media(max-width:600px) { .filter-dialog-fields .form-grid { grid-template-columns:1fr; } }

@@ -1,3 +1,4 @@
+import { roleLabel } from "../../utils/presentation";
 import { EntityRows } from "../../components/ui/EntityRows";
 import { UserEditorForm } from "./forms/UserEditorForm";
 import { ManagedUserCreate } from "../../features/ManagedUserCreate";
@@ -38,7 +39,7 @@ export function AdminPanel() {
     }, {
       key: "roles",
       label: "Roles",
-      value: user => user.roles?.join(", ") || "Customer"
+      value: user => user.roles?.map(roleLabel).join(", ") || "Customer"
     }, {
       key: "phone",
       label: "Phone",
