@@ -243,7 +243,7 @@ These are the agreed requirements with source status updated after the December 
 
 PAY-01 through PAY-03 should be designed together before enabling automated production recovery. An unknown external payment outcome must be reconciled rather than treated as proof that no payment/order exists.
 
-The runtime now targets .NET 8; health/readiness endpoints and password/verification rate limits exist. Confirmed Identity index-width and tracked generated/local-configuration findings remain launch tasks. No account keys were truncated or local work deleted.
+The runtime now targets .NET 8; health/readiness endpoints and password/verification rate limits exist. The Identity index-width repair is implemented in the SQL schema and focused migration; the backed-up local database passed readiness after migration on December 6, 2026. Apply it separately to other deployments. The tracked generated/local-configuration finding remains a separate release task. No account keys were truncated or local work deleted.
 
 ### Next improvements
 

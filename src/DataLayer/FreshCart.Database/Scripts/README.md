@@ -1,5 +1,19 @@
 # Database scripts
 
+## Identity index limits
+
+LoginProvider now uses NVARCHAR(128) in both Identity tables; ProviderKey and token Name retain NVARCHAR(450). The natural keys declare 1,156 and 1,172 bytes, below SQL Server 2016+'s 1,700-byte nonclustered key limit. Account GUIDs, external account keys, token names/values, audit fields and uniqueness are preserved. A provider name must fit 128 UTF-16 code units, independently of its external account key.
+
+Back up the intended database, then apply the focused migration from src:
+
+```powershell
+sqlcmd -S '<server>' -d '<database>' -E -I -b -i './DataLayer/FreshCart.Database/Scripts/Apply-IdentityIndexLimits.sql'
+```
+
+Add -C only for a trusted local instance that requires trusting its certificate. The migration locks both tables until commit, audits actual byte lengths including trailing spaces, and aborts without truncation if any provider name is too long. Unexpected schemas or dependent-object failures roll back. The named unique constraints are recreated and the script can be rerun. Use a quiet deployment window and review provider integrations before deploying. Longer provider names need a separately designed migration, never substring conversion. Refresh readiness afterward: System_IndexReadiness checks deployed column widths. Future SSDT deployments use the same canonical widths.
+
+## Existing deployment scripts
+
 `Tables`, `Stored Procedures`, `Security`, and `UserDefinedTypes` are compiled into the SSDT database project. `PreDeployment.sql` removes the legacy tenant row-level security policy before SSDT drops tenant columns. `Script.PostDeployment.sql` runs the idempotent seed scripts and removes the old tenant registry objects after table constraints have been dropped. Use SSDT publish to deploy the database. Add repeatable data migrations here and include them from the appropriate deployment script. Do not put credentials in checked-in scripts.
 
 For the one-time tenant-schema removal, publish with `Properties/PublishProfiles/FreshCart.TenantRemoval.publish.xml`. It disables SSDT's possible-data-loss blocker for this publish and keeps `DropObjectsNotInSource` disabled. The user rows remain; tenant IDs and tenant registry data are removed. Do not reuse this profile for routine releases; remove it after the tenant schema has been published.

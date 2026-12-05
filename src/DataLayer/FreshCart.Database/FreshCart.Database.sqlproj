@@ -372,5 +372,6 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Scripts\Apply-ProfilePictureSupport.ps1" />
+    <None Include="Scripts\Apply-IdentityIndexLimits.sql" />
   </ItemGroup>
 </Project>

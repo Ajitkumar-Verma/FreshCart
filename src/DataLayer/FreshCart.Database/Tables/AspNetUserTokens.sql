@@ -3,7 +3,7 @@
     Id            UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_AspNetUserTokens_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId    BIGINT IDENTITY(1,1) NOT NULL,
     UserId        UNIQUEIDENTIFIER NOT NULL,
-    LoginProvider nvarchar(450) NOT NULL,
+    LoginProvider nvarchar(128) NOT NULL,
     Name          nvarchar(450) NOT NULL,
     Value         nvarchar(max) NULL,
     CreatedBy     UNIQUEIDENTIFIER NULL,

@@ -76,3 +76,9 @@ Input-and-action rows must use FieldActionRow: put labels above the input, align
 Unread notification cards use a pale sage background and a visible Unread label; read cards return to the normal white card surface. Do not rely only on a narrow border to communicate unread state.
 
 Customer-order search stays a listing. Open order navigates to a dedicated managed-order route with shipment status controls above invoices/support. Reuse OrderStatusForm in this page and Shop orders, and share orderTransitions in constants. A combined order is updated per shipment; the API validates ownership and transitions, synchronizes the overall status, records history and queues customer notifications. Payment confirmation remains a separate authorized operation.
+
+## Product purchase actions and setup labels
+
+Keep the product price on its own line, followed by one Product purchase actions group containing the shared medium Add to cart, Buy now and secondary View cart controls. Reserve 360px for the desktop purchase panel. Use a wrapping flex row so controls stay together when space permits and wrap without shrinking text or overflowing on small screens. Do not force these actions into an unconditional vertical column.
+
+Readiness labels distinguish Email setup from Database maintenance. Identity index-width checks are database maintenance, even when the current readiness API does not classify them as a required order-acceptance check. Do not label them as an email integration or alter database keys merely to remove the warning.
