@@ -13,16 +13,13 @@ export function CategoryProductsPage({ categoryId, onNavigate, onBuyNow }) {
   const [products, setProducts] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
-  const [cartMessage, setCartMessage] = useState("");
   const [addingId, setAddingId] = useState("");
 
   const addToCart = async (product) => {
     setError("");
-    setCartMessage("");
     setAddingId(product.productVariantId);
     try {
       await customerApi.addCartItem(product.productVariantId, { quantity: 1 });
-      setCartMessage(product.name + " added to your draft cart.");
     } catch (exception) {
       setError(exception.message);
     } finally {
@@ -51,7 +48,6 @@ export function CategoryProductsPage({ categoryId, onNavigate, onBuyNow }) {
     <h1>{category?.name || "Category"}</h1>
     <p className="muted">Browse products in this category from local shops.</p>
     {error && <Alert type="error">{error}<button className="text-button" onClick={() => setRevision((v) => v + 1)}>Try again</button></Alert>}
-    {cartMessage && <p className="success-text" role="status">{cartMessage}</p>}
     {loading && <p className="muted">Loading products…</p>}
     {!loading && !error && products.length > 0 && <div className="product-grid">{products.map((product) => <ProductCard key={product.productVariantId || product.id} product={product} onAdd={addToCart} onBuyNow={() => onBuyNow(product.productVariantId, 1)} onView={() => onNavigate("product:" + product.productId)} isAdding={addingId === product.productVariantId} />)}</div>}
     {!loading && !error && products.length === 0 && <div className="empty-state"><p>No products are listed in this category yet.</p><Button onClick={() => onNavigate("products")}>Browse all products</Button></div>}

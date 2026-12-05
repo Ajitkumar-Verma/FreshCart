@@ -28,7 +28,7 @@ public interface IOrderService
     /// <summary>Returns payment status after verifying order ownership or platform administration access.</summary>
     Task<PaymentRecord> GetPaymentAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default);
 
-    /// <summary>Confirms a delivered cash-on-delivery payment using an administrator-entered receipt reference.</summary>
+    /// <summary>Confirms an unpaid cash-on-delivery receipt only when all non-cancelled shipments are delivered.</summary>
     Task<PaymentRecord> ConfirmCashPaymentAsync(Guid orderId, CashPaymentConfirmationRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Verifies a Razorpay payment and atomically records its customer notification.</summary>

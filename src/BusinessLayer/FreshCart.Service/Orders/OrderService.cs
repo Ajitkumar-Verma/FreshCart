@@ -412,6 +412,11 @@ public sealed class OrderService(
             if (order.OrderStatus != OrderStatuses.Delivered || order.PaymentStatus != PaymentStatuses.Pending)
                 throw new ConflictAppException(AppErrorCodes.CashPaymentNotConfirmable);
 
+            var shipments = await orders.GetShopOrdersByOrderIdAsync(orderId, cancellationToken);
+            if (shipments.Count == 0 || !shipments.Any(shipment => shipment.Status == OrderStatuses.Delivered)
+                || shipments.Any(shipment => shipment.Status is not OrderStatuses.Delivered and not OrderStatuses.Cancelled))
+                throw new ConflictAppException(AppErrorCodes.CashPaymentNotConfirmable);
+
             var payment = await orders.GetPaymentByOrderIdAsync(orderId, cancellationToken)
                 ?? throw new NotFoundAppException();
             if (payment.Method != PaymentMethods.CashOnDelivery || payment.Status != PaymentStatuses.Pending)
@@ -574,10 +579,10 @@ public sealed class OrderService(
         }
         else
         {
-            desiredStatus = childOrders
+            desiredStatus = Math.Min(childOrders
                 .Where(childOrder => childOrder.Status != OrderStatuses.Cancelled)
                 .Select(childOrder => childOrder.Status)
-                .Max();
+                .Max(), OrderStatuses.OutForDelivery);
         }
 
         var customerOrder = await orders.GetByIdAsync(orderId, null, cancellationToken)
@@ -587,6 +592,7 @@ public sealed class OrderService(
 
         var mayAdvance = desiredStatus == OrderStatuses.Cancelled
             || desiredStatus == OrderStatuses.Delivered
+            || customerOrder.OrderStatus == OrderStatuses.Delivered
             || GetStatusRank(desiredStatus.Value) > GetStatusRank(customerOrder.OrderStatus);
         if (!mayAdvance)
             return;

@@ -88,3 +88,13 @@ On Profile picture, select a JPEG/PNG up to 2 MB, review the preview and Save pi
 Delivery addresses starts with a searchable grid. Add address opens a new page; a row opens details. Its three-dot menu opens View, Edit, Make default or Delete. Default and Delete require confirmation on a dedicated page. Existing order snapshots retain their original shipping details. After saving, return to the list and continue checkout.
 
 Flow: Account → Profile overview → Selected action page → Save/confirm → Profile overview. Account → Delivery addresses → Add / View → Edit / Set default / Delete → Saved addresses → Checkout.
+
+## Changing order status
+
+Administrators: Administration → Customer orders → Open order. The dedicated page shows Update shipment status first. For each shop, choose Next status, optionally enter a note, then click Update status. Shop staff use Shop desk → Shop orders and the same controls for their authorized shop.
+
+Supported progression is New → Confirmed → Preparing → Ready → Out for delivery → Delivered. New or Confirmed shipments can also be cancelled. Delivered/Cancelled shipments have no further transitions. For multi-shop orders, update each shipment separately; the overall status follows their progress. The existing API records the change and queues the customer email/inbox update. Cash payment confirmation appears after delivery and does not replace shipment status updates.
+
+Unread notifications have a sage highlight and an Unread label. Clicking the card saves its read state, restores the normal white surface and updates the bell count.
+
+The whole order becomes Delivered only after every non-cancelled shipment is delivered. A partially delivered order stays in progress. Cash confirmation also checks every shipment, including older orders whose overall status was set too early. The next shipment status update repairs an older premature Delivered status. No historical orders are changed merely by viewing them.
