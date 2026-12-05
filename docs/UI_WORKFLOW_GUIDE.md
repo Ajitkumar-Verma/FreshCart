@@ -83,7 +83,7 @@ If GET /api/products/managed returns 404, check that the running Swagger include
 
 Open Account → Your profile to see your picture, name, email and phone. Choose a card for Personal details, Profile picture, Change password, Email verification, Active sign-ins or Delivery addresses. Each opens its own page; Cancel and breadcrumbs return without saving.
 
-On Profile picture, select a JPEG/PNG up to 2 MB, review the preview and Save picture. The saved photo appears in the profile and account header after refresh/sign-in too. Remove picture opens a separate confirmation page and restores initials. Pictures are available only to the signed-in owner.
+On Profile picture, select a JPEG/PNG up to 10 MB, crop/zoom the visible area, choose Use this crop, review the preview and Save picture. The saved photo appears in the profile and account header after refresh/sign-in too. Remove picture opens a separate confirmation page and restores initials. Pictures are available only to the signed-in owner.
 
 Delivery addresses starts with a searchable grid. Add address opens a new page; a row opens details. Its three-dot menu opens View, Edit, Make default or Delete. Default and Delete require confirmation on a dedicated page. Existing order snapshots retain their original shipping details. After saving, return to the list and continue checkout.
 
@@ -98,3 +98,11 @@ Supported progression is New → Confirmed → Preparing → Ready → Out for d
 Unread notifications have a sage highlight and an Unread label. Clicking the card saves its read state, restores the normal white surface and updates the bell count.
 
 The whole order becomes Delivered only after every non-cancelled shipment is delivered. A partially delivered order stays in progress. Cash confirmation also checks every shipment, including older orders whose overall status was set too early. The next shipment status update repairs an older premature Delivered status. No historical orders are changed merely by viewing them.
+
+## Cropping a profile photo and tracing a failed save
+
+Profile → Profile picture → Choose file → drag/zoom or use the position sliders → Use this crop → review the round preview → Save picture. Reset crop restores the original centered selection. Cancel cropping keeps the saved profile unchanged. Source JPEG/PNG files up to 10 MB are edited locally; the prepared upload is a 512 × 512 JPEG and must stay below the API's 2 MB limit. Large files, unsupported formats and unreadable image contents show validation messages.
+
+Upload errors stay on the page and include the API trace ID as a support reference. The public HTTP 500 envelope intentionally hides the server exception. In Development, Error/Critical logs are also written to FreshCart.Api/App_Data/Diagnostics/errors.jsonl with the existing controller trace message and exception. The file is private, excluded from Git, and rotates to one previous file at about 1 MB. Override the directory with DevelopmentDiagnostics__Directory if needed. Restart the API after building, reproduce once, then match the support reference to the local log. Production logging remains deployment-managed; this file provider is not registered there.
+
+The December 5 photo-upload HTTP 500 was traced to SQL Server error 1934: Auth_UserPictureSet had been manually deployed with QUOTED_IDENTIFIER OFF. The indexed AspNetUsers table requires the procedure to capture QUOTED_IDENTIFIER ON and ANSI_NULLS ON at creation/alteration. The local procedure was redeployed with both enabled. For future focused deployments, use DataLayer/FreshCart.Database/Scripts/Apply-ProfilePictureSupport.ps1 (Windows integrated authentication, explicit server/database) or publish the SQL project. The helper applies the required SET options and checks module metadata; it does not change existing photos.

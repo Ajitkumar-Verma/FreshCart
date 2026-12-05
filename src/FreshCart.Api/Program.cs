@@ -35,6 +35,14 @@ if (builder.Environment.IsDevelopment())
     }
 }
 
+if (builder.Environment.IsDevelopment())
+{
+    var diagnosticDirectory = builder.Configuration[DevelopmentDiagnosticsPolicy.DirectoryKey];
+    if (string.IsNullOrWhiteSpace(diagnosticDirectory)) diagnosticDirectory = DevelopmentDiagnosticsPolicy.DefaultDirectory;
+    builder.Logging.AddProvider(new FreshCart.Api.Logging.DevelopmentErrorLoggerProvider(
+        Path.GetFullPath(diagnosticDirectory, builder.Environment.ContentRootPath)));
+}
+
 var jwtSettings = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
     ?? throw new InvalidOperationException(ConfigurationErrorMessages.JwtSettingsMissing);
 if (string.IsNullOrWhiteSpace(jwtSettings.Issuer) || string.IsNullOrWhiteSpace(jwtSettings.Audience) ||

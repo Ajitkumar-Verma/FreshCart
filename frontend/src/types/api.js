@@ -1,8 +1,9 @@
 export class ApiError extends Error {
-  constructor(message, status, code) {
+  constructor(message, status, code, traceId) {
     super(message);
     this.status = status;
     this.code = code;
+    this.traceId = traceId;
   }
 }
 

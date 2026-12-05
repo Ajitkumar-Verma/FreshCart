@@ -86,7 +86,7 @@ async function request(path, options = {}, canRetry = true) {
     return response.blob();
   }
   const payload = await response.json().catch(() => null);
-  if (!response.ok || payload?.success === false) throw new ApiError(payload?.message || "The request failed. Please try again.", response.status, payload?.code);
+  if (!response.ok || payload?.success === false) throw new ApiError(payload?.message || "The request failed. Please try again.", response.status, payload?.code, payload?.traceId);
   return payload;
 }
 

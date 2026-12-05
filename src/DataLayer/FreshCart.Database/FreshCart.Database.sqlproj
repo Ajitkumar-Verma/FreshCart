@@ -8,6 +8,7 @@
     <ProjectVersion>4.1</ProjectVersion>
     <ProjectGuid>{c4de1208-3633-4540-b4fe-32df3f358da5}</ProjectGuid>
     <!-- SQL Server 2019. For Azure SQL Database service, use SqlAzureV12DatabaseSchemaProvider instead. -->
+    <QuotedIdentifier>True</QuotedIdentifier>
     <DSP>Microsoft.Data.Tools.Schema.Sql.Sql150DatabaseSchemaProvider</DSP>
     <OutputType>Database</OutputType>
     <RootPath>
@@ -368,5 +369,8 @@
     <None Include="Scripts\003_RemoveTenantObjects.sql" />
     <None Include="Scripts\README.md" />
     <None Include="Properties\PublishProfiles\FreshCart.TenantRemoval.publish.xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Scripts\Apply-ProfilePictureSupport.ps1" />
   </ItemGroup>
 </Project>

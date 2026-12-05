@@ -7,6 +7,6 @@ export function AccountPageLayout({ title, onNavigate, parent, children, wide = 
     <h1>{title}</h1>{children}
   </section>;
 }
-export function AccountFormActions({ busy, label, onCancel }) {
-  return <div className="account-form-actions"><Button type="submit" disabled={busy}>{busy ? "Saving…" : label}</Button><Button type="button" variant="secondary" disabled={busy} onClick={onCancel}>Cancel</Button></div>;
+export function AccountFormActions({ busy, label, onCancel, submitDisabled = false }) {
+  return <div className="account-form-actions"><Button type="submit" disabled={busy || submitDisabled}>{busy ? "Saving…" : label}</Button><Button type="button" variant="secondary" disabled={busy} onClick={onCancel}>Cancel</Button></div>;
 }

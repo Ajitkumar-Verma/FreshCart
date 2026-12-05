@@ -1,0 +1,2 @@
+# Local development exception details must stay on the developer's machine.
+/FreshCart.Api/App_Data/Diagnostics/
