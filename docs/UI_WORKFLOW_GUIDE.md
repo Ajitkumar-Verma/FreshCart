@@ -114,3 +114,9 @@ These are separate setup tasks. SMTP delivers verification links, password-reset
 Identity index limits are fixed in the canonical SQL schema: LoginProvider uses nvarchar(128), while ProviderKey and token Name retain nvarchar(450). The login/token natural indexes declare 1,156/1,172 bytes, below SQL Server 2016+'s 1,700-byte limit. Apply src/DataLayer/FreshCart.Database/Scripts/Apply-IdentityIndexLimits.sql to existing databases after backup; it audits actual provider-name lengths, preserves unique constraints and rolls back without truncation on unsafe data. The configured development database was backed up, migrated and verified on December 6, 2026; System_IndexReadiness now passes. Each other deployment needs its own migration. See src/FreshCart.Api/README.Email.md for Windows User Secrets setup and a Gmail SMTP example.
 
 Reference: https://learn.microsoft.com/en-us/sql/sql-server/maximum-capacity-specifications-for-sql-server
+
+## Team member shows Application role required
+
+Shop Staff/Manager is a role inside a shop; ShopStaff/ShopOwner/PlatformAdmin is application access checked before shop operations. A customer can be a shop team member while still lacking the application role. Changing Staff to Manager alone does not grant that access.
+
+Sign in as a platform administrator, open Shop team, find the person, then use the three-dot row menu > Enable shop desk. The shared confirmation names the account and explains retained roles and shop restrictions. Confirm to grant ShopStaff and refresh the grid to Enabled. The same action is available in Users for an account without an eligible application role. Ask the person to sign out and sign in again. Shop owners/managers cannot grant application roles; they must contact a platform administrator. The action never creates a new account or discards customer access, and it does not assign additional shops.

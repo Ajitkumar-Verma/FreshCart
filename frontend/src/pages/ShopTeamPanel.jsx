@@ -1,3 +1,4 @@
+import { EnableShopDeskDialog } from "../features/EnableShopDeskDialog";
 import { ShopMemberForm } from "./forms/ShopMemberForm";
 import { EntityRows } from "../components/ui/EntityRows";
 import { FormDialog } from "../components/ui/FormDialog";
@@ -9,11 +10,12 @@ import { FormField, Select, TextInput } from "../components/ui/FormField";
 import { lookupPolicy } from "../constants/lookup";
 import { useLookupSearch } from "../hooks/useLookupSearch";
 export function ShopTeamPanel({
-  shops
+  shops, isAdmin = false
 }) {
   const [page, setPage] = useState(1);
   const [shopId, setShopId] = useState("");
   const [members, setMembers] = useState([]);
+  const [accessUser, setAccessUser] = useState(null);
   const [editing, setEditing] = useState("");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(null);
@@ -69,7 +71,7 @@ export function ShopTeamPanel({
       setBusy(false);
     }
   };
-  return <div className="management-panel"><h2>Shop team</h2><p className="muted">Find an existing account by name or email, select the person, then assign their shop role. Application access and the role within this shop are separate.</p><p className="muted">Only ShopOwner, ShopStaff or PlatformAdmin accounts can use Shop desk endpoints. If an account lacks access, ask a platform administrator to create the appropriate staff account in Users; adding membership does not grant an application role.</p>
+  return <div className="management-panel">{accessUser && <EnableShopDeskDialog user={accessUser} onEnabled={load} onClose={() => setAccessUser(null)} />}<h2>Shop team</h2><p className="muted">Find an existing account by name or email, select the person, then assign their shop role. Application access and the role within this shop are separate.</p><p className="muted">Only ShopOwner, ShopStaff or PlatformAdmin accounts can use Shop desk endpoints. If an account shows Application role required, a platform administrator can select Enable shop desk from its row menu here or in Users. Adding membership or changing Staff/Manager alone does not grant application access.</p>
     <FormField label="Shop"><Select disabled={busy} value={shopId} onChange={event => setShopId(event.target.value)} options={shops.map(shop => ({
         value: shop.id,
         label: shop.name
@@ -77,7 +79,7 @@ export function ShopTeamPanel({
 
     {error && <p className="field__error" role="alert">{error}</p>}{message && <p role="status">{message}</p>}
     {loadingMembers && <p role="status">Loading team…</p>}
-    <EntityRows context={{
+    <EntityRows rowActions={member => isAdmin && !member.canUseShopDesk ? [{ label: "Enable shop desk", onClick: () => setAccessUser({ id: member.userId, displayName: member.userDisplayName, email: member.userEmail }) }] : []} context={{
       shopName: shops.find(shop => shop.id === shopId)?.name
     }} title="Team members" items={members} label={member => member.userDisplayName || member.userEmail || "Team member"} detail={member => member.userEmail} columns={[{
       key: "name",

@@ -75,3 +75,7 @@ The selected Gmail server, port 587, STARTTLS, sender address and SMTP username 
 | Order/payment/status/cancellation/refund/tracking/return/support changes | Existing persisted order email queue and retry worker, using the shared SMTP configuration. |
 
 Account welcome, automatic verification and password confirmations are immediate bounded attempts, not persistent queued mail. Their transport failures are logged by type and do not roll back a completed account/password operation. Verification can be resent from Profile. Failed or duplicate account creation and rejected password updates do not send these confirmations. Order email retry behavior is unchanged. See src/FreshCart.Api/README.Email.md for Windows setup and delivery checks.
+
+## Editing account email
+
+Administrators can edit an existing account email in Users; customers can edit their own email in Profile. A phone number is optional: null, blank or whitespace is accepted and stored as null, while a non-empty invalid phone number is rejected. The admin editor previously sent an empty string to the required-format Phone attribute and received 400 even for a valid email change; shared optional-phone validation and client normalization correct that mismatch. After an email change, sign in with the new email and request verification from Profile. Old verification links are invalidated and the new address starts unverified.

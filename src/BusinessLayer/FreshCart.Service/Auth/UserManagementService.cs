@@ -5,6 +5,7 @@ using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Auth;
 using FreshCart.IService.Auth;
 using FreshCart.IService.Notifications;
+using FreshCart.Common.Validation;
 using Microsoft.AspNetCore.Identity;
 using System.Data;
 
@@ -53,7 +54,7 @@ public sealed class UserManagementService(
             UserName = email,
             NormalizedUserName = normalizedEmail,
             DisplayName = displayName,
-            PhoneNumber = request.PhoneNumber?.Trim()
+            PhoneNumber = Guard.OptionalTrimmed(request.PhoneNumber)
         };
         account.PasswordHash = passwordHasher.HashPassword(account, request.Password);
 
@@ -67,7 +68,7 @@ public sealed class UserManagementService(
                 ?? throw new ConfigurationAppException(AppErrorCodes.RoleNotConfigured);
 
             await users.CreateAsync(account, cancellationToken);
-            await users.AssignRoleAsync(account.Id, roleId, cancellationToken);
+            await users.AssignRoleAsync(account.Id, roleId, cancellationToken: cancellationToken);
             response = await GetByIdAsync(account.Id, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
@@ -95,11 +96,37 @@ public sealed class UserManagementService(
             if (emailOwner is not null && emailOwner.Id != userId)
                 throw new ConflictAppException(AppErrorCodes.AccountExists);
 
-            await users.UpdateManagedUserAsync(userId, email, normalizedEmail, displayName, request.PhoneNumber?.Trim(), updatedBy, cancellationToken);
+            await users.UpdateManagedUserAsync(userId, email, normalizedEmail, displayName, Guard.OptionalTrimmed(request.PhoneNumber), updatedBy, cancellationToken);
             var updated = await users.GetManagedUserByIdAsync(existing.Id, cancellationToken)
                 ?? throw new NotFoundAppException();
             var response = ToResponse(updated, await users.GetRolesAsync(userId, cancellationToken));
             await unitOfWork.SaveChangesAsync(cancellationToken);
+            return response;
+        }
+        catch
+        {
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+            throw;
+        }
+    }
+
+    public async Task<ManagedUserResponse> EnableShopDeskAsync(Guid userId, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        if (!(await users.GetRolesAsync(actorUserId, cancellationToken)).Contains(AppRoles.PlatformAdmin))
+            throw new ForbiddenAppException();
+        await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        try
+        {
+            _ = await users.GetManagedUserByIdAsync(userId, cancellationToken) ?? throw new NotFoundAppException();
+            var roles = await users.GetRolesAsync(userId, cancellationToken);
+            if (!roles.Any(role => role is AppRoles.ShopOwner or AppRoles.ShopStaff or AppRoles.PlatformAdmin))
+            {
+                var roleId = await users.GetRoleIdByNormalizedNameAsync(AppRoles.ShopStaff.ToUpperInvariant(), cancellationToken)
+                    ?? throw new ConfigurationAppException(AppErrorCodes.RoleNotConfigured);
+                await users.AssignRoleAsync(userId, roleId, actorUserId, cancellationToken);
+            }
+            var response = await GetByIdAsync(userId, cancellationToken);
+            await unitOfWork.CommitAsync(cancellationToken);
             return response;
         }
         catch

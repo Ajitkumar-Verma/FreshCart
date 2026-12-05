@@ -16,6 +16,9 @@ public interface IUserManagementService
     /// <summary>Updates an account profile without changing its role or password.</summary>
     Task<ManagedUserResponse> UpdateAsync(Guid userId, UpdateManagedUserRequest request, Guid updatedBy, CancellationToken cancellationToken = default);
 
+    /// <summary>Allows a platform administrator to grant ShopStaff access while retaining existing roles; repeat requests do not duplicate access.</summary>
+    Task<ManagedUserResponse> EnableShopDeskAsync(Guid userId, Guid actorUserId, CancellationToken cancellationToken = default);
+
     /// <summary>Soft-deletes an account while preserving its database history.</summary>
     Task DeleteAsync(Guid userId, Guid deletedBy, CancellationToken cancellationToken = default);
 }

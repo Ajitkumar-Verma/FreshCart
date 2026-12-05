@@ -3,8 +3,9 @@ import { httpClient } from "./httpClient";
 export const adminApi = {
   createAdministrator: (body) => httpClient.post("/api/superusers", body),
   users: () => httpClient.get("/api/users"),
+  enableShopDesk: (userId) => httpClient.put(`/api/users/${userId}/shop-desk-access`),
   createUser: (body) => httpClient.post("/api/users", { ...body, phoneNumber: body.phoneNumber?.trim() || null }),
-  updateUser: (userId, body) => httpClient.put(`/api/users/${userId}`, body),
+  updateUser: (userId, body) => httpClient.put(`/api/users/${userId}`, { ...body, phoneNumber: body.phoneNumber?.trim() || null }),
   deleteUser: (userId) => httpClient.delete(`/api/users/${userId}`),
   auditLogs: (filters = {}) => httpClient.get(`/api/audit-logs?${new URLSearchParams(filters)}`),
   platformSales: (fromDate, toDate) => httpClient.get(`/api/reports/platform/sales?fromDate=${encodeURIComponent(fromDate)}&toDate=${encodeURIComponent(toDate)}`),

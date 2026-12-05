@@ -186,7 +186,7 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
             cancellationToken: cancellationToken);
     }
 
-    public async Task AssignRoleAsync(Guid userId, Guid roleId, CancellationToken cancellationToken = default)
+    public async Task AssignRoleAsync(Guid userId, Guid roleId, Guid? actorUserId = null, CancellationToken cancellationToken = default)
     {
         await unitOfWork.WithConnectionAsync(
             async (connection, transaction) =>
@@ -196,7 +196,8 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
                     parameters: new
                     {
                         UserId = userId,
-                        RoleId = roleId
+                        RoleId = roleId,
+                        ActorUserId = actorUserId
                     },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,

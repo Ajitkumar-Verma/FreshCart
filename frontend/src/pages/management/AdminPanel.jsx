@@ -1,3 +1,5 @@
+import { EnableShopDeskDialog } from "../../features/EnableShopDeskDialog";
+import { hasShopDeskRole } from "../../utils/shopAccess";
 import { roleLabel } from "../../utils/presentation";
 import { EntityRows } from "../../components/ui/EntityRows";
 import { UserEditorForm } from "./forms/UserEditorForm";
@@ -9,6 +11,7 @@ import { FormDialog } from "../../components/ui/FormDialog";
 export function AdminPanel() {
   const action = useAction();
   const [users, setUsers] = useState([]);
+  const [accessUser, setAccessUser] = useState(null);
   const [editId, setEditId] = useState("");
   const [form, setForm] = useState({
     email: "",
@@ -26,9 +29,9 @@ export function AdminPanel() {
   useEffect(() => {
     load();
   }, []);
-  return <div className="management-panel">{editId && <FormDialog title="User" editKey={editId} revision={action.revision} busy={action.busy} onClose={() => {
+  return <div className="management-panel">{accessUser && <EnableShopDeskDialog user={accessUser} onEnabled={load} onClose={() => setAccessUser(null)} />}{editId && <FormDialog title="User" editKey={editId} revision={action.revision} busy={action.busy} onClose={() => {
       setEditId("");
-    }} hideTrigger><UserEditorForm action={action} editId={editId} form={form} load={load} setEditId={setEditId} setForm={setForm} /></FormDialog>}<EntityRows items={users} title="User accounts" columns={[{
+    }} hideTrigger><UserEditorForm action={action} editId={editId} form={form} load={load} setEditId={setEditId} setForm={setForm} /></FormDialog>}<EntityRows rowActions={user => !hasShopDeskRole(user.roles) ? [{ label: "Enable shop desk", onClick: () => setAccessUser(user) }] : []} items={users} title="User accounts" columns={[{
       key: "name",
       label: "Name",
       value: user => user.displayName

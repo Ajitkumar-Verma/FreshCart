@@ -5,6 +5,8 @@ namespace FreshCart.Common.Validation;
 
 public static class Guard
 {
+    public static string? OptionalTrimmed(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
     public static T NotNull<T>(T? value, string name) where T : class =>
         value ?? throw new ValidationAppException(AppErrorCodes.Validation);
 

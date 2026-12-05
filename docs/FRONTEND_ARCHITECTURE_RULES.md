@@ -82,3 +82,7 @@ Customer-order search stays a listing. Open order navigates to a dedicated manag
 Keep the product price on its own line, followed by one Product purchase actions group containing the shared medium Add to cart, Buy now and secondary View cart controls. Reserve 360px for the desktop purchase panel. Use a wrapping flex row so controls stay together when space permits and wrap without shrinking text or overflowing on small screens. Do not force these actions into an unconditional vertical column.
 
 Readiness labels distinguish Email setup from Database maintenance. Identity index-width checks are database maintenance, even when the current readiness API does not classify them as a required order-acceptance check. Do not label them as an email integration or alter database keys merely to remove the warning.
+
+## Shop desk application access
+
+Keep shop membership roles separate from application roles. Only platform administrators see Enable shop desk in Users/Shop team row menus for accounts lacking eligible application access. Reuse EnableShopDeskDialog for confirmation, names/email, busy/error states and the sign-out/in instruction. Use the shared EntityRows rowActions extension; do not duplicate tables or inline privileged forms. Authorization and the additive ShopStaff grant are enforced by the API, not by UI visibility. Keep technical account identifiers internal.

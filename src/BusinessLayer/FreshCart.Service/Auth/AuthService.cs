@@ -5,6 +5,7 @@ using FreshCart.Common.Exceptions;
 using FreshCart.IRepository.Auth;
 using FreshCart.IService.Auth;
 using FreshCart.IService.Notifications;
+using FreshCart.Common.Validation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using System.Data;
@@ -114,7 +115,7 @@ public sealed class AuthService(
             user = await users.GetByIdAsync(user.Id, cancellationToken)
                 ?? throw new InvalidOperationException("The created account could not be loaded.");
 
-            await users.AssignRoleAsync(user.Id, roleId.Value, cancellationToken);
+            await users.AssignRoleAsync(user.Id, roleId.Value, user.Id, cancellationToken);
 
             var roles = await users.GetRolesAsync(user.Id, cancellationToken);
             response = await IssueTokenPairAsync(user, roles, cancellationToken);
@@ -141,7 +142,7 @@ public sealed class AuthService(
         {
             Id = idGenerator.NewId(), Email = email, NormalizedEmail = normalized,
             UserName = email, NormalizedUserName = normalized, DisplayName = displayName,
-            PhoneNumber = phoneNumber?.Trim()
+            PhoneNumber = Guard.OptionalTrimmed(phoneNumber)
         };
         account.PasswordHash = passwordHasher.HashPassword(account, password);
         return account;

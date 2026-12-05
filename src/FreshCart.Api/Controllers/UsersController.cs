@@ -127,6 +127,31 @@ public sealed class UsersController(
         catch (Exception exception) { return CreateInternalErrorResponse(exception); }
     }
 
+    /// <summary>Enables ShopStaff application access without replacing existing roles or granting shop membership.</summary>
+    /// <param name="userId">Account to enable.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <response code="200">Returns the account and its current roles; repeated requests are safe.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">Only a platform administrator can grant application access.</response>
+    /// <response code="404">The active account was not found.</response>
+    /// <response code="500">Access could not be updated.</response>
+    [HttpPut(ApiRoutes.UserShopDeskAccess)]
+    [ProducesResponseType(typeof(ApiResponse<ManagedUserResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> EnableShopDesk([FromRoute] Guid userId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return CreateSuccessResponse(await users.EnableShopDeskAsync(userId, GetActorId(), cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
     /// <summary>Soft-deletes a user account.</summary>
     /// <param name="userId">GUID of the account to deactivate.</param>
     /// <param name="cancellationToken">Cancels the request.</param>

@@ -56,6 +56,7 @@ public static class ApiRoutes
     public const string ProductVariantById = "{variantId:guid}";
     public const string Users = "api/users";
     public const string UserById = "{userId:guid}";
+    public const string UserShopDeskAccess = "{userId:guid}/shop-desk-access";
     public const string Categories = "api/categories";
     public const string CategoryManagement = "management";
     public const string CategoryById = "{categoryId:guid}";

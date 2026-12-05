@@ -1,5 +1,6 @@
 ﻿using FreshCart.Common.Constants;
 using System.ComponentModel.DataAnnotations;
+using FreshCart.Common.Validation;
 
 namespace FreshCart.Common.Auth;
 
@@ -14,6 +15,6 @@ public sealed class RegisterRequest
     [Required, MaxLength(160)]
     public string DisplayName { get; set; } = string.Empty;
 
-    [Phone, MaxLength(30)]
+    [OptionalPhone, MaxLength(30)]
     public string? PhoneNumber { get; set; }
 }

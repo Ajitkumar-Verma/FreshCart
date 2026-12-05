@@ -22,7 +22,7 @@ export function UserEditorForm({
       })} /></FormField><FormField label="Email"><TextInput required type="email" value={form.email} onChange={e => setForm({
         ...form,
         email: e.target.value
-      })} /></FormField><FormField label="Phone"><TextInput value={form.phoneNumber || ""} onChange={e => setForm({
+      })} /></FormField><FormField label="Phone (optional)"><TextInput type="tel" maxLength={30} value={form.phoneNumber || ""} onChange={e => setForm({
         ...form,
         phoneNumber: e.target.value
       })} /></FormField><Button type="submit">Save user</Button></form>;

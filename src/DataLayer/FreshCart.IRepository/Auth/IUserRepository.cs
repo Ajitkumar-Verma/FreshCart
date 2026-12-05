@@ -28,8 +28,8 @@ public interface IUserRepository
     /// <summary>Inserts one user record and propagates persistence failures.</summary>
     Task CreateAsync(UserAccount user, CancellationToken cancellationToken = default);
 
-    /// <summary>Inserts one user-to-role assignment and propagates persistence failures.</summary>
-    Task AssignRoleAsync(Guid userId, Guid roleId, CancellationToken cancellationToken = default);
+    /// <summary>Creates or restores one user-to-role assignment with actor audit information; an active assignment is unchanged.</summary>
+    Task AssignRoleAsync(Guid userId, Guid roleId, Guid? actorUserId = null, CancellationToken cancellationToken = default);
 
     /// <summary>Returns all active user accounts for platform administration.</summary>
     Task<IReadOnlyList<ManagedUserRecord>> GetAllManagedUsersAsync(CancellationToken cancellationToken = default);
