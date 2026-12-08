@@ -84,7 +84,7 @@ export function AppShell({ route, onNavigate, children, cartCount = 0, isAuthent
       <div className="header-search-area" ref={searchArea}>
         <form className="header-search" role="search" onSubmit={(event) => { event.preventDefault(); goToSearch(); }}>
           <label className="sr-only" htmlFor="market-search">Search products</label>
-          <input id="market-search" type="search" maxLength={160} value={search} placeholder="Search products, shops and categories" autoComplete="off" aria-autocomplete="list" aria-expanded={searchOpen && Boolean(search.trim())} aria-controls="market-search-suggestions" onFocus={() => { setSearchOpen(true); setNotificationOpen(false); }} onChange={(event) => { setSearch(event.target.value); setSearchOpen(true); }} />
+          <input id="market-search" type="search" maxLength={160} value={search} placeholder="Search products, shops and categories" autoComplete="off" aria-autocomplete="list" aria-expanded={searchOpen && Boolean(search.trim())} aria-controls="market-search-suggestions" onFocus={() => { setSearchOpen(true); setNotificationOpen(false); }} onChange={(event) => { const value = event.target.value; setSearch(value); setSearchOpen(true); if (route.startsWith(routes.productSearchPrefix)) onNavigate(value.trim() ? routes.productSearchPrefix + encodeURIComponent(value.trim()) : routes.products); }} />
           <button type="submit" aria-label="Search products"><Icon name="search" /></button>
         </form>
         {searchOpen && search.trim() && <div className="header-search-suggestions" id="market-search-suggestions" role="listbox" aria-label="Product search suggestions">
