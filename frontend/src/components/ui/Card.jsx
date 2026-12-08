@@ -1,1 +1,1 @@
-export function Card({ children, className = "" }) { return <article className={`card ${className}`}>{children}</article>; }
+export function Card({ children, className = "", ...attributes }) { return <article className={`card ${className}`} {...attributes}>{children}</article>; }

@@ -7,11 +7,11 @@ import { ProductCard } from "../components/catalog/ProductCard";
 import { Alert } from "../components/ui/Alert";
 import { customerApi } from "../apis/customerApi";
 
-export function ProductsPage({ onNavigate, onBuyNow, initialSearch = "" }) {
+export function ProductsPage({ onNavigate, onBuyNow, initialSearch = "", initialShopId = "", initialShopName = "" }) {
   const [page, setPage] = useState(1), [hasMore, setHasMore] = useState(false), [loading, setLoading] = useState(true), [revision, setRevision] = useState(0);
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [filters, setFilters] = useState({ search: initialSearch, categoryId: "", minimumPrice: "", maximumPrice: "", availableOnly: false });
+  const [filters, setFilters] = useState({ search: initialSearch, categoryId: "", minimumPrice: "", maximumPrice: "", availableOnly: false, shopId: initialShopId });
   const [error, setError] = useState("");
   const [addingId, setAddingId] = useState("");
   const addToCart = async (product) => {
@@ -34,7 +34,7 @@ export function ProductsPage({ onNavigate, onBuyNow, initialSearch = "" }) {
     return () => { active = false; clearTimeout(timer); };
   }, [filters, page, revision]);
   return <section className="section catalog-page">
-    <div className="section-heading"><div><p className="eyebrow">THE MARKET</p><h1>Fresh for today.</h1><p className="muted">Browse produce from trusted local shops.</p></div></div>
+    <div className="section-heading"><div><p className="eyebrow">{initialShopName ? "LOCAL SHOP" : "THE MARKET"}</p><h1>{initialShopName ? `Fresh at ${initialShopName}.` : "Fresh for today."}</h1><p className="muted">Browse produce from trusted local shops.</p></div></div>
     <FilterBar filters={filters} categories={categories} onChange={(change) => { setFilters((current) => ({ ...current, ...change })); setPage(1); }} />
     {loading && <p role="status">Loading products…</p>}{error && <Alert type="error">{error} <button className="text-button" onClick={() => setRevision((value) => value + 1)}>Try again</button></Alert>}
     <div className="product-grid" aria-busy={loading}>{products.map((product) => <ProductCard key={product.productVariantId || product.id} product={product} onAdd={addToCart} onBuyNow={() => onBuyNow(product.productVariantId, 1)} onView={() => onNavigate("product:" + product.productId)} isAdding={addingId === product.productVariantId} />)}</div>
