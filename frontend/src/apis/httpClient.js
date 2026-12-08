@@ -90,13 +90,14 @@ async function request(path, options = {}, canRetry = true) {
   return payload;
 }
 
-async function call(path, options) {
+async function call(path, options = {}) {
+  const { suppressErrorToast = false, ...requestOptions } = options;
   try {
-    const result = await request(path, options);
-    if (options?.method && options.method !== "GET" && (/^\/api\/cart(?:\/|$)/.test(path) || /\/(checkout(?:\/direct)?|reorder)$/.test(path))) cartEvents.changed();
+    const result = await request(path, requestOptions);
+    if (requestOptions.method && requestOptions.method !== "GET" && (/^\/api\/cart(?:\/|$)/.test(path) || /\/(checkout(?:\/direct)?|reorder)$/.test(path))) cartEvents.changed();
     return result;
   } catch (exception) {
-    if (exception.name !== "AbortError" && exception.code !== "sign_in_required") toast.error(exception.message || "Unable to connect. Please try again.");
+    if (!suppressErrorToast && exception.name !== "AbortError" && exception.code !== "sign_in_required") toast.error(exception.message || "Unable to connect. Please try again.");
     throw exception;
   }
 }
@@ -106,8 +107,8 @@ export const httpClient = {
   getAttachment: (path) => call(path, { responseType: "attachment" }),
   getBlob: (path) => call(path, { responseType: "blob" }),
   post: (path, body, options) => call(path, { ...options, method: "POST", body: JSON.stringify(body) }),
-  put: (path, body) => call(path, { method: "PUT", body: JSON.stringify(body) }),
+  put: (path, body, options) => call(path, { ...options, method: "PUT", body: JSON.stringify(body) }),
   patch: (path, body) => call(path, { method: "PATCH", body: JSON.stringify(body) }),
-  delete: (path) => call(path, { method: "DELETE" }),
+  delete: (path, options) => call(path, { ...options, method: "DELETE" }),
   postForm: (path, body) => call(path, { method: "POST", body }),
 };

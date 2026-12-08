@@ -14,6 +14,7 @@ import { Button } from "../components/ui/Button";
 import { purchaseQuantityLimits } from "../constants/commerce";
 import { routes } from "../constants/routes";
 import { localDate, money } from "../utils/format";
+const silentApiErrors = { suppressErrorToast: true };
 export function CheckoutPage({
   onNavigate,
   directSelection = null,
@@ -36,7 +37,9 @@ export function CheckoutPage({
   const [addresses, setAddresses] = useState([]);
   const [shops, setShops] = useState([]);
   const [branches, setBranches] = useState({});
+  const [branchesLoading, setBranchesLoading] = useState({});
   const [slots, setSlots] = useState({});
+  const [deliveryCoverage, setDeliveryCoverage] = useState({ addressId: "", zones: [], loading: false, error: "" });
   const [selection, setSelection] = useState({});
   const [addressId, setAddressId] = useState("");
   const [date, setDate] = useState(() => localDate(1));
@@ -57,6 +60,7 @@ export function CheckoutPage({
   const shopKey = shopIds.join(",");
   const branchKey = shopIds.map(id => `${id}:${selection[id]?.branchId || ""}`).join(",");
   const currency = cart?.items?.[0]?.currencyCode || "INR";
+  const selectedAddress = addresses.find(address => address.id === addressId);
   const loadCart = useCallback(async () => {
     const revision = ++loadRevision.current;
     if (isDirect) setUpdating(true);
@@ -69,9 +73,9 @@ export function CheckoutPage({
         items: [result.data],
         subtotal: result.data.lineTotal
       }
-    })) : allApi.cart.get(), allApi.addresses.list(), isDirect ? directPurchaseApi.offers(item) : Promise.resolve({
+    })) : allApi.cart.get(silentApiErrors), allApi.addresses.list(silentApiErrors), isDirect ? directPurchaseApi.offers(item) : Promise.resolve({
       data: []
-    }), allApi.shops.list(), taxApi.payments()]);
+    }), allApi.shops.list(silentApiErrors), taxApi.payments(silentApiErrors)]);
     if (revision !== loadRevision.current) return;
     if (results[0].status === "fulfilled") {
       const data = results[0].value.data;
@@ -86,7 +90,7 @@ export function CheckoutPage({
         });
         if (ids.length) {
           try {
-            const result = await allApi.coupons.available(ids);
+            const result = await allApi.coupons.available(ids, silentApiErrors);
             if (revision === loadRevision.current) {
               setOffers(result.data || []);
               setOfferError("");
@@ -129,25 +133,47 @@ export function CheckoutPage({
   }, [loadCart]);
   useEffect(() => {
     let active = true;
-    shopIds.forEach(id => allApi.branches.list(id).then(result => {
-      if (active) setBranches(current => ({
-        ...current,
-        [id]: (result.data || []).filter(branch => branch.isActive)
-      }));
+    setBranchesLoading(Object.fromEntries(shopIds.map(id => [id, true])));
+    shopIds.forEach(id => allApi.branches.list(id, silentApiErrors).then(result => {
+      if (active) {
+        setBranches(current => ({ ...current, [id]: (result.data || []).filter(branch => branch.isActive) }));
+        setBranchesLoading(current => ({ ...current, [id]: false }));
+      }
     }).catch(exception => {
-      if (active) setError(exception.message);
+      if (active) {
+        setError(exception.message);
+        setBranchesLoading(current => ({ ...current, [id]: false }));
+      }
     }));
     return () => {
       active = false;
     };
   }, [shopKey]);
   useEffect(() => {
+    if (!selectedAddress?.postalCode) {
+      setDeliveryCoverage({ addressId, zones: [], loading: false, error: "" });
+      return undefined;
+    }
+    let active = true;
+    setDeliveryCoverage({ addressId, zones: [], loading: true, error: "" });
+    allApi.delivery.zonesByPostalCode(selectedAddress.postalCode.trim(), silentApiErrors)
+      .then(result => {
+        if (active) setDeliveryCoverage({ addressId, zones: result.data || [], loading: false, error: "" });
+      })
+      .catch(exception => {
+        if (active) setDeliveryCoverage({ addressId, zones: [], loading: false, error: exception.message });
+      });
+    return () => {
+      active = false;
+    };
+  }, [addressId, selectedAddress?.postalCode]);
+  useEffect(() => {
     let active = true;
     setSlots({});
     shopIds.forEach(shopId => {
       const branchId = selection[shopId]?.branchId;
       if (!branchId || !date) return;
-      allApi.delivery.slotsAvailable(branchId, date).then(result => {
+      allApi.delivery.slotsAvailable(branchId, date, silentApiErrors).then(result => {
         if (active) setSlots(current => ({
           ...current,
           [shopId]: result.data || []
@@ -184,6 +210,7 @@ export function CheckoutPage({
     checkoutBody,
     items: cart?.items?.map(item => [item.productVariantId, item.quantity, item.unitPrice, item.isAvailable])
   });
+  useEffect(() => { setError(""); }, [fingerprint]);
   useEffect(() => {
     let active = true;
     if (!ready || updating) {
@@ -195,7 +222,7 @@ export function CheckoutPage({
       pending: true
     });
     const timer = setTimeout(() => {
-      (isDirect ? directPurchaseApi.preview(checkoutBody) : allApi.orders.preview(checkoutBody)).then(result => {
+      (isDirect ? directPurchaseApi.preview(checkoutBody) : allApi.orders.preview(checkoutBody, silentApiErrors)).then(result => {
         if (active) setQuote({
           key: fingerprint,
           data: result.data
@@ -232,9 +259,9 @@ export function CheckoutPage({
     setQuote(null);
     setError("");
     try {
-      if (quantity <= 0) await allApi.cart.remove(item.productVariantId);else await allApi.cart.update(item.productVariantId, {
+      if (quantity <= 0) await allApi.cart.remove(item.productVariantId, silentApiErrors);else await allApi.cart.update(item.productVariantId, {
         quantity
-      });
+      }, silentApiErrors);
       await loadCart();
     } catch (exception) {
       setError(exception.message);
@@ -258,7 +285,7 @@ export function CheckoutPage({
     try {
       const {
         data
-      } = await allApi.orders.requestStatus(previous.requestId);
+      } = await allApi.orders.requestStatus(previous.requestId, silentApiErrors);
       if (data.completed && data.order) {
         createdOrder.current = data.order;
         checkoutLock.current = true;
@@ -286,7 +313,7 @@ export function CheckoutPage({
         ...checkoutBody,
         requestId: checkoutRequest.prepare(userId, requestMode, checkoutBody, cart.items)
       };
-      const result = await (isDirect ? directPurchaseApi.checkout(body) : allApi.orders.checkout(body));
+      const result = await (isDirect ? directPurchaseApi.checkout(body) : allApi.orders.checkout(body, silentApiErrors));
       const order = result.data;
       createdOrder.current = order;
       setPlacedOrder(order);
@@ -319,10 +346,10 @@ export function CheckoutPage({
         }}>Continue payment</Button>}<Button variant="secondary" onClick={() => onNavigate(routes.orders)}>View order</Button></div></div> : loading ? <p role="status">{isDirect ? "Loading your purchase…" : "Loading your basket…"}</p> : !cart?.items?.length ? <div className="empty-state">{isDirect ? "This product is unavailable. Choose a product to continue." : "No products selected. Return to your cart and select the products you want to buy."}<br /><Button onClick={() => onNavigate(isDirect ? routes.products : routes.cart)}>{isDirect ? "Browse products" : "Return to cart"}</Button><button className="text-button" onClick={() => onNavigate(routes.orders)}>View orders</button></div> : <div className="checkout-layout"><div>
         <div className="cart-list">{cart.items.map(item => <CheckoutItemRow key={item.id} item={item} disabled={busy || updating} direct={isDirect} maximum={purchaseQuantityLimits.maximum} onNavigate={onNavigate} onQuantity={quantity => updateItem(item, quantity)} />)}</div>
         {isDirect && <button className="text-button" disabled={busy} onClick={onDirectCancel}>Cancel direct purchase</button>}
-        <DeliveryPaymentForm addressId={addressId} addresses={addresses} branches={branches} busy={busy} checkout={checkout} choose={choose} currentQuote={currentQuote} date={date} onNavigate={onNavigate} paymentAvailability={paymentAvailability} paymentError={paymentError} paymentMethod={paymentMethod} selection={selection} setAddressId={setAddressId} setDate={setDate} setPaymentMethod={setPaymentMethod} setSelection={setSelection} shopIds={shopIds} shops={shops} slots={slots} updating={updating} />
+        <DeliveryPaymentForm addressId={addressId} addresses={addresses} branches={branches} branchesLoading={branchesLoading} busy={busy} checkout={checkout} choose={choose} currentQuote={currentQuote} date={date} deliveryCoverage={deliveryCoverage} onAddressChange={value => { setAddressId(value); setSelection({}); }} onNavigate={onNavigate} paymentAvailability={paymentAvailability} paymentError={paymentError} paymentMethod={paymentMethod} selection={selection} setDate={setDate} setPaymentMethod={setPaymentMethod} setSelection={setSelection} shopIds={shopIds} shops={shops} slots={slots} updating={updating} />
       </div><aside className="checkout-sidebar">
         <CheckoutOffers applyCoupon={applyCoupon} busy={busy} couponCode={couponCode} couponDraft={couponDraft} offerError={offerError} offers={offers} setCouponDraft={setCouponDraft} updating={updating} />
-        <CheckoutTotals busy={busy} cart={cart} couponCode={couponCode} currency={currency} currentQuote={currentQuote} ready={ready} shopIds={shopIds} updating={updating} />
+        <CheckoutTotals busy={busy} cart={cart} couponCode={couponCode} currency={currency} currentQuote={currentQuote} ready={ready} shopIds={shopIds} showQuoteError={!error} updating={updating} />
       </aside></div>}
   </section>;
 }

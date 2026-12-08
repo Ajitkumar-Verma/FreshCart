@@ -5,5 +5,5 @@ export const taxApi = {
   saveProduct: (id, body) => httpClient.put(`/api/products/${id}/tax`, body),
   branch: (shopId, branchId) => httpClient.get(`/api/shops/${shopId}/branches/${branchId}/tax`),
   saveBranch: (shopId, branchId, body) => httpClient.put(`/api/shops/${shopId}/branches/${branchId}/tax`, body),
-  payments: () => httpClient.get("/api/payments/options"),
+  payments: (options) => httpClient.get("/api/payments/options", options),
 };

@@ -4,6 +4,7 @@ import { signInMessages } from "../features/signInFlow";
 
 const options = (item) => ({
   requiresAuth: true,
+  suppressErrorToast: true,
   signInIntent: {
     returnTo: routes.buyNow,
     message: signInMessages.direct,
