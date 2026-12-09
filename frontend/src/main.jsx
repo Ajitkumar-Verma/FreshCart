@@ -63,6 +63,11 @@ function readRoute() {
 
 function App() {
   const [route, setRoute] = useState(readRoute);
+  const [catalogSearch, setCatalogSearch] = useState(() => {
+    const currentRoute = readRoute();
+    if (!currentRoute.startsWith(routes.productSearchPrefix)) return "";
+    try { return decodeURIComponent(currentRoute.slice(routes.productSearchPrefix.length)); } catch { return ""; }
+  });
   const [auth, setAuth] = useState(() => authStorage.read());
   const [notice, setNotice] = useState("");
   const [directSelection, setDirectSelection] = useState(() => directPurchase.read());
@@ -90,12 +95,29 @@ function App() {
     window.addEventListener("hashchange", update);
     return () => { window.removeEventListener("popstate", update); window.removeEventListener("hashchange", update); };
   }, []);
+  useEffect(() => {
+    if (route === routes.products) setCatalogSearch("");
+    else if (route.startsWith(routes.shopProductsPrefix)) setCatalogSearch("");
+    else if (route.startsWith(routes.productSearchPrefix)) {
+      try { setCatalogSearch(decodeURIComponent(route.slice(routes.productSearchPrefix.length))); } catch { setCatalogSearch(""); }
+    }
+  }, [route]);
   const navigate = (next) => {
     if (next === route) return;
     if (next === routes.buyNow) setDirectSelection(directPurchase.read());
     if (!signInFlow.isAuthRoute(next)) { signInFlow.clear(); setSignInRequest(null); }
     window.history.pushState({ route: next }, "", "#" + next);
     setRoute(next);
+  };
+  const changeCatalogSearch = (value) => {
+    setCatalogSearch(value);
+    if (route === routes.products || route.startsWith(routes.productSearchPrefix)) {
+      const next = value.trim() ? routes.productSearchPrefix + encodeURIComponent(value.trim()) : routes.products;
+      if (next !== route) {
+        window.history.replaceState({ route: next }, "", "#" + next);
+        setRoute(next);
+      }
+    }
   };
   const signedOut = (message = "") => { directPurchase.clear(); setDirectSelection(null); signInFlow.clear(); setSignInRequest(null); setNotice(message); authStorage.clear(); navigate(routes.signIn); };
   const completeSignIn = async (fallback) => {
@@ -140,7 +162,7 @@ function App() {
   const management = (initialTab) => protect(<ManagementPage key={initialTab} roles={auth?.roles || []} initialTab={initialTab} onNavigate={navigate} />);
   const pages = {
     [routes.home]: <HomePage onNavigate={navigate} onBuyNow={buyNow} />,
-    [routes.products]: <ProductsPage onNavigate={navigate} onBuyNow={buyNow} />,
+    [routes.products]: <ProductsPage onNavigate={navigate} onBuyNow={buyNow} searchTerm={catalogSearch} onSearchChange={changeCatalogSearch} />,
     [routes.shops]: <ShopsPage onNavigate={navigate} />,
     [routes.wishlistCreate]: protect(<WishlistEditorPage onNavigate={navigate} />),
     [routes.wishlists]: protect(<WishlistsPage onNavigate={navigate} />),
@@ -174,10 +196,10 @@ function App() {
     [routes.adminEmails]: management("emails"), [routes.adminOrders]: management("customer-orders"),
     [routes.adminReports]: management("reports"),
   };
-  const page = pages[route] || (route.startsWith(routes.managedOrderPrefix) ? protect(<ManagedOrderPage key={route} orderId={route.slice(routes.managedOrderPrefix.length)} roles={auth?.roles || []} onNavigate={navigate} />) : route.startsWith(routes.addressDetailPrefix) ? protect(<AddressDetailsPage key={route} addressId={route.slice(routes.addressDetailPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.addressEditPrefix) ? protect(<AddressEditorPage key={route} addressId={route.slice(routes.addressEditPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.addressDeletePrefix) ? protect(<AddressActionPage key={route} action="delete" addressId={route.slice(routes.addressDeletePrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.addressDefaultPrefix) ? protect(<AddressActionPage key={route} action="default" addressId={route.slice(routes.addressDefaultPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.wishlistDetailPrefix) ? protect(<WishlistDetailsPage key={route} wishlistId={route.slice(routes.wishlistDetailPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.wishlistEditPrefix) ? protect(<WishlistEditorPage key={route} wishlistId={route.slice(routes.wishlistEditPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.wishlistAddPrefix) ? protect(<WishlistAddProductPage key={route} wishlistId={route.slice(routes.wishlistAddPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.managedProductPrefix) ? protect(<ProductManagementPage key={route.slice(routes.managedProductPrefix.length).split(":")[0]} productId={route.slice(routes.managedProductPrefix.length).split(":")[0]} section={route.slice(routes.managedProductPrefix.length).split(":")[1] || "overview"} onNavigate={navigate} />) : route.startsWith(routes.orderDetailPrefix) ? protect(<OrderDetailsPage key={route} orderId={route.slice(routes.orderDetailPrefix.length)} onNavigate={navigate} roles={auth?.roles || []} />) : route.startsWith(routes.orderSummaryPrefix) ? protect(<OrderSummaryPage key={route} orderId={route.slice(routes.orderSummaryPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.invoicePrefix) ? protect(<InvoicePage key={route} orderId={route.slice(routes.invoicePrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.productSearchPrefix) ? <ProductsPage key={route} initialSearch={decodeURIComponent(route.slice(routes.productSearchPrefix.length))} onNavigate={navigate} onBuyNow={buyNow} /> : route.startsWith(routes.shopProductsPrefix) ? (() => { const [shopId, encodedName = "Local shop"] = route.slice(routes.shopProductsPrefix.length).split(":"); let shopName = encodedName; try { shopName = decodeURIComponent(encodedName); } catch { /* Keep the route text readable if it was malformed. */ } return <ProductsPage key={route} initialShopId={shopId} initialShopName={shopName} onNavigate={navigate} onBuyNow={buyNow} />; })() : route.startsWith(routes.productPagePrefix) ? <ProductDetailPage key={route} productId={route.slice(routes.productPagePrefix.length)} onNavigate={navigate} onBuyNow={buyNow} /> : route.startsWith(routes.categoryPagePrefix)
+  const page = pages[route] || (route.startsWith(routes.managedOrderPrefix) ? protect(<ManagedOrderPage key={route} orderId={route.slice(routes.managedOrderPrefix.length)} roles={auth?.roles || []} onNavigate={navigate} />) : route.startsWith(routes.addressDetailPrefix) ? protect(<AddressDetailsPage key={route} addressId={route.slice(routes.addressDetailPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.addressEditPrefix) ? protect(<AddressEditorPage key={route} addressId={route.slice(routes.addressEditPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.addressDeletePrefix) ? protect(<AddressActionPage key={route} action="delete" addressId={route.slice(routes.addressDeletePrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.addressDefaultPrefix) ? protect(<AddressActionPage key={route} action="default" addressId={route.slice(routes.addressDefaultPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.wishlistDetailPrefix) ? protect(<WishlistDetailsPage key={route} wishlistId={route.slice(routes.wishlistDetailPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.wishlistEditPrefix) ? protect(<WishlistEditorPage key={route} wishlistId={route.slice(routes.wishlistEditPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.wishlistAddPrefix) ? protect(<WishlistAddProductPage key={route} wishlistId={route.slice(routes.wishlistAddPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.managedProductPrefix) ? protect(<ProductManagementPage key={route.slice(routes.managedProductPrefix.length).split(":")[0]} productId={route.slice(routes.managedProductPrefix.length).split(":")[0]} section={route.slice(routes.managedProductPrefix.length).split(":")[1] || "overview"} onNavigate={navigate} />) : route.startsWith(routes.orderDetailPrefix) ? protect(<OrderDetailsPage key={route} orderId={route.slice(routes.orderDetailPrefix.length)} onNavigate={navigate} roles={auth?.roles || []} />) : route.startsWith(routes.orderSummaryPrefix) ? protect(<OrderSummaryPage key={route} orderId={route.slice(routes.orderSummaryPrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.invoicePrefix) ? protect(<InvoicePage key={route} orderId={route.slice(routes.invoicePrefix.length)} onNavigate={navigate} />) : route.startsWith(routes.productSearchPrefix) ? <ProductsPage initialSearch={catalogSearch} searchTerm={catalogSearch} onSearchChange={changeCatalogSearch} onNavigate={navigate} onBuyNow={buyNow} /> : route.startsWith(routes.shopProductsPrefix) ? (() => { const [shopId, encodedName = "Local shop"] = route.slice(routes.shopProductsPrefix.length).split(":"); let shopName = encodedName; try { shopName = decodeURIComponent(encodedName); } catch { /* Keep the route text readable if it was malformed. */ } return <ProductsPage key={route} initialShopId={shopId} initialShopName={shopName} searchTerm={catalogSearch} onSearchChange={setCatalogSearch} onNavigate={navigate} onBuyNow={buyNow} />; })() : route.startsWith(routes.productPagePrefix) ? <ProductDetailPage key={route} productId={route.slice(routes.productPagePrefix.length)} onNavigate={navigate} onBuyNow={buyNow} /> : route.startsWith(routes.categoryPagePrefix)
     ? <CategoryProductsPage key={route} categoryId={route.slice(routes.categoryPagePrefix.length)} onNavigate={navigate} onBuyNow={buyNow} />
     : <HomePage onNavigate={navigate} onBuyNow={buyNow} />);
-  return <AppShell route={route} onNavigate={navigate} isAuthenticated={isAuthenticated} roles={auth?.roles || []} user={auth} cartCount={cartCount} unreadCount={notifications.unread} notifications={notifications}>
+  return <AppShell route={route} onNavigate={navigate} search={catalogSearch} onSearchChange={changeCatalogSearch} isAuthenticated={isAuthenticated} roles={auth?.roles || []} user={auth} cartCount={cartCount} unreadCount={notifications.unread} notifications={notifications}>
     {notice && <div className="app-notice" role="status">{notice}<button className="text-button" onClick={() => setNotice("")}>Dismiss</button></div>}{page}
   </AppShell>;
 }

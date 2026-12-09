@@ -7,18 +7,18 @@ import { dateTime } from "../../utils/format";
 import { Icon } from "../ui/Icon";
 import { HeaderAccountAvatar } from "../account/HeaderAccountAvatar";
 
-export function AppShell({ route, onNavigate, children, cartCount = 0, isAuthenticated = false, roles = [], user = null, unreadCount = 0, notifications }) {
+export function AppShell({ route, onNavigate, children, search = "", onSearchChange = () => {}, cartCount = 0, isAuthenticated = false, roles = [], user = null, unreadCount = 0, notifications }) {
   const accountMenu = useRef(null);
   const notificationMenu = useRef(null);
   const searchArea = useRef(null);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [notificationBusy, setNotificationBusy] = useState(false);
-  const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [suggestions, setSuggestions] = useState([]);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+  const routeContext = route.startsWith(routes.productSearchPrefix) ? routes.products : route;
 
-  useEffect(() => { accountMenu.current?.removeAttribute("open"); setNotificationOpen(false); setSearchOpen(false); }, [route, isAuthenticated]);
+  useEffect(() => { accountMenu.current?.removeAttribute("open"); setNotificationOpen(false); setSearchOpen(false); }, [routeContext, isAuthenticated]);
   useEffect(() => {
     const outside = (event) => {
       if (!accountMenu.current?.contains(event.target)) accountMenu.current?.removeAttribute("open");
@@ -32,12 +32,6 @@ export function AppShell({ route, onNavigate, children, cartCount = 0, isAuthent
     document.addEventListener("keydown", escape);
     return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); };
   }, []);
-  useEffect(() => {
-    if (route === routes.products) setSearch("");
-    else if (route.startsWith(routes.productSearchPrefix)) {
-      try { setSearch(decodeURIComponent(route.slice(routes.productSearchPrefix.length))); } catch { setSearch(""); }
-    }
-  }, [route]);
   useEffect(() => {
     const query = search.trim();
     if (!query) { setSuggestions([]); setSuggestionsLoading(false); return undefined; }
@@ -84,7 +78,7 @@ export function AppShell({ route, onNavigate, children, cartCount = 0, isAuthent
       <div className="header-search-area" ref={searchArea}>
         <form className="header-search" role="search" onSubmit={(event) => { event.preventDefault(); goToSearch(); }}>
           <label className="sr-only" htmlFor="market-search">Search products</label>
-          <input id="market-search" type="search" maxLength={160} value={search} placeholder="Search products, shops and categories" autoComplete="off" aria-autocomplete="list" aria-expanded={searchOpen && Boolean(search.trim())} aria-controls="market-search-suggestions" onFocus={() => { setSearchOpen(true); setNotificationOpen(false); }} onChange={(event) => { const value = event.target.value; setSearch(value); setSearchOpen(true); if (route.startsWith(routes.productSearchPrefix)) onNavigate(value.trim() ? routes.productSearchPrefix + encodeURIComponent(value.trim()) : routes.products); }} />
+          <input id="market-search" type="search" maxLength={160} value={search} placeholder="Search products, shops and categories" autoComplete="off" aria-autocomplete="list" aria-expanded={searchOpen && Boolean(search.trim())} aria-controls="market-search-suggestions" onFocus={() => { setSearchOpen(true); setNotificationOpen(false); }} onChange={(event) => { onSearchChange(event.target.value); setSearchOpen(true); }} />
           <button type="submit" aria-label="Search products"><Icon name="search" /></button>
         </form>
         {searchOpen && search.trim() && <div className="header-search-suggestions" id="market-search-suggestions" role="listbox" aria-label="Product search suggestions">

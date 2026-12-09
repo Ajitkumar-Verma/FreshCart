@@ -1,0 +1,224 @@
+# FreshCart requirements and improvement roadmap
+
+## Purpose
+
+FreshCart connects customers with nearby shops selling fresh produce and other local goods. This document describes the current documented product scope, the main workflows, and a prioritized set of improvements. It is a product requirements guide; items marked **Proposed** are not claims that the feature is already implemented.
+
+## Product goals
+
+1. Help customers find products and shops quickly, with useful availability information.
+2. Make checkout totals, delivery choices, payment state, and order progress easy to understand.
+3. Give shop teams practical tools for keeping catalog, stock, delivery capacity, and orders current.
+4. Give administrators the controls and records needed to operate a multi-shop marketplace.
+5. Protect customer accounts, payment flow, personal information, and business records.
+
+## People and permissions
+
+| Person | Main needs | Access boundary |
+| --- | --- | --- |
+| Customer | Find products, manage addresses/cart, purchase, track orders, request help | Own account, addresses, cart, orders, saved lists and support cases |
+| Shop owner | Set up shop, catalog, branches, delivery, staff, offers and orders | Shops and branches they own or are authorized to manage |
+| Shop manager/staff | Fulfil orders, update stock and delivery progress, answer support | Shop-scoped tasks granted by the owner/admin |
+| Platform administrator | Manage marketplace accounts, shops, operations, reporting and escalations | Platform-wide functions, with sensitive actions recorded |
+
+## Current documented capabilities
+
+The frontend page guide at `../frontend/docs/UI_PAGES.md` documents these existing workflows. Confirm them against the running application before treating them as release acceptance evidence.
+
+### Priority 0 implementation status
+
+- **P0.1 Search synchronization — implemented.** The header and catalog search now share application-level state. Editing either search updates the other; search-result routes update live without adding one browser-history entry per typed character. Browser back/forward restores the route query. Opening a shop's product list starts with a blank catalog search.
+- **P0.2 Stock and delivery capacity — already enforced by the API.** Checkout preview checks branch inventory and slot availability. Final checkout repeats those checks in a serializable transaction, applies inventory movements, and rejects a changed/full slot. These checks remain server authoritative.
+- **P0.3 Checkout reliability — already implemented.** The API claims a persisted checkout request identity and rejects changed/replayed requests safely. Checkout can query a prior request and resume payment for its saved order. Checkout UI-handled errors suppress the duplicate global toast.
+- **P0.4 Order status messages — partially implemented.** Status transitions create history and queue in-app/email notifications. Email delivery has automatic retry and an administrator delivery log. A dedicated manual retry action and an explicit customer-safe/internal-note distinction remain follow-up requirements.
+
+- Browse and search products; filter by category, price and availability; open product details; add to cart or buy directly.
+- Browse local shops and category results.
+- Register/sign in, request a password reset, manage profile/security, verify email when configured, and manage sign-in sessions.
+- Manage delivery addresses and choose an address during checkout.
+- Create and manage wishlists.
+- Cart and direct purchase checkout, including branch/date/time selection, coupon/offer selection, server-generated checkout previews, COD and Razorpay where configured.
+- Orders, invoices/PDF/print, permitted cancellation, reorder, shipment tracking references, status timeline, returns/refunds/disputes, reviews and customer support.
+- Notifications for order events, including unread state.
+- Shop/admin management for shops, branches, team, products, media, variants, GST, stock, delivery zones/time windows, coupons, shop orders and reports.
+- Platform account, moderation, audit, refund/dispute and order-email operations.
+
+## Primary user journeys
+
+### Discover and purchase
+
+1. A customer searches or selects a category/shop.
+2. The product page shows price, unit/pack, images, description, and available stock/branch information where supplied.
+3. The customer selects a pack and quantity, then adds to cart or chooses Buy now.
+4. Checkout validates address coverage, branch service, delivery date/slot capacity, stock and eligible offers.
+5. The customer reviews item value, discount, delivery fee, included GST breakdown and grand total, then selects an available payment method.
+6. The API revalidates the order before creating it. The confirmation screen and notification provide a clear order reference and next action.
+
+### Fulfil and deliver
+
+1. A shop operator sees a new order in the shop queue.
+2. The operator accepts/prepares it or records a permitted exception.
+3. Status updates create an order timeline entry and customer notification/email when configured.
+4. The operator records delivery/tracking milestones and confirms completion.
+5. The customer can view progress, contact support, or request cancellation/return/refund when the relevant policy and order status allow it.
+
+### Maintain the shop
+
+1. The owner configures shop details, branches, staff and service areas.
+2. The team publishes products, packs/prices, media, tax settings and inventory.
+3. The team defines delivery time windows/capacity, minimum order values, delivery charges, coupons and return policy.
+4. Readiness information identifies missing setup and blocks misleading availability or checkout where required configuration is absent.
+
+## Proposed improvements
+
+### Priority 0 — Reliability and clarity
+
+#### P0.1 A single source of truth for search
+
+**Problem:** The header search and catalog search can appear to show the same query while holding separate state.
+
+**Requirement:** Search terms and filters must be synchronized through one catalog state or URL query parameters. Clearing either visible search control clears the active search. Browser back/forward restores the query and filters. Search suggestions do not change the active results until chosen or submitted.
+
+**Acceptance:** A query entered in the header is reflected in catalog results. Clearing the header clears catalog results and the local input; clearing the catalog input updates the header. Refresh and browser navigation preserve the expected state.
+
+#### P0.2 Honest stock and delivery availability
+
+**Requirement:** Show which branch can fulfil an item for the selected address, the available quantity where safe, and whether a requested quantity/slot is unavailable. Recheck stock and slot capacity on quote and final order submission. Handle competing purchases without overselling.
+
+**Acceptance:** Checkout never claims an order is confirmed from a stale preview. If stock/capacity changes, the customer receives a specific explanation and can change quantity, branch, date or slot without losing the rest of the checkout.
+
+#### P0.3 Clear checkout and payment outcomes
+
+**Requirement:** Show each checkout validation or API error once, beside the relevant summary/form or in one global notification according to the error type. Distinguish order creation from payment completion. Provide a safe way to resume/check an uncertain payment without creating a second order.
+
+**Acceptance:** A failed quote is explained once. The final order reference is shown only after order creation. Razorpay pending/failed/success states are explicit and refresh-safe. Repeated submission with the same request identity does not create duplicate orders.
+
+#### P0.4 Customer-ready order messages
+
+**Requirement:** Every visible status has a plain-language description and an explanatory next step. Status history records who changed it, when, and an optional customer-safe note. Email delivery failure is visible to operators and can be retried without repeating the status change.
+
+**Acceptance:** The customer order page and notifications agree on current status. Operators can see whether a status email was sent or needs retry. No internal-only notes are sent to customers.
+
+### Priority 1 — Fresh-produce marketplace workflows
+
+#### P1.1 Substitution preferences for unavailable produce
+
+**Requirement:** Before checkout, customers can choose per item: no substitution, contact me, or allow a similar item up to a maximum price. Shop operators can propose an alternative with product, quantity and price; customers approve/decline before fulfilment or under an explicitly configured rule.
+
+**Acceptance:** An unapproved substitute is never charged as if it were the original item. Changes update the order total and tax snapshot and are recorded in order history. Customers receive an in-app notification and email when a decision is needed.
+
+#### P1.2 Produce quality and weighing adjustments
+
+**Requirement:** For variable-weight goods, support estimated quantity/price at checkout and the actual packed weight/price at fulfilment, with a configurable upper price limit and customer consent. Record rejected/damaged/short items with reason and optional private evidence.
+
+**Acceptance:** The final charged amount cannot exceed the customer-approved limit. The order shows estimate versus final value and adjustment reason. Any refund or capture adjustment follows the configured payment provider capability and is never implied to have happened until confirmed.
+
+#### P1.3 Product freshness and handling details
+
+**Requirement:** Let shops maintain structured product facts where relevant: origin, season, grade/size, harvested/packed date, storage guidance, and organic certification claim/reference. Display only verified/configured fields and show when a detail is seller-provided.
+
+**Acceptance:** Product facts are optional by category, validated by field type, visible on product detail and order snapshot where appropriate, and do not present unverified certification as platform-certified.
+
+#### P1.4 Delivery instructions and handoff preferences
+
+**Requirement:** Customers can save optional delivery instructions per address and optionally specify a handoff preference. Shop operators see these only for orders they fulfil; instructions are not exposed in public listings or analytics exports.
+
+**Acceptance:** Instructions are shown during fulfilment and retained with the order snapshot, with access controlled by order/shop authorization.
+
+### Priority 2 — Customer retention and convenience
+
+#### P2.1 Buy-again and recurring baskets
+
+**Requirement:** Customers can rebuild a cart from a previous order and save a named basket for repeat purchases. A recurring basket is a reminder or draft by default; it must not place or charge an order without explicit customer confirmation.
+
+**Acceptance:** Unavailable items are marked and can be removed/replaced. Current prices, stock, coupons, delivery fees and tax are recalculated through the normal checkout quote.
+
+#### P2.2 Saved products, price/stock alerts and recommendations
+
+**Requirement:** Customers can opt in to alerts for restocked products and price changes. Recommendations may use category and purchase history only with clear privacy controls and a way to disable personalization.
+
+**Acceptance:** Alert preferences are configurable and deletable. Recommendations never bypass availability, eligibility, or shop boundaries and are labeled as suggestions.
+
+#### P2.3 Loyalty and promotions
+
+**Requirement:** Provide a transparent points/rewards ledger and promotion rules only after coupon stacking, refund reversals and accounting behavior are defined. Display eligible savings before final confirmation.
+
+**Acceptance:** Points earned, redeemed, expired and reversed are auditable. The API is authoritative for eligibility and total; refund/cancel flows reverse rewards consistently.
+
+### Priority 3 — Shop operations and platform scale
+
+#### P3.1 Shop readiness checklist
+
+**Requirement:** Show owners a guided checklist for profile approval, branch address, service area, slots/capacity, products/variants, inventory, tax, payment and return policy. Link each missing item directly to its setup page.
+
+**Acceptance:** Readiness is computed from persisted settings by the API. Checkout blocks only on configuration that is actually required for the selected order and gives an actionable message.
+
+#### P3.2 Operational reporting and exports
+
+**Requirement:** Provide scoped reports for sales, cancellations, fulfilment time, stockouts, substitutions, refunds, support response time and delivery-slot utilization. Allow role-appropriate CSV exports with safe handling of spreadsheet formulas and personal data minimization.
+
+**Acceptance:** Report totals reconcile to order/payment records, date/time zone is explicit, and each export is permission checked and audited.
+
+#### P3.3 Integration boundaries
+
+**Requirement:** Add a carrier or payment/refund provider integration only after selecting the provider, defining credentials/secrets handling, webhook authentication, retry/idempotency and reconciliation. Keep manual tracking as a supported fallback.
+
+**Acceptance:** Provider webhooks are signature-checked, idempotent and observable. Failed integration events can be replayed safely; manual shop operations remain available during provider outages.
+
+## Cross-cutting requirements
+
+### API and architecture
+
+- The API is authoritative for identity, permissions, stock, slot capacity, prices, coupon eligibility, GST, order state, refund state and totals. The browser may preview but may not decide a final amount.
+- Keep the established layering: API controller → service/business rules → repository interface → repository/data layer. Controllers handle HTTP binding/authorization and return the standard response envelope; business rules stay in services.
+- Use request/response model classes with get/set properties in the existing style. Validate inputs at the API boundary and enforce invariants again in business logic.
+- Use database transactions for order, stock, coupon, payment and refund state transitions that must succeed together. Use idempotency keys for checkout/payment/webhook operations.
+- Apply role and resource-level authorization in the API, not only by hiding UI controls. Scope shop data to the selected authorized shop.
+- Record auditable events for sensitive administrative changes and state transitions. Do not log passwords, tokens, SMTP credentials, full payment secrets or unnecessary personal data.
+
+### User experience and accessibility
+
+- Use the shared FreshCart field, button, table, dialog, toast and card components. Keep button sizes, error placement, loading/empty states and action patterns consistent.
+- Use separate detail/edit/action pages for workflows that need context; use dialogs for small, focused confirmations or edits.
+- Support keyboard navigation, visible focus, semantic labels, status announcements and responsive layouts.
+- Give each API error one clear home. Preserve valid form state after recoverable failures and describe how the customer can proceed.
+
+### Privacy and security
+
+- Minimize retained customer data and define retention/deletion rules for profile pictures, addresses, support attachments, order documents and audit records.
+- Store secrets in development secrets or deployment secret storage, never in committed configuration or frontend environment variables.
+- Restrict private uploads by type/size, scan where deployment supports it, and serve attachments only after authorization.
+- Rate-limit authentication, email, search and support endpoints where abuse could affect account security or availability.
+
+### Operations and reliability
+
+- Add structured logs and metrics for checkout failures, payment reconciliation, email delivery, stock conflicts, failed uploads and background jobs, using correlation IDs.
+- Provide health/readiness checks and deployment guidance for database migrations, email/payment configuration, backup and restore.
+- Define backup and restore procedures and test restoration before production launch.
+- Make background notifications/email retryable, idempotent and observable; a mail outage must not silently undo a valid order.
+
+## Recommended delivery plan
+
+1. **First:** Verify and finish P0 search synchronization, stock/slot race handling, single-place checkout errors, payment recovery, and customer-facing order status/email consistency.
+2. **Next:** Add substitution preferences and variable-weight adjustment as a complete order workflow, including API, database snapshot, UI, notifications and settlement rules.
+3. **Then:** Add product provenance/freshness facts, delivery instructions, buy-again and saved baskets.
+4. **Later:** Add loyalty, advanced recommendations, carrier integrations and broader operational reporting after policy and provider decisions are made.
+
+## Release acceptance checklist
+
+- Each customer flow works signed in and signed out where intended, including cancellation and recovery paths.
+- API authorization is verified for customer, shop staff/manager/owner and platform administrator scopes.
+- Totals, included GST, discount, delivery fees, payment status and invoice snapshot agree across checkout, order details and PDF.
+- Inventory, capacity, coupon usage, payment and order transitions remain correct under retries and concurrent requests.
+- Empty, loading, validation, conflict, network-error and success states are clear and not duplicated.
+- Desktop and mobile layouts, keyboard navigation, screen-reader labels and focus handling are reviewed.
+- Database migration, configuration, backup/restore, email/payment provider behavior and operational logs are documented.
+
+## Decisions to make before implementing provider-dependent items
+
+- Which carrier(s), if any, should provide automatic shipment tracking?
+- Should a substitution require customer approval in every case, or can customers opt into price-limited automatic substitutions?
+- Which items are sold by exact weight versus fixed pack, and what maximum price variance can customers approve?
+- Should loyalty rewards be funded by individual shops, the platform, or both?
+- What privacy/retention period applies to uploaded support evidence and delivery instructions?
+
