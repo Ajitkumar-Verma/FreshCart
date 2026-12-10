@@ -14,6 +14,8 @@ BEGIN
             ORDER BY image.SortOrder, image.InternalId) AS ImageUrl,
            item.ProductName,
            item.UnitName,
+           item.Origin, item.Season, item.Grade, item.PackedOn,
+           item.StorageInstructions, item.CertificationName, item.CertificationReference,
            item.Quantity,
            item.UnitPrice,
            item.LineTotal

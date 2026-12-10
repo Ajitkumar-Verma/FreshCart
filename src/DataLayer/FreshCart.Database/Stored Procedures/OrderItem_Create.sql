@@ -7,7 +7,14 @@ CREATE PROCEDURE dbo.OrderItem_Create
     @Quantity DECIMAL(10,3),
     @UnitPrice DECIMAL(10,2),
     @LineTotal DECIMAL(12,2),
-    @CreatedBy UNIQUEIDENTIFIER
+    @CreatedBy UNIQUEIDENTIFIER,
+    @Origin NVARCHAR(120) = NULL,
+    @Season NVARCHAR(80) = NULL,
+    @Grade NVARCHAR(80) = NULL,
+    @PackedOn DATE = NULL,
+    @StorageInstructions NVARCHAR(500) = NULL,
+    @CertificationName NVARCHAR(120) = NULL,
+    @CertificationReference NVARCHAR(160) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -15,11 +22,13 @@ BEGIN
     INSERT INTO dbo.OrderItems
     (
         Id, ShopOrderId, ProductVariantId, ProductName, UnitName,
-        Quantity, UnitPrice, LineTotal, CreatedBy
+        Quantity, UnitPrice, LineTotal, CreatedBy,
+        Origin, Season, Grade, PackedOn, StorageInstructions, CertificationName, CertificationReference
     )
     VALUES
     (
         @Id, @ShopOrderId, @ProductVariantId, @ProductName, @UnitName,
-        @Quantity, @UnitPrice, @LineTotal, @CreatedBy
+        @Quantity, @UnitPrice, @LineTotal, @CreatedBy,
+        @Origin, @Season, @Grade, @PackedOn, @StorageInstructions, @CertificationName, @CertificationReference
     );
 END;

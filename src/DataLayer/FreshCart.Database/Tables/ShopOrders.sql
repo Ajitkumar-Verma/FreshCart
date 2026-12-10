@@ -9,6 +9,7 @@ CREATE TABLE dbo.ShopOrders
     DeliveryDate   DATE NULL,
     Status         tinyint NOT NULL DEFAULT 0,
     DeliveryFee    decimal(10,2) NOT NULL DEFAULT 0,
+    DeliveryInstructions nvarchar(500) NULL,
     UNIQUE(OrderId, ShopId),
     CreatedBy      UNIQUEIDENTIFIER NULL,
     CreatedOn      DATETIME2(7) NOT NULL CONSTRAINT DF_ShopOrders_CreatedOn DEFAULT (SYSUTCDATETIME()),

@@ -25,5 +25,8 @@ public sealed class AddressRequest
     [RegularExpression(FreshCart.Common.Constants.GstPolicy.StateCodePattern)]
     public string? StateCode { get; set; }
 
+    [MaxLength(500)]
+    public string? DeliveryInstructions { get; set; }
+
     public bool IsDefault { get; set; }
 }

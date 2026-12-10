@@ -16,6 +16,8 @@ BEGIN
               WHERE image.ProductId = p.Id AND image.IsDeleted = 0
               ORDER BY image.SortOrder, image.InternalId) AS ImageUrl,
              p.Description,
+             p.Origin, p.Season, p.Grade, p.PackedOn, p.StorageInstructions,
+             p.CertificationName, p.CertificationReference,
              v.SKU,
              v.UnitName,
              v.UnitQuantity,

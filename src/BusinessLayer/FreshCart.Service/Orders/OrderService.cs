@@ -138,7 +138,8 @@ public sealed class OrderService(
                     BranchId = line.Selection.BranchId,
                     DeliverySlotId = line.Selection.DeliverySlotId,
                     DeliveryDate = line.Selection.DeliveryDate,
-                    DeliveryFee = line.DeliveryFee
+                    DeliveryFee = line.DeliveryFee,
+                    DeliveryInstructions = prepared.DeliveryInstructions
                 }, actorUserId, cancellationToken);
 
                 foreach (var item in line.Items)
@@ -156,6 +157,13 @@ public sealed class OrderService(
                         ProductVariantId = item.ProductVariantId,
                         ProductName = item.ProductName,
                         UnitName = item.UnitName,
+                        Origin = item.Origin,
+                        Season = item.Season,
+                        Grade = item.Grade,
+                        PackedOn = item.PackedOn,
+                        StorageInstructions = item.StorageInstructions,
+                        CertificationName = item.CertificationName,
+                        CertificationReference = item.CertificationReference,
                         Quantity = item.Quantity,
                         UnitPrice = item.UnitPrice,
                         LineTotal = lineTotal
@@ -260,7 +268,12 @@ public sealed class OrderService(
     {
         prepared.Lines = prepared.Lines.OrderBy(line => line.ShopId).ToList();
         foreach (var line in prepared.Lines) line.Items = line.Items.OrderBy(item => item.ProductVariantId).ToList();
-        return Hash(JsonSerializer.Serialize(prepared.Quote) + JsonSerializer.Serialize(prepared.Lines));
+        return Hash(JsonSerializer.Serialize(new
+        {
+            prepared.Quote,
+            prepared.Lines,
+            prepared.DeliveryInstructions
+        }));
     }
 
     public Task<PaymentRecord> ConfirmRazorpayPaymentAsync(Guid orderId, RazorpayVerificationRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
@@ -777,6 +790,7 @@ public sealed class OrderService(
         return new PreparedCheckout
         {
             Cart = cart,
+            DeliveryInstructions = address.DeliveryInstructions,
             Lines = checkoutLines,
             Coupon = appliedCoupon,
             Quote = new CheckoutQuote
@@ -794,6 +808,8 @@ public sealed class OrderService(
     private sealed class PreparedCheckout
     {
         public Cart? Cart { get; set; }
+
+        public string? DeliveryInstructions { get; set; }
 
         public List<CheckoutLine> Lines { get; set; } = new();
 

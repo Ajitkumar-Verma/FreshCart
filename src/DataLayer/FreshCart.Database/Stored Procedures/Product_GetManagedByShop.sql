@@ -18,6 +18,8 @@ BEGIN
          WHERE image.ProductId = product.Id AND image.IsDeleted = 0
          ORDER BY image.SortOrder, image.InternalId) AS ImageUrl,
         product.Description,
+        product.Origin, product.Season, product.Grade, product.PackedOn, product.StorageInstructions,
+        product.CertificationName, product.CertificationReference,
         variant.SKU,
         variant.UnitName,
         variant.UnitQuantity,

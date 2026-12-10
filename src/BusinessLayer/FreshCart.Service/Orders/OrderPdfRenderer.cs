@@ -43,6 +43,8 @@ internal static class OrderPdfRenderer
             var address = purchase.DeliveryAddress!;
             section.AddParagraph(Text(OrderDocumentMessages.Recipient, address.RecipientName, address.Phone));
             section.AddParagraph(Text(OrderDocumentMessages.Address, address.AddressLine, address.City, address.PostalCode));
+            if (!string.IsNullOrWhiteSpace(address.DeliveryInstructions))
+                section.AddParagraph($"Delivery instructions: {address.DeliveryInstructions}");
         }
         else
         {

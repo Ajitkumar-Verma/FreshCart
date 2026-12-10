@@ -11,6 +11,7 @@ BEGIN
            shopOrder.DeliveryDate,
            shopOrder.Status,
            shopOrder.DeliveryFee,
+           shopOrder.DeliveryInstructions,
            customerOrder.OrderNumber,
            shopOrder.DeliveryFee + ISNULL(
                (

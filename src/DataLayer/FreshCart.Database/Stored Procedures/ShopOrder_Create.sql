@@ -6,7 +6,8 @@ CREATE PROCEDURE dbo.ShopOrder_Create
     @DeliverySlotId UNIQUEIDENTIFIER,
     @DeliveryDate DATE,
     @DeliveryFee DECIMAL(10,2),
-    @CreatedBy UNIQUEIDENTIFIER
+    @CreatedBy UNIQUEIDENTIFIER,
+    @DeliveryInstructions NVARCHAR(500) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -32,11 +33,11 @@ BEGIN
 
     INSERT INTO dbo.ShopOrders
     (
-        Id, OrderId, ShopId, ShopBranchId, DeliverySlotId, DeliveryDate, DeliveryFee, CreatedBy
+        Id, OrderId, ShopId, ShopBranchId, DeliverySlotId, DeliveryDate, DeliveryFee, DeliveryInstructions, CreatedBy
     )
     VALUES
     (
-        @Id, @OrderId, @ShopId, @ShopBranchId, @DeliverySlotId, @DeliveryDate, @DeliveryFee, @CreatedBy
+        @Id, @OrderId, @ShopId, @ShopBranchId, @DeliverySlotId, @DeliveryDate, @DeliveryFee, @DeliveryInstructions, @CreatedBy
     );
 
     SELECT Id

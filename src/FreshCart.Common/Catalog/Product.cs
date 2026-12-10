@@ -28,6 +28,20 @@ public sealed class Product
 
     public string? Description { get; set; }
 
+    public string? Origin { get; set; }
+
+    public string? Season { get; set; }
+
+    public string? Grade { get; set; }
+
+    public DateTime? PackedOn { get; set; }
+
+    public string? StorageInstructions { get; set; }
+
+    public string? CertificationName { get; set; }
+
+    public string? CertificationReference { get; set; }
+
     public string SKU { get; set; } = string.Empty;
 
     public string UnitName { get; set; } = string.Empty;

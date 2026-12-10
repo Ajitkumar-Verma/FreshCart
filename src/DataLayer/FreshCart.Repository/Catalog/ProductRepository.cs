@@ -106,7 +106,7 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
             }, cancellationToken);
     }
 
-    public async Task CreateAsync(Guid productId, Guid shopId, Guid categoryId, string name, string? description, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task CreateAsync(Guid productId, Guid shopId, Guid categoryId, string name, string? description, ProductFreshnessDetails freshness, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await unitOfWork.WithConnectionAsync(
             async (connection, transaction) =>
@@ -120,6 +120,13 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
                         CategoryId = categoryId,
                         Name = name,
                         Description = description,
+                        freshness.Origin,
+                        freshness.Season,
+                        freshness.Grade,
+                        PackedOn = freshness.PackedOn,
+                        freshness.StorageInstructions,
+                        freshness.CertificationName,
+                        freshness.CertificationReference,
                         CreatedBy = actorUserId
                     },
                     transaction: transaction,
@@ -177,7 +184,7 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
             }, cancellationToken);
     }
 
-    public async Task UpdateAsync(Guid productId, Guid categoryId, string name, string? description, bool isActive, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task UpdateAsync(Guid productId, Guid categoryId, string name, string? description, ProductFreshnessDetails freshness, bool isActive, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await unitOfWork.WithConnectionAsync(
             async (connection, transaction) =>
@@ -190,6 +197,13 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
                         CategoryId = categoryId,
                         Name = name,
                         Description = description,
+                        freshness.Origin,
+                        freshness.Season,
+                        freshness.Grade,
+                        PackedOn = freshness.PackedOn,
+                        freshness.StorageInstructions,
+                        freshness.CertificationName,
+                        freshness.CertificationReference,
                         IsActive = isActive,
                         UpdatedBy = actorUserId
                     },

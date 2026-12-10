@@ -15,4 +15,6 @@ public sealed class ShopOrderCreateCommand
     public DateOnly DeliveryDate { get; set; }
 
     public decimal DeliveryFee { get; set; }
+
+    public string? DeliveryInstructions { get; set; }
 }

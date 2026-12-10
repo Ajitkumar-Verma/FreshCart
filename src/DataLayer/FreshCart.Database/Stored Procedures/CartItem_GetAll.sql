@@ -14,6 +14,8 @@ BEGIN
          ORDER BY image.SortOrder, image.InternalId) AS ImageUrl,
         product.ShopId,
         product.Name AS ProductName,
+        product.Origin, product.Season, product.Grade, product.PackedOn,
+        product.StorageInstructions, product.CertificationName, product.CertificationReference,
         variant.SKU,
         variant.UnitName,
         variant.UnitQuantity,

@@ -68,6 +68,8 @@ public sealed class ProductService(
         var unitName = request.UnitName.Trim();
         var currencyCode = request.CurrencyCode.Trim().ToUpperInvariant();
         var description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+        var freshness = ToFreshnessDetails(request);
+        ValidateFreshnessDetails(freshness);
 
         var variant = new ProductVariant
         {
@@ -85,7 +87,7 @@ public sealed class ProductService(
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
-            await products.CreateAsync(productId, request.ShopId, request.CategoryId, name, description, actorUserId, cancellationToken);
+            await products.CreateAsync(productId, request.ShopId, request.CategoryId, name, description, freshness, actorUserId, cancellationToken);
             await products.CreateVariantAsync(variant, actorUserId, cancellationToken);
             await products.CreatePriceHistoryAsync(priceHistoryId, variantId, null, request.UnitPrice, actorUserId, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
@@ -104,6 +106,13 @@ public sealed class ProductService(
             CategoryId = request.CategoryId,
             Name = name,
             Description = description,
+            Origin = freshness.Origin,
+            Season = freshness.Season,
+            Grade = freshness.Grade,
+            PackedOn = freshness.PackedOn,
+            StorageInstructions = freshness.StorageInstructions,
+            CertificationName = freshness.CertificationName,
+            CertificationReference = freshness.CertificationReference,
             SKU = sku,
             UnitName = unitName,
             UnitQuantity = request.UnitQuantity,
@@ -123,16 +132,50 @@ public sealed class ProductService(
         if (!await categories.ExistsAsync(request.CategoryId, cancellationToken))
             throw new ValidationAppException(AppErrorCodes.CategoryIdInvalid);
 
+        var freshness = ToFreshnessDetails(request);
+        ValidateFreshnessDetails(freshness);
         await products.UpdateAsync(
             productId,
             request.CategoryId,
             request.Name.Trim(),
             string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
+            freshness,
             request.IsActive,
             actorUserId,
             cancellationToken);
         return await products.GetForManagementAsync(productId, cancellationToken)
             ?? throw new NotFoundAppException();
+    }
+
+    private static ProductFreshnessDetails ToFreshnessDetails(ProductCreateRequest request) => new()
+    {
+        Origin = NormalizeOptional(request.Origin),
+        Season = NormalizeOptional(request.Season),
+        Grade = NormalizeOptional(request.Grade),
+        PackedOn = request.PackedOn?.Date,
+        StorageInstructions = NormalizeOptional(request.StorageInstructions),
+        CertificationName = NormalizeOptional(request.CertificationName),
+        CertificationReference = NormalizeOptional(request.CertificationReference)
+    };
+
+    private static ProductFreshnessDetails ToFreshnessDetails(ProductUpdateRequest request) => new()
+    {
+        Origin = NormalizeOptional(request.Origin),
+        Season = NormalizeOptional(request.Season),
+        Grade = NormalizeOptional(request.Grade),
+        PackedOn = request.PackedOn?.Date,
+        StorageInstructions = NormalizeOptional(request.StorageInstructions),
+        CertificationName = NormalizeOptional(request.CertificationName),
+        CertificationReference = NormalizeOptional(request.CertificationReference)
+    };
+
+    private static string? NormalizeOptional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static void ValidateFreshnessDetails(ProductFreshnessDetails details)
+    {
+        if (details.PackedOn > DateTime.UtcNow.Date ||
+            details.CertificationReference is not null && details.CertificationName is null)
+            throw new ValidationAppException();
     }
 
     public async Task DeleteAsync(Guid productId, Guid actorUserId, CancellationToken cancellationToken = default)

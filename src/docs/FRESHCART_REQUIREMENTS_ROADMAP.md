@@ -31,6 +31,8 @@ The frontend page guide at `../frontend/docs/UI_PAGES.md` documents these existi
 - **P0.2 Stock and delivery capacity — already enforced by the API.** Checkout preview checks branch inventory and slot availability. Final checkout repeats those checks in a serializable transaction, applies inventory movements, and rejects a changed/full slot. These checks remain server authoritative.
 - **P0.3 Checkout reliability — already implemented.** The API claims a persisted checkout request identity and rejects changed/replayed requests safely. Checkout can query a prior request and resume payment for its saved order. Checkout UI-handled errors suppress the duplicate global toast.
 - **P0.4 Order status messages — partially implemented.** Status transitions create history and queue in-app/email notifications. Email delivery has automatic retry and an administrator delivery log. A dedicated manual retry action and an explicit customer-safe/internal-note distinction remain follow-up requirements.
+- **P1.3 Product freshness and handling details — implemented.** Sellers can optionally enter origin, season, grade/size, packed date, storage guidance and certification claim/reference. Values are displayed on product details and copied to order items at checkout, so order history retains the facts supplied at purchase time. Certification is labeled seller-provided and explicitly not independently verified by FreshCart. Fields remain optional.
+- **P1.4 Delivery instructions — implemented.** Customers can save an optional handoff note with an address. Checkout snapshots it onto each shop shipment, where it is returned only by the authorized shop-order endpoint. Customer order details and printable summaries show the saved note; editing the address later does not change prior shipment notes.
 
 - Browse and search products; filter by category, price and availability; open product details; add to cart or buy directly.
 - Browse local shops and category results.
@@ -201,7 +203,7 @@ The frontend page guide at `../frontend/docs/UI_PAGES.md` documents these existi
 
 1. **First:** Verify and finish P0 search synchronization, stock/slot race handling, single-place checkout errors, payment recovery, and customer-facing order status/email consistency.
 2. **Next:** Add substitution preferences and variable-weight adjustment as a complete order workflow, including API, database snapshot, UI, notifications and settlement rules.
-3. **Then:** Add product provenance/freshness facts, delivery instructions, buy-again and saved baskets.
+3. **Then:** Add buy-again and saved baskets. Product provenance/freshness facts and delivery instructions are now implemented.
 4. **Later:** Add loyalty, advanced recommendations, carrier integrations and broader operational reporting after policy and provider decisions are made.
 
 ## Release acceptance checklist

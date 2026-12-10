@@ -20,7 +20,7 @@ public interface IProductRepository
     Task<Guid?> GetShopIdAsync(Guid productId, CancellationToken cancellationToken = default);
 
     /// <summary>Inserts the product row only.</summary>
-    Task CreateAsync(Guid productId, Guid shopId, Guid categoryId, string name, string? description, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task CreateAsync(Guid productId, Guid shopId, Guid categoryId, string name, string? description, ProductFreshnessDetails freshness, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Inserts the initial product variant only.</summary>
     Task CreateVariantAsync(ProductVariant variant, Guid actorUserId, CancellationToken cancellationToken = default);
@@ -29,7 +29,7 @@ public interface IProductRepository
     Task CreatePriceHistoryAsync(Guid priceHistoryId, Guid productVariantId, decimal? oldPrice, decimal newPrice, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Updates the editable product fields only.</summary>
-    Task UpdateAsync(Guid productId, Guid categoryId, string name, string? description, bool isActive, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task UpdateAsync(Guid productId, Guid categoryId, string name, string? description, ProductFreshnessDetails freshness, bool isActive, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Soft-deletes one product row.</summary>
     Task<bool> SoftDeleteAsync(Guid productId, Guid actorUserId, CancellationToken cancellationToken = default);

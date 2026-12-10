@@ -18,5 +18,7 @@ public sealed class Address
 
     public string? StateCode { get; set; }
 
+    public string? DeliveryInstructions { get; set; }
+
     public bool IsDefault { get; set; }
 }

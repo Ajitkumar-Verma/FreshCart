@@ -30,6 +30,7 @@ public sealed class AddressService(IAddressRepository addresses, IIdGenerator id
         request.City = request.City.Trim();
         request.PostalCode = request.PostalCode.Trim();
         request.StateCode = string.IsNullOrWhiteSpace(request.StateCode) ? null : request.StateCode.Trim();
+        request.DeliveryInstructions = string.IsNullOrWhiteSpace(request.DeliveryInstructions) ? null : request.DeliveryInstructions.Trim();
 
         await unitOfWork.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         try
@@ -58,6 +59,7 @@ public sealed class AddressService(IAddressRepository addresses, IIdGenerator id
         request.City = request.City.Trim();
         request.PostalCode = request.PostalCode.Trim();
         request.StateCode = string.IsNullOrWhiteSpace(request.StateCode) ? null : request.StateCode.Trim();
+        request.DeliveryInstructions = string.IsNullOrWhiteSpace(request.DeliveryInstructions) ? null : request.DeliveryInstructions.Trim();
 
         await unitOfWork.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         try

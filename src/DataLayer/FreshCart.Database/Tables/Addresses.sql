@@ -10,6 +10,7 @@ CREATE TABLE dbo.Addresses
     City          nvarchar(100) NOT NULL,
     PostalCode    nvarchar(20) NOT NULL,
     StateCode NVARCHAR(2) NULL,
+    DeliveryInstructions nvarchar(500) NULL,
     IsDefault     bit NOT NULL DEFAULT 0,
     CreatedBy     UNIQUEIDENTIFIER NULL,
     CreatedOn     DATETIME2(7) NOT NULL CONSTRAINT DF_Addresses_CreatedOn DEFAULT (SYSUTCDATETIME()),

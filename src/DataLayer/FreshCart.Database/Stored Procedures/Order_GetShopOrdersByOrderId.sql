@@ -10,6 +10,7 @@ BEGIN
            shopOrder.ShopBranchId,
            shopOrder.Status,
            shopOrder.DeliveryFee,
+           shopOrder.DeliveryInstructions,
            shopOrder.DeliveryDate,
            customerOrder.OrderNumber,
            shopOrder.DeliveryFee + ISNULL(
