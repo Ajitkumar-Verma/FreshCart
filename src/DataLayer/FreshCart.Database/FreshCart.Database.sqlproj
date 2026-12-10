@@ -64,6 +64,7 @@
     <Folder Include="Scripts\" />
     <Folder Include="Tables\" />
     <Folder Include="Properties\PublishProfiles\" />
+    <Folder Include="Views\" />
   </ItemGroup>
   <ItemGroup>
     <Build Include="Stored Procedures\Report_GetOperations.sql" />
