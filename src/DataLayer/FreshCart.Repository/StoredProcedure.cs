@@ -18,6 +18,7 @@ public static class StoredProcedure
         public const string Claim = "dbo.OrderEmail_Claim";
         public const string Complete = "dbo.OrderEmail_Complete";
         public const string GetRecent = "dbo.OrderEmail_GetRecent";
+        public const string RetryFailed = "dbo.OrderEmail_RetryFailed";
     }
 
     public static class Catalog
@@ -335,6 +336,7 @@ public static class StoredProcedure
         public const string WishlistItemCreate = "dbo.WishlistItem_Create";
         public const string WishlistItemRestore = "dbo.WishlistItem_Restore";
         public const string WishlistItemSoftDelete = "dbo.WishlistItem_SoftDelete";
+        public const string WishlistItemUpdateQuantity = "dbo.WishlistItem_UpdateQuantity";
     }
 }
 

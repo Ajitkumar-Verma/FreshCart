@@ -10,4 +10,7 @@ public sealed class OrderStatusRequest
 
     [MaxLength(500)]
     public string? Note { get; set; }
+
+    [MaxLength(300)]
+    public string? CustomerNote { get; set; }
 }

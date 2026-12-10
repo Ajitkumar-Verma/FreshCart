@@ -491,12 +491,13 @@ public sealed class OrderService(
                 await RestoreStockAsync(stockLines, OrderNotes.ShopOrderCancelled, actorUserId, cancellationToken);
             }
 
-            await orders.CreateStatusHistoryAsync(idGenerator.NewId(), shopOrder.OrderId, shopOrderId, request.Status, request.Note?.Trim(), actorUserId, cancellationToken);
+            var customerNote = string.IsNullOrWhiteSpace(request.CustomerNote) ? null : request.CustomerNote.Trim();
+            await orders.CreateStatusHistoryAsync(idGenerator.NewId(), shopOrder.OrderId, shopOrderId, request.Status, request.Note?.Trim(), actorUserId, cancellationToken, customerNote);
             await SynchronizeOrderStatusAsync(shopOrder.OrderId, request.Note?.Trim(), actorUserId, cancellationToken);
             var shop = await shops.GetByIdAsync(shopId, cancellationToken) ?? throw new NotFoundAppException();
             await notifications.QueueAsync(shopOrder.OrderId, OrderNotificationMessages.StatusTitle, OrderNotificationMessages.StatusBody,
                 [shopOrder.OrderNumber, shop.Name, OrderNotificationStatus.Order(shopOrder.Status), OrderNotificationStatus.Order(request.Status), shopOrder.DeliveryDate, DateTime.UtcNow],
-                actorUserId, cancellationToken);
+                actorUserId, cancellationToken, customerNote);
 
             await unitOfWork.CommitAsync(cancellationToken);
         }

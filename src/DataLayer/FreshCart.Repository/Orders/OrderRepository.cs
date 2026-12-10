@@ -465,7 +465,7 @@ public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
             }, cancellationToken);
     }
 
-    public async Task CreateStatusHistoryAsync(Guid historyId, Guid orderId, Guid? shopOrderId, byte status, string? note, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task CreateStatusHistoryAsync(Guid historyId, Guid orderId, Guid? shopOrderId, byte status, string? note, Guid actorUserId, CancellationToken cancellationToken = default, string? customerNote = null)
     {
         await unitOfWork.WithConnectionAsync(
             async (connection, transaction) =>
@@ -479,6 +479,7 @@ public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
                         ShopOrderId = shopOrderId,
                         Status = status,
                         Note = note,
+                        CustomerNote = customerNote,
                         ChangedByUserId = actorUserId
                     },
                     transaction: transaction,

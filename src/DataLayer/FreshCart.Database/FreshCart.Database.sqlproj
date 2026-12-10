@@ -277,6 +277,7 @@
     <Build Include="Stored Procedures\WishlistItem_Create.sql" />
     <Build Include="Stored Procedures\WishlistItem_Restore.sql" />
     <Build Include="Stored Procedures\WishlistItem_SoftDelete.sql" />
+    <Build Include="Stored Procedures\WishlistItem_UpdateQuantity.sql" />
     <Build Include="Stored Procedures\ShopBranch_GetPublic.sql" />
     <Build Include="Stored Procedures\ShopBranch_GetById.sql" />
     <Build Include="Stored Procedures\ShopBranch_Create.sql" />
@@ -322,6 +323,7 @@
     <Build Include="Stored Procedures\OrderEmail_Claim.sql" />
     <Build Include="Stored Procedures\OrderEmail_Complete.sql" />
     <Build Include="Stored Procedures\OrderEmail_GetRecent.sql" />
+    <Build Include="Stored Procedures\OrderEmail_RetryFailed.sql" />
     <Build Include="Tables\ProductTaxSettings.sql" />
     <Build Include="Tables\BranchTaxSettings.sql" />
     <Build Include="Stored Procedures\ProductTax_Get.sql" />

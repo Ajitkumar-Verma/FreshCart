@@ -31,6 +31,9 @@ public interface IWishlistRepository
     /// <summary>Inserts one product entry into a wishlist.</summary>
     Task CreateItemAsync(Guid itemId, Guid wishlistId, Guid productId, Guid userId, CancellationToken cancellationToken = default);
 
+    /// <summary>Updates the saved quantity for one active wishlist item.</summary>
+    Task<bool> UpdateItemQuantityAsync(Guid wishlistId, Guid productId, decimal quantity, Guid userId, CancellationToken cancellationToken = default);
+
     /// <summary>Restores one previously removed wishlist entry.</summary>
     Task RestoreItemAsync(Guid wishlistId, Guid productId, Guid userId, CancellationToken cancellationToken = default);
 

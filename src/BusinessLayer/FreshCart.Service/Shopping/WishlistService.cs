@@ -76,4 +76,11 @@ public sealed class WishlistService(
         if (!await wishlists.SoftDeleteItemAsync(wishlistId, productId, userId, cancellationToken))
             throw new NotFoundAppException();
     }
+
+    public async Task UpdateItemQuantityAsync(Guid userId, Guid wishlistId, Guid productId, WishlistItemRequest request, CancellationToken cancellationToken = default)
+    {
+        _ = await GetByIdAsync(userId, wishlistId, cancellationToken);
+        if (!await wishlists.UpdateItemQuantityAsync(wishlistId, productId, request.Quantity, userId, cancellationToken))
+            throw new NotFoundAppException();
+    }
 }

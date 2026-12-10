@@ -16,6 +16,9 @@ public interface IOrderEmailRepository
     /// <summary>Updates delivery state only when the caller still owns the lease.</summary>
     Task CompleteAsync(Guid id, Guid leaseToken, byte status, DateTime nextAttemptAt, CancellationToken cancellationToken = default);
 
+    /// <summary>Requeues a failed email and records the administrator who requested the retry.</summary>
+    Task<bool> RetryFailedAsync(Guid id, Guid actorUserId, CancellationToken cancellationToken = default);
+
     /// <summary>Returns recent queued messages with their delivery status.</summary>
     Task<IReadOnlyList<OrderEmail>> GetRecentAsync(int take, CancellationToken cancellationToken = default);
 }

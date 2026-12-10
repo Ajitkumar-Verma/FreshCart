@@ -175,7 +175,8 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
                         ItemId = itemId,
                         WishlistId = wishlistId,
                         ProductId = productId,
-                        CreatedBy = userId
+                        CreatedBy = userId,
+                        Quantity = 1m
                     },
                     transaction: transaction,
                     commandType: CommandType.StoredProcedure,
@@ -201,6 +202,21 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken);
                 await connection.ExecuteAsync(command);
+            }, cancellationToken);
+    }
+
+    public async Task<bool> UpdateItemQuantityAsync(Guid wishlistId, Guid productId, decimal quantity, Guid userId, CancellationToken cancellationToken = default)
+    {
+        return await unitOfWork.WithConnectionAsync(
+            (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.Shopping.WishlistItemUpdateQuantity,
+                    parameters: new { WishlistId = wishlistId, ProductId = productId, Quantity = quantity, UpdatedBy = userId },
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return connection.QuerySingleAsync<bool>(command);
             }, cancellationToken);
     }
 

@@ -25,6 +25,9 @@ public interface IWishlistService
     /// <summary>Adds a visible product to a wishlist or restores its previous soft-deleted entry.</summary>
     Task AddItemAsync(Guid userId, Guid wishlistId, Guid productId, CancellationToken cancellationToken = default);
 
+    /// <summary>Updates a saved product quantity for a user's wishlist.</summary>
+    Task UpdateItemQuantityAsync(Guid userId, Guid wishlistId, Guid productId, WishlistItemRequest request, CancellationToken cancellationToken = default);
+
     /// <summary>Soft-deletes one product entry from a user's wishlist.</summary>
     Task RemoveItemAsync(Guid userId, Guid wishlistId, Guid productId, CancellationToken cancellationToken = default);
 }

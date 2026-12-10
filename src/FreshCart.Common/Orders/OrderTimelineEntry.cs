@@ -9,5 +9,9 @@ public sealed class OrderTimelineEntry
     public byte Status { get; set; }
 
     public DateTime CreatedOn { get; set; }
+
+    public string? ChangedByDisplayName { get; set; }
+
+    public string? CustomerNote { get; set; }
 }
 

@@ -4,11 +4,12 @@ CREATE PROCEDURE dbo.OrderStatusHistory_Create
     @ShopOrderId UNIQUEIDENTIFIER = NULL,
     @Status TINYINT,
     @Note NVARCHAR(500) = NULL,
-    @ChangedByUserId UNIQUEIDENTIFIER
+    @ChangedByUserId UNIQUEIDENTIFIER,
+    @CustomerNote NVARCHAR(300) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    INSERT INTO dbo.OrderStatusHistory (Id, OrderId, ShopOrderId, Status, Note, ChangedByUserId, CreatedBy)
-    VALUES (@Id, @OrderId, @ShopOrderId, @Status, @Note, @ChangedByUserId, @ChangedByUserId);
+    INSERT INTO dbo.OrderStatusHistory (Id, OrderId, ShopOrderId, Status, Note, CustomerNote, ChangedByUserId, CreatedBy)
+    VALUES (@Id, @OrderId, @ShopOrderId, @Status, @Note, @CustomerNote, @ChangedByUserId, @ChangedByUserId);
 END;

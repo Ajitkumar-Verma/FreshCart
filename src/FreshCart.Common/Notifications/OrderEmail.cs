@@ -18,6 +18,12 @@ public sealed class OrderEmail
 
     public int Attempts { get; set; }
 
+    public int ManualRetryCount { get; set; }
+
+    public string? LastManualRetryByDisplayName { get; set; }
+
+    public DateTime? LastManualRetryOn { get; set; }
+
     public Guid? LeaseToken { get; set; }
 
     public DateTime CreatedOn { get; set; }

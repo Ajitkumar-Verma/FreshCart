@@ -94,6 +94,21 @@ public sealed class OrderEmailRepository(IUnitOfWork unitOfWork) : IOrderEmailRe
             }, cancellationToken);
     }
 
+    public async Task<bool> RetryFailedAsync(Guid id, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        return await unitOfWork.WithConnectionAsync(
+            async (connection, transaction) =>
+            {
+                var command = new CommandDefinition(
+                    commandText: StoredProcedure.OrderEmails.RetryFailed,
+                    parameters: new { Id = id, ActorUserId = actorUserId },
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken);
+                return await connection.QuerySingleAsync<bool>(command);
+            }, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<OrderEmail>> GetRecentAsync(int take, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(

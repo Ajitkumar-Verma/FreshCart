@@ -191,6 +191,28 @@ public sealed class WishlistsController(
         catch (Exception exception) { return CreateInternalErrorResponse(exception); }
     }
 
+    /// <summary>Updates a saved product quantity in a wishlist.</summary>
+    /// <param name="wishlistId">GUID of the wishlist.</param>
+    /// <param name="productId">GUID of the saved product.</param>
+    /// <param name="request">The requested saved quantity.</param>
+    /// <param name="cancellationToken">Cancels the update.</param>
+    [HttpPut(ApiRoutes.WishlistItemByProduct)]
+    [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateItemQuantity([FromRoute] Guid wishlistId, [FromRoute] Guid productId, [FromBody] WishlistItemRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await wishlists.UpdateItemQuantityAsync(GetActorId(), wishlistId, productId, request, cancellationToken);
+            return CreateSuccessResponse(true);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
     /// <summary>Soft-deletes a product entry from a wishlist.</summary>
     /// <param name="wishlistId">GUID of the wishlist.</param>
     /// <param name="productId">GUID of the product to remove.</param>

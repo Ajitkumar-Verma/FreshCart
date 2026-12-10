@@ -25,7 +25,7 @@ public sealed class OrderNotificationService(
     IErrorLocalizer localizer,
     ILogger<OrderNotificationService> logger) : IOrderNotificationService
 {
-    public async Task QueueAsync(Guid orderId, string titleCode, string messageCode, object?[] arguments, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task QueueAsync(Guid orderId, string titleCode, string messageCode, object?[] arguments, Guid actorUserId, CancellationToken cancellationToken = default, string? customerNote = null)
     {
         var purchaser = await documents.GetRecipientAsync(orderId, cancellationToken)
             ?? throw new NotFoundAppException();
@@ -38,6 +38,8 @@ public sealed class OrderNotificationService(
         }).ToArray();
         var title = string.Format(culture, localizer.GetMessage(titleCode, settings.Language), localizedArguments);
         var message = string.Format(culture, localizer.GetMessage(messageCode, settings.Language), localizedArguments);
+        if (!string.IsNullOrWhiteSpace(customerNote))
+            message += Environment.NewLine + Environment.NewLine + customerNote.Trim();
         if (!string.IsNullOrWhiteSpace(settings.FrontendUrl))
         {
             var orderLink = new Uri(new Uri(settings.FrontendUrl), OrderEmailPolicy.OrdersPageFragment).AbsoluteUri;
@@ -93,6 +95,15 @@ public sealed class OrderNotificationService(
     public async Task<IReadOnlyList<OrderEmail>> GetRecentAsync(CancellationToken cancellationToken = default)
     {
         return await emails.GetRecentAsync(OrderEmailPolicy.MaximumListSize, cancellationToken);
+    }
+
+    public async Task RetryFailedAsync(Guid emailId, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        if (emailId == Guid.Empty || actorUserId == Guid.Empty)
+            throw new ValidationAppException();
+
+        if (!await emails.RetryFailedAsync(emailId, actorUserId, cancellationToken))
+            throw new ConflictAppException();
     }
 
     private async Task<OrderEmail?> ClaimNextAsync(Guid leaseToken, CancellationToken cancellationToken)

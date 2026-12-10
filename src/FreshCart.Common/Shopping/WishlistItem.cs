@@ -6,6 +6,10 @@ public sealed class WishlistItem
 
     public Guid ProductId { get; set; }
 
+    public Guid? ProductVariantId { get; set; }
+
+    public decimal Quantity { get; set; } = 1;
+
     public string ProductName { get; set; } = string.Empty;
 
     public Guid ShopId { get; set; }

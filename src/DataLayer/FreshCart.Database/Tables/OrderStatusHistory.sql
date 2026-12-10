@@ -6,6 +6,7 @@ CREATE TABLE dbo.OrderStatusHistory
     ShopOrderId     UNIQUEIDENTIFIER NULL,
     Status          tinyint NOT NULL,
     Note            nvarchar(500) NULL,
+    CustomerNote    nvarchar(300) NULL,
     ChangedByUserId UNIQUEIDENTIFIER NOT NULL,
     CreatedBy       UNIQUEIDENTIFIER NULL,
     CreatedOn       DATETIME2(7) NOT NULL CONSTRAINT DF_OrderStatusHistory_CreatedOn DEFAULT (SYSUTCDATETIME()),

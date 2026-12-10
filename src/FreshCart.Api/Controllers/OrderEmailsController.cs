@@ -6,6 +6,7 @@ using FreshCart.Common.Notifications;
 using FreshCart.IService.Notifications;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
 
@@ -34,6 +35,26 @@ public sealed class OrderEmailsController(
         try
         {
             return CreateSuccessResponse(await notifications.GetRecentAsync(cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
+    /// <summary>Requeues one failed order email without changing its notification or order state.</summary>
+    [HttpPost("{emailId:guid}/retry")]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Retry([FromRoute] Guid emailId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var subject = User.FindFirstValue(TokenClaimNames.Subject);
+            if (!Guid.TryParse(subject, out var actorUserId)) throw new UnauthorizedAppException();
+            await notifications.RetryFailedAsync(emailId, actorUserId, cancellationToken);
+            return CreateSuccessResponse(new { emailId, queued = true });
         }
         catch (OperationCanceledException) { throw; }
         catch (AppException exception) { return CreateErrorResponse(exception); }
