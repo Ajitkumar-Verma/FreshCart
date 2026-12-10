@@ -1,3 +1,4 @@
+import { CheckoutRewards } from "../components/checkout/CheckoutRewards";
 import { CheckoutTotals } from "../components/checkout/CheckoutTotals";
 import { CheckoutOffers } from "../components/checkout/CheckoutOffers";
 import { DeliveryPaymentForm } from "../components/checkout/DeliveryPaymentForm";
@@ -49,6 +50,7 @@ export function CheckoutPage({
   const [addressId, setAddressId] = useState("");
   const [date, setDate] = useState(() => localDate(1));
   const [paymentMethod, setPaymentMethod] = useState("0");
+  const [rewardPoints, setRewardPoints] = useState(0);
   const [couponDraft, setCouponDraft] = useState("");
   const [couponCode, setCouponCode] = useState("");
   const [paymentAvailability, setPaymentAvailability] = useState(null);
@@ -210,6 +212,7 @@ export function CheckoutPage({
       preference: substitutionPreferences[item.productVariantId].preference,
       maximumUnitPrice: substitutionPreferences[item.productVariantId].preference === 2 ? Number(substitutionPreferences[item.productVariantId].maximumUnitPrice || item.unitPrice) : null
     })),
+    rewardPoints,
     couponCode: couponCode || null,
     paymentMethod: Number(paymentMethod),
     shops: shopIds.map(shopId => ({
@@ -285,6 +288,7 @@ export function CheckoutPage({
   };
   const applyCoupon = code => {
     const value = code.trim().toUpperCase();
+    if (value) setRewardPoints(0);
     setCouponCode(value);
     setCouponDraft(value);
   };
@@ -364,6 +368,7 @@ export function CheckoutPage({
         {isDirect && <button className="text-button" disabled={busy} onClick={onDirectCancel}>Cancel direct purchase</button>}
         <DeliveryPaymentForm addressId={addressId} addresses={addresses} branches={branches} branchesLoading={branchesLoading} busy={busy} checkout={checkout} choose={choose} currentQuote={currentQuote} date={date} deliveryCoverage={deliveryCoverage} onAddressChange={value => { setAddressId(value); setSelection({}); }} onNavigate={onNavigate} paymentAvailability={paymentAvailability} paymentError={paymentError} paymentMethod={paymentMethod} selection={selection} setDate={setDate} setPaymentMethod={setPaymentMethod} setSelection={setSelection} shopIds={shopIds} shops={shops} slots={slots} updating={updating} />
       </div><aside className="checkout-sidebar">
+        <CheckoutRewards quote={currentQuote?.data} points={rewardPoints} onChange={setRewardPoints} disabled={busy || updating} />
         <CheckoutOffers applyCoupon={applyCoupon} busy={busy} couponCode={couponCode} couponDraft={couponDraft} offerError={offerError} offers={offers} setCouponDraft={setCouponDraft} updating={updating} />
         <CheckoutTotals busy={busy} cart={cart} couponCode={couponCode} currency={currency} currentQuote={currentQuote} ready={ready} shopIds={shopIds} showQuoteError={!error} updating={updating} />
       </aside></div>}

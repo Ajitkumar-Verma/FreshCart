@@ -110,6 +110,7 @@ public sealed class RefundRepository(IUnitOfWork unitOfWork) : IRefundRepository
                         refund.PaymentId,
                         refund.Amount,
                         refund.Reason,
+                        refund.SourceKind,
                         refund.Status,
                         PendingStatus = RefundStatuses.Pending,
                         CreatedBy = actorUserId

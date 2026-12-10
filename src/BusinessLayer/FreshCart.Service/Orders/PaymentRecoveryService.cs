@@ -14,7 +14,7 @@ namespace FreshCart.Service.Orders;
 
 public sealed class PaymentRecoveryService(IOrderRepository orders, IPurchaseReliabilityRepository reliability,
     IUnitOfWork unitOfWork, IRazorpayGateway gateway, IOrderNotificationService notifications, IIdGenerator ids,
-    ILogger<PaymentRecoveryService> logger) : IPaymentRecoveryService
+    ILogger<PaymentRecoveryService> logger, FreshCart.IService.Shopping.ILoyaltyService loyalty) : IPaymentRecoveryService
 {
     public async Task<OrderSummary> ResumeAsync(Guid orderId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
@@ -137,6 +137,7 @@ public sealed class PaymentRecoveryService(IOrderRepository orders, IPurchaseRel
             }
             else if (payment.GatewayReference != captured.Id)
                 throw new ConflictAppException(AppErrorCodes.RazorpayPaymentMismatch);
+            await loyalty.ReconcileAsync(order.Id, cancellationToken);
             if (eventId is not null) await reliability.CreateWebhookAsync(ids.NewId(), eventId, bodyHash!, order.Id, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
             return payment;

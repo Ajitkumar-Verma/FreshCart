@@ -2,6 +2,11 @@ namespace FreshCart.Common.Constants;
 
 public static class ApiRoutes
 {
+    public const string SummaryExport = "exports/{kind}";
+    public const string OperationalReport = "operations";
+    public const string OperationalExport = "operations/export";
+    public const string LoyaltyWallet = "api/loyalty";
+    public const string ShopLoyalty = "api/shops/{shopId:guid}/loyalty";
     public const string ShoppingPreferences = "api/shopping-preferences";
     public const string ShoppingSuggestions = "suggestions";
     public const string ProductAlerts = "api/product-alerts";

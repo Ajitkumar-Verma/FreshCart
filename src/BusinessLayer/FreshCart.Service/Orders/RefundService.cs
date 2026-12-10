@@ -15,7 +15,7 @@ public sealed class RefundService(
     IOrderRepository orders,
     IUnitOfWork unitOfWork,
     IIdGenerator idGenerator,
-    IOrderNotificationService notifications) : IRefundService
+    IOrderNotificationService notifications, FreshCart.IService.Shopping.ILoyaltyService loyalty) : IRefundService
 {
     public async Task<IReadOnlyList<RefundRecord>> GetMineAsync(Guid orderId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
@@ -77,9 +77,11 @@ public sealed class RefundService(
         if (request.Status == RefundStatuses.Completed && string.IsNullOrWhiteSpace(request.GatewayReference))
             throw new ValidationAppException();
 
+        var linkage = await refunds.GetByIdAsync(refundId, cancellationToken) ?? throw new NotFoundAppException();
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
+            _ = await orders.GetByIdAsync(linkage.OrderId, null, cancellationToken) ?? throw new NotFoundAppException();
             var existing = await refunds.GetByIdAsync(refundId, cancellationToken)
                 ?? throw new NotFoundAppException();
             if (existing.Status != RefundStatuses.Pending)
@@ -109,6 +111,7 @@ public sealed class RefundService(
 
             await notifications.QueueAsync(existing.OrderId, OrderNotificationMessages.RefundTitle, OrderNotificationMessages.RefundBody,
                 [existing.Id, OrderNotificationStatus.Refund(request.Status), existing.Amount], actorUserId, cancellationToken);
+            await loyalty.ReconcileAsync(existing.OrderId, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
             return settled;
         }

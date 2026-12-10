@@ -105,6 +105,8 @@ internal static class OrderPdfRenderer
         section.AddParagraph(Text(OrderDocumentMessages.DeliveryFee, Money(purchase.Totals.DeliveryFee, purchase.Totals.CurrencyCode)));
         section.AddParagraph(Text(OrderDocumentMessages.Discount, Money(purchase.Totals.DiscountAmount, purchase.Totals.CurrencyCode), purchase.CouponCode));
         section.AddParagraph(Text(OrderDocumentMessages.GrandTotal, Money(purchase.Totals.GrandTotal, purchase.Totals.CurrencyCode)));
+        if (purchase.Totals.RewardsRedeemed > 0)
+            section.AddParagraph(Text(OrderDocumentMessages.Rewards, purchase.Totals.RewardsRedeemed, Money(Math.Min(purchase.Totals.RewardsRedeemed, purchase.Totals.DiscountAmount), purchase.Totals.CurrencyCode)));
         section.AddParagraph(Text(OrderDocumentMessages.PaymentAmounts, Money(purchase.AmountPaid, purchase.Totals.CurrencyCode), Money(purchase.AmountRefunded, purchase.Totals.CurrencyCode), Money(purchase.AmountDue, purchase.Totals.CurrencyCode)));
         if (purchase.Payment is not null)
         {

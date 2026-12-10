@@ -10,6 +10,8 @@ CREATE TABLE dbo.Orders
     Subtotal       decimal(12,2) NOT NULL,
     DeliveryFee    decimal(12,2) NOT NULL DEFAULT 0,
     DiscountAmount decimal(12,2) NOT NULL DEFAULT 0,
+    RewardsRedeemed INT NOT NULL CONSTRAINT DF_Orders_RewardsRedeemed DEFAULT 0 CHECK(RewardsRedeemed>=0),
+    RewardsEligible BIT NOT NULL CONSTRAINT DF_Orders_RewardsEligible DEFAULT 0,
     GrandTotal     decimal(12,2) NOT NULL,
     CurrencyCode   char(3) NOT NULL DEFAULT 'INR',
     CHECK(GrandTotal >= 0),

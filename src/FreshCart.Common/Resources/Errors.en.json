@@ -1,4 +1,11 @@
 {
+  "order_document_rewards": "Rewards: {0} points originally redeemed; {1} reward discount included above. Adjustments appear in your rewards wallet.",
+  "loyalty_balance_changed": "Your available rewards or redemption limit changed. Reduce the points and refresh your quote.",
+  "loyalty_not_eligible": "Rewards require INR, no coupon, and participation by every shop in this purchase.",
+  "loyalty_coupon_conflict": "Choose either a coupon or reward points for this purchase.",
+  "loyalty_earn_note": "Earned points adjusted for delivery, payment or refund.",
+  "loyalty_redeem_note": "Points redeemed as an order discount.",
+  "loyalty_return_note": "Redeemed points adjusted for cancellation, refund or invoice revision.",
   "product_alert_limit": "You can track up to 100 product packs. Remove a subscription before adding another.",
   "product_alert_target_invalid": "Choose a target price below the current pack price, with no more than two decimal places.",
   "product_alert_title": "FreshCart product update",

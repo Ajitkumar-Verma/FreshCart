@@ -39,4 +39,74 @@ public sealed class PlatformReportsController(IReportService reports, IErrorLoca
         catch (AppException exception) { return CreateErrorResponse(exception); }
         catch (Exception exception) { return CreateInternalErrorResponse(exception); }
     }
+    /// <summary>Returns scoped operational cohorts, per-currency money and current slot-capacity references.</summary>
+    /// <param name="fromDate">UTC start date, inclusive.</param>
+    /// <param name="toDate">UTC end date, inclusive, within one year.</param>
+    /// <param name="cancellationToken">Request cancellation.</param>
+    [HttpGet(ApiRoutes.OperationalReport)]
+    [ProducesResponseType(typeof(ApiResponse<OperationsReport>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 400)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 401)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 403)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 500)]
+    public async Task<IActionResult> Operations([FromQuery] DateTime fromDate, [FromQuery] DateTime toDate, CancellationToken cancellationToken)
+    {
+        try
+        {
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+            return CreateSuccessResponse(await reports.GetOperationsAsync(null, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), fromDate, toDate, cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
+    /// <summary>Rechecks scope and audits a formula-safe operational CSV download; errors use the JSON envelope.</summary>
+    /// <param name="fromDate">UTC start date, inclusive.</param>
+    /// <param name="toDate">UTC end date, inclusive, within one year.</param>
+    /// <param name="cancellationToken">Request cancellation.</param>
+    [HttpGet(ApiRoutes.OperationalExport)]
+    [ProducesResponseType(typeof(byte[]), 200)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 400)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 401)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 403)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 500)]
+    public async Task<IActionResult> ExportOperations([FromQuery] DateTime fromDate, [FromQuery] DateTime toDate, CancellationToken cancellationToken)
+    {
+        try
+        {
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+            var content = await reports.ExportOperationsAsync(null, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), fromDate, toDate, cancellationToken);
+            return File(content, "text/csv; charset=utf-8", $"freshcart-operations-{fromDate:yyyy-MM-dd}-{toDate:yyyy-MM-dd}.csv");
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
+    /// <summary>Rechecks permissions and audits a server-generated sales, product or stock CSV export.</summary>
+    /// <param name="kind">sales.</param>
+    /// <param name="fromDate">UTC start date inclusive.</param>
+    /// <param name="toDate">UTC end date inclusive; ignored for current stock values.</param>
+    /// <param name="cancellationToken">Request cancellation.</param>
+    [HttpGet(ApiRoutes.SummaryExport)]
+    [ProducesResponseType(typeof(byte[]), 200)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 400)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 401)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 403)]
+    [ProducesResponseType(typeof(ApiResponse<object>), 500)]
+    public async Task<IActionResult> ExportSummary([FromRoute] string kind, [FromQuery] DateTime fromDate, [FromQuery] DateTime toDate, CancellationToken cancellationToken)
+    {
+        try
+        {
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+            var content = await reports.ExportSummaryAsync(null, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), kind, fromDate, toDate, cancellationToken);
+            return File(content, "text/csv; charset=utf-8", $"freshcart-{kind}-{fromDate:yyyy-MM-dd}-{toDate:yyyy-MM-dd}.csv");
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+
+    private Guid GetActorId() => Guid.TryParse(User.FindFirst(TokenClaimNames.Subject)?.Value, out var id) ? id : throw new UnauthorizedAppException();
 }

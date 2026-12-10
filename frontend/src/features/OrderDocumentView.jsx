@@ -1,3 +1,4 @@
+import { OrderRewardsSummary } from "../components/orders/OrderRewardsSummary";
 import { ShipmentTrackingView } from "./ShipmentTracking";
 import { InvoiceRevisionHistory } from "../components/orders/InvoiceRevisionHistory";
 import { TaxBreakdown, TaxShipmentDetails } from "./TaxBreakdown";
@@ -46,6 +47,7 @@ export function OrderDocumentView({ document: invoice }) {
         <TaxShipmentDetails tax={shipment.tax} currency={currency} />
       </section>)}
       <dl className="amount-breakdown invoice-totals"><div><dt>Items</dt><dd>{money(invoice.totals.subtotal, currency)}</dd></div><div><dt>Delivery</dt><dd>{money(invoice.totals.deliveryFee, currency)}</dd></div><div><dt>Discount {invoice.couponCode && `(${invoice.couponCode})`}</dt><dd>−{money(invoice.totals.discountAmount, currency)}</dd></div><div className="amount-total"><dt>Grand total</dt><dd>{money(invoice.totals.grandTotal, currency)}</dd></div><div><dt>Amount paid</dt><dd>{money(invoice.amountPaid, currency)}</dd></div><div><dt>Refunded</dt><dd>{money(invoice.amountRefunded, currency)}</dd></div><div><dt>Amount due</dt><dd>{money(invoice.amountDue, currency)}</dd></div></dl>
+      <OrderRewardsSummary order={invoice.totals} />
       {invoice.payment && <p>Payment: {invoice.payment.method === 1 ? "Razorpay" : "Cash on delivery"} · {paymentStates[invoice.payment.status] || "Unknown"}{invoice.payment.gatewayReference && <><br />Reference: {invoice.payment.gatewayReference}</>}</p>}
       <TaxBreakdown tax={invoice.tax} currency={currency} />
     </div>

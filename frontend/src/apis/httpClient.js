@@ -76,6 +76,10 @@ async function request(path, options = {}, canRetry = true) {
     }
     throw new ApiError(signInMessages.expired, 401, "sign_in_required");
   }
+  if (responseType === "csv" && response.ok) {
+    if (!response.headers.get("content-type")?.includes("text/csv")) throw new ApiError("The server did not return a CSV report.", response.status);
+    return response.blob();
+  }
   if (responseType === "attachment" && response.ok) {
     const type = response.headers.get("content-type")?.split(";")[0];
     if (!["image/png", "image/jpeg", "application/pdf"].includes(type)) throw new ApiError("The attachment format is not supported.", response.status);

@@ -175,7 +175,7 @@ public sealed class ReturnService(IReturnRepository returns, IOrderRepository or
         var refund = await refunds.CreateAsync(new RefundRecord
         {
             Id = ids.NewId(), PaymentId = payment.Id, OrderId = item.OrderId,
-            Amount = Math.Min(available, item.EstimatedRefund), Reason = reason[..Math.Min(reason.Length, 500)]
+            SourceKind = RefundSources.ReturnedGoods, Amount = Math.Min(available, item.EstimatedRefund), Reason = reason[..Math.Min(reason.Length, 500)]
         }, actorUserId, cancellationToken);
         item.RefundId = refund.Id; item.Status = ReturnStates.RefundRequested;
     }

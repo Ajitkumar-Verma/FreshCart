@@ -86,3 +86,12 @@ Readiness labels distinguish Email setup from Database maintenance. Identity ind
 ## Shop desk application access
 
 Keep shop membership roles separate from application roles. Only platform administrators see Enable shop desk in Users/Shop team row menus for accounts lacking eligible application access. Reuse EnableShopDeskDialog for confirmation, names/email, busy/error states and the sign-out/in instruction. Use the shared EntityRows rowActions extension; do not duplicate tables or inline privileged forms. Authorization and the additive ShopStaff grant are enforced by the API, not by UI visibility. Keep technical account identifiers internal.
+
+## Rewards and operational reports
+
+- Keep Rewards wallet as its own account route. Reuse the shared grid and buttons, show order numbers and activity descriptions, and keep ledger/customer identifiers out of displayed fields.
+- Put checkout redemption in a focused shared component. Use API eligibility and limits, support removing points after quote failures, and show reward discounts as part of the existing discount total. Applying coupons clears points. Do not perform wallet accounting in the browser.
+- Shop participation must clearly state that the shop funds discounts and be editable only when the API returns canEdit. Default participation is off.
+- Report filters retain their established popup behavior. Freeze scope/date parameters with the displayed result; exports query the API using those parameters and permission-check again.
+- Use the shared authenticated HTTP client for CSV with content-type validation, token recovery and one error surface. Financial totals stay separated by currency. Label UTC cohorts, sample counts, current stock snapshots, reference capacity and truncation explicitly; never present unavailable historical events as measured facts.
+- Render reporting metrics and slot usage in focused common components with the existing full-width grids and medium buttons. Do not display customer personal information in aggregate exports.

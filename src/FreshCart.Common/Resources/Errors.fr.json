@@ -1,4 +1,11 @@
 {
+  "order_document_rewards": "Récompenses : {0} points utilisés initialement ; remise de {1} incluse ci-dessus. Ajustements dans votre portefeuille.",
+  "loyalty_balance_changed": "Votre solde ou plafond de points a changé. Réduisez les points et actualisez le devis.",
+  "loyalty_not_eligible": "Les récompenses exigent INR, aucun coupon et la participation de chaque boutique.",
+  "loyalty_coupon_conflict": "Choisissez un coupon ou des points pour cet achat.",
+  "loyalty_earn_note": "Points gagnés ajustés après livraison, paiement ou remboursement.",
+  "loyalty_redeem_note": "Points utilisés comme remise sur la commande.",
+  "loyalty_return_note": "Points utilisés ajustés après annulation, remboursement ou révision.",
   "product_alert_limit": "Vous pouvez suivre 100 formats de produits. Supprimez un abonnement avant d'en ajouter un autre.",
   "product_alert_target_invalid": "Choisissez un prix cible inférieur au prix actuel, avec deux décimales maximum.",
   "product_alert_title": "Mise à jour d'un produit FreshCart",

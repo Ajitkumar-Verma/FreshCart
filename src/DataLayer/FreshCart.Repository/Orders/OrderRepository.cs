@@ -77,6 +77,8 @@ public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
                         order.DeliveryFee,
                         order.DiscountAmount,
                         order.GrandTotal,
+                        order.RewardsRedeemed,
+                        order.RewardsEligible,
                         order.CurrencyCode,
                         CreatedBy = actorUserId
                     },

@@ -44,7 +44,7 @@ public sealed class OrderService(
     FreshCart.IService.Catalog.IProductService products,
     FreshCart.IRepository.Tax.ITaxRepository productTaxes,
     IOrderDocumentRepository invoiceRecords,
-    IRefundRepository revisionRefunds) : IOrderService
+    IRefundRepository revisionRefunds, ILoyaltyService loyalty) : IOrderService
 {
     public async Task<OrderDocument> ConfirmRevisionBalanceAsync(Guid orderId, RevisionBalanceRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
@@ -57,6 +57,7 @@ public sealed class OrderService(
             if (document.AmountDue > 0 && document.AmountDue != request.Amount) throw new ConflictAppException(AppErrorCodes.CheckoutQuoteChanged);
             if (document.AmountDue > 0)
                 await invoiceRecords.CreateBalanceReceiptAsync(idGenerator.NewId(), orderId, document.AmountDue, request.ReceiptReference.Trim(), actorUserId, cancellationToken);
+            await loyalty.ReconcileAsync(orderId, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
             return await documents.GetAsync(orderId, actorUserId, true, cancellationToken);
         }
@@ -73,9 +74,11 @@ public sealed class OrderService(
 
     public async Task ProposeSubstitutionAsync(Guid shopOrderId, SubstitutionProposalRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
+        var linkage = await orders.GetShopOrderAsync(shopOrderId, cancellationToken) ?? throw new NotFoundAppException();
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
+            _ = await orders.GetByIdAsync(linkage.OrderId, null, cancellationToken) ?? throw new NotFoundAppException();
             var shipment = await orders.GetShopOrderAsync(shopOrderId, cancellationToken) ?? throw new NotFoundAppException();
             await EnsureCanManageAsync(shipment.ShopId, actorUserId, cancellationToken);
             if (shipment.Status > OrderStatuses.Preparing) throw new ConflictAppException();
@@ -113,9 +116,11 @@ public sealed class OrderService(
 
     public async Task DecideSubstitutionAsync(Guid shopOrderId, Guid proposalId, bool approve, Guid actorUserId, CancellationToken cancellationToken = default)
     {
+        var linkage = await orders.GetShopOrderAsync(shopOrderId, cancellationToken) ?? throw new NotFoundAppException();
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
+            _ = await orders.GetByIdAsync(linkage.OrderId, null, cancellationToken) ?? throw new NotFoundAppException();
             var shipment = await orders.GetShopOrderAsync(shopOrderId, cancellationToken) ?? throw new NotFoundAppException();
             var order = await orders.GetByIdAsync(shipment.OrderId, actorUserId, cancellationToken) ?? throw new NotFoundAppException();
             var proposal = (await orders.GetSubstitutionsAsync(shopOrderId, cancellationToken)).SingleOrDefault(item => item.Id == proposalId) ?? throw new NotFoundAppException();
@@ -164,7 +169,7 @@ public sealed class OrderService(
                     if (credit > 0) await revisionRefunds.CreateAsync(new RefundRecord
                     {
                         Id = idGenerator.NewId(), PaymentId = payment.Id, OrderId = order.Id,
-                        Amount = credit,
+                        SourceKind = RefundSources.PriceRevision, Amount = credit,
                         Reason = purchaseDocument.RevisionReason!, Status = RefundStatuses.Pending
                     }, actorUserId, cancellationToken);
                 }
@@ -174,6 +179,7 @@ public sealed class OrderService(
             if (!await orders.DecideSubstitutionAsync(proposalId, status, actorUserId, cancellationToken)) throw new ConflictAppException();
             await orders.CreateStatusHistoryAsync(idGenerator.NewId(), order.Id, shopOrderId, shipment.Status, "Customer substitution decision", actorUserId, cancellationToken, (approve ? "Approved: " : "Declined: ") + proposal.ProductName);
             await notifications.QueueAsync(order.Id, OrderNotificationMessages.AdjustmentTitle, OrderNotificationMessages.AdjustmentBody, [order.OrderNumber, (approve ? "Adjustment approved: " : "Adjustment declined: ") + proposal.ProductName], actorUserId, cancellationToken);
+            await loyalty.ReconcileAsync(shipment.OrderId, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
         }
         catch { await unitOfWork.RollbackAsync(CancellationToken.None); throw; }
@@ -214,7 +220,7 @@ public sealed class OrderService(
         if (requestId == Guid.Empty) throw new ValidationAppException();
         var requestHash = Hash(JsonSerializer.Serialize(new CheckoutIdentityPayload
         {
-            AddressId = request.AddressId, CouponCode = request.CouponCode?.Trim().ToUpperInvariant(), PaymentMethod = request.PaymentMethod,
+            RewardPoints = request.RewardPoints, AddressId = request.AddressId, CouponCode = request.CouponCode?.Trim().ToUpperInvariant(), PaymentMethod = request.PaymentMethod,
             SelectedProductVariantIds = request.SelectedProductVariantIds?.OrderBy(id => id).ToArray(),
             Shops = request.Shops.OrderBy(item => item.ShopId).ToArray(), Item = directRequest?.Item
         }));
@@ -259,12 +265,14 @@ public sealed class OrderService(
                 PaymentStatus = PaymentStatuses.Pending,
                 Subtotal = subtotal,
                 DeliveryFee = deliveryFee,
+                RewardsRedeemed = prepared.Quote.RewardPoints, RewardsEligible = prepared.Quote.RewardsEligible,
                 DiscountAmount = discount,
                 GrandTotal = grandTotal,
                 CurrencyCode = currencyCodes[0].ToUpperInvariant()
             };
 
             _ = await orders.CreateAsync(order, actorUserId, cancellationToken);
+            await loyalty.RegisterOrderAsync(actorUserId, orderId, orderNumber, order.RewardsRedeemed, order.RewardsEligible, cancellationToken);
             foreach (var line in checkoutLines.OrderBy(line => line.Selection.DeliverySlotId))
             {
                 var shopOrderId = await orders.CreateShopOrderAsync(new ShopOrderCreateCommand
@@ -462,6 +470,7 @@ public sealed class OrderService(
             PaymentStatus = order.PaymentStatus,
             Subtotal = order.Subtotal,
             DeliveryFee = order.DeliveryFee,
+            RewardsRedeemed = fullAccess ? order.RewardsRedeemed : 0, RewardsEligible = fullAccess && order.RewardsEligible,
             DiscountAmount = order.DiscountAmount,
             GrandTotal = order.GrandTotal,
             CurrencyCode = order.CurrencyCode,
@@ -587,6 +596,7 @@ public sealed class OrderService(
 
             await notifications.QueueAsync(orderId, OrderNotificationMessages.PaymentTitle, OrderNotificationMessages.PaymentBody,
                 [order.OrderNumber], actorUserId, cancellationToken);
+            await loyalty.ReconcileAsync(orderId, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
             return updatedPayment;
         }
@@ -606,9 +616,11 @@ public sealed class OrderService(
     public async Task<ShopOrderSummary> UpdateShopOrderStatusAsync(Guid shopId, Guid shopOrderId, OrderStatusRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureCanManageAsync(shopId, actorUserId, cancellationToken);
+        var linkage = await orders.GetShopOrderAsync(shopOrderId, cancellationToken) ?? throw new NotFoundAppException();
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
+            _ = await orders.GetByIdAsync(linkage.OrderId, null, cancellationToken) ?? throw new NotFoundAppException();
             var shopOrder = await orders.GetShopOrderAsync(shopOrderId, cancellationToken)
                 ?? throw new NotFoundAppException();
             if (shopOrder.ShopId != shopId)
@@ -643,6 +655,7 @@ public sealed class OrderService(
                 [shopOrder.OrderNumber, shop.Name, OrderNotificationStatus.Order(shopOrder.Status), OrderNotificationStatus.Order(request.Status), shopOrder.DeliveryDate, DateTime.UtcNow],
                 actorUserId, cancellationToken, customerNote);
 
+            await loyalty.ReconcileAsync(shopOrder.OrderId, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
         }
         catch
@@ -688,6 +701,7 @@ public sealed class OrderService(
             await orders.CreateStatusHistoryAsync(idGenerator.NewId(), orderId, null, OrderStatuses.Cancelled, OrderNotes.CancelledByCustomer, actorUserId, cancellationToken);
             await notifications.QueueAsync(orderId, OrderNotificationMessages.CancelledTitle, OrderNotificationMessages.CancelledBody,
                 [order.OrderNumber, OrderNotificationStatus.Order(order.OrderStatus), DateTime.UtcNow], actorUserId, cancellationToken);
+            await loyalty.ReconcileAsync(orderId, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
         }
         catch
@@ -939,6 +953,15 @@ public sealed class OrderService(
             discount = Math.Min(discount, eligibleSubtotal);
         }
 
+        if (request.RewardPoints < 0) throw new ValidationAppException();
+        if (request.RewardPoints > 0 && appliedCoupon is not null) throw new ValidationAppException(AppErrorCodes.LoyaltyCouponConflict);
+        var rewardsEligible = appliedCoupon is null && currencyCodes[0].Equals(LoyaltyPolicy.Currency, StringComparison.OrdinalIgnoreCase);
+        foreach (var shopId in checkoutLines.Select(line => line.ShopId).Distinct())
+            rewardsEligible &= await loyalty.IsShopEnabledAsync(shopId, cancellationToken);
+        var rewardsAvailable = rewardsEligible ? await loyalty.GetAvailableAsync(actorUserId, cancellationToken) : 0;
+        var maximumRewardPoints = (int)Math.Min(rewardsAvailable, decimal.Floor(subtotal * LoyaltyPolicy.RedemptionPercent / 100m));
+        if (request.RewardPoints > maximumRewardPoints) throw new ConflictAppException(rewardsEligible ? AppErrorCodes.LoyaltyBalanceChanged : AppErrorCodes.LoyaltyNotEligible);
+        discount += request.RewardPoints;
         var tax = await taxes.CalculateAsync(checkoutLines.Select(line => new FreshCart.Common.Tax.TaxShipmentInput
         {
             ShopId = line.ShopId, BranchId = line.Selection.BranchId, DeliveryFee = line.DeliveryFee, Items = line.Items
@@ -955,6 +978,8 @@ public sealed class OrderService(
             Coupon = appliedCoupon,
             Quote = new CheckoutQuote
             {
+                RewardsEligible = rewardsEligible, RewardsAvailable = rewardsAvailable, MaximumRewardPoints = maximumRewardPoints,
+                RewardPoints = request.RewardPoints, EstimatedPointsEarned = rewardsEligible ? (int)decimal.Floor(Math.Max(0, subtotal - discount) / LoyaltyPolicy.SpendPerPoint) : 0,
                 Tax = tax,
                 Subtotal = subtotal,
                 DeliveryFee = deliveryFee,

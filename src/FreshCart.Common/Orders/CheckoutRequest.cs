@@ -4,6 +4,8 @@ namespace FreshCart.Common.Orders;
 
 public class CheckoutRequest
 {
+    [Range(0, 1000000000)]
+    public int RewardPoints { get; set; }
     public Guid? RequestId { get; set; }
 
     [MaxLength(FreshCart.Common.Constants.CartPolicy.MaximumSelectedProducts)]

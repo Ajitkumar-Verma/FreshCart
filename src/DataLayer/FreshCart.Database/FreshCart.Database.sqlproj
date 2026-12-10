@@ -66,6 +66,9 @@
     <Folder Include="Properties\PublishProfiles\" />
   </ItemGroup>
   <ItemGroup>
+    <Build Include="Stored Procedures\Report_GetOperations.sql" />
+    <Build Include="Stored Procedures\Report_GetOperationsMoney.sql" />
+    <Build Include="Stored Procedures\Report_GetSlotUtilization.sql" />
     <Build Include="Stored Procedures\System_IndexReadiness.sql" />
     <Build Include="Tables\ReturnHistory.sql" />
     <Build Include="Stored Procedures\Return_History.sql" />
@@ -146,6 +149,19 @@
     <Build Include="Stored Procedures\Substitution_Create.sql" />
     <Build Include="Stored Procedures\Substitution_Decide.sql" />
     <Build Include="Tables\Orders.sql" />
+    <Build Include="Tables\ShopLoyaltyPrograms.sql" />
+    <Build Include="Tables\LoyaltyLedger.sql" />
+    <Build Include="Tables\LoyaltyOrderChecks.sql" />
+    <Build Include="Stored Procedures\Loyalty_Balance.sql" />
+    <Build Include="Stored Procedures\Loyalty_Ledger.sql" />
+    <Build Include="Stored Procedures\Loyalty_Append.sql" />
+    <Build Include="Stored Procedures\Loyalty_Track.sql" />
+    <Build Include="Stored Procedures\Loyalty_SetNextCheck.sql" />
+    <Build Include="Stored Procedures\Loyalty_GetDue.sql" />
+    <Build Include="Stored Procedures\Loyalty_OrderState.sql" />
+    <Build Include="Stored Procedures\Loyalty_ShopGet.sql" />
+    <Build Include="Stored Procedures\Loyalty_ShopCreate.sql" />
+    <Build Include="Stored Procedures\Loyalty_ShopUpdate.sql" />
     <Build Include="Tables\OrderDisputes.sql" />
     <Build Include="Tables\OrderStatusHistory.sql" />
     <Build Include="Tables\Payments.sql" />

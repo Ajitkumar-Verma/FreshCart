@@ -98,5 +98,8 @@ public static class AppErrorCodes
     public const string DisputeOrderNotDelivered = "dispute_order_not_delivered";
     public const string DisputeAlreadyExists = "dispute_already_exists";
     public const string ProfilePictureInvalid = "profile_picture_invalid";
+    public const string LoyaltyBalanceChanged = "loyalty_balance_changed";
+    public const string LoyaltyNotEligible = "loyalty_not_eligible";
+    public const string LoyaltyCouponConflict = "loyalty_coupon_conflict";
     public const string RequestSucceeded = "request_succeeded";
 }

@@ -7,7 +7,7 @@ BEGIN
            refund.PaymentId,
            payment.OrderId,
            refund.Amount,
-           refund.Reason,
+           refund.Reason, refund.SourceKind,
            refund.Status,
            refund.GatewayReference,
            refund.CreatedOn

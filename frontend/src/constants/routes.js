@@ -9,6 +9,7 @@ export const routes = {
   home: "home", products: "products", shops: "shops", cart: "cart", orders: "orders",
   profileEdit: "profile-edit", profilePicture: "profile-picture", profilePictureRemove: "profile-picture-remove", profilePassword: "profile-password", profileEmail: "profile-email", profileSessions: "profile-sessions",
   addressCreate: "address-new", addressDetailPrefix: "address:", addressEditPrefix: "address-edit:", addressDeletePrefix: "address-delete:", addressDefaultPrefix: "address-default:",
+  rewards: "/profile/rewards",
   profile: "profile", management: "management", addresses: "addresses", categoryPagePrefix: "category:",
   adminUsers: "admin-users", adminRefunds: "admin-refunds", adminDisputes: "admin-disputes",
   adminReviews: "admin-reviews", adminProducts: "admin-products", adminCategories: "admin-categories", adminInventory: "admin-inventory", adminReports: "admin-reports", adminAudit: "admin-audit",

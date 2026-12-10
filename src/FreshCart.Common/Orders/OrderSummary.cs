@@ -2,6 +2,9 @@ namespace FreshCart.Common.Orders;
 
 public class OrderSummary
 {
+    [System.Text.Json.Serialization.JsonIgnore] public Guid UserId { get; set; }
+    public int RewardsRedeemed { get; set; }
+    public bool RewardsEligible { get; set; }
     public decimal? IncludedGstAmount { get; set; }
 
     public byte? PaymentMethod { get; set; }

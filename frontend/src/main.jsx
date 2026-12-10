@@ -15,6 +15,7 @@ import { OrderDetailsPage } from "./pages/OrderDetailsPage";
 import { OrdersPage } from "./pages/OrdersPage";
 import { ProductsPage } from "./pages/ProductsPage";
 import { EmailVerificationPage } from "./pages/EmailVerificationPage";
+import { RewardsPage } from "./pages/RewardsPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { ManagedOrderPage } from "./pages/ManagedOrderPage";
 import { ShopsPage } from "./pages/ShopsPage";
@@ -176,6 +177,7 @@ function App() {
     [routes.orders]: protect(<OrdersPage roles={auth?.roles || []} onNavigate={navigate} />),
     [routes.addresses]: protect(<AddressesPage onNavigate={navigate} onContinueCheckout={() => navigate(directPurchase.read() ? routes.buyNow : routes.checkout)} />),
     [routes.verifyEmail]: <EmailVerificationPage onNavigate={navigate} />,
+    [routes.rewards]: protect(<RewardsPage onNavigate={navigate} />),
     [routes.profile]: protect(<ProfilePage onNavigate={navigate} onSignedOut={signedOut} />),
     [routes.profileEdit]: protect(<ProfileEditPage onNavigate={navigate} />),
     [routes.profilePicture]: protect(<ProfilePicturePage key="upload" onNavigate={navigate} />),

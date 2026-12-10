@@ -150,6 +150,8 @@ The frontend page guide at `../frontend/docs/UI_PAGES.md` documents these existi
 
 #### P2.3 Loyalty and promotions
 
+**Implemented:** [Loyalty and rewards](LOYALTY_AND_REWARDS.md) documents seller opt-in, earning, the wallet, checkout discounts, invoice presentation, cancellation/refund reversals and recovery. Initial policy: no coupon stacking, INR only, no expiry, whole-point redemption capped at 10% of items. Database publication and live release checks remain required.
+
 **Requirement:** Provide a transparent points/rewards ledger and promotion rules only after coupon stacking, refund reversals and accounting behavior are defined. Display eligible savings before final confirmation.
 
 **Acceptance:** Points earned, redeemed, expired and reversed are auditable. The API is authoritative for eligibility and total; refund/cancel flows reverse rewards consistently.
@@ -163,6 +165,8 @@ The frontend page guide at `../frontend/docs/UI_PAGES.md` documents these existi
 **Acceptance:** Readiness is computed from persisted settings by the API. Checkout blocks only on configuration that is actually required for the selected order and gives an actionable message.
 
 #### P3.2 Operational reporting and exports
+
+**Implemented with explicit data boundaries:** [Operational reporting](OPERATIONAL_REPORTING.md) adds scoped operational metrics, currency-separated money, current stockouts, slot reference usage and audited server-side CSV exports. Current stock/capacity snapshots are explicitly labeled; historical stockout duration and capacity/closure history require future event capture. Database publication and live release checks remain required.
 
 **Requirement:** Provide scoped reports for sales, cancellations, fulfilment time, stockouts, substitutions, refunds, support response time and delivery-slot utilization. Allow role-appropriate CSV exports with safe handling of spreadsheet formulas and personal data minimization.
 
@@ -211,7 +215,8 @@ The frontend page guide at `../frontend/docs/UI_PAGES.md` documents these existi
 1. **First:** Verify and finish P0 search synchronization, stock/slot race handling, single-place checkout errors, payment recovery, and customer-facing order status/email consistency.
 2. **Next:** Add substitution preferences and variable-weight adjustment as a complete order workflow, including API, database snapshot, UI, notifications and settlement rules.
 3. **Then:** Add buy-again and saved baskets. Product provenance/freshness facts and delivery instructions are now implemented.
-4. **Later:** Add loyalty, advanced recommendations, carrier integrations and broader operational reporting after policy and provider decisions are made.
+4. **Implemented next:** Loyalty and scoped operational reporting are implemented as described above.
+5. **Provider-dependent next step (P3.3):** Keep manual shipment/refund operations available. Automatic carrier/refund connectors require a selected provider, its account credentials, webhook contract and reconciliation rules; no provider integration is claimed by this change.
 
 ## Release acceptance checklist
 
@@ -228,6 +233,6 @@ The frontend page guide at `../frontend/docs/UI_PAGES.md` documents these existi
 - Which carrier(s), if any, should provide automatic shipment tracking?
 - Should a substitution require customer approval in every case, or can customers opt into price-limited automatic substitutions?
 - Which items are sold by exact weight versus fixed pack, and what maximum price variance can customers approve?
-- Should loyalty rewards be funded by individual shops, the platform, or both?
+- Loyalty funding is now defined: explicit shop opt-in and seller-funded invoice discounts. Any platform-funded program needs a separate accounting policy.
 - What privacy/retention period applies to uploaded support evidence and delivery instructions?
 

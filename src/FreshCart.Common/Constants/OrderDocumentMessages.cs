@@ -30,6 +30,7 @@ public static class OrderDocumentMessages
     public const string Subtotal = "order_document_subtotal";
     public const string DeliveryFee = "order_document_delivery_fee";
     public const string Discount = "order_document_discount";
+    public const string Rewards = "order_document_rewards";
     public const string GrandTotal = "order_document_grand_total";
     public const string PaymentAmounts = "order_document_payment_amounts";
     public const string PaymentMethod = "order_document_payment_method";

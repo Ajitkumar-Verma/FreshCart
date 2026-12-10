@@ -3,6 +3,19 @@ namespace FreshCart.Repository;
 /// <summary>Canonical names for SQL Server stored procedures called by repositories.</summary>
 public static class StoredProcedure
 {
+    public static class Loyalty
+    {
+        public const string Balance = "dbo.Loyalty_Balance";
+        public const string Ledger = "dbo.Loyalty_Ledger";
+        public const string Append = "dbo.Loyalty_Append";
+        public const string Track = "dbo.Loyalty_Track";
+        public const string Due = "dbo.Loyalty_GetDue";
+        public const string State = "dbo.Loyalty_OrderState";
+        public const string NextCheck = "dbo.Loyalty_SetNextCheck";
+        public const string ShopGet = "dbo.Loyalty_ShopGet";
+        public const string ShopCreate = "dbo.Loyalty_ShopCreate";
+        public const string ShopUpdate = "dbo.Loyalty_ShopUpdate";
+    }
     public static class ShoppingSuggestions
     {
         public const string Get = "dbo.ShoppingPreference_Get";
@@ -266,6 +279,9 @@ public static class StoredProcedure
 
     public static class Reports
     {
+        public const string GetOperations = "dbo.Report_GetOperations";
+        public const string GetOperationsMoney = "dbo.Report_GetOperationsMoney";
+        public const string GetSlotUtilization = "dbo.Report_GetSlotUtilization";
         public const string GetPlatformSales = "dbo.Report_GetPlatformSales";
         public const string GetShopSales = "dbo.Report_GetShopSales";
         public const string GetPopularProducts = "dbo.Report_GetPopularProducts";

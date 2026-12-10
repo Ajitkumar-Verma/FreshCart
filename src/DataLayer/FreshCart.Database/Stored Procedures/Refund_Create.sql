@@ -5,19 +5,20 @@ CREATE PROCEDURE dbo.Refund_Create
     @Reason NVARCHAR(500),
     @Status TINYINT,
     @PendingStatus TINYINT,
-    @CreatedBy UNIQUEIDENTIFIER
+    @CreatedBy UNIQUEIDENTIFIER,
+    @SourceKind TINYINT=0
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    INSERT INTO dbo.Refunds (Id, PaymentId, Amount, Reason, Status, CreatedBy)
-    VALUES (@Id, @PaymentId, @Amount, @Reason, @PendingStatus, @CreatedBy);
+    INSERT INTO dbo.Refunds (Id, PaymentId, Amount, Reason, Status, CreatedBy,SourceKind)
+    VALUES (@Id, @PaymentId, @Amount, @Reason, @PendingStatus, @CreatedBy,@SourceKind);
 
     SELECT refund.Id,
            refund.PaymentId,
            payment.OrderId,
            refund.Amount,
-           refund.Reason,
+           refund.Reason, refund.SourceKind,
            refund.Status,
            refund.GatewayReference,
            refund.CreatedOn

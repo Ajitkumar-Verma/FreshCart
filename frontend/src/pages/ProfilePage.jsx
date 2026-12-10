@@ -6,6 +6,7 @@ import { routes } from "../constants/routes";
 export function ProfilePage({ onNavigate, onSignedOut }) {
   const { profile, loading, error } = useProfile();
   const actions = [
+    [routes.rewards, "Rewards wallet", "View your points, redemption history and reward adjustments."],
     [routes.profileEdit, "Personal details", "Update your name, email and phone number."],
     [routes.profilePicture, "Profile picture", "Add or replace the photo shown in your account."],
     [routes.profilePassword, "Change password", "Choose a new password for your account."],

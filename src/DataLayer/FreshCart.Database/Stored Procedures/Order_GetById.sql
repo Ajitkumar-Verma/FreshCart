@@ -5,7 +5,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT purchase.Id, purchase.OrderNumber, purchase.OrderStatus, purchase.PaymentStatus, purchase.Subtotal,
+    SELECT purchase.Id, purchase.UserId, purchase.RewardsRedeemed,purchase.RewardsEligible, purchase.OrderNumber, purchase.OrderStatus, purchase.PaymentStatus, purchase.Subtotal,
            purchase.DeliveryFee, purchase.DiscountAmount, purchase.GrandTotal, purchase.CurrencyCode, purchase.CreatedOn,
            (SELECT TOP (1) payment.Method FROM dbo.Payments AS payment WHERE payment.OrderId = purchase.Id AND payment.IsDeleted = 0 ORDER BY payment.InternalId DESC) AS PaymentMethod,
            TRY_CONVERT(DECIMAL(12,2), JSON_VALUE(document.SnapshotJson, '$.Tax.TaxAmount')) AS IncludedGstAmount
