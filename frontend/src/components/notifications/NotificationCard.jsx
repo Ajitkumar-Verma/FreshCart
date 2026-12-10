@@ -11,6 +11,6 @@ export function NotificationCard({ item, disabled, updating, onRead, onOpen, onD
     <div className="panel-heading"><strong id={id}>{item.title}</strong>{unread && <span className="status-pill">Unread</span>}</div>
     {unread && <span id={id + "-hint"} className="sr-only">Click this notification or press Enter to mark it as read.</span>}
     <time dateTime={item.createdOn}>{dateTime(item.createdOn)}</time><p className="preserve-lines">{item.message}</p>
-    <div className="workflow-actions"><Button variant="secondary" disabled={disabled} onClick={() => onOpen(item)}>View orders</Button><button type="button" className="text-button danger-text" disabled={disabled} onClick={() => onDelete(item)}>{updating ? "Updating…" : "Delete"}</button></div>
+    <div className="workflow-actions"><Button variant="secondary" disabled={disabled} onClick={() => onOpen(item)}>{item.productId ? "View product" : "View orders"}</Button><button type="button" className="text-button danger-text" disabled={disabled} onClick={() => onDelete(item)}>{updating ? "Updating…" : "Delete"}</button></div>
   </article>;
 }

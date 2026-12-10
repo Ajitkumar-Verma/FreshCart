@@ -3,6 +3,26 @@ namespace FreshCart.Repository;
 /// <summary>Canonical names for SQL Server stored procedures called by repositories.</summary>
 public static class StoredProcedure
 {
+    public static class ShoppingSuggestions
+    {
+        public const string Get = "dbo.ShoppingPreference_Get";
+        public const string Create = "dbo.ShoppingPreference_Create";
+        public const string Update = "dbo.ShoppingPreference_Update";
+        public const string Delete = "dbo.ShoppingPreference_Delete";
+        public const string Suggest = "dbo.ShoppingSuggestion_Get";
+    }
+    public static class ProductAlerts
+    {
+        public const string GetMine = "dbo.ProductAlert_GetMine";
+        public const string GetState = "dbo.ProductAlert_GetState";
+        public const string GetDue = "dbo.ProductAlert_GetDue";
+        public const string Create = "dbo.ProductAlert_Create";
+        public const string Update = "dbo.ProductAlert_Update";
+        public const string Delete = "dbo.ProductAlert_Delete";
+        public const string DeleteAll = "dbo.ProductAlert_DeleteAll";
+        public const string Observe = "dbo.ProductAlert_Observe";
+        public const string Notify = "dbo.Notification_CreateProductAlert";
+    }
     public static class OrderRevisions
     {
         public const string ProposalCreate = "dbo.Substitution_Create";

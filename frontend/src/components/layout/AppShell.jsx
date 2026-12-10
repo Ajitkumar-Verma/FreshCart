@@ -60,7 +60,7 @@ export function AppShell({ route, onNavigate, children, search = "", onSearchCha
     try {
       if (!item.readAt) await notifications.markRead(item.id);
       setNotificationOpen(false);
-      onNavigate(routes.orders);
+      onNavigate(item.productId ? routes.productPagePrefix + item.productId : routes.orders);
     } catch (exception) { toast.error(exception.message); }
   };
   const markAllNotificationsRead = async () => {

@@ -60,6 +60,9 @@ public static class DependencyInjection
         services.AddScoped<IAddressService, AddressService>();
         services.AddScoped<ICartService, CartService>();
         services.AddScoped<IWishlistService, WishlistService>();
+        services.AddScoped<IProductAlertService, ProductAlertService>();
+        services.AddScoped<IShoppingSuggestionService, ShoppingSuggestionService>();
+        services.AddHostedService<ProductAlertWorker>();
         services.AddScoped<ICouponService, CouponService>();
         services.AddScoped<FreshCart.IService.Support.ISupportService, FreshCart.Service.Support.SupportService>();
         services.AddScoped<IAuthService, AuthService>();

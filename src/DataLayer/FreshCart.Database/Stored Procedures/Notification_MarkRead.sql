@@ -13,7 +13,7 @@ BEGIN
       AND UserId = @UserId
       AND IsDeleted = 0;
 
-    SELECT Id, Title, Message, ReadAt, CreatedOn
+    SELECT Id, Title, Message, ReadAt, CreatedOn,ProductId
     FROM dbo.Notifications
     WHERE Id = @NotificationId
       AND UserId = @UserId

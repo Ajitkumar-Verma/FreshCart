@@ -1,4 +1,9 @@
 {
+  "product_alert_limit": "You can track up to 100 product packs. Remove a subscription before adding another.",
+  "product_alert_target_invalid": "Choose a target price below the current pack price, with no more than two decimal places.",
+  "product_alert_title": "FreshCart product update",
+  "product_alert_stock": "{0} ({1}) has stock available again in a shop branch. Confirm delivery and quantity at checkout.",
+  "product_alert_price": "The price of {0} ({1}) is now {2} {3:0.00}. Review the current product before buying.",
   "quality_review_required": "Use the quality review action to record an outcome and an explanation before closing this report.",
   "quality_report_invalid": "Choose a delivered item and a positive affected quantity within the amount not already covered by an open report.",
   "adjustment_refund_pending": "A refund for this order is still pending. Wait for settlement before approving another amount change.",

@@ -3,6 +3,7 @@ CREATE TABLE dbo.Notifications
     Id          UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_Notifications_Id DEFAULT (NEWSEQUENTIALID()),
     InternalId  BIGINT IDENTITY(1,1) NOT NULL,
     UserId      UNIQUEIDENTIFIER NOT NULL,
+    ProductId UNIQUEIDENTIFIER NULL CONSTRAINT FK_Notifications_Product REFERENCES dbo.Products(Id),
     Title       nvarchar(160) NOT NULL,
     Message     nvarchar(1000) NOT NULL,
     ReadAt      datetime2 NULL,

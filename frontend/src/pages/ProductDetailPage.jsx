@@ -1,4 +1,5 @@
 import { ProductGallery } from "../components/catalog/ProductGallery";
+import { ProductAlertControl } from "../components/catalog/ProductAlertControl";
 import { useEffect, useState } from "react";
 import { allApi } from "../apis/allApi";
 import { authStorage } from "../apis/httpClient";
@@ -84,6 +85,7 @@ export function ProductDetailPage({
   const selected = variants.find(variant => variant.id === variantId);
   return <section className="section product-detail-page"><button className="text-button" onClick={() => onNavigate(routes.products)}>← Back to products</button>
     {loading && <p role="status">Loading product…</p>}{error && <p className="field__error" role="alert">{error}</p>}{message && <p role="status">{message}</p>}
+    {product && variantId && <ProductAlertControl key={variantId} variantId={variantId} label={`${product.name} · ${selected?.unitQuantity ?? product.unitQuantity} ${selected?.unitName || product.unitName} · ${money(selected?.unitPrice ?? product.price, selected?.currencyCode || product.currencyCode)}`} userId={user?.userId} onNavigate={onNavigate} />}
     {product && <><div className="product-detail-layout"><ProductGallery images={images} product={product} /><div className="detail-copy"><p className="eyebrow">FRESH FROM YOUR LOCAL SHOP</p><h1>{product.name}</h1><p className="preserve-lines">{product.description || "Fresh produce from a local shop."}</p><h3>Fresh from a local shop</h3><p className="muted">Choose a pack and quantity. Confirm branch availability, delivery and offers at checkout.</p></div><aside className="detail-purchase"><FormField label="Choose a pack"><Select value={variantId} onChange={event => setVariantId(event.target.value)} options={variants.filter(variant => variant.isActive).map(variant => ({
               value: variant.id,
               label: `${variant.unitQuantity} ${variant.unitName} · ${money(variant.unitPrice, variant.currencyCode)}`

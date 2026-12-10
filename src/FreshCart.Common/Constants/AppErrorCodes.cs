@@ -2,6 +2,8 @@ namespace FreshCart.Common.Constants;
 
 public static class AppErrorCodes
 {
+    public const string ProductAlertLimit = "product_alert_limit";
+    public const string ProductAlertTargetInvalid = "product_alert_target_invalid";
     public const string QualityReportInvalid = "quality_report_invalid";
     public const string QualityReviewRequired = "quality_review_required";
     public const string AdjustmentRefundPending = "adjustment_refund_pending";

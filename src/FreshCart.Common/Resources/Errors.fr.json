@@ -1,4 +1,9 @@
 {
+  "product_alert_limit": "Vous pouvez suivre 100 formats de produits. Supprimez un abonnement avant d'en ajouter un autre.",
+  "product_alert_target_invalid": "Choisissez un prix cible inférieur au prix actuel, avec deux décimales maximum.",
+  "product_alert_title": "Mise à jour d'un produit FreshCart",
+  "product_alert_stock": "{0} ({1}) est de nouveau en stock dans une boutique. Confirmez la livraison et la quantité lors de la commande.",
+  "product_alert_price": "Le prix de {0} ({1}) est maintenant de {2} {3:0.00}. Consultez le produit avant d'acheter.",
   "quality_review_required": "Utilisez l'action de revue qualité pour enregistrer une décision et une explication avant de fermer ce signalement.",
   "quality_report_invalid": "Choisissez un article livré et une quantité positive qui ne dépasse pas la quantité non couverte par un signalement ouvert.",
   "adjustment_refund_pending": "Un remboursement est en attente. Attendez son règlement avant d'approuver une autre modification du montant.",

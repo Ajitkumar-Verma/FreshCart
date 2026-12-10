@@ -22,6 +22,6 @@ export function NotificationsPage({ notifications, onNavigate }) {
     <div className="panel-heading"><p>{notifications.unread} unread</p><Button variant="secondary" disabled={notifications.loading || Boolean(busy)} onClick={notifications.refresh}>{notifications.loading ? "Refreshing…" : "Refresh"}</Button></div>
     {(error || notifications.error) && <p className="field__error" role="alert">{error || notifications.error}</p>}
     {!notifications.items.length && <p className="empty-state">{notifications.loading ? "Loading updates…" : "You’re all caught up. Your order and payment updates will appear here."}</p>}
-    <div className="notification-list">{notifications.items.map((item) => <NotificationCard key={item.id} item={item} disabled={Boolean(busy)} updating={busy === item.id} onRead={(entry) => act(entry)} onOpen={async (entry) => { if (await act(entry)) onNavigate(routes.orders); }} onDelete={(entry) => act(entry, true)} />)}</div>
+    <div className="notification-list">{notifications.items.map((item) => <NotificationCard key={item.id} item={item} disabled={Boolean(busy)} updating={busy === item.id} onRead={(entry) => act(entry)} onOpen={async (entry) => { if (await act(entry)) onNavigate(entry.productId ? routes.productPagePrefix + entry.productId : routes.orders); }} onDelete={(entry) => act(entry, true)} />)}</div>
   </section>;
 }

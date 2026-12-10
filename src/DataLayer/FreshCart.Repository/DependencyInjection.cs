@@ -63,6 +63,8 @@ public static class DependencyInjection
         services.AddScoped<IAddressRepository, AddressRepository>();
         services.AddScoped<ICartRepository, CartRepository>();
         services.AddScoped<IWishlistRepository, WishlistRepository>();
+        services.AddScoped<IProductAlertRepository, ProductAlertRepository>();
+        services.AddScoped<IShoppingSuggestionRepository, ShoppingSuggestionRepository>();
         services.AddScoped<ICouponRepository, CouponRepository>();
         services.AddScoped<FreshCart.IRepository.Support.ISupportRepository, FreshCart.Repository.Support.SupportRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
