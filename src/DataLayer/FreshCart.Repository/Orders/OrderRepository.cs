@@ -11,6 +11,18 @@ namespace FreshCart.Repository.Orders;
 
 public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
 {
+    public Task<IReadOnlyList<SubstitutionProposal>> GetSubstitutionsAsync(Guid shopOrderId, CancellationToken cancellationToken = default) =>
+        unitOfWork.WithConnectionAsync<IReadOnlyList<SubstitutionProposal>>(async (connection, transaction) =>
+            (await connection.QueryAsync<SubstitutionProposal>(new CommandDefinition("dbo.Substitution_List", new { ShopOrderId = shopOrderId }, transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken))).AsList(), cancellationToken);
+
+    public async Task CreateSubstitutionAsync(SubstitutionProposal proposal, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        await unitOfWork.WithConnectionAsync(async (connection, transaction) => {
+            await connection.ExecuteAsync(new CommandDefinition("dbo.Substitution_Create", new { proposal.Id, proposal.ShopOrderId, proposal.OrderItemId, proposal.ProductVariantId, proposal.OriginalProductName, proposal.ProductName, proposal.UnitName, proposal.Quantity, proposal.UnitPrice, proposal.Reason, ActorUserId = actorUserId }, transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+        }, cancellationToken);
+
+    public Task<bool> DecideSubstitutionAsync(Guid proposalId, byte status, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        unitOfWork.WithConnectionAsync((connection, transaction) => connection.QuerySingleAsync<bool>(new CommandDefinition("dbo.Substitution_Decide", new { Id = proposalId, Status = status, ActorUserId = actorUserId }, transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken)), cancellationToken);
+
     public async Task<IReadOnlyList<OrderLookupResult>> SearchAsync(string query, int take, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(
@@ -120,6 +132,8 @@ public sealed class OrderRepository(IUnitOfWork unitOfWork) : IOrderRepository
                         item.Quantity,
                         item.UnitPrice,
                         item.LineTotal,
+                        item.SubstitutionPreference,
+                        item.MaximumSubstituteUnitPrice,
                         CreatedBy = actorUserId
                     },
                     transaction: transaction,

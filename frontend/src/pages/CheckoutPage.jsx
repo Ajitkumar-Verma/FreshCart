@@ -25,6 +25,7 @@ export function CheckoutPage({
   const isDirect = Boolean(directSelection);
   const requestMode = isDirect ? "direct" : "cart";
   const userId = authStorage.read()?.userId;
+  const substitutionPreferenceStorageKey = `freshcart.substitution-preferences:${userId || "guest"}:${requestMode}:${directSelection?.variantId || ""}`;
   const [quoteRevision, setQuoteRevision] = useState(0);
   const directVariantId = directSelection?.variantId || "";
   const directQuantity = directSelection?.quantity || 1;
@@ -33,6 +34,10 @@ export function CheckoutPage({
   const createdOrder = useRef(null);
   const [placedOrder, setPlacedOrder] = useState(null);
   const [selectedIds, setSelectedIds] = useState([]);
+  const [substitutionPreferences, setSubstitutionPreferences] = useState(() => {
+    try { return JSON.parse(sessionStorage.getItem(substitutionPreferenceStorageKey) || "{}"); }
+    catch { return {}; }
+  });
   const [cart, setCart] = useState(null);
   const [addresses, setAddresses] = useState([]);
   const [shops, setShops] = useState([]);
@@ -57,6 +62,10 @@ export function CheckoutPage({
   const [busy, setBusy] = useState(false);
   const [updating, setUpdating] = useState(false);
   const shopIds = useMemo(() => [...new Set((cart?.items || []).map(item => item.shopId))], [cart]);
+  useEffect(() => {
+    try { sessionStorage.setItem(substitutionPreferenceStorageKey, JSON.stringify(substitutionPreferences)); }
+    catch { /* Checkout remains available when session storage is disabled. */ }
+  }, [substitutionPreferenceStorageKey, substitutionPreferences]);
   const shopKey = shopIds.join(",");
   const branchKey = shopIds.map(id => `${id}:${selection[id]?.branchId || ""}`).join(",");
   const currency = cart?.items?.[0]?.currencyCode || "INR";
@@ -196,6 +205,11 @@ export function CheckoutPage({
       selectedProductVariantIds: selectedIds
     }),
     addressId,
+    substitutionPreferences: (cart?.items || []).filter(item => (isDirect || selectedIds.includes(item.productVariantId)) && substitutionPreferences[item.productVariantId]?.preference).map(item => ({
+      productVariantId: item.productVariantId,
+      preference: substitutionPreferences[item.productVariantId].preference,
+      maximumUnitPrice: substitutionPreferences[item.productVariantId].preference === 2 ? Number(substitutionPreferences[item.productVariantId].maximumUnitPrice || item.unitPrice) : null
+    })),
     couponCode: couponCode || null,
     paymentMethod: Number(paymentMethod),
     shops: shopIds.map(shopId => ({
@@ -317,6 +331,8 @@ export function CheckoutPage({
       const order = result.data;
       createdOrder.current = order;
       setPlacedOrder(order);
+      setSubstitutionPreferences({});
+      try { sessionStorage.removeItem(substitutionPreferenceStorageKey); } catch { /* Storage may be disabled. */ }
       checkoutRequest.clear(userId, requestMode);
       if (isDirect) onDirectComplete?.();else await loadCart();
       if (Number(paymentMethod) === 1) await openPayment(order);else onNavigate(routes.orders);
@@ -344,7 +360,7 @@ export function CheckoutPage({
             setBusy(false);
           }
         }}>Continue payment</Button>}<Button variant="secondary" onClick={() => onNavigate(routes.orders)}>View order</Button></div></div> : loading ? <p role="status">{isDirect ? "Loading your purchase…" : "Loading your basket…"}</p> : !cart?.items?.length ? <div className="empty-state">{isDirect ? "This product is unavailable. Choose a product to continue." : "No products selected. Return to your cart and select the products you want to buy."}<br /><Button onClick={() => onNavigate(isDirect ? routes.products : routes.cart)}>{isDirect ? "Browse products" : "Return to cart"}</Button><button className="text-button" onClick={() => onNavigate(routes.orders)}>View orders</button></div> : <div className="checkout-layout"><div>
-        <div className="cart-list">{cart.items.map(item => <CheckoutItemRow key={item.id} item={item} disabled={busy || updating} direct={isDirect} maximum={purchaseQuantityLimits.maximum} onNavigate={onNavigate} onQuantity={quantity => updateItem(item, quantity)} />)}</div>
+        <div className="cart-list">{cart.items.map(item => <CheckoutItemRow key={item.id} item={item} disabled={busy || updating} direct={isDirect} maximum={purchaseQuantityLimits.maximum} onNavigate={onNavigate} onQuantity={quantity => updateItem(item, quantity)} substitutionPreference={substitutionPreferences[item.productVariantId]?.preference || 0} maximumUnitPrice={substitutionPreferences[item.productVariantId]?.maximumUnitPrice ?? String(item.unitPrice)} onSubstitutionChange={preference => setSubstitutionPreferences(current => ({ ...current, [item.productVariantId]: { preference, maximumUnitPrice: current[item.productVariantId]?.maximumUnitPrice || String(item.unitPrice) } }))} onMaximumUnitPriceChange={value => setSubstitutionPreferences(current => ({ ...current, [item.productVariantId]: { ...current[item.productVariantId], maximumUnitPrice: value } }))} />)}</div>
         {isDirect && <button className="text-button" disabled={busy} onClick={onDirectCancel}>Cancel direct purchase</button>}
         <DeliveryPaymentForm addressId={addressId} addresses={addresses} branches={branches} branchesLoading={branchesLoading} busy={busy} checkout={checkout} choose={choose} currentQuote={currentQuote} date={date} deliveryCoverage={deliveryCoverage} onAddressChange={value => { setAddressId(value); setSelection({}); }} onNavigate={onNavigate} paymentAvailability={paymentAvailability} paymentError={paymentError} paymentMethod={paymentMethod} selection={selection} setDate={setDate} setPaymentMethod={setPaymentMethod} setSelection={setSelection} shopIds={shopIds} shops={shops} slots={slots} updating={updating} />
       </div><aside className="checkout-sidebar">

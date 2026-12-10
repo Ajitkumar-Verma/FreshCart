@@ -40,8 +40,77 @@ public sealed class OrderService(
     IOrderDocumentService documents,
     IOrderNotificationService notifications,
     IDirectPurchaseService directPurchases,
-    FreshCart.IService.Tax.ITaxService taxes) : IOrderService
+    FreshCart.IService.Tax.ITaxService taxes,
+    FreshCart.IService.Catalog.IProductService products,
+    FreshCart.IRepository.Tax.ITaxRepository productTaxes) : IOrderService
 {
+    public async Task<IReadOnlyList<SubstitutionProposal>> GetSubstitutionsAsync(Guid shopOrderId, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        var shipment = await orders.GetShopOrderAsync(shopOrderId, cancellationToken) ?? throw new NotFoundAppException();
+        if (await orders.GetByIdAsync(shipment.OrderId, actorUserId, cancellationToken) is null)
+            await EnsureCanManageAsync(shipment.ShopId, actorUserId, cancellationToken);
+        return await orders.GetSubstitutionsAsync(shopOrderId, cancellationToken);
+    }
+
+    public async Task ProposeSubstitutionAsync(Guid shopOrderId, SubstitutionProposalRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        try
+        {
+            var shipment = await orders.GetShopOrderAsync(shopOrderId, cancellationToken) ?? throw new NotFoundAppException();
+            await EnsureCanManageAsync(shipment.ShopId, actorUserId, cancellationToken);
+            if (shipment.Status > OrderStatuses.Preparing) throw new ConflictAppException();
+            var item = (await orders.GetItemsByShopOrderIdAsync(shopOrderId, cancellationToken)).SingleOrDefault(item => item.Id == request.OrderItemId) ?? throw new NotFoundAppException();
+            if (item.SubstitutionPreference == SubstitutionPreferences.NoSubstitutions || string.IsNullOrWhiteSpace(request.Reason)) throw new ValidationAppException();
+            if ((await orders.GetSubstitutionsAsync(shopOrderId, cancellationToken)).Any(proposal => proposal.OrderItemId == item.Id && proposal.Status != 2)) throw new ConflictAppException();
+            var variant = await products.GetVariantForStoreAsync(request.ProductVariantId, cancellationToken);
+            var product = await products.GetByIdAsync(variant.ProductId, cancellationToken) ?? throw new NotFoundAppException();
+            var order = await orders.GetByIdAsync(shipment.OrderId, null, cancellationToken) ?? throw new NotFoundAppException();
+            if (product.ShopId != shipment.ShopId || variant.UnitPrice != item.UnitPrice || variant.Id == item.ProductVariantId || variant.CurrencyCode != order.CurrencyCode || variant.UnitName != item.UnitName
+                || item.MaximumSubstituteUnitPrice.HasValue && variant.UnitPrice > item.MaximumSubstituteUnitPrice.Value) throw new ValidationAppException();
+            var proposal = new SubstitutionProposal { Id = idGenerator.NewId(), ShopOrderId = shopOrderId, OrderItemId = item.Id, ProductVariantId = variant.Id, OriginalProductName = item.ProductName, ProductName = product.Name, UnitName = variant.UnitName, Quantity = item.Quantity, UnitPrice = variant.UnitPrice, Reason = request.Reason.Trim() };
+            await orders.CreateSubstitutionAsync(proposal, actorUserId, cancellationToken);
+            await notifications.QueueAsync(order.Id, OrderNotificationMessages.SupportTitle, OrderNotificationMessages.SupportBody, [order.OrderNumber, "Substitution approval needed: " + proposal.ProductName], actorUserId, cancellationToken, "Open your order to approve or decline the proposed alternative. Your payment has not changed.");
+            await unitOfWork.CommitAsync(cancellationToken);
+        }
+        catch { await unitOfWork.RollbackAsync(CancellationToken.None); throw; }
+    }
+
+    public async Task DecideSubstitutionAsync(Guid shopOrderId, Guid proposalId, bool approve, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        try
+        {
+            var shipment = await orders.GetShopOrderAsync(shopOrderId, cancellationToken) ?? throw new NotFoundAppException();
+            var order = await orders.GetByIdAsync(shipment.OrderId, actorUserId, cancellationToken) ?? throw new NotFoundAppException();
+            var proposal = (await orders.GetSubstitutionsAsync(shopOrderId, cancellationToken)).SingleOrDefault(item => item.Id == proposalId) ?? throw new NotFoundAppException();
+            var status = (byte)(approve ? 1 : 2);
+            if (proposal.Status == status) { await unitOfWork.CommitAsync(cancellationToken); return; }
+            if (shipment.Status > OrderStatuses.Preparing || proposal.Status != 0) throw new ConflictAppException();
+            if (approve)
+            {
+                var item = (await orders.GetItemsByShopOrderIdAsync(shopOrderId, cancellationToken)).Single(item => item.Id == proposal.OrderItemId);
+                var variant = await products.GetVariantForStoreAsync(proposal.ProductVariantId, cancellationToken);
+                if (variant.UnitPrice != proposal.UnitPrice || proposal.UnitPrice != item.UnitPrice) throw new ConflictAppException();
+                var purchaseDocument = await documents.GetAsync(order.Id, actorUserId, false, cancellationToken);
+                var purchasedTax = purchaseDocument.Tax?.Shipments.Where(entry => entry.ShopId == shipment.ShopId).SelectMany(entry => entry.Items).SingleOrDefault(entry => entry.ProductVariantId == item.ProductVariantId);
+                var replacementTax = await productTaxes.GetProductByVariantAsync(variant.Id, cancellationToken);
+                if (purchasedTax is null || replacementTax is null || purchasedTax.GstRate != replacementTax.GstRate || purchasedTax.HsnCode != replacementTax.HsnCode) throw new ConflictAppException();
+                var stock = await inventory.GetByBranchAndVariantAsync(shipment.ShopBranchId, variant.Id, cancellationToken) ?? throw new ConflictAppException();
+                if (!await inventory.UpdateQuantityAsync(stock.Id, -proposal.Quantity, actorUserId, cancellationToken)) throw new ConflictAppException();
+                await inventory.CreateMovementAsync(idGenerator.NewId(), stock.Id, -proposal.Quantity, InventoryMovementReasons.Sale, "Approved substitution " + order.OrderNumber, actorUserId, cancellationToken);
+                var original = await inventory.GetByBranchAndVariantAsync(shipment.ShopBranchId, item.ProductVariantId!.Value, cancellationToken) ?? throw new ConflictAppException();
+                if (!await inventory.UpdateQuantityAsync(original.Id, item.Quantity, actorUserId, cancellationToken)) throw new ConflictAppException();
+                await inventory.CreateMovementAsync(idGenerator.NewId(), original.Id, item.Quantity, InventoryMovementReasons.Cancellation, "Substituted " + order.OrderNumber, actorUserId, cancellationToken);
+            }
+            if (!await orders.DecideSubstitutionAsync(proposalId, status, actorUserId, cancellationToken)) throw new ConflictAppException();
+            await orders.CreateStatusHistoryAsync(idGenerator.NewId(), order.Id, shopOrderId, shipment.Status, "Customer substitution decision", actorUserId, cancellationToken, (approve ? "Approved: " : "Declined: ") + proposal.ProductName);
+            await notifications.QueueAsync(order.Id, OrderNotificationMessages.SupportTitle, OrderNotificationMessages.SupportBody, [order.OrderNumber, (approve ? "Substitution approved: " : "Substitution declined: ") + proposal.ProductName], actorUserId, cancellationToken);
+            await unitOfWork.CommitAsync(cancellationToken);
+        }
+        catch { await unitOfWork.RollbackAsync(CancellationToken.None); throw; }
+    }
+
     public async Task<IReadOnlyList<OrderSummary>> GetMineAsync(Guid actorUserId, CancellationToken cancellationToken = default)
     {
         return await orders.GetByUserAsync(actorUserId, cancellationToken);
@@ -166,7 +235,9 @@ public sealed class OrderService(
                         CertificationReference = item.CertificationReference,
                         Quantity = item.Quantity,
                         UnitPrice = item.UnitPrice,
-                        LineTotal = lineTotal
+                        LineTotal = lineTotal,
+                        SubstitutionPreference = prepared.SubstitutionPreferences.TryGetValue(item.ProductVariantId, out var substitution) ? substitution.Preference : SubstitutionPreferences.NoSubstitutions,
+                        MaximumSubstituteUnitPrice = prepared.SubstitutionPreferences.TryGetValue(item.ProductVariantId, out substitution) ? substitution.MaximumUnitPrice : null
                     }, actorUserId, cancellationToken);
 
                     if (!await inventory.UpdateQuantityAsync(stock.Id, -item.Quantity, actorUserId, cancellationToken))
@@ -272,7 +343,8 @@ public sealed class OrderService(
         {
             prepared.Quote,
             prepared.Lines,
-            prepared.DeliveryInstructions
+            prepared.DeliveryInstructions,
+            SubstitutionPreferences = prepared.SubstitutionPreferences.OrderBy(pair => pair.Key).ToArray()
         }));
     }
 
@@ -480,6 +552,10 @@ public sealed class OrderService(
             }
             if (!IsAllowedTransition(shopOrder.Status, request.Status))
                 throw new ConflictAppException(AppErrorCodes.OrderStatusTransitionInvalid);
+
+            if (request.Status is >= OrderStatuses.Ready and <= OrderStatuses.Delivered
+                && (await orders.GetSubstitutionsAsync(shopOrderId, cancellationToken)).Any(proposal => proposal.Status == 0))
+                throw new ConflictAppException();
 
             var changed = await orders.UpdateShopOrderStatusAsync(shopOrderId, request.Status, actorUserId, cancellationToken);
             if (!changed)
@@ -701,6 +777,20 @@ public sealed class OrderService(
         if (items.Count == 0 || items.Any(item => !item.IsAvailable || item.Quantity <= 0 || item.ShopId == Guid.Empty))
             throw new ConflictAppException(AppErrorCodes.CheckoutItemsUnavailable);
 
+        var requestedPreferences = request.SubstitutionPreferences ?? Array.Empty<CheckoutItemSubstitutionPreference>();
+        if (requestedPreferences.Count != requestedPreferences.Select(item => item.ProductVariantId).Distinct().Count()
+            || requestedPreferences.Any(item => item.Preference > SubstitutionPreferences.AllowWithinPriceLimit)
+            || requestedPreferences.Any(preference => !items.Any(item => item.ProductVariantId == preference.ProductVariantId)))
+            throw new ValidationAppException();
+        var substitutionPreferences = requestedPreferences.ToDictionary(item => item.ProductVariantId);
+        foreach (var preference in requestedPreferences)
+        {
+            if (preference.Preference == SubstitutionPreferences.AllowWithinPriceLimit
+                ? !preference.MaximumUnitPrice.HasValue || preference.MaximumUnitPrice.Value <= 0 || preference.MaximumUnitPrice.Value != decimal.Round(preference.MaximumUnitPrice.Value, 2) || preference.MaximumUnitPrice.Value < items.Single(item => item.ProductVariantId == preference.ProductVariantId).UnitPrice
+                : preference.MaximumUnitPrice.HasValue)
+                throw new ValidationAppException();
+        }
+
         var address = await addresses.GetByIdAsync(actorUserId, request.AddressId, cancellationToken)
             ?? throw new NotFoundAppException();
         var groups = items.GroupBy(item => item.ShopId).ToList();
@@ -793,6 +883,7 @@ public sealed class OrderService(
             Cart = cart,
             DeliveryInstructions = address.DeliveryInstructions,
             Lines = checkoutLines,
+            SubstitutionPreferences = substitutionPreferences,
             Coupon = appliedCoupon,
             Quote = new CheckoutQuote
             {
@@ -813,6 +904,8 @@ public sealed class OrderService(
         public string? DeliveryInstructions { get; set; }
 
         public List<CheckoutLine> Lines { get; set; } = new();
+
+        public Dictionary<Guid, CheckoutItemSubstitutionPreference> SubstitutionPreferences { get; set; } = new();
 
         public Coupon? Coupon { get; set; }
 

@@ -5,7 +5,7 @@ BEGIN
     SET NOCOUNT ON;
 
     SELECT shopOrder.ShopBranchId,
-           item.ProductVariantId,
+           COALESCE((SELECT TOP(1) proposal.ProductVariantId FROM dbo.SubstitutionProposals proposal WHERE proposal.OrderItemId=item.Id AND proposal.Status=1),item.ProductVariantId) AS ProductVariantId,
            item.Quantity
     FROM dbo.ShopOrders AS shopOrder
     INNER JOIN dbo.OrderItems AS item ON item.ShopOrderId = shopOrder.Id

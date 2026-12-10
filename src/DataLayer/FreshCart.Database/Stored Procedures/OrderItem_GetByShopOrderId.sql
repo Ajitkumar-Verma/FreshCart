@@ -18,7 +18,9 @@ BEGIN
            item.StorageInstructions, item.CertificationName, item.CertificationReference,
            item.Quantity,
            item.UnitPrice,
-           item.LineTotal
+           item.LineTotal,
+           item.SubstitutionPreference,
+           item.MaximumSubstituteUnitPrice
     FROM dbo.OrderItems AS item
     LEFT JOIN dbo.ProductVariants AS variant ON variant.Id = item.ProductVariantId
     LEFT JOIN dbo.Products AS product ON product.Id = variant.ProductId

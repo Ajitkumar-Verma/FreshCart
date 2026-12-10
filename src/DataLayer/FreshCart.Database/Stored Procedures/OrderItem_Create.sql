@@ -14,7 +14,9 @@ CREATE PROCEDURE dbo.OrderItem_Create
     @PackedOn DATE = NULL,
     @StorageInstructions NVARCHAR(500) = NULL,
     @CertificationName NVARCHAR(120) = NULL,
-    @CertificationReference NVARCHAR(160) = NULL
+    @CertificationReference NVARCHAR(160) = NULL,
+    @SubstitutionPreference TINYINT = 0,
+    @MaximumSubstituteUnitPrice DECIMAL(10,2) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -23,12 +25,14 @@ BEGIN
     (
         Id, ShopOrderId, ProductVariantId, ProductName, UnitName,
         Quantity, UnitPrice, LineTotal, CreatedBy,
-        Origin, Season, Grade, PackedOn, StorageInstructions, CertificationName, CertificationReference
+        Origin, Season, Grade, PackedOn, StorageInstructions, CertificationName, CertificationReference,
+        SubstitutionPreference, MaximumSubstituteUnitPrice
     )
     VALUES
     (
         @Id, @ShopOrderId, @ProductVariantId, @ProductName, @UnitName,
         @Quantity, @UnitPrice, @LineTotal, @CreatedBy,
-        @Origin, @Season, @Grade, @PackedOn, @StorageInstructions, @CertificationName, @CertificationReference
+        @Origin, @Season, @Grade, @PackedOn, @StorageInstructions, @CertificationName, @CertificationReference,
+        @SubstitutionPreference, @MaximumSubstituteUnitPrice
     );
 END;

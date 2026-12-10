@@ -113,6 +113,10 @@
     <Build Include="Tables\Inventory.sql" />
     <Build Include="Tables\Notifications.sql" />
     <Build Include="Tables\OrderItems.sql" />
+    <Build Include="Tables\SubstitutionProposals.sql" />
+    <Build Include="Stored Procedures\Substitution_List.sql" />
+    <Build Include="Stored Procedures\Substitution_Create.sql" />
+    <Build Include="Stored Procedures\Substitution_Decide.sql" />
     <Build Include="Tables\Orders.sql" />
     <Build Include="Tables\OrderDisputes.sql" />
     <Build Include="Tables\OrderStatusHistory.sql" />

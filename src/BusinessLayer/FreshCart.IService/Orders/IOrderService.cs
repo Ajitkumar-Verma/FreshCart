@@ -4,6 +4,9 @@ namespace FreshCart.IService.Orders;
 
 public interface IOrderService
 {
+    Task<IReadOnlyList<SubstitutionProposal>> GetSubstitutionsAsync(Guid shopOrderId, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task ProposeSubstitutionAsync(Guid shopOrderId, SubstitutionProposalRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task DecideSubstitutionAsync(Guid shopOrderId, Guid proposalId, bool approve, Guid actorUserId, CancellationToken cancellationToken = default);
     /// <summary>Returns the owned durable checkout request status without placing or charging an order.</summary>
     Task<CheckoutRequestStatus> GetCheckoutStatusAsync(Guid requestId, Guid actorUserId, CancellationToken cancellationToken = default);
 

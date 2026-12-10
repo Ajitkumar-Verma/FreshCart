@@ -33,4 +33,8 @@ public sealed class OrderItemSummary
     public decimal UnitPrice { get; set; }
 
     public decimal LineTotal { get; set; }
+
+    public byte SubstitutionPreference { get; set; }
+
+    public decimal? MaximumSubstituteUnitPrice { get; set; }
 }
