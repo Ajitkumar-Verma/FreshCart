@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Constants;
-
 public static class PaymentGatewayPolicy
 {
     public const decimal MinimumAmount = 1m;

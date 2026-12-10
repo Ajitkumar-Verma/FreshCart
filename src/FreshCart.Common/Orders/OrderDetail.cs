@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Orders;
-
 public sealed class OrderDetail : OrderSummary
 {
     public bool IsShopScoped { get; set; }

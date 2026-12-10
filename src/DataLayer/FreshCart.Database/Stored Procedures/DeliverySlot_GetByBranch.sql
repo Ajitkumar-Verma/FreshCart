@@ -1,10 +1,21 @@
 CREATE PROCEDURE dbo.DeliverySlot_GetByBranch
+(
     @ShopBranchId UNIQUEIDENTIFIER
+)
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT Id, ShopBranchId, StartsAt, EndsAt, Capacity, IsActive
-    FROM dbo.DeliverySlots
-    WHERE ShopBranchId = @ShopBranchId AND IsDeleted = 0
+
+    DECLARE @IsDeleted BIT = 0;
+
+    SELECT   Id,
+             ShopBranchId,
+             StartsAt,
+             EndsAt,
+             Capacity,
+             IsActive
+    FROM     dbo.DeliverySlots
+    WHERE    ShopBranchId = @ShopBranchId
+             AND IsDeleted = @IsDeleted
     ORDER BY StartsAt;
-END;
+END

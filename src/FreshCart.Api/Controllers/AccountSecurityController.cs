@@ -10,8 +10,10 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Provides owned email verification and immediate session revocation.</summary>
+/// <param name="accounts">Accounts.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 [Authorize]
 public sealed class AccountSecurityController(IAccountSecurityService accounts, IErrorLocalizer localizer, ILogger<AccountSecurityController> logger) : ApiControllerBase(localizer, logger)
@@ -25,6 +27,7 @@ public sealed class AccountSecurityController(IAccountSecurityService accounts, 
     /// <response code="429">The input, session, configuration or service could not complete this operation.</response>
     /// <response code="500">The input, session, configuration or service could not complete this operation.</response>
     /// <response code="503">The input, session, configuration or service could not complete this operation.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.EmailVerification)]
     [ProducesResponseType(typeof(ApiResponse<EmailVerificationStatus>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
@@ -38,11 +41,21 @@ public sealed class AccountSecurityController(IAccountSecurityService accounts, 
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
             return CreateSuccessResponse(await accounts.GetVerificationAsync(Actor(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Sends a bounded, expiring email verification link.</summary>
@@ -54,6 +67,7 @@ public sealed class AccountSecurityController(IAccountSecurityService accounts, 
     /// <response code="429">The input, session, configuration or service could not complete this operation.</response>
     /// <response code="500">The input, session, configuration or service could not complete this operation.</response>
     /// <response code="503">The input, session, configuration or service could not complete this operation.</response>
+    /// <returns>The operation result.</returns>
     [EnableRateLimiting(PasswordPolicy.RateLimitPolicy)]
     [HttpPost(ApiRoutes.EmailVerificationSend)]
     [ProducesResponseType(typeof(ApiResponse<VerificationSendResult>), 200)]
@@ -69,11 +83,21 @@ public sealed class AccountSecurityController(IAccountSecurityService accounts, 
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
             await accounts.SendVerificationAsync(Actor(), cancellationToken);
+
             return CreateSuccessResponse(new VerificationSendResult { Sent = true });
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Confirms the current email once using the unexpired account-bound link.</summary>
@@ -86,6 +110,7 @@ public sealed class AccountSecurityController(IAccountSecurityService accounts, 
     /// <response code="429">The input, session, configuration or service could not complete this operation.</response>
     /// <response code="500">The input, session, configuration or service could not complete this operation.</response>
     /// <response code="503">The input, session, configuration or service could not complete this operation.</response>
+    /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [EnableRateLimiting(PasswordPolicy.RateLimitPolicy)]
     [HttpPost(ApiRoutes.EmailVerify)]
@@ -102,11 +127,21 @@ public sealed class AccountSecurityController(IAccountSecurityService accounts, 
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
             await accounts.VerifyEmailAsync(request, cancellationToken);
+
             return CreateSuccessResponse(new VerificationResult { Verified = true });
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Lists owned active sessions without tokens or hashes.</summary>
@@ -118,6 +153,7 @@ public sealed class AccountSecurityController(IAccountSecurityService accounts, 
     /// <response code="429">The input, session, configuration or service could not complete this operation.</response>
     /// <response code="500">The input, session, configuration or service could not complete this operation.</response>
     /// <response code="503">The input, session, configuration or service could not complete this operation.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.AccountSessions)]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<AccountSession>>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
@@ -131,11 +167,21 @@ public sealed class AccountSecurityController(IAccountSecurityService accounts, 
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
             return CreateSuccessResponse(await accounts.GetSessionsAsync(Actor(), CurrentSession(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Ends one other owned session, including outstanding access tokens.</summary>
@@ -148,6 +194,7 @@ public sealed class AccountSecurityController(IAccountSecurityService accounts, 
     /// <response code="429">The input, session, configuration or service could not complete this operation.</response>
     /// <response code="500">The input, session, configuration or service could not complete this operation.</response>
     /// <response code="503">The input, session, configuration or service could not complete this operation.</response>
+    /// <returns>The operation result.</returns>
     [HttpDelete(ApiRoutes.AccountSession)]
     [ProducesResponseType(typeof(ApiResponse<SessionRevocationResult>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
@@ -162,11 +209,21 @@ public sealed class AccountSecurityController(IAccountSecurityService accounts, 
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
             await accounts.RevokeSessionsAsync(Actor(), CurrentSession(), sessionId, cancellationToken);
+
             return CreateSuccessResponse(new SessionRevocationResult { Revoked = true });
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Ends every session except the current one.</summary>
@@ -178,6 +235,7 @@ public sealed class AccountSecurityController(IAccountSecurityService accounts, 
     /// <response code="429">The input, session, configuration or service could not complete this operation.</response>
     /// <response code="500">The input, session, configuration or service could not complete this operation.</response>
     /// <response code="503">The input, session, configuration or service could not complete this operation.</response>
+    /// <returns>The operation result.</returns>
     [HttpDelete(ApiRoutes.AccountOtherSessions)]
     [ProducesResponseType(typeof(ApiResponse<SessionRevocationResult>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
@@ -192,14 +250,30 @@ public sealed class AccountSecurityController(IAccountSecurityService accounts, 
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
             await accounts.RevokeSessionsAsync(Actor(), CurrentSession(), null, cancellationToken);
+
             return CreateSuccessResponse(new SessionRevocationResult { Revoked = true });
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
-    private Guid Actor() => Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var id) ? id : throw new UnauthorizedAppException();
+    private Guid Actor()
+    {
+        return Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var id) ? id : throw new UnauthorizedAppException();
+    }
 
-    private Guid CurrentSession() => Guid.TryParse(User.FindFirstValue(TokenClaimNames.SessionId), out var id) ? id : throw new UnauthorizedAppException();
+    private Guid CurrentSession()
+    {
+        return Guid.TryParse(User.FindFirstValue(TokenClaimNames.SessionId), out var id) ? id : throw new UnauthorizedAppException();
+    }
 }

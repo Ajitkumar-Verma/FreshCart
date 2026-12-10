@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Constants;
-
 public static class ApiRoutes
 {
     public const string SummaryExport = "exports/{kind}";

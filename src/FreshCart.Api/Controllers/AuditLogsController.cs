@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FreshCart.Api.Controllers;
-
 [ApiController]
 [Route(ApiRoutes.AuditLogs)]
 [Authorize(Roles = AppRoles.PlatformAdmin)]
@@ -27,6 +26,7 @@ public sealed class AuditLogsController(IAuditLogService auditLogs, IErrorLocali
     /// <response code="401">Authentication is required.</response>
     /// <response code="403">Platform administrator access is required.</response>
     /// <response code="500">The audit history could not be read.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<AuditLogEntry>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -39,8 +39,17 @@ public sealed class AuditLogsController(IAuditLogService auditLogs, IErrorLocali
         {
             return CreateSuccessResponse(await auditLogs.GetAsync(actorUserId, entityName, action, fromDate, toDate, take, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 }

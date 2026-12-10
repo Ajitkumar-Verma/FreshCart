@@ -1,7 +1,9 @@
 CREATE PROCEDURE dbo.Cart_Create
+(
     @CartId UNIQUEIDENTIFIER,
     @UserId UNIQUEIDENTIFIER,
     @CreatedBy UNIQUEIDENTIFIER
+)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -18,4 +20,4 @@ BEGIN
         @UserId,
         @CreatedBy
     );
-END;
+END

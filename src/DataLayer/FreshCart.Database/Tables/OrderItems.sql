@@ -34,8 +34,8 @@ CREATE TABLE dbo.OrderItems
     CONSTRAINT UQ_OrderItems_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_OrderItems_ShopOrders_ShopOrderId FOREIGN KEY (ShopOrderId) REFERENCES dbo.ShopOrders(Id),
     CONSTRAINT FK_OrderItems_ProductVariants_ProductVariantId FOREIGN KEY (ProductVariantId) REFERENCES dbo.ProductVariants(Id),
-    CONSTRAINT FK_OrderItems_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_OrderItems_AspNetUsers_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_OrderItems_AspNetUsers_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id)
+    CONSTRAINT FK_OrderItems_Users_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_OrderItems_Users_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_OrderItems_Users_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id)
 );
 

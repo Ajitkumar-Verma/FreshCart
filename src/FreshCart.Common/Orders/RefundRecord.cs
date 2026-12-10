@@ -1,8 +1,8 @@
 namespace FreshCart.Common.Orders;
-
 public sealed class RefundRecord
 {
     public byte SourceKind { get; set; }
+
     public Guid Id { get; set; }
 
     public Guid PaymentId { get; set; }

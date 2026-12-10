@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Orders;
-
 public sealed class OrderStockLine
 {
     public Guid ShopBranchId { get; set; }

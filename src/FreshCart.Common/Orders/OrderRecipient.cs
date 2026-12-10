@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Orders;
-
 public sealed class OrderRecipient
 {
     public Guid UserId { get; set; }
@@ -10,4 +9,3 @@ public sealed class OrderRecipient
 
     public string Email { get; set; } = string.Empty;
 }
-

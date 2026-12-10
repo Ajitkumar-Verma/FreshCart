@@ -1,6 +1,4 @@
-
 namespace FreshCart.Common.Orders;
-
 public sealed class ReturnOverview
 {
     public IReadOnlyList<ReturnRecord> Requests { get; set; } = Array.Empty<ReturnRecord>();

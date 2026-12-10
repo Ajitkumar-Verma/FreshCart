@@ -2,7 +2,6 @@ using FreshCart.Common.Constants;
 using System.ComponentModel.DataAnnotations;
 
 namespace FreshCart.Common.Auth;
-
 public sealed class ChangePasswordRequest
 {
     [Required, MaxLength(AuthPolicy.MaximumPasswordLength)]

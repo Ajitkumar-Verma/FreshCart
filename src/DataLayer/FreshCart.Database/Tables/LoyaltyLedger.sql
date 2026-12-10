@@ -18,12 +18,12 @@ CREATE TABLE dbo.LoyaltyLedger
     DeletedAt DATETIME2(7) NULL,
     CONSTRAINT PK_LoyaltyLedger PRIMARY KEY NONCLUSTERED(Id),
     CONSTRAINT UQ_LoyaltyLedger_InternalId UNIQUE CLUSTERED(InternalId),
-    CONSTRAINT FK_LoyaltyLedger_CreatedBy FOREIGN KEY(CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_LoyaltyLedger_UpdatedBy FOREIGN KEY(UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_LoyaltyLedger_DeletedBy FOREIGN KEY(DeletedBy) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_LoyaltyLedger_CreatedBy FOREIGN KEY(CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_LoyaltyLedger_UpdatedBy FOREIGN KEY(UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_LoyaltyLedger_DeletedBy FOREIGN KEY(DeletedBy) REFERENCES dbo.Users(Id),
     CONSTRAINT CK_LoyaltyLedger_Kind CHECK(Kind BETWEEN 1 AND 3),
     CONSTRAINT CK_LoyaltyLedger_Points CHECK(Points<>0),
-    CONSTRAINT FK_LoyaltyLedger_User FOREIGN KEY(UserId) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_LoyaltyLedger_User FOREIGN KEY(UserId) REFERENCES dbo.Users(Id),
     CONSTRAINT FK_LoyaltyLedger_Order FOREIGN KEY(OrderId) REFERENCES dbo.Orders(Id)
 );
 GO

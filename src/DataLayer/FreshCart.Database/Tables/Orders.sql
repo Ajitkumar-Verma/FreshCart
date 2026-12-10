@@ -25,11 +25,11 @@ CREATE TABLE dbo.Orders
     DeletedAt      DATETIME2(7) NULL,
     CONSTRAINT PK_Orders PRIMARY KEY NONCLUSTERED (Id),
     CONSTRAINT UQ_Orders_InternalId UNIQUE CLUSTERED (InternalId),
-    CONSTRAINT FK_Orders_AspNetUsers_UserId FOREIGN KEY (UserId) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_Orders_Users_UserId FOREIGN KEY (UserId) REFERENCES dbo.Users(Id),
     CONSTRAINT FK_Orders_Addresses_AddressId FOREIGN KEY (AddressId) REFERENCES dbo.Addresses(Id),
-    CONSTRAINT FK_Orders_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_Orders_AspNetUsers_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_Orders_AspNetUsers_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id)
+    CONSTRAINT FK_Orders_Users_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_Orders_Users_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_Orders_Users_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id)
 );
 GO
 

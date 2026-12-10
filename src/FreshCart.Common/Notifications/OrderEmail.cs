@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Notifications;
-
 public sealed class OrderEmail
 {
     public Guid Id { get; set; }
@@ -30,4 +29,3 @@ public sealed class OrderEmail
 
     public DateTime? SentAt { get; set; }
 }
-

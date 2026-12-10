@@ -9,15 +9,14 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Manages user accounts for platform administrators.</summary>
+/// <param name="users">Users.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 [Authorize(Roles = AppRoles.PlatformAdmin)]
 [Route(ApiRoutes.Users)]
-public sealed class UsersController(
-    IUserManagementService users,
-    IErrorLocalizer localizer,
-    ILogger<UsersController> logger) : ApiControllerBase(localizer, logger)
+public sealed class UsersController(IUserManagementService users, IErrorLocalizer localizer, ILogger<UsersController> logger) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists active user accounts and their roles.</summary>
     /// <param name="cancellationToken">Cancels the request.</param>
@@ -25,6 +24,7 @@ public sealed class UsersController(
     /// <response code="401">The caller is not authenticated.</response>
     /// <response code="403">The caller is not a platform administrator.</response>
     /// <response code="500">The server could not retrieve users.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ManagedUserResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -36,9 +36,18 @@ public sealed class UsersController(
         {
             return CreateSuccessResponse(await users.GetAllAsync(cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Gets one active user account.</summary>
@@ -49,6 +58,7 @@ public sealed class UsersController(
     /// <response code="403">The caller is not a platform administrator.</response>
     /// <response code="404">No active user has that identifier.</response>
     /// <response code="500">The server could not retrieve the user.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.UserById)]
     [ProducesResponseType(typeof(ApiResponse<ManagedUserResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -61,9 +71,18 @@ public sealed class UsersController(
         {
             return CreateSuccessResponse(await users.GetByIdAsync(userId, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Creates a user account and assigns Customer by default.</summary>
@@ -75,6 +94,7 @@ public sealed class UsersController(
     /// <response code="403">The caller is not a platform administrator.</response>
     /// <response code="409">The email address is already registered.</response>
     /// <response code="500">The server could not create the user.</response>
+    /// <returns>The operation result.</returns>
     [HttpPost]
     [ProducesResponseType(typeof(ApiResponse<ManagedUserResponse>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -87,14 +107,21 @@ public sealed class UsersController(
         try
         {
             var created = await users.CreateAsync(request, cancellationToken);
-            return CreatedAtAction(
-                nameof(GetById),
-                new { userId = created.Id },
-                CreateSuccessEnvelope(created, StatusCodes.Status201Created));
+
+            return CreatedAtAction(nameof(GetById), new { userId = created.Id }, CreateSuccessEnvelope(created, StatusCodes.Status201Created));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Updates a user's email, display name, and phone number.</summary>
@@ -108,6 +135,7 @@ public sealed class UsersController(
     /// <response code="404">No active user has that identifier.</response>
     /// <response code="409">The email address is already registered.</response>
     /// <response code="500">The server could not update the user.</response>
+    /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.UserById)]
     [ProducesResponseType(typeof(ApiResponse<ManagedUserResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -122,9 +150,18 @@ public sealed class UsersController(
         {
             return CreateSuccessResponse(await users.UpdateAsync(userId, request, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Enables ShopStaff application access without replacing existing roles or granting shop membership.</summary>
@@ -135,6 +172,7 @@ public sealed class UsersController(
     /// <response code="403">Only a platform administrator can grant application access.</response>
     /// <response code="404">The active account was not found.</response>
     /// <response code="500">Access could not be updated.</response>
+    /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.UserShopDeskAccess)]
     [ProducesResponseType(typeof(ApiResponse<ManagedUserResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -147,9 +185,18 @@ public sealed class UsersController(
         {
             return CreateSuccessResponse(await users.EnableShopDeskAsync(userId, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Soft-deletes a user account.</summary>
@@ -161,6 +208,7 @@ public sealed class UsersController(
     /// <response code="404">No active user has that identifier.</response>
     /// <response code="409">The caller cannot delete their own account, or this is the last platform administrator.</response>
     /// <response code="500">The server could not delete the user.</response>
+    /// <returns>The operation result.</returns>
     [HttpDelete(ApiRoutes.UserById)]
     [ProducesResponseType(typeof(ApiResponse<UserDeletionResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -173,18 +221,27 @@ public sealed class UsersController(
         try
         {
             await users.DeleteAsync(userId, GetActorId(), cancellationToken);
+
             return CreateSuccessResponse(new UserDeletionResponse(userId, true));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     private Guid GetActorId()
     {
         var subject = User.FindFirstValue(TokenClaimNames.Subject);
-        return Guid.TryParse(subject, out var actorId)
-            ? actorId
-            : throw new UnauthorizedAppException();
+
+        return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
     }
 }

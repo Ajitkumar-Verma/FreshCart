@@ -1,5 +1,4 @@
-﻿namespace FreshCart.Common.Configuration;
-
+namespace FreshCart.Common.Configuration;
 /// <summary>Typed database connection configuration shared across application layers.</summary>
 public sealed class DatabaseOptions
 {

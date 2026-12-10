@@ -10,31 +10,22 @@ using Microsoft.AspNetCore.Identity;
 using System.Data;
 
 namespace FreshCart.Service.Auth;
-
-public sealed class UserManagementService(
-    IUserRepository users,
-    IPasswordHasher<UserAccount> passwordHasher,
-    IIdGenerator idGenerator,
-    IAccountEmailService accountEmails,
-    IUnitOfWork unitOfWork) : IUserManagementService
+public sealed class UserManagementService(IUserRepository users, IPasswordHasher<UserAccount> passwordHasher, IAccountEmailService accountEmails, IUnitOfWork unitOfWork) : IUserManagementService
 {
     private static readonly string[] AssignableRoles = [AppRoles.Customer, AppRoles.ShopOwner, AppRoles.ShopStaff];
-
     public async Task<IReadOnlyList<ManagedUserResponse>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var records = await users.GetAllManagedUsersAsync(cancellationToken);
         var assignments = await users.GetManagedUserRoleAssignmentsAsync(cancellationToken);
-        var rolesByUser = assignments
-            .GroupBy(assignment => assignment.UserId)
-            .ToDictionary(group => group.Key, group => (IReadOnlyList<string>)group.Select(item => item.RoleName).Distinct().Order().ToArray());
+        var rolesByUser = assignments.GroupBy(assignment => assignment.UserId).ToDictionary(group => group.Key, group => (IReadOnlyList<string>)group.Select(item => item.RoleName).Distinct().Order().ToArray());
 
         return records.Select(record => ToResponse(record, rolesByUser.GetValueOrDefault(record.Id, Array.Empty<string>()))).ToArray();
     }
 
     public async Task<ManagedUserResponse> GetByIdAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        var record = await users.GetManagedUserByIdAsync(userId, cancellationToken)
-            ?? throw new NotFoundAppException();
+        var record = await users.GetManagedUserByIdAsync(userId, cancellationToken) ?? throw new NotFoundAppException();
+
         return ToResponse(record, await users.GetRolesAsync(userId, cancellationToken));
     }
 
@@ -48,7 +39,7 @@ public sealed class UserManagementService(
         var normalizedEmail = NormalizeEmail(email);
         var account = new UserAccount
         {
-            Id = idGenerator.NewId(),
+            Id = unitOfWork.CreatePrimaryKey(),
             Email = email,
             NormalizedEmail = normalizedEmail,
             UserName = email,
@@ -57,16 +48,13 @@ public sealed class UserManagementService(
             PhoneNumber = Guard.OptionalTrimmed(request.PhoneNumber)
         };
         account.PasswordHash = passwordHasher.HashPassword(account, request.Password);
-
         ManagedUserResponse response;
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
-            if (await users.GetByNormalizedEmailAsync(normalizedEmail, cancellationToken) is not null)
+            if (await users.GetByNormalizedEmailAsync(normalizedEmail, cancellationToken)is not null)
                 throw new ConflictAppException(AppErrorCodes.AccountExists);
-            var roleId = await users.GetRoleIdByNormalizedNameAsync(roleName.ToUpperInvariant(), cancellationToken)
-                ?? throw new ConfigurationAppException(AppErrorCodes.RoleNotConfigured);
-
+            var roleId = await users.GetRoleIdByNormalizedNameAsync(roleName.ToUpperInvariant(), cancellationToken) ?? throw new ConfigurationAppException(AppErrorCodes.RoleNotConfigured);
             await users.CreateAsync(account, cancellationToken);
             await users.AssignRoleAsync(account.Id, roleId, cancellationToken: cancellationToken);
             response = await GetByIdAsync(account.Id, cancellationToken);
@@ -77,7 +65,9 @@ public sealed class UserManagementService(
             await unitOfWork.RollbackAsync(CancellationToken.None);
             throw;
         }
+
         await accountEmails.SendWelcomeAsync(account, cancellationToken);
+
         return response;
     }
 
@@ -86,21 +76,18 @@ public sealed class UserManagementService(
         var email = NormalizeEmailInput(request.Email);
         var normalizedEmail = NormalizeEmail(email);
         var displayName = NormalizeDisplayName(request.DisplayName);
-
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
-            var existing = await users.GetManagedUserByIdAsync(userId, cancellationToken)
-                ?? throw new NotFoundAppException();
+            var existing = await users.GetManagedUserByIdAsync(userId, cancellationToken) ?? throw new NotFoundAppException();
             var emailOwner = await users.GetByNormalizedEmailAsync(normalizedEmail, cancellationToken);
             if (emailOwner is not null && emailOwner.Id != userId)
                 throw new ConflictAppException(AppErrorCodes.AccountExists);
-
             await users.UpdateManagedUserAsync(userId, email, normalizedEmail, displayName, Guard.OptionalTrimmed(request.PhoneNumber), updatedBy, cancellationToken);
-            var updated = await users.GetManagedUserByIdAsync(existing.Id, cancellationToken)
-                ?? throw new NotFoundAppException();
+            var updated = await users.GetManagedUserByIdAsync(existing.Id, cancellationToken) ?? throw new NotFoundAppException();
             var response = ToResponse(updated, await users.GetRolesAsync(userId, cancellationToken));
             await unitOfWork.SaveChangesAsync(cancellationToken);
+
             return response;
         }
         catch
@@ -121,12 +108,13 @@ public sealed class UserManagementService(
             var roles = await users.GetRolesAsync(userId, cancellationToken);
             if (!roles.Any(role => role is AppRoles.ShopOwner or AppRoles.ShopStaff or AppRoles.PlatformAdmin))
             {
-                var roleId = await users.GetRoleIdByNormalizedNameAsync(AppRoles.ShopStaff.ToUpperInvariant(), cancellationToken)
-                    ?? throw new ConfigurationAppException(AppErrorCodes.RoleNotConfigured);
+                var roleId = await users.GetRoleIdByNormalizedNameAsync(AppRoles.ShopStaff.ToUpperInvariant(), cancellationToken) ?? throw new ConfigurationAppException(AppErrorCodes.RoleNotConfigured);
                 await users.AssignRoleAsync(userId, roleId, actorUserId, cancellationToken);
             }
+
             var response = await GetByIdAsync(userId, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
+
             return response;
         }
         catch
@@ -141,16 +129,13 @@ public sealed class UserManagementService(
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
-            _ = await users.GetManagedUserByIdAsync(userId, cancellationToken)
-                ?? throw new NotFoundAppException();
+            _ = await users.GetManagedUserByIdAsync(userId, cancellationToken) ?? throw new NotFoundAppException();
             if (userId == deletedBy)
                 throw new ConflictAppException(AppErrorCodes.CannotDeleteCurrentUser);
-
             var roles = await users.GetRolesAsync(userId, cancellationToken);
             if (roles.Contains(AppRoles.PlatformAdmin, StringComparer.OrdinalIgnoreCase))
             {
-                var platformAdminRoleId = await users.GetRoleIdByNormalizedNameAsync(AppRoles.PlatformAdmin.ToUpperInvariant(), cancellationToken)
-                    ?? throw new ConfigurationAppException(AppErrorCodes.RoleNotConfigured);
+                var platformAdminRoleId = await users.GetRoleIdByNormalizedNameAsync(AppRoles.PlatformAdmin.ToUpperInvariant(), cancellationToken) ?? throw new ConfigurationAppException(AppErrorCodes.RoleNotConfigured);
                 if (await users.GetActiveUserCountInRoleAsync(platformAdminRoleId, cancellationToken) <= 1)
                     throw new ConflictAppException(AppErrorCodes.LastPlatformAdmin);
             }
@@ -167,13 +152,16 @@ public sealed class UserManagementService(
 
     private static string ResolveAssignableRole(string? requestedRole)
     {
-        if (string.IsNullOrWhiteSpace(requestedRole)) return AppRoles.Customer;
+        if (string.IsNullOrWhiteSpace(requestedRole))
+            return AppRoles.Customer;
         var roleName = AssignableRoles.FirstOrDefault(role => role.Equals(requestedRole.Trim(), StringComparison.OrdinalIgnoreCase));
+
         return roleName ?? throw new ValidationAppException(AppErrorCodes.RoleAssignmentNotAllowed);
     }
 
-    private static ManagedUserResponse ToResponse(ManagedUserRecord user, IReadOnlyList<string> roles) =>
-        new()
+    private static ManagedUserResponse ToResponse(ManagedUserRecord user, IReadOnlyList<string> roles)
+    {
+        return new()
         {
             Id = user.Id,
             HasProfilePicture = user.HasProfilePicture,
@@ -184,19 +172,26 @@ public sealed class UserManagementService(
             UpdatedOn = user.UpdatedOn,
             Roles = roles
         };
+    }
 
     private static string NormalizeEmailInput(string email)
     {
-        if (string.IsNullOrWhiteSpace(email)) throw new ValidationAppException(AppErrorCodes.EmailRequired);
+        if (string.IsNullOrWhiteSpace(email))
+            throw new ValidationAppException(AppErrorCodes.EmailRequired);
+
         return email.Trim();
     }
 
     private static string NormalizeDisplayName(string displayName)
     {
-        if (string.IsNullOrWhiteSpace(displayName)) throw new ValidationAppException(AppErrorCodes.DisplayNameRequired);
+        if (string.IsNullOrWhiteSpace(displayName))
+            throw new ValidationAppException(AppErrorCodes.DisplayNameRequired);
+
         return displayName.Trim();
     }
 
-    private static string NormalizeEmail(string email) => email.ToUpperInvariant();
-
+    private static string NormalizeEmail(string email)
+    {
+        return email.ToUpperInvariant();
+    }
 }

@@ -1,8 +1,13 @@
 CREATE PROCEDURE dbo.ShipmentTracking_Get
+(
     @ShopOrderId UNIQUEIDENTIFIER
+)
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    DECLARE @IsDeleted BIT = 0;
+
     SELECT ShopOrderId,
            CarrierName,
            TrackingReference,
@@ -12,5 +17,5 @@ BEGIN
            UpdatedOn
     FROM   dbo.ShipmentTracking WITH (UPDLOCK, HOLDLOCK)
     WHERE  ShopOrderId = @ShopOrderId
-           AND IsDeleted = 0;
-END;
+           AND IsDeleted = @IsDeleted;
+END

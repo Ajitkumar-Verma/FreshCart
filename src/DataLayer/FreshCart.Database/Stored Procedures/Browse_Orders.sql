@@ -1,8 +1,16 @@
 CREATE PROCEDURE dbo.Browse_Orders
-    @Query NVARCHAR (160), @Take INT, @Skip INT, @Status TINYINT=NULL
+(
+    @Query NVARCHAR (160),
+    @Take INT,
+    @Skip INT,
+    @Status TINYINT=NULL
+)
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    DECLARE @IsDeleted BIT = 0;
+
     SELECT   purchase.Id,
              purchase.OrderNumber,
              purchase.OrderStatus,
@@ -20,22 +28,22 @@ BEGIN
              items.ItemCount
     FROM     dbo.Orders AS purchase
              INNER JOIN
-             dbo.AspNetUsers AS account
+             dbo.Users AS account
              ON account.Id = purchase.UserId
              LEFT OUTER JOIN
              dbo.OrderDocumentCurrent AS document
              ON document.OrderId = purchase.Id
-                AND document.IsDeleted = 0 CROSS APPLY (SELECT COALESCE (NULLIF (JSON_VALUE(document.SnapshotJson, '$.CustomerName'), N''), NULLIF (account.DisplayName, N''), account.Email, N'') AS CustomerName,
+                AND document.IsDeleted = @IsDeleted CROSS APPLY (SELECT COALESCE (NULLIF (JSON_VALUE(document.SnapshotJson, '$.CustomerName'), N''), NULLIF (account.DisplayName, N''), account.Email, N'') AS CustomerName,
                                                                COALESCE (NULLIF (JSON_VALUE(document.SnapshotJson, '$.CustomerEmail'), N''), account.Email, N'') AS CustomerEmail) AS purchaser OUTER APPLY (SELECT MIN(item.ProductName) AS ProductName,
                                                                                                                                                                                                                     COUNT(*) AS ItemCount
                                                                                                                                                                                                              FROM   dbo.ShopOrders AS shipment
                                                                                                                                                                                                                     INNER JOIN
                                                                                                                                                                                                                     dbo.OrderItems AS item
                                                                                                                                                                                                                     ON item.ShopOrderId = shipment.Id
-                                                                                                                                                                                                                       AND item.IsDeleted = 0
+                                                                                                                                                                                                                       AND item.IsDeleted = @IsDeleted
                                                                                                                                                                                                              WHERE  shipment.OrderId = purchase.Id
-                                                                                                                                                                                                                    AND shipment.IsDeleted = 0) AS items
-    WHERE    purchase.IsDeleted = 0
+                                                                                                                                                                                                                    AND shipment.IsDeleted = @IsDeleted) AS items
+    WHERE    purchase.IsDeleted = @IsDeleted
              AND (@Status IS NULL
                   OR purchase.OrderStatus = @Status)
              AND (@Query = N''
@@ -48,10 +56,10 @@ BEGIN
                                     INNER JOIN
                                     dbo.OrderItems AS item
                                     ON item.ShopOrderId = shipment.Id
-                                       AND item.IsDeleted = 0
+                                       AND item.IsDeleted = @IsDeleted
                              WHERE  shipment.OrderId = purchase.Id
-                                    AND shipment.IsDeleted = 0
+                                    AND shipment.IsDeleted = @IsDeleted
                                     AND CHARINDEX(@Query, item.ProductName) > 0))
     ORDER BY purchase.CreatedOn DESC, purchase.InternalId DESC
     OFFSET @Skip ROWS FETCH NEXT @Take ROWS ONLY;
-END;
+END

@@ -1,6 +1,8 @@
-﻿namespace FreshCart.Common.Persistence;
-
+namespace FreshCart.Common.Persistence;
 public sealed class GuidIdGenerator : IIdGenerator
 {
-    public Guid NewId() => Guid.NewGuid();
+    public Guid NewId()
+    {
+        return Guid.NewGuid();
+    }
 }

@@ -1,5 +1,4 @@
-﻿namespace FreshCart.Common.Constants;
-
+namespace FreshCart.Common.Constants;
 public static class ConfigurationErrorMessages
 {
     public const string JwtSettingsMissing = "JWT settings are missing.";

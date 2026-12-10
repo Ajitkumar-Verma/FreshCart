@@ -9,15 +9,22 @@ using FreshCart.IService.Orders;
 using Microsoft.Extensions.Options;
 
 namespace FreshCart.Service.Operations;
-
-public sealed class ReadinessService(IReadinessRepository readiness, IShopRepository shops, IRazorpayGateway gateway,
-    IOptions<RazorpayOptions> razorpay, IOptions<SmtpOptions> smtp, IOptions<PasswordRecoveryOptions> recovery, IOptions<EmailVerificationOptions> verification, IOptions<DataProtectionKeyOptions> keys) : IReadinessService
+public sealed class ReadinessService(IReadinessRepository readiness, IShopRepository shops, IRazorpayGateway gateway, IOptions<RazorpayOptions> razorpay, IOptions<SmtpOptions> smtp, IOptions<PasswordRecoveryOptions> recovery, IOptions<EmailVerificationOptions> verification, IOptions<DataProtectionKeyOptions> keys) : IReadinessService
 {
     public async Task<bool> IsReadyAsync(CancellationToken cancellationToken = default)
     {
-        try { return await readiness.CanConnectAsync(cancellationToken) && await readiness.IsSchemaReadyAsync(cancellationToken); }
-        catch (OperationCanceledException) { throw; }
-        catch { return false; }
+        try
+        {
+            return await readiness.CanConnectAsync(cancellationToken) && await readiness.IsSchemaReadyAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public async Task<ReadinessReport> GetAsync(Guid? shopId, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default)
@@ -27,9 +34,20 @@ public sealed class ReadinessService(IReadinessRepository readiness, IShopReposi
         var checks = new List<ReadinessCheck>();
         var database = false;
         var schema = false;
-        try { database = await readiness.CanConnectAsync(cancellationToken); if (database) schema = await readiness.IsSchemaReadyAsync(cancellationToken); }
-        catch (OperationCanceledException) { throw; }
-        catch { /* Report unavailable infrastructure without disclosing connection details. */ }
+        try
+        {
+            database = await readiness.CanConnectAsync(cancellationToken);
+            if (database)
+                schema = await readiness.IsSchemaReadyAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        { /* Report unavailable infrastructure without disclosing connection details. */
+        }
+
         checks.Add(new ReadinessCheck { Key = ReadinessKeys.Database, Ready = database, Required = true });
         checks.Add(new ReadinessCheck { Key = ReadinessKeys.Schema, Ready = schema, Required = true });
         checks.Add(new ReadinessCheck { Key = ReadinessKeys.OnlinePayment, Ready = gateway.GetAvailability().RazorpayAvailable });
@@ -42,18 +60,17 @@ public sealed class ReadinessService(IReadinessRepository readiness, IShopReposi
             checks.Add(new ReadinessCheck { Key = ReadinessKeys.IdentityIndexes, Ready = await readiness.AreIdentityIndexesReadyAsync(cancellationToken) });
         if (shopId.HasValue && database && schema)
         {
-            if (!await shops.CanManageMembershipsAsync(shopId.Value, actorUserId, cancellationToken)) throw new ForbiddenAppException();
+            if (!await shops.CanManageMembershipsAsync(shopId.Value, actorUserId, cancellationToken))
+                throw new ForbiddenAppException();
             var shop = await readiness.GetShopAsync(shopId.Value, cancellationToken);
-            checks.AddRange(new[]
-            {
-                new ReadinessCheck { Key = ReadinessKeys.ShopApproval, Ready = shop.Approved, Required = true },
-                new ReadinessCheck { Key = ReadinessKeys.Branch, Ready = shop.HasBranch, Required = true },
-                new ReadinessCheck { Key = ReadinessKeys.Catalog, Ready = shop.HasCatalog, Required = true },
-                new ReadinessCheck { Key = ReadinessKeys.Inventory, Ready = shop.HasStock, Required = true },
-                new ReadinessCheck { Key = ReadinessKeys.Delivery, Ready = shop.HasDelivery, Required = true },
-                new ReadinessCheck { Key = ReadinessKeys.Tax, Ready = shop.HasTaxSettings, Required = true }
-            });
+            checks.AddRange(new[] { new ReadinessCheck { Key = ReadinessKeys.ShopApproval, Ready = shop.Approved, Required = true }, new ReadinessCheck { Key = ReadinessKeys.Branch, Ready = shop.HasBranch, Required = true }, new ReadinessCheck { Key = ReadinessKeys.Catalog, Ready = shop.HasCatalog, Required = true }, new ReadinessCheck { Key = ReadinessKeys.Inventory, Ready = shop.HasStock, Required = true }, new ReadinessCheck { Key = ReadinessKeys.Delivery, Ready = shop.HasDelivery, Required = true }, new ReadinessCheck { Key = ReadinessKeys.Tax, Ready = shop.HasTaxSettings, Required = true } });
         }
-        return new ReadinessReport { Ready = checks.Where(check => check.Required).All(check => check.Ready), RuntimeVersion = Environment.Version.ToString(), Checks = checks };
+
+        return new ReadinessReport
+        {
+            Ready = checks.Where(check => check.Required).All(check => check.Ready),
+            RuntimeVersion = Environment.Version.ToString(),
+            Checks = checks
+        };
     }
 }

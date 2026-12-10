@@ -13,22 +13,11 @@ using System.Globalization;
 using System.Data;
 
 namespace FreshCart.Service.Notifications;
-
-public sealed class OrderNotificationService(
-    IOrderEmailRepository emails,
-    IOrderDocumentRepository documents,
-    IIdGenerator idGenerator,
-    IUnitOfWork unitOfWork,
-    IEmailSender sender,
-    IOptions<SmtpOptions> options,
-    IOptions<OrderNotificationOptions> notificationOptions,
-    IErrorLocalizer localizer,
-    ILogger<OrderNotificationService> logger) : IOrderNotificationService
+public sealed class OrderNotificationService(IOrderEmailRepository emails, IOrderDocumentRepository documents, IUnitOfWork unitOfWork, IEmailSender sender, IOptions<SmtpOptions> options, IOptions<OrderNotificationOptions> notificationOptions, IErrorLocalizer localizer, ILogger<OrderNotificationService> logger) : IOrderNotificationService
 {
-    public async Task QueueAsync(Guid orderId, string titleCode, string messageCode, object?[] arguments, Guid actorUserId, CancellationToken cancellationToken = default, string? customerNote = null)
+    public async Task QueueAsync(Guid orderId, string titleCode, string messageCode, object? [] arguments, Guid actorUserId, CancellationToken cancellationToken = default, string? customerNote = null)
     {
-        var purchaser = await documents.GetRecipientAsync(orderId, cancellationToken)
-            ?? throw new NotFoundAppException();
+        var purchaser = await documents.GetRecipientAsync(orderId, cancellationToken) ?? throw new NotFoundAppException();
         var settings = notificationOptions.Value;
         var culture = CultureInfo.GetCultureInfo(settings.Language);
         var localizedArguments = arguments.Select(argument => argument switch
@@ -45,9 +34,10 @@ public sealed class OrderNotificationService(
             var orderLink = new Uri(new Uri(settings.FrontendUrl), OrderEmailPolicy.OrdersPageFragment).AbsoluteUri;
             message += Environment.NewLine + string.Format(culture, localizer.GetMessage(OrderNotificationMessages.OrderLink, settings.Language), orderLink);
         }
+
         var email = new OrderEmail
         {
-            Id = idGenerator.NewId(),
+            Id = unitOfWork.CreatePrimaryKey(),
             OrderId = orderId,
             UserId = purchaser.UserId,
             Recipient = purchaser.Email,
@@ -62,12 +52,10 @@ public sealed class OrderNotificationService(
     {
         if (string.IsNullOrWhiteSpace(options.Value.Host) || string.IsNullOrWhiteSpace(options.Value.FromAddress))
             return false;
-
-        var leaseToken = idGenerator.NewId();
+        var leaseToken = unitOfWork.CreatePrimaryKey();
         var email = await ClaimNextAsync(leaseToken, cancellationToken);
         if (email is null)
             return false;
-
         byte status;
         try
         {
@@ -76,7 +64,7 @@ public sealed class OrderNotificationService(
             await sender.SendAsync(email.Recipient, email.Title, email.Message, sendTimeout.Token);
             status = OrderEmailPolicy.Sent;
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException)when (cancellationToken.IsCancellationRequested)
         {
             throw;
         }
@@ -86,9 +74,9 @@ public sealed class OrderNotificationService(
             logger.LogWarning(exception, "Email {EmailId} failed on attempt {Attempt}.", email.Id, email.Attempts);
         }
 
-        var nextAttempt = DateTime.UtcNow.AddSeconds(Math.Min(OrderEmailPolicy.MaximumRetryDelaySeconds,
-            OrderEmailPolicy.InitialRetryDelaySeconds * Math.Pow(2, Math.Min(email.Attempts, OrderEmailPolicy.MaximumRetryExponent))));
+        var nextAttempt = DateTime.UtcNow.AddSeconds(Math.Min(OrderEmailPolicy.MaximumRetryDelaySeconds, OrderEmailPolicy.InitialRetryDelaySeconds * Math.Pow(2, Math.Min(email.Attempts, OrderEmailPolicy.MaximumRetryExponent))));
         await emails.CompleteAsync(email.Id, leaseToken, status, nextAttempt, cancellationToken);
+
         return true;
     }
 
@@ -101,7 +89,6 @@ public sealed class OrderNotificationService(
     {
         if (emailId == Guid.Empty || actorUserId == Guid.Empty)
             throw new ValidationAppException();
-
         if (!await emails.RetryFailedAsync(emailId, actorUserId, cancellationToken))
             throw new ConflictAppException();
     }
@@ -115,6 +102,7 @@ public sealed class OrderNotificationService(
         {
             var email = await emails.ClaimAsync(leaseToken, OrderEmailPolicy.LeaseSeconds, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
+
             return email;
         }
         catch
@@ -124,4 +112,3 @@ public sealed class OrderNotificationService(
         }
     }
 }
-

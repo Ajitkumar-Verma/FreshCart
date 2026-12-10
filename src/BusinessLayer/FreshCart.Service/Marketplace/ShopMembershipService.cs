@@ -8,24 +8,22 @@ using FreshCart.IRepository.Marketplace;
 using FreshCart.IService.Marketplace;
 
 namespace FreshCart.Service.Marketplace;
-
-public sealed class ShopMembershipService(
-    IShopMembershipRepository memberships,
-    IShopRepository shops,
-    IUserRepository users,
-    IIdGenerator idGenerator) : IShopMembershipService
+public sealed class ShopMembershipService(IShopMembershipRepository memberships, IShopRepository shops, IUserRepository users, IUnitOfWork unitOfWork) : IShopMembershipService
 {
     public async Task<IReadOnlyList<ShopMemberCandidate>> SearchCandidatesAsync(Guid shopId, string? query, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureCanManageAsync(shopId, actorUserId, cancellationToken);
         var value = LookupQuery.Normalize(query);
-        if (value.Length == 0) return Array.Empty<ShopMemberCandidate>();
+        if (value.Length == 0)
+            return Array.Empty<ShopMemberCandidate>();
+
         return await memberships.SearchCandidatesAsync(shopId, value, LookupPolicy.ResultLimit, cancellationToken);
     }
 
     public async Task<IReadOnlyList<ShopMembership>> GetByShopAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureCanManageAsync(shopId, actorUserId, cancellationToken);
+
         return await memberships.GetByShopAsync(shopId, cancellationToken);
     }
 
@@ -35,14 +33,12 @@ public sealed class ShopMembershipService(
         var role = NormalizeRole(request.RoleName);
         if (request.UserId == Guid.Empty)
             throw new ValidationAppException();
-        var user = await users.GetManagedUserByIdAsync(request.UserId, cancellationToken)
-            ?? throw new ValidationAppException();
+        var user = await users.GetManagedUserByIdAsync(request.UserId, cancellationToken) ?? throw new ValidationAppException();
         if (await memberships.ExistsAsync(shopId, request.UserId, cancellationToken))
             throw new ConflictAppException(AppErrorCodes.ShopMembershipExists);
-
         var membership = new ShopMembership
         {
-            Id = idGenerator.NewId(),
+            Id = unitOfWork.CreatePrimaryKey(),
             ShopId = shopId,
             UserId = request.UserId,
             RoleName = role,
@@ -54,21 +50,21 @@ public sealed class ShopMembershipService(
         created.UserEmail = user.Email;
         created.ApplicationRoles = string.Join(", ", roles);
         created.CanUseShopDesk = roles.Any(role => role is AppRoles.ShopOwner or AppRoles.ShopStaff or AppRoles.PlatformAdmin);
+
         return created;
     }
 
     public async Task<ShopMembership> UpdateAsync(Guid shopId, Guid membershipId, ShopMembershipRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureCanManageAsync(shopId, actorUserId, cancellationToken);
-        var current = await memberships.GetByIdAsync(shopId, membershipId, cancellationToken)
-            ?? throw new NotFoundAppException();
+        var current = await memberships.GetByIdAsync(shopId, membershipId, cancellationToken) ?? throw new NotFoundAppException();
         current.RoleName = NormalizeRole(request.RoleName);
-        var updated = await memberships.UpdateAsync(current, actorUserId, cancellationToken)
-            ?? throw new NotFoundAppException();
+        var updated = await memberships.UpdateAsync(current, actorUserId, cancellationToken) ?? throw new NotFoundAppException();
         updated.UserDisplayName = current.UserDisplayName;
         updated.UserEmail = current.UserEmail;
         updated.ApplicationRoles = current.ApplicationRoles;
         updated.CanUseShopDesk = current.CanUseShopDesk;
+
         return updated;
     }
 

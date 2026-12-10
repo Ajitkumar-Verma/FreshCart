@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Auth;
-
 public sealed class ProfilePicture
 {
     public byte[] Content { get; set; } = Array.Empty<byte>();

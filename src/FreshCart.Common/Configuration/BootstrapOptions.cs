@@ -1,5 +1,4 @@
-﻿namespace FreshCart.Common.Configuration;
-
+namespace FreshCart.Common.Configuration;
 public sealed class BootstrapOptions
 {
     public const string SectionName = "Bootstrap";

@@ -1,13 +1,15 @@
 CREATE PROCEDURE dbo.ProductVariant_Create
+(
     @Id UNIQUEIDENTIFIER,
     @ProductId UNIQUEIDENTIFIER,
-    @SKU NVARCHAR(80),
-    @UnitName NVARCHAR(40),
-    @UnitQuantity DECIMAL(10,3),
-    @UnitPrice DECIMAL(10,2),
-    @CurrencyCode CHAR(3),
+    @SKU NVARCHAR (80),
+    @UnitName NVARCHAR (40),
+    @UnitQuantity DECIMAL (10, 3),
+    @UnitPrice DECIMAL (10, 2),
+    @CurrencyCode CHAR (3),
     @IsDefault BIT,
     @CreatedBy UNIQUEIDENTIFIER
+)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -36,4 +38,4 @@ BEGIN
         @IsDefault,
         @CreatedBy
     );
-END;
+END

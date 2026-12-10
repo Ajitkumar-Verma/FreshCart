@@ -19,8 +19,8 @@ CREATE TABLE dbo.CartItems
     CONSTRAINT UQ_CartItems_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_CartItems_Carts_CartId FOREIGN KEY (CartId) REFERENCES dbo.Carts(Id),
     CONSTRAINT FK_CartItems_ProductVariants_ProductVariantId FOREIGN KEY (ProductVariantId) REFERENCES dbo.ProductVariants(Id),
-    CONSTRAINT FK_CartItems_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_CartItems_AspNetUsers_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_CartItems_AspNetUsers_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id)
+    CONSTRAINT FK_CartItems_Users_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_CartItems_Users_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_CartItems_Users_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id)
 );
 

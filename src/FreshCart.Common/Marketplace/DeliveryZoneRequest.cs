@@ -1,7 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
 namespace FreshCart.Common.Marketplace;
-
 public sealed class DeliveryZoneRequest
 {
     [Required, MaxLength(120)]
@@ -10,10 +9,10 @@ public sealed class DeliveryZoneRequest
     [Required, MaxLength(20)]
     public string PostalCode { get; set; } = string.Empty;
 
-    [Range(typeof(decimal), "0", "999999999")]
+    [Range(typeof(decimal), "0", "999999999", ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Range)]
     public decimal DeliveryFee { get; set; }
 
-    [Range(typeof(decimal), "0", "999999999")]
+    [Range(typeof(decimal), "0", "999999999", ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Range)]
     public decimal MinimumOrder { get; set; }
 
     public bool IsActive { get; set; } = true;

@@ -1,4 +1,4 @@
-﻿using FreshCart.Common.Catalog;
+using FreshCart.Common.Catalog;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Marketplace;
@@ -9,26 +9,25 @@ using FreshCart.IService.Catalog;
 using System.Data;
 
 namespace FreshCart.Service.Catalog;
-
-public sealed class ProductService(
-    IProductRepository products,
-    ICategoryRepository categories,
-    IShopRepository shops,
-    IIdGenerator idGenerator,
-    IUnitOfWork unitOfWork) : IProductService
+public sealed class ProductService(IProductRepository products, ICategoryRepository categories, IShopRepository shops, IUnitOfWork unitOfWork) : IProductService
 {
     public Task<IReadOnlyList<Product>> GetAvailableAsync(Guid? shopId = null, Guid? categoryId = null, string? search = null, decimal? minimumPrice = null, decimal? maximumPrice = null, bool availableOnly = false, CancellationToken cancellationToken = default)
     {
-        if (shopId == Guid.Empty) throw new ValidationAppException(AppErrorCodes.ShopIdInvalid);
-        if (categoryId == Guid.Empty) throw new ValidationAppException(AppErrorCodes.CategoryIdInvalid);
+        if (shopId == Guid.Empty)
+            throw new ValidationAppException(AppErrorCodes.ShopIdInvalid);
+        if (categoryId == Guid.Empty)
+            throw new ValidationAppException(AppErrorCodes.CategoryIdInvalid);
         if (minimumPrice < 0 || maximumPrice < 0 || minimumPrice.HasValue && maximumPrice.HasValue && minimumPrice > maximumPrice)
             throw new ValidationAppException();
+
         return products.GetAvailableAsync(shopId, categoryId, search, minimumPrice, maximumPrice, availableOnly, cancellationToken);
     }
 
     public Task<Product?> GetByIdAsync(Guid productId, CancellationToken cancellationToken = default)
     {
-        if (productId == Guid.Empty) throw new ValidationAppException(AppErrorCodes.ProductIdInvalid);
+        if (productId == Guid.Empty)
+            throw new ValidationAppException(AppErrorCodes.ProductIdInvalid);
+
         return products.GetByIdAsync(productId, cancellationToken);
     }
 
@@ -37,32 +36,34 @@ public sealed class ProductService(
         var result = new List<Product>();
         foreach (var shop in await shops.GetManagedByUserAsync(actorUserId, cancellationToken))
             result.AddRange(await products.GetManagedByShopAsync(shop.Id, cancellationToken));
+
         return result.OrderBy(product => product.Name).ThenBy(product => product.ProductId).ToArray();
     }
 
     public async Task<Product> GetManagedByIdAsync(Guid productId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        if (productId == Guid.Empty) throw new ValidationAppException(AppErrorCodes.ProductIdInvalid);
-        var shopId = await products.GetShopIdAsync(productId, cancellationToken)
-            ?? throw new NotFoundAppException();
+        if (productId == Guid.Empty)
+            throw new ValidationAppException(AppErrorCodes.ProductIdInvalid);
+        var shopId = await products.GetShopIdAsync(productId, cancellationToken) ?? throw new NotFoundAppException();
         if (!await shops.CanManageAsync(shopId, actorUserId, cancellationToken))
             throw new ForbiddenAppException();
-        return await products.GetForManagementAsync(productId, cancellationToken)
-            ?? throw new NotFoundAppException();
+
+        return await products.GetForManagementAsync(productId, cancellationToken) ?? throw new NotFoundAppException();
     }
 
     public async Task<Product> CreateAsync(ProductCreateRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        if (request.ShopId == Guid.Empty) throw new ValidationAppException(AppErrorCodes.ShopIdInvalid);
-        if (request.CategoryId == Guid.Empty) throw new ValidationAppException(AppErrorCodes.CategoryIdInvalid);
+        if (request.ShopId == Guid.Empty)
+            throw new ValidationAppException(AppErrorCodes.ShopIdInvalid);
+        if (request.CategoryId == Guid.Empty)
+            throw new ValidationAppException(AppErrorCodes.CategoryIdInvalid);
         if (!await shops.CanManageAsync(request.ShopId, actorUserId, cancellationToken))
             throw new ForbiddenAppException();
         if (!await categories.ExistsAsync(request.CategoryId, cancellationToken))
             throw new ValidationAppException(AppErrorCodes.CategoryIdInvalid);
-
-        var productId = idGenerator.NewId();
-        var variantId = idGenerator.NewId();
-        var priceHistoryId = idGenerator.NewId();
+        var productId = unitOfWork.CreatePrimaryKey();
+        var variantId = unitOfWork.CreatePrimaryKey();
+        var priceHistoryId = unitOfWork.CreatePrimaryKey();
         var name = request.Name.Trim();
         var sku = request.SKU.Trim().ToUpperInvariant();
         var unitName = request.UnitName.Trim();
@@ -70,7 +71,6 @@ public sealed class ProductService(
         var description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
         var freshness = ToFreshnessDetails(request);
         ValidateFreshnessDetails(freshness);
-
         var variant = new ProductVariant
         {
             Id = variantId,
@@ -83,7 +83,6 @@ public sealed class ProductService(
             IsDefault = true,
             IsActive = true
         };
-
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
@@ -124,65 +123,64 @@ public sealed class ProductService(
 
     public async Task<Product> UpdateAsync(Guid productId, ProductUpdateRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        if (productId == Guid.Empty) throw new ValidationAppException(AppErrorCodes.ProductIdInvalid);
-        var shopId = await products.GetShopIdAsync(productId, cancellationToken)
-            ?? throw new NotFoundAppException();
+        if (productId == Guid.Empty)
+            throw new ValidationAppException(AppErrorCodes.ProductIdInvalid);
+        var shopId = await products.GetShopIdAsync(productId, cancellationToken) ?? throw new NotFoundAppException();
         if (!await shops.CanManageAsync(shopId, actorUserId, cancellationToken))
             throw new ForbiddenAppException();
         if (!await categories.ExistsAsync(request.CategoryId, cancellationToken))
             throw new ValidationAppException(AppErrorCodes.CategoryIdInvalid);
-
         var freshness = ToFreshnessDetails(request);
         ValidateFreshnessDetails(freshness);
-        await products.UpdateAsync(
-            productId,
-            request.CategoryId,
-            request.Name.Trim(),
-            string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
-            freshness,
-            request.IsActive,
-            actorUserId,
-            cancellationToken);
-        return await products.GetForManagementAsync(productId, cancellationToken)
-            ?? throw new NotFoundAppException();
+        await products.UpdateAsync(productId, request.CategoryId, request.Name.Trim(), string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(), freshness, request.IsActive, actorUserId, cancellationToken);
+
+        return await products.GetForManagementAsync(productId, cancellationToken) ?? throw new NotFoundAppException();
     }
 
-    private static ProductFreshnessDetails ToFreshnessDetails(ProductCreateRequest request) => new()
+    private static ProductFreshnessDetails ToFreshnessDetails(ProductCreateRequest request)
     {
-        Origin = NormalizeOptional(request.Origin),
-        Season = NormalizeOptional(request.Season),
-        Grade = NormalizeOptional(request.Grade),
-        PackedOn = request.PackedOn?.Date,
-        StorageInstructions = NormalizeOptional(request.StorageInstructions),
-        CertificationName = NormalizeOptional(request.CertificationName),
-        CertificationReference = NormalizeOptional(request.CertificationReference)
-    };
+        return new()
+        {
+            Origin = NormalizeOptional(request.Origin),
+            Season = NormalizeOptional(request.Season),
+            Grade = NormalizeOptional(request.Grade),
+            PackedOn = request.PackedOn?.Date,
+            StorageInstructions = NormalizeOptional(request.StorageInstructions),
+            CertificationName = NormalizeOptional(request.CertificationName),
+            CertificationReference = NormalizeOptional(request.CertificationReference)
+        };
+    }
 
-    private static ProductFreshnessDetails ToFreshnessDetails(ProductUpdateRequest request) => new()
+    private static ProductFreshnessDetails ToFreshnessDetails(ProductUpdateRequest request)
     {
-        Origin = NormalizeOptional(request.Origin),
-        Season = NormalizeOptional(request.Season),
-        Grade = NormalizeOptional(request.Grade),
-        PackedOn = request.PackedOn?.Date,
-        StorageInstructions = NormalizeOptional(request.StorageInstructions),
-        CertificationName = NormalizeOptional(request.CertificationName),
-        CertificationReference = NormalizeOptional(request.CertificationReference)
-    };
+        return new()
+        {
+            Origin = NormalizeOptional(request.Origin),
+            Season = NormalizeOptional(request.Season),
+            Grade = NormalizeOptional(request.Grade),
+            PackedOn = request.PackedOn?.Date,
+            StorageInstructions = NormalizeOptional(request.StorageInstructions),
+            CertificationName = NormalizeOptional(request.CertificationName),
+            CertificationReference = NormalizeOptional(request.CertificationReference)
+        };
+    }
 
-    private static string? NormalizeOptional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private static string? NormalizeOptional(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
 
     private static void ValidateFreshnessDetails(ProductFreshnessDetails details)
     {
-        if (details.PackedOn > DateTime.UtcNow.Date ||
-            details.CertificationReference is not null && details.CertificationName is null)
+        if (details.PackedOn > DateTime.UtcNow.Date || details.CertificationReference is not null && details.CertificationName is null)
             throw new ValidationAppException();
     }
 
     public async Task DeleteAsync(Guid productId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        if (productId == Guid.Empty) throw new ValidationAppException(AppErrorCodes.ProductIdInvalid);
-        var shopId = await products.GetShopIdAsync(productId, cancellationToken)
-            ?? throw new NotFoundAppException();
+        if (productId == Guid.Empty)
+            throw new ValidationAppException(AppErrorCodes.ProductIdInvalid);
+        var shopId = await products.GetShopIdAsync(productId, cancellationToken) ?? throw new NotFoundAppException();
         if (!await shops.CanManageAsync(shopId, actorUserId, cancellationToken))
             throw new ForbiddenAppException();
         if (!await products.SoftDeleteAsync(productId, actorUserId, cancellationToken))
@@ -191,35 +189,33 @@ public sealed class ProductService(
 
     public async Task<IReadOnlyList<ProductVariant>> GetVariantsAsync(Guid productId, CancellationToken cancellationToken = default)
     {
-        if (productId == Guid.Empty) throw new ValidationAppException(AppErrorCodes.ProductIdInvalid);
-        if (await products.GetByIdAsync(productId, cancellationToken) is null)
+        if (productId == Guid.Empty)
+            throw new ValidationAppException(AppErrorCodes.ProductIdInvalid);
+        if (await products.GetByIdAsync(productId, cancellationToken)is null)
             throw new NotFoundAppException();
+
         return await products.GetVariantsAsync(productId, cancellationToken);
     }
 
     public async Task<ProductVariant> GetVariantForManagementAsync(Guid variantId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        var variant = await products.GetVariantByIdAsync(variantId, cancellationToken)
-            ?? throw new NotFoundAppException();
-        var productId = await products.GetProductIdByVariantIdAsync(variantId, cancellationToken)
-            ?? throw new NotFoundAppException();
-        var shopId = await products.GetShopIdAsync(productId, cancellationToken)
-            ?? throw new NotFoundAppException();
+        var variant = await products.GetVariantByIdAsync(variantId, cancellationToken) ?? throw new NotFoundAppException();
+        var productId = await products.GetProductIdByVariantIdAsync(variantId, cancellationToken) ?? throw new NotFoundAppException();
+        var shopId = await products.GetShopIdAsync(productId, cancellationToken) ?? throw new NotFoundAppException();
         if (!await shops.CanManageAsync(shopId, actorUserId, cancellationToken))
             throw new ForbiddenAppException();
+
         return variant;
     }
 
     public async Task<ProductVariant> GetVariantForStoreAsync(Guid variantId, CancellationToken cancellationToken = default)
     {
-        var variant = await products.GetVariantByIdAsync(variantId, cancellationToken)
-            ?? throw new NotFoundAppException();
+        var variant = await products.GetVariantByIdAsync(variantId, cancellationToken) ?? throw new NotFoundAppException();
         if (!variant.IsActive)
             throw new NotFoundAppException();
-        var productId = await products.GetProductIdByVariantIdAsync(variantId, cancellationToken)
-            ?? throw new NotFoundAppException();
-        _ = await products.GetByIdAsync(productId, cancellationToken)
-            ?? throw new NotFoundAppException();
+        var productId = await products.GetProductIdByVariantIdAsync(variantId, cancellationToken) ?? throw new NotFoundAppException();
+        _ = await products.GetByIdAsync(productId, cancellationToken) ?? throw new NotFoundAppException();
+
         return variant;
     }
 
@@ -227,16 +223,13 @@ public sealed class ProductService(
     {
         if (request.IsDefault && !request.IsActive)
             throw new ValidationAppException();
-        var shopId = await products.GetShopIdAsync(productId, cancellationToken)
-            ?? throw new NotFoundAppException();
+        var shopId = await products.GetShopIdAsync(productId, cancellationToken) ?? throw new NotFoundAppException();
         if (!await shops.CanManageAsync(shopId, actorUserId, cancellationToken))
             throw new ForbiddenAppException();
-
         if (await products.VariantSkuExistsAsync(request.SKU.Trim().ToUpperInvariant(), cancellationToken: cancellationToken))
             throw new ConflictAppException(AppErrorCodes.ProductVariantSkuExists);
-
-        var variant = MapVariant(request, productId, idGenerator.NewId());
-        var priceHistoryId = idGenerator.NewId();
+        var variant = MapVariant(request, productId, unitOfWork.CreatePrimaryKey());
+        var priceHistoryId = unitOfWork.CreatePrimaryKey();
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
@@ -245,6 +238,7 @@ public sealed class ProductService(
             await products.CreateVariantAsync(variant, actorUserId, cancellationToken);
             await products.CreatePriceHistoryAsync(priceHistoryId, variant.Id, null, variant.UnitPrice, actorUserId, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
+
             return variant;
         }
         catch
@@ -263,10 +257,9 @@ public sealed class ProductService(
             throw new ConflictAppException(AppErrorCodes.DefaultVariantRequired);
         if (await products.VariantSkuExistsAsync(request.SKU.Trim().ToUpperInvariant(), variantId, cancellationToken))
             throw new ConflictAppException(AppErrorCodes.ProductVariantSkuExists);
-
         var updated = MapVariant(request, existing.ProductId, variantId);
         updated.IsActive = request.IsActive;
-        var priceHistoryId = idGenerator.NewId();
+        var priceHistoryId = unitOfWork.CreatePrimaryKey();
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
@@ -276,6 +269,7 @@ public sealed class ProductService(
             if (existing.UnitPrice != updated.UnitPrice)
                 await products.CreatePriceHistoryAsync(priceHistoryId, variantId, existing.UnitPrice, updated.UnitPrice, actorUserId, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
+
             return updated;
         }
         catch
@@ -294,17 +288,19 @@ public sealed class ProductService(
             throw new NotFoundAppException();
     }
 
-    private static ProductVariant MapVariant(ProductVariantRequest request, Guid productId, Guid id) => new()
+    private static ProductVariant MapVariant(ProductVariantRequest request, Guid productId, Guid id)
     {
-        Id = id,
-        ProductId = productId,
-        SKU = request.SKU.Trim().ToUpperInvariant(),
-        UnitName = request.UnitName.Trim(),
-        UnitQuantity = request.UnitQuantity,
-        UnitPrice = request.UnitPrice,
-        CurrencyCode = request.CurrencyCode.Trim().ToUpperInvariant(),
-        IsDefault = request.IsDefault,
-        IsActive = request.IsActive
-    };
+        return new()
+        {
+            Id = id,
+            ProductId = productId,
+            SKU = request.SKU.Trim().ToUpperInvariant(),
+            UnitName = request.UnitName.Trim(),
+            UnitQuantity = request.UnitQuantity,
+            UnitPrice = request.UnitPrice,
+            CurrencyCode = request.CurrencyCode.Trim().ToUpperInvariant(),
+            IsDefault = request.IsDefault,
+            IsActive = request.IsActive
+        };
+    }
 }
-

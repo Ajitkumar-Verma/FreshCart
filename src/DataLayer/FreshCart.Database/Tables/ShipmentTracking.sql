@@ -20,7 +20,7 @@ CREATE TABLE dbo.ShipmentTracking
     CONSTRAINT UQ_ShipmentTracking_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT UQ_ShipmentTracking_Order UNIQUE (ShopOrderId),
     CONSTRAINT FK_ShipmentTracking_Order FOREIGN KEY (ShopOrderId) REFERENCES dbo.ShopOrders(Id),
-    CONSTRAINT FK_ShipmentTracking_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_ShipmentTracking_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_ShipmentTracking_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id)
+    CONSTRAINT FK_ShipmentTracking_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_ShipmentTracking_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_ShipmentTracking_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id)
 );

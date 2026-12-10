@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Constants;
-
 public static class ReturnStates
 {
     public const byte Requested = 0;
@@ -8,4 +7,3 @@ public static class ReturnStates
     public const byte Rejected = 3;
     public const byte RefundRequested = 4;
 }
-

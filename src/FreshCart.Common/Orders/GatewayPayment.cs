@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Orders;
-
 public sealed class GatewayPayment
 {
     public string Id { get; set; } = string.Empty;

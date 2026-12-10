@@ -1,7 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
 namespace FreshCart.Common.Catalog;
-
 public sealed class CategoryRequest
 {
     [Required, MaxLength(100)]
@@ -14,6 +13,6 @@ public sealed class CategoryRequest
 
     public bool IsActive { get; set; } = true;
 
-    [Range(0, int.MaxValue)]
+    [Range(0, int.MaxValue, ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Range)]
     public int SortOrder { get; set; }
 }

@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Constants;
-
 public static class QualityIssuePolicy
 {
     public const byte Damaged = 1;

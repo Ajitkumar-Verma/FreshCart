@@ -1,0 +1,64 @@
+# FreshCart coding standards
+
+These rules apply repository-wide, including existing code during refactoring. User requirements on 11 December 2026 override earlier exceptions. Do not begin another roadmap feature while its touched code violates these rules.
+
+## Files and formatting
+
+- One class per file, named after that class. This includes exceptions, private helper models and procedure-constant groups. Do not group related classes in one file. Use namespace/folder organization instead of nested class containers.
+- Models are classes with public get/set properties. Separate properties and methods by exactly one blank line. Avoid positional records and init-only binding models.
+- Methods use an explicit block body. Do not use expression-bodied methods. Lambdas remain appropriate for callbacks and LINQ; they are not named methods.
+- Put each statement on its own line. Expand object initializers, branches, loops, catches and return paths for readability. Separate preparation/loops/guards from the final return with a blank line.
+- Format C# consistently using the compiler syntax tree/formatter. Format JS, JSX and CSS with Prettier. Preserve Windows CRLF endings. Do not compress components or complete pages into one line.
+
+## Contracts and documentation
+
+- Every service/repository operation is declared on its interface and implemented with the same types, nullability and cancellation behavior.
+- Interface and controller methods require XML summary, a param tag for every parameter, typeparam tags where applicable, and returns for non-void operations. Describe what a nullable/not-found result means. Controller actions additionally declare binding sources, status codes and response types.
+- Avoid empty or misleading XML descriptions. Task-returning writes describe completion, not a nonexistent entity result.
+- Controllers bind requests and delegate to services. They use the common success/error envelope and consistent cancellation/error handling.
+
+## Requests, entities, DTOs and responses
+
+- Define a dedicated request class for each mutating operation with only the fields that operation accepts. Organize under Common/Requests/Post, Put, Patch or Delete, then domain. A route-only DELETE should bind a route request; do not invent an HTTP body solely to fit a folder convention.
+- Required/length/range/format/compare validation belongs on request properties. Use public localized ValidationMessages resources and ValidationKeys constants. English and French resource keys must match. Add other languages deliberately with complete translations.
+- Validation attributes do not replace database-dependent invariants. Services must still check existence, authorization, stock, capacity, payment/reward balance, status transitions and concurrent changes.
+- Fetch a persisted entity by its identifier before modifying it. Guard.Found returns it or throws the standard NotFoundAppException. Preserve authorization ordering to avoid exposing another user's resources.
+- Keep persistence entities under Entities, intermediate contracts under Dto and public response allowlists under Responses by verb/domain. Dedicated mappers transform request → command/entity and entity → DTO → response. Never expose a database row just because its current fields happen to match the UI.
+- Map fields explicitly; avoid mass assignment of ownership, audit, balance or role fields. Async/resource validation remains in services, not mapper code.
+
+## Keys, database work and transactions
+
+- Use IUnitOfWork.CreatePrimaryKey() in services to generate a new row ID once, before calling the repository. Pass it through to the stored procedure. Foreign keys such as ShopId and OrderId remain separate values; do not reuse them as the identity of preference/tracking rows.
+- A write procedure performs one INSERT, UPDATE or soft DELETE on one table, with no follow-up SELECT and no transaction control. Use another read procedure when the caller needs refreshed data. Do not add unnecessary reads when the write contract only returns completion.
+- Service workflows coordinate multiple repository calls in one unit-of-work transaction when atomicity is required. Preserve concurrency predicates, lock ordering, idempotency and affected-row checks when splitting legacy procedures.
+- Read procedures may join/aggregate related tables for a defined response, including reports. Do not split a coherent reporting query into many calls merely to reduce its line count.
+- One table definition or one stored procedure per SQL file. Every insert/update seed or migration file targets one table. A deployment orchestrator may include those files but must not contain combined multi-table writes.
+- Declare soft-delete filter values once per procedure (for example DECLARE @IsDeleted BIT = 0), then use the variable in predicates. SQL keywords are uppercase: SELECT, JOIN, AND, EXISTS, WHERE, INSERT INTO and UPDATE. Do not hardcode IsDeleted = 0 in predicates.
+- Procedure parameters use a parenthesized, multiline list. INSERT targets and VALUES use separate multiline lists with one item per line. SELECT columns and conditions must be readable. Use named table-level foreign keys, explicit columns and parameterized calls.
+- Repositories use named procedure constants from one domain-specific *Procedures class per file. No inline SQL or string-built procedure names.
+- Business/audit tables use GUID Id, an internal identity key, audit fields and soft deletion according to the established schema. Immutable ledgers are adjusted by new rows, not by editing history.
+
+## Values and dropdowns
+
+- Put stable protocol codes, technical limits, identifiers and policy constants in named const/static classes or enums. Do not turn arbitrary repeated literals into meaningless numbered constants.
+- Editable business dropdowns belong in domain lookup tables with stable keys, display labels, ordering and activation. Expose authorized read/management APIs and consume them from shared UI hooks. Seed each lookup table in its own script.
+- Workflow codes are stable backend enums/constants whose transitions are validated by services. API-provided localized options should carry stable codes; the browser must not invent new workflow states.
+- Monetary rates and rewards policies are explicit policy decisions. Moving a policy to a table requires effective-date/version rules so historical orders remain reproducible. Never silently change historical invoices when editing a lookup.
+
+## Identity names and release
+
+Identity tables are Users, Roles, UserRoles, UserClaims, RoleClaims, UserLogins and UserTokens. Framework class names may still contain Identity terminology; database table names must not retain the AspNet prefix.
+
+The seven scripts in migrations/identity-table-names each rename one existing table. They are manual maintenance-deployment scripts, not SSDT post-deployment scripts. Stop application traffic, back up the database, run each rename script, review and publish the SSDT deployment plan, then deploy the API. Renaming files/source alone does not migrate a running database. Never accept a deployment plan that drops/recreates account tables or loses user data. A collision between old and new names must be resolved before publication. Rollback uses the approved deployment plan or the verified backup.
+
+## Implementation status
+
+Applied across active application source: one-class-per-file extraction (including nested helpers and procedure constants), block-bodied methods, property/method spacing, XML parameter/return additions, frontend formatting, SQL parameter/write layout, identity source/schema renaming, service key generation through the unit of work, public localized attribute resources and request-culture selection.
+
+Branch/product tax create/update procedures now perform only their write; the service reads through the existing Get procedure and Guard.Found inside the same transaction. Soft-delete zero predicates across procedures use a declared variable. Order_Create is now write-only and its repository contract returns completion. Loyalty preference/tracking rows receive independent generated IDs. The loyalty ledger read path now has a persistence entity, intermediate DTO, mapper and response class; participation requests are organized by verb.
+
+Still requires operation-by-operation refactoring: remaining legacy write-and-read/multi-write procedures and their caller transactions; dedicated request/entity/DTO/response mappings for other domains; converting editable hardcoded dropdowns to persisted lookup APIs and splitting any combined seed writes. Repository-wide formatting does not imply those behavioral migrations are complete. Existing tests were not run and no new test files were added. Live database migration was not performed.
+
+## Verification for this change
+
+API compilation passed with zero warnings/errors. Frontend production compilation passed (existing bundle-size warning remains). Visual Studio SSDT compilation passed and produced a DACPAC after validating the renamed schema and local filter declarations. Static checks verified one class per active C# source file, no expression-bodied named methods, no literal IsDeleted = 0 predicates in active procedures, 347 valid/nonduplicated SQL project entries and clean whitespace. No live database publication, account migration, email delivery or automated test execution was performed.

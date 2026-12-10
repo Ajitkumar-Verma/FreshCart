@@ -1,10 +1,12 @@
-﻿using System.Data;
+using System.Data;
 using System.Data.Common;
 
 namespace FreshCart.Common.Persistence;
-
 public interface IUnitOfWork : IAsyncDisposable
 {
+    /// <summary>Creates a fresh row identifier before persistence.</summary>
+    /// <returns>A new independent primary key.</returns>
+    Guid CreatePrimaryKey();
     DbTransaction? Transaction { get; }
 
     /// <summary>Runs an operation with this unit of work's opened connection and current transaction.</summary>

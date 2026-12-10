@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Orders;
-
 public sealed class ShopOrderCreateCommand
 {
     public Guid Id { get; set; }

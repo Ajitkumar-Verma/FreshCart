@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Operations;
-
 public sealed class ShopReadiness
 {
     public bool Approved { get; set; }

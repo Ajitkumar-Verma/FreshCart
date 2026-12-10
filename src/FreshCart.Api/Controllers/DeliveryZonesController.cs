@@ -8,14 +8,13 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Finds delivery coverage for a customer postal code.</summary>
+/// <param name="delivery">Delivery.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 [Route(ApiRoutes.DeliveryZonesPublic)]
-public sealed class DeliveryZonesController(
-    IDeliveryConfigurationService delivery,
-    IErrorLocalizer localizer,
-    ILogger<DeliveryZonesController> logger) : ApiControllerBase(localizer, logger)
+public sealed class DeliveryZonesController(IDeliveryConfigurationService delivery, IErrorLocalizer localizer, ILogger<DeliveryZonesController> logger) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists approved shop zones that serve the supplied postal code.</summary>
     /// <param name="postalCode">Postal code to check.</param>
@@ -23,6 +22,7 @@ public sealed class DeliveryZonesController(
     /// <response code="200">Returns matching delivery zones.</response>
     /// <response code="400">Postal code is invalid.</response>
     /// <response code="500">Coverage could not be retrieved.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet]
     [AllowAnonymous]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<DeliveryZone>>), StatusCodes.Status200OK)]
@@ -34,8 +34,17 @@ public sealed class DeliveryZonesController(
         {
             return CreateSuccessResponse(await delivery.GetZonesByPostalCodeAsync(postalCode, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 }

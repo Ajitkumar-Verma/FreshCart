@@ -4,7 +4,6 @@ using FreshCart.IRepository.Notifications;
 using FreshCart.IService.Notifications;
 
 namespace FreshCart.Service.Notifications;
-
 public sealed class NotificationService(INotificationRepository notifications) : INotificationService
 {
     public async Task<IReadOnlyList<UserNotification>> GetMineAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -14,8 +13,7 @@ public sealed class NotificationService(INotificationRepository notifications) :
 
     public async Task<UserNotification> MarkReadAsync(Guid notificationId, Guid userId, CancellationToken cancellationToken = default)
     {
-        return await notifications.MarkReadAsync(notificationId, userId, cancellationToken)
-            ?? throw new NotFoundAppException();
+        return await notifications.MarkReadAsync(notificationId, userId, cancellationToken) ?? throw new NotFoundAppException();
     }
 
     public async Task DeleteAsync(Guid notificationId, Guid userId, CancellationToken cancellationToken = default)

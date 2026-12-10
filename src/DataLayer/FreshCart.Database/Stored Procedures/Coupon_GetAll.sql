@@ -3,9 +3,20 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT Id, ShopId, Code, DiscountType, DiscountValue, MinimumOrder, StartsAt, EndsAt, UsageLimit, IsActive
-    FROM dbo.Coupons
-    WHERE IsDeleted = 0
-      AND IsActive = 1
+    DECLARE @IsDeleted BIT = 0;
+
+    SELECT   Id,
+             ShopId,
+             Code,
+             DiscountType,
+             DiscountValue,
+             MinimumOrder,
+             StartsAt,
+             EndsAt,
+             UsageLimit,
+             IsActive
+    FROM     dbo.Coupons
+    WHERE    IsDeleted = @IsDeleted
+             AND IsActive = 1
     ORDER BY CreatedOn DESC;
-END;
+END

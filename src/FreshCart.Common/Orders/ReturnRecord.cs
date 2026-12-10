@@ -1,6 +1,4 @@
-
 namespace FreshCart.Common.Orders;
-
 public sealed class ReturnRecord
 {
     public string CurrencyCode { get; set; } = string.Empty;

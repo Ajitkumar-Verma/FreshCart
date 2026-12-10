@@ -1,23 +1,28 @@
 CREATE PROCEDURE dbo.WishlistItem_UpdateQuantity
+(
     @WishlistId UNIQUEIDENTIFIER,
     @ProductId UNIQUEIDENTIFIER,
-    @Quantity DECIMAL(10,3),
+    @Quantity DECIMAL (10, 3),
     @UpdatedBy UNIQUEIDENTIFIER
+)
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    UPDATE item
-    SET Quantity = @Quantity,
-        UpdatedBy = @UpdatedBy,
-        UpdatedOn = SYSUTCDATETIME()
-    FROM dbo.WishlistItems AS item
-    INNER JOIN dbo.Wishlists AS list ON list.Id = item.WishlistId
-    WHERE item.WishlistId = @WishlistId
-      AND item.ProductId = @ProductId
-      AND list.UserId = @UpdatedBy
-      AND item.IsDeleted = 0
-      AND list.IsDeleted = 0;
+    DECLARE @IsDeleted BIT = 0;
 
-    SELECT CONVERT(bit, CASE WHEN @@ROWCOUNT = 1 THEN 1 ELSE 0 END);
-END;
+    UPDATE item
+    SET    Quantity  = @Quantity,
+           UpdatedBy = @UpdatedBy,
+           UpdatedOn = SYSUTCDATETIME()
+    FROM   dbo.WishlistItems AS item
+           INNER JOIN
+           dbo.Wishlists AS list
+           ON list.Id = item.WishlistId
+    WHERE  item.WishlistId = @WishlistId
+           AND item.ProductId = @ProductId
+           AND list.UserId = @UpdatedBy
+           AND item.IsDeleted = @IsDeleted
+           AND list.IsDeleted = @IsDeleted;
+    SELECT CONVERT (BIT, CASE WHEN @@ROWCOUNT = 1 THEN 1 ELSE 0 END);
+END

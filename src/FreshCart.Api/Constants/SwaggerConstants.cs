@@ -1,5 +1,4 @@
 namespace FreshCart.Api.Constants;
-
 public static class SwaggerConstants
 {
     public const string BearerSecurityScheme = "Bearer";

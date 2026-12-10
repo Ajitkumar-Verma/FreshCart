@@ -21,11 +21,11 @@ CREATE TABLE dbo.ReviewReports
     CONSTRAINT PK_ReviewReports PRIMARY KEY NONCLUSTERED (Id),
     CONSTRAINT UQ_ReviewReports_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_ReviewReports_Reviews_ReviewId FOREIGN KEY (ReviewId) REFERENCES dbo.Reviews(Id),
-    CONSTRAINT FK_ReviewReports_AspNetUsers_ReporterUserId FOREIGN KEY (ReporterUserId) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_ReviewReports_AspNetUsers_ReviewedBy FOREIGN KEY (ReviewedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_ReviewReports_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_ReviewReports_AspNetUsers_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_ReviewReports_AspNetUsers_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id)
+    CONSTRAINT FK_ReviewReports_Users_ReporterUserId FOREIGN KEY (ReporterUserId) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_ReviewReports_Users_ReviewedBy FOREIGN KEY (ReviewedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_ReviewReports_Users_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_ReviewReports_Users_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_ReviewReports_Users_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id)
 );
 GO
 

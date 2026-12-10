@@ -1,0 +1,24 @@
+﻿CREATE TABLE dbo.UserRoles
+(
+    Id          UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_UserRoles_Id DEFAULT (NEWSEQUENTIALID()),
+    InternalId  BIGINT IDENTITY(1,1) NOT NULL,
+    UserId      UNIQUEIDENTIFIER NOT NULL,
+    RoleId      UNIQUEIDENTIFIER NOT NULL,
+    CreatedBy   UNIQUEIDENTIFIER NULL,
+    CreatedOn   DATETIME2(7) NOT NULL CONSTRAINT DF_UserRoles_CreatedOn DEFAULT (SYSUTCDATETIME()),
+    CreatedDate DATE NOT NULL CONSTRAINT DF_UserRoles_CreatedDate DEFAULT (CONVERT(date, SYSUTCDATETIME())),
+    UpdatedBy   UNIQUEIDENTIFIER NULL,
+    UpdatedOn   DATETIME2(7) NULL,
+    IsDeleted   BIT NOT NULL CONSTRAINT DF_UserRoles_IsDeleted DEFAULT (0),
+    DeletedBy   UNIQUEIDENTIFIER NULL,
+    DeletedAt   DATETIME2(7) NULL,
+    CONSTRAINT PK_UserRoles PRIMARY KEY NONCLUSTERED (Id),
+    CONSTRAINT UQ_UserRoles_InternalId UNIQUE CLUSTERED (InternalId),
+    CONSTRAINT UQ_UserRoles_Natural UNIQUE (UserId,RoleId),
+    CONSTRAINT FK_UserRoles_Users_UserId FOREIGN KEY (UserId) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_UserRoles_Roles_RoleId FOREIGN KEY (RoleId) REFERENCES dbo.Roles(Id),
+    CONSTRAINT FK_UserRoles_Users_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_UserRoles_Users_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_UserRoles_Users_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id)
+);
+

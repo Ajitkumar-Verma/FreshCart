@@ -1,19 +1,25 @@
-﻿using System.Data;
+using System.Data;
 using System.Data.Common;
 using FreshCart.Common.Persistence;
 using FreshCart.Common.Constants;
 
 namespace FreshCart.Repository.Persistence;
-
-public sealed class UnitOfWork(IDbConnectionFactory connectionFactory) : IUnitOfWork
+public sealed class UnitOfWork(IDbConnectionFactory connectionFactory, IIdGenerator idGenerator) : IUnitOfWork
 {
+    public Guid CreatePrimaryKey()
+    {
+        return idGenerator.NewId();
+    }
+
     private DbConnection? _connection;
     public DbTransaction? Transaction { get; private set; }
 
     public async Task<DbConnection> GetConnectionAsync(CancellationToken cancellationToken = default)
     {
         _connection ??= connectionFactory.CreateConnection();
-        if (_connection.State != ConnectionState.Open) await _connection.OpenAsync(cancellationToken);
+        if (_connection.State != ConnectionState.Open)
+            await _connection.OpenAsync(cancellationToken);
+
         return _connection;
     }
 
@@ -21,6 +27,7 @@ public sealed class UnitOfWork(IDbConnectionFactory connectionFactory) : IUnitOf
     {
         ArgumentNullException.ThrowIfNull(operation);
         var connection = await GetConnectionAsync(cancellationToken);
+
         return await operation(connection, Transaction);
     }
 
@@ -33,21 +40,25 @@ public sealed class UnitOfWork(IDbConnectionFactory connectionFactory) : IUnitOf
 
     public async Task BeginTransactionAsync(IsolationLevel isolationLevel = IsolationLevel.ReadCommitted, CancellationToken cancellationToken = default)
     {
-        if (Transaction is not null) throw new InvalidOperationException(UnitOfWorkErrorMessages.TransactionAlreadyActive);
+        if (Transaction is not null)
+            throw new InvalidOperationException(UnitOfWorkErrorMessages.TransactionAlreadyActive);
         var connection = await GetConnectionAsync(cancellationToken);
         Transaction = await connection.BeginTransactionAsync(isolationLevel, cancellationToken);
     }
 
     public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        if (Transaction is null) return 0;
+        if (Transaction is null)
+            return 0;
         await CommitAsync(cancellationToken);
+
         return 1;
     }
 
     public async Task CommitAsync(CancellationToken cancellationToken = default)
     {
-        if (Transaction is null) throw new InvalidOperationException(UnitOfWorkErrorMessages.NoTransactionToCommit);
+        if (Transaction is null)
+            throw new InvalidOperationException(UnitOfWorkErrorMessages.NoTransactionToCommit);
         await Transaction.CommitAsync(cancellationToken);
         await Transaction.DisposeAsync();
         Transaction = null;
@@ -55,7 +66,8 @@ public sealed class UnitOfWork(IDbConnectionFactory connectionFactory) : IUnitOf
 
     public async Task RollbackAsync(CancellationToken cancellationToken = default)
     {
-        if (Transaction is null) return;
+        if (Transaction is null)
+            return;
         await Transaction.RollbackAsync(cancellationToken);
         await Transaction.DisposeAsync();
         Transaction = null;
@@ -65,10 +77,18 @@ public sealed class UnitOfWork(IDbConnectionFactory connectionFactory) : IUnitOf
     {
         if (Transaction is not null)
         {
-            try { await Transaction.RollbackAsync(); }
-            finally { await Transaction.DisposeAsync(); Transaction = null; }
+            try
+            {
+                await Transaction.RollbackAsync();
+            }
+            finally
+            {
+                await Transaction.DisposeAsync();
+                Transaction = null;
+            }
         }
-        if (_connection is not null) await _connection.DisposeAsync();
+
+        if (_connection is not null)
+            await _connection.DisposeAsync();
     }
 }
-

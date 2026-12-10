@@ -1,8 +1,13 @@
 CREATE PROCEDURE dbo.Support_Attachments
+(
     @CaseId UNIQUEIDENTIFIER
+)
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    DECLARE @IsDeleted BIT = 0;
+
     SELECT   Id,
              CaseId,
              MessageId,
@@ -12,6 +17,6 @@ BEGIN
              CreatedOn
     FROM     dbo.SupportAttachments
     WHERE    CaseId = @CaseId
-             AND IsDeleted = 0
+             AND IsDeleted = @IsDeleted
     ORDER BY CreatedOn, InternalId;
-END;
+END

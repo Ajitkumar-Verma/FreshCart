@@ -9,8 +9,10 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Reports restricted setup checks and coarse infrastructure health.</summary>
+/// <param name="readiness">Readiness.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 public sealed class ReadinessController(IReadinessService readiness, IErrorLocalizer localizer, ILogger<ReadinessController> logger) : ApiControllerBase(localizer, logger)
 {
@@ -22,6 +24,7 @@ public sealed class ReadinessController(IReadinessService readiness, IErrorLocal
     /// <response code="401">Request is invalid, unavailable, unauthorized or could not be processed.</response>
     /// <response code="403">Request is invalid, unavailable, unauthorized or could not be processed.</response>
     /// <response code="500">Request is invalid, unavailable, unauthorized or could not be processed.</response>
+    /// <returns>The operation result.</returns>
     [Authorize]
     [HttpGet(ApiRoutes.Readiness)]
     [ProducesResponseType(typeof(ApiResponse<ReadinessReport>), 200)]
@@ -34,18 +37,30 @@ public sealed class ReadinessController(IReadinessService readiness, IErrorLocal
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
-            if (shopId == Guid.Empty) throw new ValidationAppException();
+            if (shopId == Guid.Empty)
+                throw new ValidationAppException();
             var actor = Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var id) ? id : throw new UnauthorizedAppException();
+
             return CreateSuccessResponse(await readiness.GetAsync(shopId, actor, User.IsInRole(AppRoles.PlatformAdmin), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Reports that the API process is running.</summary>
     /// <response code="200">Readiness result returned.</response>
     /// <response code="500">Request is invalid, unavailable, unauthorized or could not be processed.</response>
+    /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpGet(ApiRoutes.HealthLive)]
     [ProducesResponseType(typeof(ApiResponse<HealthStatus>), 200)]
@@ -55,11 +70,21 @@ public sealed class ReadinessController(IReadinessService readiness, IErrorLocal
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
             return CreateSuccessResponse(new HealthStatus { Ready = true });
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Reports coarse database and schema readiness without exposing configuration.</summary>
@@ -67,6 +92,7 @@ public sealed class ReadinessController(IReadinessService readiness, IErrorLocal
     /// <response code="200">Readiness result returned.</response>
     /// <response code="503">Request is invalid, unavailable, unauthorized or could not be processed.</response>
     /// <response code="500">Request is invalid, unavailable, unauthorized or could not be processed.</response>
+    /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpGet(ApiRoutes.HealthReady)]
     [ProducesResponseType(typeof(ApiResponse<HealthStatus>), 200)]
@@ -77,12 +103,22 @@ public sealed class ReadinessController(IReadinessService readiness, IErrorLocal
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
-            if (!await readiness.IsReadyAsync(cancellationToken)) return CreateErrorResponse(new ServiceUnavailableAppException());
+            if (!await readiness.IsReadyAsync(cancellationToken))
+                return CreateErrorResponse(new ServiceUnavailableAppException());
+
             return CreateSuccessResponse(new HealthStatus { Ready = true });
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
-
 }

@@ -1,9 +1,9 @@
 namespace FreshCart.Common.Orders;
-
 public sealed class CheckoutIdentityPayload
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int RewardPoints { get; set; }
+
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<Guid>? SelectedProductVariantIds { get; set; }
 

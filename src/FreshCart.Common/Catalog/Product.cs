@@ -1,5 +1,4 @@
-﻿namespace FreshCart.Common.Catalog;
-
+namespace FreshCart.Common.Catalog;
 public sealed class Product
 {
     public bool IsActive { get; set; }

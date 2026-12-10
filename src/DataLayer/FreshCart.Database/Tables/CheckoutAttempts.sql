@@ -24,9 +24,9 @@ CREATE TABLE dbo.CheckoutAttempts
     DeletedAt DATETIME2(7) NULL,
     CONSTRAINT PK_CheckoutAttempts PRIMARY KEY NONCLUSTERED (Id),
     CONSTRAINT UQ_CheckoutAttempts_InternalId UNIQUE CLUSTERED (InternalId),
-    CONSTRAINT FK_CheckoutAttempts_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_CheckoutAttempts_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_CheckoutAttempts_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_CheckoutAttempts_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_CheckoutAttempts_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_CheckoutAttempts_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id),
     CONSTRAINT UQ_CheckoutAttempts_Request UNIQUE (UserId, RequestId),
-    CONSTRAINT FK_CheckoutAttempts_User FOREIGN KEY (UserId) REFERENCES dbo.AspNetUsers(Id)
+    CONSTRAINT FK_CheckoutAttempts_User FOREIGN KEY (UserId) REFERENCES dbo.Users(Id)
 );

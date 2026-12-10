@@ -2,7 +2,6 @@ using System.ComponentModel.DataAnnotations;
 using FreshCart.Common.Validation;
 
 namespace FreshCart.Common.Auth;
-
 public sealed class UpdateManagedUserRequest
 {
     [Required, EmailAddress, MaxLength(256)]

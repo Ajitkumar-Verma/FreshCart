@@ -3,7 +3,7 @@ export const initial = {
   shop: {
     name: "",
     slug: "",
-    description: ""
+    description: "",
   },
   branch: {
     name: "",
@@ -12,7 +12,7 @@ export const initial = {
     postalCode: "",
     latitude: "",
     longitude: "",
-    isActive: true
+    isActive: true,
   },
   product: {
     shopId: "",
@@ -30,7 +30,7 @@ export const initial = {
     unitName: "kg",
     unitQuantity: 1,
     unitPrice: 0,
-    currencyCode: "INR"
+    currencyCode: "INR",
   },
   variant: {
     SKU: "",
@@ -39,19 +39,19 @@ export const initial = {
     unitPrice: 0,
     currencyCode: "INR",
     isDefault: false,
-    isActive: true
+    isActive: true,
   },
   zone: {
     name: "",
     postalCode: "",
     deliveryFee: 0,
     minimumOrder: 0,
-    isActive: true
+    isActive: true,
   },
   slot: {
     startsAt: "09:00",
     endsAt: "10:00",
     capacity: 10,
-    isActive: true
-  }
+    isActive: true,
+  },
 };

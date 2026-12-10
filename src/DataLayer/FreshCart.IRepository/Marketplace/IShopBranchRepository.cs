@@ -1,21 +1,40 @@
 using FreshCart.Common.Marketplace;
 
 namespace FreshCart.IRepository.Marketplace;
-
 public interface IShopBranchRepository
 {
     /// <summary>Returns active branches of publicly approved shops.</summary>
+    /// <param name="shopId">Shop Id.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The operation result.</returns>
     Task<IReadOnlyList<ShopBranch>> GetPublicAsync(Guid shopId, CancellationToken cancellationToken = default);
 
     /// <summary>Finds a non-deleted branch by shop and branch identifiers.</summary>
+    /// <param name="shopId">Shop Id.</param>
+    /// <param name="branchId">Branch Id.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The operation result.</returns>
     Task<ShopBranch?> GetByIdAsync(Guid shopId, Guid branchId, CancellationToken cancellationToken = default);
 
     /// <summary>Inserts one shop branch row.</summary>
+    /// <param name="branch">Branch.</param>
+    /// <param name="actorUserId">Actor User Id.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The operation result.</returns>
     Task<ShopBranch> CreateAsync(ShopBranch branch, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Updates branch details and returns the persisted branch.</summary>
+    /// <param name="branch">Branch.</param>
+    /// <param name="actorUserId">Actor User Id.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The operation result.</returns>
     Task<ShopBranch?> UpdateAsync(ShopBranch branch, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Soft-deletes one branch.</summary>
+    /// <param name="shopId">Shop Id.</param>
+    /// <param name="branchId">Branch Id.</param>
+    /// <param name="actorUserId">Actor User Id.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The operation result.</returns>
     Task<bool> SoftDeleteAsync(Guid shopId, Guid branchId, Guid actorUserId, CancellationToken cancellationToken = default);
 }

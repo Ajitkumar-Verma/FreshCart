@@ -6,14 +6,11 @@ using FreshCart.IRepository.Orders;
 using FreshCart.IService.Orders;
 
 namespace FreshCart.Service.Orders;
-
-public sealed class DisputeService(IDisputeRepository disputes, IOrderRepository orders, IIdGenerator idGenerator) : IDisputeService
+public sealed class DisputeService(IDisputeRepository disputes, IOrderRepository orders, IUnitOfWork unitOfWork) : IDisputeService
 {
     public async Task<OrderDispute> CreateAsync(Guid orderId, DisputeRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(request.Reason)
-            || request.Reason.Trim().Length < DisputeLimits.MinimumReasonLength
-            || request.Reason.Trim().Length > DisputeLimits.MaximumReasonLength)
+        if (string.IsNullOrWhiteSpace(request.Reason) || request.Reason.Trim().Length < DisputeLimits.MinimumReasonLength || request.Reason.Trim().Length > DisputeLimits.MaximumReasonLength)
             throw new ValidationAppException();
         var order = await orders.GetByIdAsync(orderId, actorUserId, cancellationToken) ?? throw new ForbiddenAppException();
         if (order.OrderStatus != OrderStatuses.Delivered)
@@ -21,14 +18,7 @@ public sealed class DisputeService(IDisputeRepository disputes, IOrderRepository
         if (await disputes.ExistsForOrderAsync(orderId, actorUserId, cancellationToken))
             throw new ConflictAppException(AppErrorCodes.DisputeAlreadyExists);
 
-        return await disputes.CreateAsync(new OrderDispute
-        {
-            Id = idGenerator.NewId(),
-            OrderId = orderId,
-            RaisedByUserId = actorUserId,
-            Reason = request.Reason.Trim(),
-            Status = DisputeStatuses.Pending
-        }, actorUserId, cancellationToken);
+        return await disputes.CreateAsync(new OrderDispute { Id = unitOfWork.CreatePrimaryKey(), OrderId = orderId, RaisedByUserId = actorUserId, Reason = request.Reason.Trim(), Status = DisputeStatuses.Pending }, actorUserId, cancellationToken);
     }
 
     public Task<IReadOnlyList<OrderDispute>> GetPendingAsync(CancellationToken cancellationToken = default)
@@ -42,7 +32,7 @@ public sealed class DisputeService(IDisputeRepository disputes, IOrderRepository
         var requiresResolution = request.Status is DisputeStatuses.Resolved or DisputeStatuses.Rejected;
         if (!validStatus || requiresResolution && string.IsNullOrWhiteSpace(request.Resolution))
             throw new ValidationAppException();
-        return await disputes.ResolveAsync(disputeId, request.Status, request.Resolution?.Trim(), actorUserId, cancellationToken)
-            ?? throw new NotFoundAppException();
+
+        return await disputes.ResolveAsync(disputeId, request.Status, request.Resolution?.Trim(), actorUserId, cancellationToken) ?? throw new NotFoundAppException();
     }
 }

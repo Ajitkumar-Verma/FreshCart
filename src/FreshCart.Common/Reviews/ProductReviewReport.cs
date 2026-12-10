@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Reviews;
-
 public sealed class ProductReviewReport
 {
     public Guid Id { get; set; }

@@ -6,8 +6,7 @@ using FreshCart.IRepository.Catalog;
 using FreshCart.IService.Catalog;
 
 namespace FreshCart.Service.Catalog;
-
-public sealed class CategoryService(ICategoryRepository categories, IIdGenerator idGenerator) : ICategoryService
+public sealed class CategoryService(ICategoryRepository categories, IUnitOfWork unitOfWork) : ICategoryService
 {
     public async Task<IReadOnlyList<Category>> GetAllAsync(CancellationToken cancellationToken = default)
     {
@@ -21,13 +20,12 @@ public sealed class CategoryService(ICategoryRepository categories, IIdGenerator
 
     public async Task<Category> GetByIdAsync(Guid categoryId, CancellationToken cancellationToken = default)
     {
-        return await categories.GetByIdAsync(categoryId, cancellationToken)
-            ?? throw new NotFoundAppException();
+        return await categories.GetByIdAsync(categoryId, cancellationToken) ?? throw new NotFoundAppException();
     }
 
     public async Task<Category> CreateAsync(CategoryRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        var category = Map(request, idGenerator.NewId());
+        var category = Map(request, unitOfWork.CreatePrimaryKey());
         var existing = await categories.GetBySlugAsync(category.Slug, cancellationToken);
         if (existing is not null)
         {
@@ -35,18 +33,16 @@ public sealed class CategoryService(ICategoryRepository categories, IIdGenerator
                 throw new ConflictAppException(AppErrorCodes.CategoryInactive);
             if (!existing.IsDeleted)
                 throw new ConflictAppException(AppErrorCodes.CategoryAlreadyExists);
-
             category.Id = existing.Id;
             await ValidateAsync(category, existing.Id, cancellationToken);
             if (!existing.IsDeleted)
-                return await categories.UpdateAsync(category, actorUserId, cancellationToken)
-                    ?? throw new NotFoundAppException();
+                return await categories.UpdateAsync(category, actorUserId, cancellationToken) ?? throw new NotFoundAppException();
 
-            return await categories.RestoreAsync(category, actorUserId, cancellationToken)
-                ?? throw new NotFoundAppException();
+            return await categories.RestoreAsync(category, actorUserId, cancellationToken) ?? throw new NotFoundAppException();
         }
 
         await ValidateAsync(category, null, cancellationToken);
+
         return await categories.CreateAsync(category, actorUserId, cancellationToken);
     }
 
@@ -55,25 +51,22 @@ public sealed class CategoryService(ICategoryRepository categories, IIdGenerator
         _ = await GetByIdAsync(categoryId, cancellationToken);
         var category = Map(request, categoryId);
         await ValidateAsync(category, categoryId, cancellationToken);
-        return await categories.UpdateAsync(category, actorUserId, cancellationToken)
-            ?? throw new NotFoundAppException();
+
+        return await categories.UpdateAsync(category, actorUserId, cancellationToken) ?? throw new NotFoundAppException();
     }
 
     public async Task<Category> SetActivationAsync(Guid categoryId, bool isActive, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        return await categories.SetActivationAsync(categoryId, isActive, actorUserId, cancellationToken)
-            ?? throw new NotFoundAppException();
+        return await categories.SetActivationAsync(categoryId, isActive, actorUserId, cancellationToken) ?? throw new NotFoundAppException();
     }
 
     public async Task<Category> RestoreAsync(Guid categoryId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        var category = await categories.GetByIdForManagementAsync(categoryId, cancellationToken)
-            ?? throw new NotFoundAppException();
+        var category = await categories.GetByIdForManagementAsync(categoryId, cancellationToken) ?? throw new NotFoundAppException();
         if (!category.IsDeleted)
             throw new ConflictAppException(AppErrorCodes.CategoryAlreadyExists);
 
-        return await categories.RestoreAsync(category, actorUserId, cancellationToken)
-            ?? throw new NotFoundAppException();
+        return await categories.RestoreAsync(category, actorUserId, cancellationToken) ?? throw new NotFoundAppException();
     }
 
     public async Task DeleteAsync(Guid categoryId, Guid actorUserId, CancellationToken cancellationToken = default)
@@ -85,25 +78,25 @@ public sealed class CategoryService(ICategoryRepository categories, IIdGenerator
 
     private async Task ValidateAsync(Category category, Guid? currentId, CancellationToken cancellationToken)
     {
-        if (category.ParentCategoryId == category.Id ||
-            (currentId.HasValue && category.ParentCategoryId == currentId))
+        if (category.ParentCategoryId == category.Id || (currentId.HasValue && category.ParentCategoryId == currentId))
             throw new ValidationAppException();
-        if (category.ParentCategoryId.HasValue &&
-            !await categories.ExistsAsync(category.ParentCategoryId.Value, cancellationToken))
+        if (category.ParentCategoryId.HasValue && !await categories.ExistsAsync(category.ParentCategoryId.Value, cancellationToken))
             throw new ValidationAppException();
-
         var existing = await categories.GetBySlugAsync(category.Slug, cancellationToken);
         if (existing is not null && existing.Id != currentId)
             throw new ConflictAppException(AppErrorCodes.CategoryAlreadyExists);
     }
 
-    private static Category Map(CategoryRequest request, Guid id) => new()
+    private static Category Map(CategoryRequest request, Guid id)
     {
-        Id = id,
-        Name = request.Name.Trim(),
-        Slug = request.Slug.Trim().ToLowerInvariant(),
-        ParentCategoryId = request.ParentCategoryId,
-        IsActive = request.IsActive,
-        SortOrder = request.SortOrder
-    };
+        return new()
+        {
+            Id = id,
+            Name = request.Name.Trim(),
+            Slug = request.Slug.Trim().ToLowerInvariant(),
+            ParentCategoryId = request.ParentCategoryId,
+            IsActive = request.IsActive,
+            SortOrder = request.SortOrder
+        };
+    }
 }

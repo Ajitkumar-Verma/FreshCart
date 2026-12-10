@@ -19,7 +19,7 @@ CREATE TABLE dbo.BranchTaxSettings
     CONSTRAINT UQ_BranchTaxSettings_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT UQ_BranchTaxSettings_BranchId UNIQUE (BranchId),
     CONSTRAINT FK_BranchTaxSettings_ShopBranches FOREIGN KEY (BranchId) REFERENCES dbo.ShopBranches(Id),
-    CONSTRAINT FK_BranchTaxSettings_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_BranchTaxSettings_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_BranchTaxSettings_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id)
+    CONSTRAINT FK_BranchTaxSettings_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_BranchTaxSettings_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_BranchTaxSettings_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id)
 );

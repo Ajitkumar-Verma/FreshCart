@@ -1,9 +1,10 @@
 namespace FreshCart.Common.Orders;
-
 public sealed class OrderCreateCommand
 {
     public int RewardsRedeemed { get; set; }
+
     public bool RewardsEligible { get; set; }
+
     public Guid Id { get; set; }
 
     public string OrderNumber { get; set; } = string.Empty;

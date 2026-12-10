@@ -9,21 +9,21 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Manages favorites and named wishlists for the authenticated user.</summary>
+/// <param name="wishlists">Wishlists.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 [Authorize]
 [Route(ApiRoutes.Wishlists)]
-public sealed class WishlistsController(
-    IWishlistService wishlists,
-    IErrorLocalizer localizer,
-    ILogger<WishlistsController> logger) : ApiControllerBase(localizer, logger)
+public sealed class WishlistsController(IWishlistService wishlists, IErrorLocalizer localizer, ILogger<WishlistsController> logger) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists wishlists owned by the authenticated user.</summary>
     /// <param name="cancellationToken">Cancels the wishlist query.</param>
     /// <response code="200">Returns the user's wishlists.</response>
     /// <response code="401">Authentication is required.</response>
     /// <response code="500">The server could not retrieve wishlists.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Wishlist>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -34,9 +34,18 @@ public sealed class WishlistsController(
         {
             return CreateSuccessResponse(await wishlists.GetAllAsync(GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Creates a named wishlist.</summary>
@@ -47,6 +56,7 @@ public sealed class WishlistsController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="409">The user already has a wishlist with this name.</response>
     /// <response code="500">The server could not create the wishlist.</response>
+    /// <returns>The operation result.</returns>
     [HttpPost]
     [ProducesResponseType(typeof(ApiResponse<Wishlist>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -58,14 +68,21 @@ public sealed class WishlistsController(
         try
         {
             var created = await wishlists.CreateAsync(GetActorId(), request, cancellationToken);
-            return CreatedAtAction(
-                nameof(GetById),
-                new { wishlistId = created.Id },
-                CreateSuccessEnvelope(created, StatusCodes.Status201Created));
+
+            return CreatedAtAction(nameof(GetById), new { wishlistId = created.Id }, CreateSuccessEnvelope(created, StatusCodes.Status201Created));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Gets one wishlist owned by the authenticated user.</summary>
@@ -75,6 +92,7 @@ public sealed class WishlistsController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="404">The wishlist does not exist for this user.</response>
     /// <response code="500">The server could not retrieve the wishlist.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.WishlistById)]
     [ProducesResponseType(typeof(ApiResponse<Wishlist>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -86,9 +104,18 @@ public sealed class WishlistsController(
         {
             return CreateSuccessResponse(await wishlists.GetByIdAsync(GetActorId(), wishlistId, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Renames a wishlist owned by the authenticated user.</summary>
@@ -101,6 +128,7 @@ public sealed class WishlistsController(
     /// <response code="404">The wishlist does not exist for this user.</response>
     /// <response code="409">The user already has a wishlist with this name.</response>
     /// <response code="500">The server could not update the wishlist.</response>
+    /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.WishlistById)]
     [ProducesResponseType(typeof(ApiResponse<Wishlist>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -114,9 +142,18 @@ public sealed class WishlistsController(
         {
             return CreateSuccessResponse(await wishlists.UpdateAsync(GetActorId(), wishlistId, request, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Soft-deletes a wishlist owned by the authenticated user.</summary>
@@ -126,6 +163,7 @@ public sealed class WishlistsController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="404">The wishlist does not exist for this user.</response>
     /// <response code="500">The server could not delete the wishlist.</response>
+    /// <returns>The operation result.</returns>
     [HttpDelete(ApiRoutes.WishlistById)]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -136,11 +174,21 @@ public sealed class WishlistsController(
         try
         {
             await wishlists.DeleteAsync(GetActorId(), wishlistId, cancellationToken);
+
             return CreateSuccessResponse(true);
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Lists currently visible products saved in the wishlist.</summary>
@@ -150,6 +198,7 @@ public sealed class WishlistsController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="404">The wishlist does not exist for this user.</response>
     /// <response code="500">The server could not retrieve wishlist items.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.WishlistItems)]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<WishlistItem>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -161,9 +210,18 @@ public sealed class WishlistsController(
         {
             return CreateSuccessResponse(await wishlists.GetItemsAsync(GetActorId(), wishlistId, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Adds a currently visible product to a user's wishlist.</summary>
@@ -174,6 +232,7 @@ public sealed class WishlistsController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="404">The wishlist or product does not exist.</response>
     /// <response code="500">The server could not save the wishlist item.</response>
+    /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.WishlistItemByProduct)]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -184,11 +243,21 @@ public sealed class WishlistsController(
         try
         {
             await wishlists.AddItemAsync(GetActorId(), wishlistId, productId, cancellationToken);
+
             return CreateSuccessResponse(true);
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Updates a saved product quantity in a wishlist.</summary>
@@ -196,6 +265,7 @@ public sealed class WishlistsController(
     /// <param name="productId">GUID of the saved product.</param>
     /// <param name="request">The requested saved quantity.</param>
     /// <param name="cancellationToken">Cancels the update.</param>
+    /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.WishlistItemByProduct)]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -206,11 +276,21 @@ public sealed class WishlistsController(
         try
         {
             await wishlists.UpdateItemQuantityAsync(GetActorId(), wishlistId, productId, request, cancellationToken);
+
             return CreateSuccessResponse(true);
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Soft-deletes a product entry from a wishlist.</summary>
@@ -221,6 +301,7 @@ public sealed class WishlistsController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="404">The wishlist item does not exist.</response>
     /// <response code="500">The server could not remove the wishlist item.</response>
+    /// <returns>The operation result.</returns>
     [HttpDelete(ApiRoutes.WishlistItemByProduct)]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -231,18 +312,27 @@ public sealed class WishlistsController(
         try
         {
             await wishlists.RemoveItemAsync(GetActorId(), wishlistId, productId, cancellationToken);
+
             return CreateSuccessResponse(true);
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     private Guid GetActorId()
     {
         var subject = User.FindFirstValue(TokenClaimNames.Subject);
-        return Guid.TryParse(subject, out var actorId)
-            ? actorId
-            : throw new UnauthorizedAppException();
+
+        return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
     }
 }

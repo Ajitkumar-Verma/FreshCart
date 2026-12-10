@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Constants;
-
 public static class PurchaseLimits
 {
     public const decimal MinimumQuantity = 0.001m;

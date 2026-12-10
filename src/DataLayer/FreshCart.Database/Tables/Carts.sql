@@ -13,9 +13,9 @@ CREATE TABLE dbo.Carts
     DeletedAt   DATETIME2(7) NULL,
     CONSTRAINT PK_Carts PRIMARY KEY NONCLUSTERED (Id),
     CONSTRAINT UQ_Carts_InternalId UNIQUE CLUSTERED (InternalId),
-    CONSTRAINT FK_Carts_AspNetUsers_UserId FOREIGN KEY (UserId) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_Carts_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_Carts_AspNetUsers_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_Carts_AspNetUsers_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id)
+    CONSTRAINT FK_Carts_Users_UserId FOREIGN KEY (UserId) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_Carts_Users_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_Carts_Users_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_Carts_Users_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id)
 );
 

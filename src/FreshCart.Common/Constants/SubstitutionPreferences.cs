@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Constants;
-
 public static class SubstitutionPreferences
 {
     public const byte NoSubstitutions = 0;

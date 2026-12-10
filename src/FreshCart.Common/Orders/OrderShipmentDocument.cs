@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Orders;
-
 public sealed class OrderShipmentDocument
 {
     public ShipmentTracking? Tracking { get; set; }
@@ -34,4 +33,3 @@ public sealed class OrderShipmentDocument
 
     public IReadOnlyList<OrderItemSummary> Items { get; set; } = Array.Empty<OrderItemSummary>();
 }
-

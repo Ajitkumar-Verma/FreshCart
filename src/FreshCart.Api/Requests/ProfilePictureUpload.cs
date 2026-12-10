@@ -1,7 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
 namespace FreshCart.Api.Requests;
-
 public sealed class ProfilePictureUpload
 {
     [Required]

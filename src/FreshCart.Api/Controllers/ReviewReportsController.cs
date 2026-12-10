@@ -9,7 +9,6 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
-
 [ApiController]
 [Route(ApiRoutes.ReviewReports)]
 [Authorize(Roles = AppRoles.PlatformAdmin)]
@@ -21,6 +20,7 @@ public sealed class ReviewReportsController(IReviewService reviews, IErrorLocali
     /// <response code="401">Authentication is required.</response>
     /// <response code="403">Platform administrator access is required.</response>
     /// <response code="500">The reports could not be retrieved.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.ReviewReportsPending)]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ProductReviewReport>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -32,9 +32,18 @@ public sealed class ReviewReportsController(IReviewService reviews, IErrorLocali
         {
             return CreateSuccessResponse(await reviews.GetPendingReportsAsync(cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Records a platform decision on a review report.</summary>
@@ -47,6 +56,7 @@ public sealed class ReviewReportsController(IReviewService reviews, IErrorLocali
     /// <response code="403">Platform administrator access is required.</response>
     /// <response code="404">The report is missing or already closed.</response>
     /// <response code="500">The report could not be updated.</response>
+    /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.ReviewReportResolution)]
     [ProducesResponseType(typeof(ApiResponse<ProductReviewReport>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -58,13 +68,21 @@ public sealed class ReviewReportsController(IReviewService reviews, IErrorLocali
     {
         try
         {
-            var actorId = Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var parsedActorId)
-                ? parsedActorId
-                : throw new UnauthorizedAppException();
+            var actorId = Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var parsedActorId) ? parsedActorId : throw new UnauthorizedAppException();
+
             return CreateSuccessResponse(await reviews.ResolveReportAsync(reportId, request, actorId, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 }

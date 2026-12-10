@@ -1,8 +1,7 @@
-﻿using FreshCart.Common.Constants;
+using FreshCart.Common.Constants;
 using System.ComponentModel.DataAnnotations;
 
 namespace FreshCart.Common.Auth;
-
 public sealed class CreateSuperUserRequest
 {
     [Required, EmailAddress, MaxLength(256)]

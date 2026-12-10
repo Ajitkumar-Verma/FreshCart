@@ -1,8 +1,13 @@
 CREATE PROCEDURE dbo.Return_Get
+(
     @Id UNIQUEIDENTIFIER
+)
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    DECLARE @IsDeleted BIT = 0;
+
     SELECT request.Id,
            request.OrderId,
            request.ShopOrderId,
@@ -29,5 +34,5 @@ BEGIN
            dbo.OrderItems AS item
            ON item.Id = request.OrderItemId
     WHERE  request.Id = @Id
-           AND request.IsDeleted = 0;
-END;
+           AND request.IsDeleted = @IsDeleted;
+END

@@ -1,19 +1,25 @@
-﻿CREATE PROCEDURE dbo.Auth_UserGetRoles
+CREATE PROCEDURE dbo.Auth_UserGetRoles
+(
     @UserId UNIQUEIDENTIFIER
+)
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT r.Name
-    FROM dbo.AspNetUserRoles AS ur
-    INNER JOIN dbo.AspNetRoles AS r
-        ON r.Id = ur.RoleId
-       AND r.IsDeleted = 0
-    INNER JOIN dbo.AspNetUsers AS u
-        ON u.Id = ur.UserId
-       AND u.IsDeleted = 0
-    WHERE ur.UserId = @UserId
-      AND ur.IsDeleted = 0
-      AND r.Name IS NOT NULL
+    DECLARE @IsDeleted BIT = 0;
+
+    SELECT   r.Name
+    FROM     dbo.UserRoles AS ur
+             INNER JOIN
+             dbo.Roles AS r
+             ON r.Id = ur.RoleId
+                AND r.IsDeleted = @IsDeleted
+             INNER JOIN
+             dbo.Users AS u
+             ON u.Id = ur.UserId
+                AND u.IsDeleted = @IsDeleted
+    WHERE    ur.UserId = @UserId
+             AND ur.IsDeleted = @IsDeleted
+             AND r.Name IS NOT NULL
     ORDER BY r.Name;
-END;
+END

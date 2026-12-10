@@ -21,10 +21,10 @@ CREATE TABLE dbo.Reviews
     CONSTRAINT PK_Reviews PRIMARY KEY NONCLUSTERED (Id),
     CONSTRAINT UQ_Reviews_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_Reviews_Products_ProductId FOREIGN KEY (ProductId) REFERENCES dbo.Products(Id),
-    CONSTRAINT FK_Reviews_AspNetUsers_UserId FOREIGN KEY (UserId) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_Reviews_Users_UserId FOREIGN KEY (UserId) REFERENCES dbo.Users(Id),
     CONSTRAINT FK_Reviews_OrderItems_OrderItemId FOREIGN KEY (OrderItemId) REFERENCES dbo.OrderItems(Id),
-    CONSTRAINT FK_Reviews_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_Reviews_AspNetUsers_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_Reviews_AspNetUsers_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id)
+    CONSTRAINT FK_Reviews_Users_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_Reviews_Users_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_Reviews_Users_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id)
 );
 

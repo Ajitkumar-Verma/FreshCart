@@ -25,9 +25,9 @@ CREATE TABLE dbo.SupportCases
     DeletedAt DATETIME2(7) NULL,
     CONSTRAINT PK_SupportCases PRIMARY KEY NONCLUSTERED (Id),
     CONSTRAINT UQ_SupportCases_InternalId UNIQUE CLUSTERED (InternalId),
-    CONSTRAINT FK_SupportCases_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_SupportCases_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_SupportCases_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_SupportCases_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_SupportCases_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_SupportCases_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id),
     CONSTRAINT FK_SupportCases_Order FOREIGN KEY (OrderId) REFERENCES dbo.Orders(Id),
     CONSTRAINT FK_SupportCases_ShopOrder FOREIGN KEY (ShopOrderId) REFERENCES dbo.ShopOrders(Id),
     CONSTRAINT CK_SupportCases_Status CHECK (Status IN (0, 1))

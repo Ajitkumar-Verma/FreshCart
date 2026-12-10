@@ -1,6 +1,4 @@
-
 namespace FreshCart.Common.Tax;
-
 public sealed class CheckoutTaxSummary : TaxAmounts
 {
     public bool IsConfigured { get; set; }

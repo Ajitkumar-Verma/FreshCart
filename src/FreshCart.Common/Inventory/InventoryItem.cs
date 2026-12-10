@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Inventory;
-
 public sealed class InventoryItem
 {
     public Guid Id { get; set; }

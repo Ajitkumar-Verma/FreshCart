@@ -236,3 +236,7 @@ The frontend page guide at `../frontend/docs/UI_PAGES.md` documents these existi
 - Loyalty funding is now defined: explicit shop opt-in and seller-funded invoice discounts. Any platform-funded program needs a separate accounting policy.
 - What privacy/retention period applies to uploaded support evidence and delivery instructions?
 
+
+## Architecture migration priority — 11 December 2026
+
+Before another product feature, complete the repository-wide contract and persistence migration described in [coding standards](CODING_STANDARDS.md). Formatting, class/file separation, validation resources, service key generation and Identity source/schema renaming have been applied. Remaining work is tracked explicitly: per-operation requests and entity/DTO/response mapping in other domains, legacy write/read procedure separation with transaction preservation, and persisted editable lookup APIs/seeds. The Identity rename scripts are prepared but not executed.

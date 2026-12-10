@@ -9,15 +9,14 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Manages shop branch stock levels and movement records.</summary>
+/// <param name="inventory">Inventory.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
 [Route(ApiRoutes.ShopInventory)]
-public sealed class InventoryController(
-    IInventoryService inventory,
-    IErrorLocalizer localizer,
-    ILogger<InventoryController> logger) : ApiControllerBase(localizer, logger)
+public sealed class InventoryController(IInventoryService inventory, IErrorLocalizer localizer, ILogger<InventoryController> logger) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Sets the selected stock row threshold for active low-stock alerts.</summary>
     /// <param name="shopId">Authorized shop.</param>
@@ -30,6 +29,7 @@ public sealed class InventoryController(
     /// <response code="403">Request invalid, unavailable, unauthorized or could not be processed.</response>
     /// <response code="404">Request invalid, unavailable, unauthorized or could not be processed.</response>
     /// <response code="500">Request invalid, unavailable, unauthorized or could not be processed.</response>
+    /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.InventoryReorderLevel)]
     [ProducesResponseType(typeof(ApiResponse<InventoryItem>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
@@ -39,10 +39,22 @@ public sealed class InventoryController(
     [ProducesResponseType(typeof(ApiResponse<object>), 500)]
     public async Task<IActionResult> SetReorderLevel([FromRoute] Guid shopId, [FromRoute] Guid inventoryId, [FromBody] ReorderLevelRequest request, CancellationToken cancellationToken)
     {
-        try { return CreateSuccessResponse(await inventory.SetReorderLevelAsync(shopId, inventoryId, request, GetActorId(), cancellationToken)); }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        try
+        {
+            return CreateSuccessResponse(await inventory.SetReorderLevelAsync(shopId, inventoryId, request, GetActorId(), cancellationToken));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Lists current inventory for a shop's branches.</summary>
@@ -52,6 +64,7 @@ public sealed class InventoryController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="403">The caller cannot manage the shop.</response>
     /// <response code="500">The inventory could not be read.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<InventoryItem>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -63,9 +76,18 @@ public sealed class InventoryController(
         {
             return CreateSuccessResponse(await inventory.GetByShopAsync(shopId, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Lists stock rows at or below their configured reorder levels.</summary>
@@ -75,6 +97,7 @@ public sealed class InventoryController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="403">The caller cannot manage the shop.</response>
     /// <response code="500">The low-stock list could not be retrieved.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.ShopInventoryLowStock)]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<InventoryItem>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -86,9 +109,18 @@ public sealed class InventoryController(
         {
             return CreateSuccessResponse(await inventory.GetLowStockAsync(shopId, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Creates an empty stock row for a branch and product variant.</summary>
@@ -102,6 +134,7 @@ public sealed class InventoryController(
     /// <response code="404">The branch or variant does not exist in this shop.</response>
     /// <response code="409">Inventory already exists for this branch and variant.</response>
     /// <response code="500">The inventory row could not be created.</response>
+    /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.InventoryCreateForVariant)]
     [ProducesResponseType(typeof(ApiResponse<InventoryItem>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -114,11 +147,21 @@ public sealed class InventoryController(
         try
         {
             var created = await inventory.CreateAsync(shopId, branchId, productVariantId, GetActorId(), cancellationToken);
+
             return StatusCode(StatusCodes.Status201Created, CreateSuccessEnvelope(created, StatusCodes.Status201Created));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Applies a signed stock adjustment and records a stock movement; stock cannot fall below zero.</summary>
@@ -133,6 +176,7 @@ public sealed class InventoryController(
     /// <response code="404">Inventory was not found in the shop.</response>
     /// <response code="409">The adjustment conflicts with the current stock.</response>
     /// <response code="500">The stock could not be adjusted.</response>
+    /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.ShopInventoryAdjust)]
     [ProducesResponseType(typeof(ApiResponse<InventoryItem>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -147,14 +191,24 @@ public sealed class InventoryController(
         {
             return CreateSuccessResponse(await inventory.AdjustAsync(shopId, inventoryId, request, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     private Guid GetActorId()
     {
         var subject = User.FindFirstValue(TokenClaimNames.Subject);
+
         return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
     }
 }

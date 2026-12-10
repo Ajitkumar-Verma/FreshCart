@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Constants;
-
 public static class TokenClaimNames
 {
     public const string SessionId = "session_id";

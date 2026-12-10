@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Catalog;
-
 public sealed class ProductFreshnessDetails
 {
     public string? Origin { get; set; }

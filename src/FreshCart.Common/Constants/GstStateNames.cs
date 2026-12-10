@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Constants;
-
 public static class GstStateNames
 {
     private static readonly IReadOnlyDictionary<string, string> Names = new Dictionary<string, string>
@@ -41,6 +40,8 @@ public static class GstStateNames
         ["37"] = "Andhra Pradesh",
         ["38"] = "Ladakh"
     };
-
-    public static string? GetName(string? code) => code is not null && Names.TryGetValue(code, out var name) ? name : null;
+    public static string? GetName(string? code)
+    {
+        return code is not null && Names.TryGetValue(code, out var name) ? name : null;
+    }
 }

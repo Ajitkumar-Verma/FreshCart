@@ -20,9 +20,9 @@ CREATE TABLE dbo.CouponUsage
     CONSTRAINT UQ_CouponUsage_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_CouponUsage_Coupons_CouponId FOREIGN KEY (CouponId) REFERENCES dbo.Coupons(Id),
     CONSTRAINT FK_CouponUsage_Orders_OrderId FOREIGN KEY (OrderId) REFERENCES dbo.Orders(Id),
-    CONSTRAINT FK_CouponUsage_AspNetUsers_UserId FOREIGN KEY (UserId) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_CouponUsage_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_CouponUsage_AspNetUsers_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_CouponUsage_AspNetUsers_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id)
+    CONSTRAINT FK_CouponUsage_Users_UserId FOREIGN KEY (UserId) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_CouponUsage_Users_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_CouponUsage_Users_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_CouponUsage_Users_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id)
 );
 

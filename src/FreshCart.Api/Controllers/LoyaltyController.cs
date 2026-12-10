@@ -9,8 +9,10 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Provides customer rewards and explicit seller participation.</summary>
+/// <param name="loyalty">Loyalty.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController, Authorize]
 [ProducesResponseType(typeof(ApiResponse<object>), 400)]
 [ProducesResponseType(typeof(ApiResponse<object>), 401)]
@@ -22,42 +24,90 @@ public sealed class LoyaltyController(ILoyaltyService loyalty, IErrorLocalizer l
 {
     /// <summary>Reads the signed-in customer's balance and latest 200 ledger entries.</summary>
     /// <param name="cancellationToken">Request cancellation.</param>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.LoyaltyWallet)]
     [ProducesResponseType(typeof(ApiResponse<LoyaltyWallet>), 200)]
     public async Task<IActionResult> Wallet(CancellationToken cancellationToken)
     {
-        try { Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore; return CreateSuccessResponse(await loyalty.GetWalletAsync(Actor(), cancellationToken)); }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        try
+        {
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
+            return CreateSuccessResponse(await loyalty.GetWalletAsync(Actor(), cancellationToken));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Reads participation for a shop the caller can manage.</summary>
     /// <param name="shopId">Managed shop.</param>
     /// <param name="cancellationToken">Request cancellation.</param>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.ShopLoyalty)]
     [ProducesResponseType(typeof(ApiResponse<LoyaltyShopSettings>), 200)]
     public async Task<IActionResult> Shop([FromRoute] Guid shopId, CancellationToken cancellationToken)
     {
-        try { Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore; return CreateSuccessResponse(await loyalty.GetShopAsync(shopId, Actor(), cancellationToken)); }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        try
+        {
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
+            return CreateSuccessResponse(await loyalty.GetShopAsync(shopId, Actor(), cancellationToken));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Lets an authorized shop manager opt into seller-funded discounts.</summary>
     /// <param name="shopId">Managed shop.</param>
     /// <param name="request">Explicit participation choice.</param>
     /// <param name="cancellationToken">Request cancellation.</param>
+    /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.ShopLoyalty)]
     [ProducesResponseType(typeof(ApiResponse<bool>), 200)]
     public async Task<IActionResult> SetShop([FromRoute] Guid shopId, [FromBody] LoyaltyParticipationRequest request, CancellationToken cancellationToken)
     {
-        try { await loyalty.SetShopAsync(shopId, request, Actor(), cancellationToken); return CreateSuccessResponse(true); }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        try
+        {
+            await loyalty.SetShopAsync(shopId, request, Actor(), cancellationToken);
+
+            return CreateSuccessResponse(true);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
-    private Guid Actor() => Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var id) ? id : throw new UnauthorizedAppException();
+    private Guid Actor()
+    {
+        return Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var id) ? id : throw new UnauthorizedAppException();
+    }
 }

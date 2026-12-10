@@ -3,9 +3,17 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT Id, Name, Slug, Description, OwnerUserId, Status, PlatformFeePercent
-    FROM dbo.Shops
-    WHERE Status = 1
-      AND IsDeleted = 0
+    DECLARE @IsDeleted BIT = 0;
+
+    SELECT   Id,
+             Name,
+             Slug,
+             Description,
+             OwnerUserId,
+             Status,
+             PlatformFeePercent
+    FROM     dbo.Shops
+    WHERE    Status = 1
+             AND IsDeleted = @IsDeleted
     ORDER BY Name;
-END;
+END

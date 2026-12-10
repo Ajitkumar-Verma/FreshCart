@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Shopping;
-
 public sealed class CartItem
 {
     public Guid Id { get; set; }

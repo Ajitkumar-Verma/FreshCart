@@ -1,8 +1,13 @@
 CREATE PROCEDURE dbo.Return_History
+(
     @ReturnId UNIQUEIDENTIFIER
+)
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    DECLARE @IsDeleted BIT = 0;
+
     SELECT   history.Status,
              history.Note,
              history.RefundId,
@@ -10,9 +15,9 @@ BEGIN
              history.CreatedOn
     FROM     dbo.ReturnHistory AS history
              LEFT OUTER JOIN
-             dbo.AspNetUsers AS account
+             dbo.Users AS account
              ON account.Id = history.CreatedBy
     WHERE    history.ReturnId = @ReturnId
-             AND history.IsDeleted = 0
+             AND history.IsDeleted = @IsDeleted
     ORDER BY history.CreatedOn, history.InternalId;
-END;
+END

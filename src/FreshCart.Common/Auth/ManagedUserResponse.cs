@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Auth;
-
 public sealed class ManagedUserResponse
 {
     public Guid Id { get; set; }

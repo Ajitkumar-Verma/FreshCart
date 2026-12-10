@@ -1,10 +1,22 @@
 CREATE PROCEDURE dbo.DeliveryZone_GetByBranch
+(
     @ShopBranchId UNIQUEIDENTIFIER
+)
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT Id, ShopBranchId, Name, PostalCode, DeliveryFee, MinimumOrder, IsActive
-    FROM dbo.DeliveryZones
-    WHERE ShopBranchId = @ShopBranchId AND IsDeleted = 0
+
+    DECLARE @IsDeleted BIT = 0;
+
+    SELECT   Id,
+             ShopBranchId,
+             Name,
+             PostalCode,
+             DeliveryFee,
+             MinimumOrder,
+             IsActive
+    FROM     dbo.DeliveryZones
+    WHERE    ShopBranchId = @ShopBranchId
+             AND IsDeleted = @IsDeleted
     ORDER BY PostalCode, Name;
-END;
+END

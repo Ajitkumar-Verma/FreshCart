@@ -9,11 +9,13 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Recovers owned pending payments and accepts authenticated provider events.</summary>
+/// <param name="payments">Payments.</param>
+/// <param name="orders">Orders.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
-public sealed class PaymentRecoveryController(IPaymentRecoveryService payments, IOrderService orders,
-    IErrorLocalizer localizer, ILogger<PaymentRecoveryController> logger) : ApiControllerBase(localizer, logger)
+public sealed class PaymentRecoveryController(IPaymentRecoveryService payments, IOrderService orders, IErrorLocalizer localizer, ILogger<PaymentRecoveryController> logger) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Reconciles an owned order and returns its existing gateway checkout when payment is still pending.</summary>
     /// <param name="orderId">Owned customer order.</param>
@@ -24,6 +26,7 @@ public sealed class PaymentRecoveryController(IPaymentRecoveryService payments, 
     /// <response code="409">Payment cannot be resumed or is not ready.</response>
     /// <response code="503">The provider is unavailable.</response>
     /// <response code="500">Recovery could not complete.</response>
+    /// <returns>The operation result.</returns>
     [Authorize]
     [HttpPost(ApiRoutes.Orders + "/" + ApiRoutes.OrderPaymentResume)]
     [ProducesResponseType(typeof(ApiResponse<OrderSummary>), 200)]
@@ -37,11 +40,21 @@ public sealed class PaymentRecoveryController(IPaymentRecoveryService payments, 
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
             return CreateSuccessResponse(await payments.ResumeAsync(orderId, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Reads a checkout result after reconnecting without resubmitting the purchase.</summary>
@@ -51,6 +64,7 @@ public sealed class PaymentRecoveryController(IPaymentRecoveryService payments, 
     /// <response code="401">Authentication required.</response>
     /// <response code="404">Owned request not found.</response>
     /// <response code="500">Status could not be retrieved.</response>
+    /// <returns>The operation result.</returns>
     [Authorize]
     [HttpGet(ApiRoutes.Orders + "/" + ApiRoutes.CheckoutRequestStatus)]
     [ProducesResponseType(typeof(ApiResponse<CheckoutRequestStatus>), 200)]
@@ -62,11 +76,21 @@ public sealed class PaymentRecoveryController(IPaymentRecoveryService payments, 
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
             return CreateSuccessResponse(await orders.GetCheckoutStatusAsync(requestId, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Verifies raw Razorpay events and idempotently records captured payments.</summary>
@@ -80,6 +104,7 @@ public sealed class PaymentRecoveryController(IPaymentRecoveryService payments, 
     /// <response code="413">Payload exceeds the configured bound.</response>
     /// <response code="503">A local payment is not ready; provider should retry.</response>
     /// <response code="500">Processing failed; provider should retry.</response>
+    /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpPost(ApiRoutes.Payments + "/" + ApiRoutes.RazorpayWebhook)]
     [RequestSizeLimit(CheckoutReliability.WebhookMaximumBytes)]
@@ -90,8 +115,7 @@ public sealed class PaymentRecoveryController(IPaymentRecoveryService payments, 
     [ProducesResponseType(typeof(ApiResponse<object>), 413)]
     [ProducesResponseType(typeof(ApiResponse<object>), 503)]
     [ProducesResponseType(typeof(ApiResponse<object>), 500)]
-    public async Task<IActionResult> Webhook([FromHeader(Name = CheckoutReliability.WebhookSignatureHeader)] string signature,
-        [FromHeader(Name = CheckoutReliability.WebhookEventHeader)] string eventId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Webhook([FromHeader(Name = CheckoutReliability.WebhookSignatureHeader)] string signature, [FromHeader(Name = CheckoutReliability.WebhookEventHeader)] string eventId, CancellationToken cancellationToken)
     {
         try
         {
@@ -100,16 +124,31 @@ public sealed class PaymentRecoveryController(IPaymentRecoveryService payments, 
             int count;
             while ((count = await Request.Body.ReadAsync(buffer, cancellationToken)) > 0)
             {
-                if (bytes.Length + count > CheckoutReliability.WebhookMaximumBytes) throw new ValidationAppException(AppErrorCodes.WebhookInvalid);
+                if (bytes.Length + count > CheckoutReliability.WebhookMaximumBytes)
+                    throw new ValidationAppException(AppErrorCodes.WebhookInvalid);
                 await bytes.WriteAsync(buffer.AsMemory(0, count), cancellationToken);
             }
+
             await payments.ProcessWebhookAsync(bytes.ToArray(), signature, eventId, cancellationToken);
+
             return CreateSuccessResponse(new WebhookAcknowledgement());
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
-    private Guid GetActorId() => Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var id) ? id : throw new UnauthorizedAppException();
+    private Guid GetActorId()
+    {
+        return Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var id) ? id : throw new UnauthorizedAppException();
+    }
 }

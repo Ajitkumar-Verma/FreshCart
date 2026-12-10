@@ -18,8 +18,8 @@ CREATE TABLE dbo.Categories
     CONSTRAINT PK_Categories PRIMARY KEY NONCLUSTERED (Id),
     CONSTRAINT UQ_Categories_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_Categories_Categories_ParentCategoryId FOREIGN KEY (ParentCategoryId) REFERENCES dbo.Categories(Id),
-    CONSTRAINT FK_Categories_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_Categories_AspNetUsers_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_Categories_AspNetUsers_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id)
+    CONSTRAINT FK_Categories_Users_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_Categories_Users_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_Categories_Users_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id)
 );
 

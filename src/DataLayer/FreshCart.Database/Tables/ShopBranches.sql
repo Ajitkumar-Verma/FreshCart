@@ -21,8 +21,8 @@ CREATE TABLE dbo.ShopBranches
     CONSTRAINT PK_ShopBranches PRIMARY KEY NONCLUSTERED (Id),
     CONSTRAINT UQ_ShopBranches_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_ShopBranches_Shops_ShopId FOREIGN KEY (ShopId) REFERENCES dbo.Shops(Id),
-    CONSTRAINT FK_ShopBranches_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_ShopBranches_AspNetUsers_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_ShopBranches_AspNetUsers_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id)
+    CONSTRAINT FK_ShopBranches_Users_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_ShopBranches_Users_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_ShopBranches_Users_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id)
 );
 

@@ -1,10 +1,12 @@
 CREATE PROCEDURE dbo.Shop_Create
+(
     @Id UNIQUEIDENTIFIER,
-    @Name NVARCHAR(160),
-    @Slug NVARCHAR(180),
-    @Description NVARCHAR(1000) = NULL,
+    @Name NVARCHAR (160),
+    @Slug NVARCHAR (180),
+    @Description NVARCHAR (1000)=NULL,
     @OwnerUserId UNIQUEIDENTIFIER,
     @CreatedBy UNIQUEIDENTIFIER
+)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -27,8 +29,13 @@ BEGIN
         @OwnerUserId,
         @CreatedBy
     );
-
-    SELECT Id, Name, Slug, Description, OwnerUserId, Status, PlatformFeePercent
-    FROM dbo.Shops
-    WHERE Id = @Id;
-END;
+    SELECT Id,
+           Name,
+           Slug,
+           Description,
+           OwnerUserId,
+           Status,
+           PlatformFeePercent
+    FROM   dbo.Shops
+    WHERE  Id = @Id;
+END

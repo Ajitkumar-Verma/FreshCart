@@ -1,6 +1,4 @@
-
 namespace FreshCart.Common.Tax;
-
 public sealed class ShipmentTaxSummary : TaxAmounts
 {
     public Guid ShopId { get; set; }

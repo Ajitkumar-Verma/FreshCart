@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Orders;
-
 public sealed class OrderLookupResult : OrderSummary
 {
     public string CustomerName { get; set; } = string.Empty;

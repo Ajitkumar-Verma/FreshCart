@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Constants;
-
 public static class ProfilePicturePolicy
 {
     public const int MaximumBytes = 2 * 1024 * 1024;

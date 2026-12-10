@@ -16,9 +16,9 @@ CREATE TABLE dbo.ReturnHistory
     DeletedAt DATETIME2(7) NULL,
     CONSTRAINT PK_ReturnHistory PRIMARY KEY NONCLUSTERED (Id),
     CONSTRAINT UQ_ReturnHistory_InternalId UNIQUE CLUSTERED (InternalId),
-    CONSTRAINT FK_ReturnHistory_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_ReturnHistory_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_ReturnHistory_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_ReturnHistory_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_ReturnHistory_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_ReturnHistory_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id),
     CONSTRAINT FK_ReturnHistory_Return FOREIGN KEY (ReturnId) REFERENCES dbo.ReturnRequests(Id),
     CONSTRAINT FK_ReturnHistory_Refund FOREIGN KEY (RefundId) REFERENCES dbo.Refunds(Id)
 );

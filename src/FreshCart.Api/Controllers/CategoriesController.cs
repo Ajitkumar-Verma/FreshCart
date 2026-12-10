@@ -9,19 +9,19 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Provides public category browsing and administrator category management.</summary>
+/// <param name="categories">Categories.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 [Route(ApiRoutes.Categories)]
-public sealed class CategoriesController(
-    ICategoryService categories,
-    IErrorLocalizer localizer,
-    ILogger<CategoriesController> logger) : ApiControllerBase(localizer, logger)
+public sealed class CategoriesController(ICategoryService categories, IErrorLocalizer localizer, ILogger<CategoriesController> logger) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Returns active categories in display order.</summary>
     /// <param name="cancellationToken">Cancels the category query.</param>
     /// <response code="200">Returns active categories.</response>
     /// <response code="500">The server could not retrieve categories.</response>
+    /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Category>>), StatusCodes.Status200OK)]
@@ -32,12 +32,23 @@ public sealed class CategoriesController(
         {
             return CreateSuccessResponse(await categories.GetAllAsync(cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Lists active and inactive categories for platform administration.</summary>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.PlatformAdmin)]
     [HttpGet(ApiRoutes.CategoryManagement)]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Category>>), StatusCodes.Status200OK)]
@@ -47,9 +58,18 @@ public sealed class CategoriesController(
         {
             return CreateSuccessResponse(await categories.GetAllForManagementAsync(cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Returns one active category by identifier.</summary>
@@ -58,6 +78,7 @@ public sealed class CategoriesController(
     /// <response code="200">Returns the requested category.</response>
     /// <response code="404">No active category has the supplied identifier.</response>
     /// <response code="500">The server could not retrieve the category.</response>
+    /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpGet(ApiRoutes.CategoryById)]
     [ProducesResponseType(typeof(ApiResponse<Category>), StatusCodes.Status200OK)]
@@ -69,9 +90,18 @@ public sealed class CategoriesController(
         {
             return CreateSuccessResponse(await categories.GetByIdAsync(categoryId, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Creates a category for the catalog.</summary>
@@ -83,6 +113,7 @@ public sealed class CategoriesController(
     /// <response code="403">The caller is not a platform administrator.</response>
     /// <response code="409">The category slug is already in use.</response>
     /// <response code="500">The server could not create the category.</response>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.PlatformAdmin)]
     [HttpPost]
     [ProducesResponseType(typeof(ApiResponse<Category>), StatusCodes.Status201Created)]
@@ -96,14 +127,21 @@ public sealed class CategoriesController(
         try
         {
             var created = await categories.CreateAsync(request, GetActorId(), cancellationToken);
-            return CreatedAtAction(
-                nameof(GetById),
-                new { categoryId = created.Id },
-                CreateSuccessEnvelope(created, StatusCodes.Status201Created));
+
+            return CreatedAtAction(nameof(GetById), new { categoryId = created.Id }, CreateSuccessEnvelope(created, StatusCodes.Status201Created));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Updates an existing category.</summary>
@@ -117,6 +155,7 @@ public sealed class CategoriesController(
     /// <response code="404">The category does not exist.</response>
     /// <response code="409">The category slug is already in use.</response>
     /// <response code="500">The server could not update the category.</response>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.PlatformAdmin)]
     [HttpPut(ApiRoutes.CategoryById)]
     [ProducesResponseType(typeof(ApiResponse<Category>), StatusCodes.Status200OK)]
@@ -132,12 +171,25 @@ public sealed class CategoriesController(
         {
             return CreateSuccessResponse(await categories.UpdateAsync(categoryId, request, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Activates or deactivates an existing category.</summary>
+    /// <param name="categoryId">Category Id.</param>
+    /// <param name="request">Request.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.PlatformAdmin)]
     [HttpPut(ApiRoutes.CategoryActivation)]
     [ProducesResponseType(typeof(ApiResponse<Category>), StatusCodes.Status200OK)]
@@ -150,12 +202,24 @@ public sealed class CategoriesController(
         {
             return CreateSuccessResponse(await categories.SetActivationAsync(categoryId, request.IsActive, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Restores a soft-deleted category.</summary>
+    /// <param name="categoryId">Category Id.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.PlatformAdmin)]
     [HttpPut(ApiRoutes.CategoryRestore)]
     [ProducesResponseType(typeof(ApiResponse<Category>), StatusCodes.Status200OK)]
@@ -169,9 +233,18 @@ public sealed class CategoriesController(
         {
             return CreateSuccessResponse(await categories.RestoreAsync(categoryId, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Soft-deletes a category without removing historical data.</summary>
@@ -182,6 +255,7 @@ public sealed class CategoriesController(
     /// <response code="403">The caller is not a platform administrator.</response>
     /// <response code="404">The category does not exist.</response>
     /// <response code="500">The server could not delete the category.</response>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.PlatformAdmin)]
     [HttpDelete(ApiRoutes.CategoryById)]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
@@ -194,18 +268,27 @@ public sealed class CategoriesController(
         try
         {
             await categories.DeleteAsync(categoryId, GetActorId(), cancellationToken);
+
             return CreateSuccessResponse(true);
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     private Guid GetActorId()
     {
         var subject = User.FindFirstValue(TokenClaimNames.Subject);
-        return Guid.TryParse(subject, out var actorId)
-            ? actorId
-            : throw new UnauthorizedAppException();
+
+        return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
     }
 }

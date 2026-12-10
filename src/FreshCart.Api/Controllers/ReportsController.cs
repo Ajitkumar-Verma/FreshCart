@@ -9,7 +9,6 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
-
 [ApiController]
 [Route(ApiRoutes.ShopReports)]
 [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
@@ -25,6 +24,7 @@ public sealed class ReportsController(IReportService reports, IErrorLocalizer lo
     /// <response code="401">Authentication is required.</response>
     /// <response code="403">The caller cannot manage this shop.</response>
     /// <response code="500">The report could not be generated.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.ShopSalesReport)]
     [ProducesResponseType(typeof(ApiResponse<SalesSummary>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -37,9 +37,18 @@ public sealed class ReportsController(IReportService reports, IErrorLocalizer lo
         {
             return CreateSuccessResponse(await reports.GetShopSalesAsync(shopId, GetActorId(), fromDate, toDate, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Returns the highest selling products for a shop over an inclusive date range.</summary>
@@ -53,6 +62,7 @@ public sealed class ReportsController(IReportService reports, IErrorLocalizer lo
     /// <response code="401">Authentication is required.</response>
     /// <response code="403">The caller cannot manage this shop.</response>
     /// <response code="500">The report could not be generated.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.ShopPopularProductsReport)]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<PopularProductReportItem>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -65,9 +75,18 @@ public sealed class ReportsController(IReportService reports, IErrorLocalizer lo
         {
             return CreateSuccessResponse(await reports.GetPopularProductsAsync(shopId, GetActorId(), fromDate, toDate, take, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Returns scoped operational cohorts, per-currency money and current slot-capacity references.</summary>
@@ -75,6 +94,7 @@ public sealed class ReportsController(IReportService reports, IErrorLocalizer lo
     /// <param name="fromDate">UTC start date, inclusive.</param>
     /// <param name="toDate">UTC end date, inclusive, within one year.</param>
     /// <param name="cancellationToken">Request cancellation.</param>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.OperationalReport)]
     [ProducesResponseType(typeof(ApiResponse<OperationsReport>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
@@ -86,11 +106,21 @@ public sealed class ReportsController(IReportService reports, IErrorLocalizer lo
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
             return CreateSuccessResponse(await reports.GetOperationsAsync(shopId, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), fromDate, toDate, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Rechecks scope and audits a formula-safe operational CSV download; errors use the JSON envelope.</summary>
@@ -98,6 +128,7 @@ public sealed class ReportsController(IReportService reports, IErrorLocalizer lo
     /// <param name="fromDate">UTC start date, inclusive.</param>
     /// <param name="toDate">UTC end date, inclusive, within one year.</param>
     /// <param name="cancellationToken">Request cancellation.</param>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.OperationalExport)]
     [ProducesResponseType(typeof(byte[]), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
@@ -110,11 +141,21 @@ public sealed class ReportsController(IReportService reports, IErrorLocalizer lo
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
             var content = await reports.ExportOperationsAsync(shopId, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), fromDate, toDate, cancellationToken);
+
             return File(content, "text/csv; charset=utf-8", $"freshcart-operations-{fromDate:yyyy-MM-dd}-{toDate:yyyy-MM-dd}.csv");
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Rechecks permissions and audits a server-generated sales, product or stock CSV export.</summary>
@@ -123,6 +164,7 @@ public sealed class ReportsController(IReportService reports, IErrorLocalizer lo
     /// <param name="fromDate">UTC start date inclusive.</param>
     /// <param name="toDate">UTC end date inclusive; ignored for current stock values.</param>
     /// <param name="cancellationToken">Request cancellation.</param>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.SummaryExport)]
     [ProducesResponseType(typeof(byte[]), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
@@ -135,17 +177,27 @@ public sealed class ReportsController(IReportService reports, IErrorLocalizer lo
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
             var content = await reports.ExportSummaryAsync(shopId, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), kind, fromDate, toDate, cancellationToken);
+
             return File(content, "text/csv; charset=utf-8", $"freshcart-{kind}-{fromDate:yyyy-MM-dd}-{toDate:yyyy-MM-dd}.csv");
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     private Guid GetActorId()
     {
         var subject = User.FindFirstValue(TokenClaimNames.Subject);
+
         return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
     }
 }
-

@@ -9,21 +9,21 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Manages the authenticated customer's shopping cart.</summary>
+/// <param name="carts">Carts.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 [Authorize]
 [Route(ApiRoutes.Cart)]
-public sealed class CartController(
-    ICartService carts,
-    IErrorLocalizer localizer,
-    ILogger<CartController> logger) : ApiControllerBase(localizer, logger)
+public sealed class CartController(ICartService carts, IErrorLocalizer localizer, ILogger<CartController> logger) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Returns the authenticated user's cart and current item totals.</summary>
     /// <param name="cancellationToken">Cancels the cart query.</param>
     /// <response code="200">Returns the user's cart.</response>
     /// <response code="401">Authentication is required.</response>
     /// <response code="500">The server could not retrieve the cart.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<Cart>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -34,9 +34,18 @@ public sealed class CartController(
         {
             return CreateSuccessResponse(await carts.GetAsync(GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Adds a quantity of a currently visible product variant to the cart.</summary>
@@ -48,6 +57,7 @@ public sealed class CartController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="404">The product variant is not publicly available.</response>
     /// <response code="500">The server could not update the cart.</response>
+    /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.CartItemByVariant)]
     [ProducesResponseType(typeof(ApiResponse<Cart>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -60,9 +70,18 @@ public sealed class CartController(
         {
             return CreateSuccessResponse(await carts.AddItemAsync(GetActorId(), productVariantId, request, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Sets the quantity for one variant already in the cart.</summary>
@@ -74,6 +93,7 @@ public sealed class CartController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="404">The cart item does not exist.</response>
     /// <response code="500">The server could not update the cart.</response>
+    /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.CartItemByVariant)]
     [ProducesResponseType(typeof(ApiResponse<Cart>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -86,9 +106,18 @@ public sealed class CartController(
         {
             return CreateSuccessResponse(await carts.UpdateItemAsync(GetActorId(), productVariantId, request, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Soft-deletes a product variant from the cart.</summary>
@@ -98,6 +127,7 @@ public sealed class CartController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="404">The cart item does not exist.</response>
     /// <response code="500">The server could not update the cart.</response>
+    /// <returns>The operation result.</returns>
     [HttpDelete(ApiRoutes.CartItemByVariant)]
     [ProducesResponseType(typeof(ApiResponse<Cart>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -109,16 +139,24 @@ public sealed class CartController(
         {
             return CreateSuccessResponse(await carts.RemoveItemAsync(GetActorId(), productVariantId, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     private Guid GetActorId()
     {
         var subject = User.FindFirstValue(TokenClaimNames.Subject);
-        return Guid.TryParse(subject, out var actorId)
-            ? actorId
-            : throw new UnauthorizedAppException();
+
+        return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
     }
 }

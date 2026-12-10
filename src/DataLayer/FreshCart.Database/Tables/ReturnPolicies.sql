@@ -14,9 +14,9 @@ CREATE TABLE dbo.ReturnPolicies
     DeletedAt DATETIME2(7) NULL,
     CONSTRAINT PK_ReturnPolicies PRIMARY KEY NONCLUSTERED (Id),
     CONSTRAINT UQ_ReturnPolicies_InternalId UNIQUE CLUSTERED (InternalId),
-    CONSTRAINT FK_ReturnPolicies_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_ReturnPolicies_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_ReturnPolicies_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_ReturnPolicies_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_ReturnPolicies_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_ReturnPolicies_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id),
     CONSTRAINT UQ_ReturnPolicies_Shop UNIQUE (ShopId),
     CONSTRAINT FK_ReturnPolicies_Shop FOREIGN KEY (ShopId) REFERENCES dbo.Shops(Id)
 );

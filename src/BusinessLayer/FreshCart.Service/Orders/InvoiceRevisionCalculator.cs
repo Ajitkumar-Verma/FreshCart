@@ -4,15 +4,13 @@ using FreshCart.Common.Orders;
 using FreshCart.Common.Tax;
 
 namespace FreshCart.Service.Orders;
-
 internal static class InvoiceRevisionCalculator
 {
     public static void Replace(OrderDocument document, Guid shipmentId, Guid itemId, SubstitutionProposal proposal, ProductTaxSettings settings)
     {
         var shipment = document.Shipments.Single(entry => entry.ShopOrderId == shipmentId);
         var item = shipment.Items.Single(entry => entry.Id == itemId);
-        var tax = document.Tax?.Shipments.Single(entry => entry.ShopId == shipment.ShopId)
-            ?? throw new ConflictAppException();
+        var tax = document.Tax?.Shipments.Single(entry => entry.ShopId == shipment.ShopId) ?? throw new ConflictAppException();
         var oldVariantId = item.ProductVariantId;
         var line = tax.Items.Single(entry => entry.ProductVariantId == oldVariantId);
         item.ProductVariantId = proposal.ProductVariantId;
@@ -21,17 +19,20 @@ internal static class InvoiceRevisionCalculator
             item.ProductId = null;
             item.ImageUrl = null;
         }
+
         item.ProductName = proposal.ProductName;
         item.UnitName = proposal.UnitName;
         item.UnitPrice = proposal.UnitPrice;
         item.Quantity = proposal.Quantity;
         item.LineTotal = Round(item.Quantity * item.UnitPrice);
-        if (item.LineTotal > 9999999999.99m) throw new ValidationAppException();
+        if (item.LineTotal > 9999999999.99m)
+            throw new ValidationAppException();
         if (oldVariantId != proposal.ProductVariantId)
         {
             item.Origin = item.Season = item.Grade = item.StorageInstructions = item.CertificationName = item.CertificationReference = null;
             item.PackedOn = null;
         }
+
         line.ProductVariantId = proposal.ProductVariantId;
         line.ProductName = proposal.ProductName;
         line.GstRate = settings.GstRate;
@@ -45,13 +46,17 @@ internal static class InvoiceRevisionCalculator
         line.TaxAmount = Round(line.GrossAmount * settings.GstRate / (100 + settings.GstRate));
         line.TaxableAmount = line.GrossAmount - line.TaxAmount;
         line.CgstAmount = line.SgstAmount = line.UtgstAmount = line.IgstAmount = 0;
-        if (tax.SellerStateCode != tax.SupplyStateCode) line.IgstAmount = line.TaxAmount;
+        if (tax.SellerStateCode != tax.SupplyStateCode)
+            line.IgstAmount = line.TaxAmount;
         else
         {
             line.CgstAmount = Round(line.TaxAmount / 2);
-            if (GstPolicy.UsesUtgst(tax.SellerStateCode ?? "")) line.UtgstAmount = line.TaxAmount - line.CgstAmount;
-            else line.SgstAmount = line.TaxAmount - line.CgstAmount;
+            if (GstPolicy.UsesUtgst(tax.SellerStateCode ?? ""))
+                line.UtgstAmount = line.TaxAmount - line.CgstAmount;
+            else
+                line.SgstAmount = line.TaxAmount - line.CgstAmount;
         }
+
         Sum(tax, tax.Items.Append(tax.Delivery));
         shipment.Tax = tax;
         shipment.Subtotal = shipment.Items.Sum(entry => entry.LineTotal);
@@ -61,17 +66,19 @@ internal static class InvoiceRevisionCalculator
         document.Totals.Subtotal = document.Shipments.Sum(entry => entry.Subtotal);
         document.Totals.DiscountAmount = document.Tax.DiscountAmount;
         document.Totals.GrandTotal = document.Tax.GrossAmount;
-        if (document.Totals.GrandTotal > 9999999999.99m) throw new ValidationAppException();
+        if (document.Totals.GrandTotal > 9999999999.99m)
+            throw new ValidationAppException();
         document.Totals.IncludedGstAmount = document.Tax.TaxAmount;
         document.RevisionNumber++;
         document.DocumentNumber = document.DocumentNumber.Split("-R")[0] + "-R" + document.RevisionNumber;
         document.IssuedAtUtc = DateTime.UtcNow;
-        document.RevisionReason = oldVariantId == proposal.ProductVariantId
-            ? $"Customer approved packed quantity of {proposal.Quantity} {proposal.UnitName} for {proposal.ProductName}."
-            : $"Customer approved replacement of {proposal.OriginalProductName} with {proposal.ProductName}.";
+        document.RevisionReason = oldVariantId == proposal.ProductVariantId ? $"Customer approved packed quantity of {proposal.Quantity} {proposal.UnitName} for {proposal.ProductName}." : $"Customer approved replacement of {proposal.OriginalProductName} with {proposal.ProductName}.";
     }
 
-    private static decimal Round(decimal value) => decimal.Round(value, 2, MidpointRounding.AwayFromZero);
+    private static decimal Round(decimal value)
+    {
+        return decimal.Round(value, 2, MidpointRounding.AwayFromZero);
+    }
 
     private static void Sum(TaxAmounts target, IEnumerable<TaxAmounts> values)
     {

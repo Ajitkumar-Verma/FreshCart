@@ -9,15 +9,14 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Monitors queued order emails for platform administrators.</summary>
+/// <param name="notifications">Notifications.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 [Authorize(Roles = AppRoles.PlatformAdmin)]
 [Route(ApiRoutes.OrderEmails)]
-public sealed class OrderEmailsController(
-    IOrderNotificationService notifications,
-    IErrorLocalizer localizer,
-    ILogger<OrderEmailsController> logger) : ApiControllerBase(localizer, logger)
+public sealed class OrderEmailsController(IOrderNotificationService notifications, IErrorLocalizer localizer, ILogger<OrderEmailsController> logger) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists the latest 200 email delivery records.</summary>
     /// <param name="cancellationToken">Request cancellation token.</param>
@@ -25,6 +24,7 @@ public sealed class OrderEmailsController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="403">Platform administrator role is required.</response>
     /// <response code="500">Delivery records could not be retrieved.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<OrderEmail>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -36,12 +36,24 @@ public sealed class OrderEmailsController(
         {
             return CreateSuccessResponse(await notifications.GetRecentAsync(cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Requeues one failed order email without changing its notification or order state.</summary>
+    /// <param name="emailId">Email Id.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The operation result.</returns>
     [HttpPost("{emailId:guid}/retry")]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -52,13 +64,23 @@ public sealed class OrderEmailsController(
         try
         {
             var subject = User.FindFirstValue(TokenClaimNames.Subject);
-            if (!Guid.TryParse(subject, out var actorUserId)) throw new UnauthorizedAppException();
+            if (!Guid.TryParse(subject, out var actorUserId))
+                throw new UnauthorizedAppException();
             await notifications.RetryFailedAsync(emailId, actorUserId, cancellationToken);
+
             return CreateSuccessResponse(new { emailId, queued = true });
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 }
-

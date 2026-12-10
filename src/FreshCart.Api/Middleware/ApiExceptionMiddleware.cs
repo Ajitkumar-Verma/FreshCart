@@ -1,15 +1,17 @@
-﻿using FreshCart.Common.Localization;
+using FreshCart.Common.Localization;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Contracts;
 
 namespace FreshCart.Api.Middleware;
-
 public sealed class ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiExceptionMiddleware> logger)
 {
     public async Task InvokeAsync(HttpContext context, IErrorLocalizer localizer)
     {
-        try { await next(context); }
+        try
+        {
+            await next(context);
+        }
         catch (AppException exception)
         {
             context.Response.StatusCode = exception.StatusCode;
@@ -27,5 +29,3 @@ public sealed class ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiExce
         }
     }
 }
-
-

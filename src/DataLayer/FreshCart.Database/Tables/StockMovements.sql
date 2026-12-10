@@ -18,9 +18,9 @@ CREATE TABLE dbo.StockMovements
     CONSTRAINT PK_StockMovements PRIMARY KEY NONCLUSTERED (Id),
     CONSTRAINT UQ_StockMovements_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_StockMovements_Inventory_InventoryId FOREIGN KEY (InventoryId) REFERENCES dbo.Inventory(Id),
-    CONSTRAINT FK_StockMovements_AspNetUsers_ChangedByUserId FOREIGN KEY (ChangedByUserId) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_StockMovements_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_StockMovements_AspNetUsers_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_StockMovements_AspNetUsers_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id)
+    CONSTRAINT FK_StockMovements_Users_ChangedByUserId FOREIGN KEY (ChangedByUserId) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_StockMovements_Users_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_StockMovements_Users_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_StockMovements_Users_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id)
 );
 

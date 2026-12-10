@@ -1,9 +1,11 @@
 CREATE PROCEDURE dbo.ProductPriceHistory_Create
+(
     @Id UNIQUEIDENTIFIER,
     @ProductVariantId UNIQUEIDENTIFIER,
-    @OldPrice DECIMAL(10,2) = NULL,
-    @NewPrice DECIMAL(10,2),
+    @OldPrice DECIMAL (10, 2)=NULL,
+    @NewPrice DECIMAL (10, 2),
     @ChangedByUserId UNIQUEIDENTIFIER
+)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -26,4 +28,4 @@ BEGIN
         @ChangedByUserId,
         @ChangedByUserId
     );
-END;
+END

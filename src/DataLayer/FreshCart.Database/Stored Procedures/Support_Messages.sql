@@ -1,8 +1,13 @@
 CREATE PROCEDURE dbo.Support_Messages
+(
     @CaseId UNIQUEIDENTIFIER
+)
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    DECLARE @IsDeleted BIT = 0;
+
     SELECT   Id,
              CaseId,
              AuthorUserId,
@@ -12,6 +17,6 @@ BEGIN
              CreatedOn
     FROM     dbo.SupportMessages
     WHERE    CaseId = @CaseId
-             AND IsDeleted = 0
+             AND IsDeleted = @IsDeleted
     ORDER BY CreatedOn DESC, InternalId DESC;
-END;
+END

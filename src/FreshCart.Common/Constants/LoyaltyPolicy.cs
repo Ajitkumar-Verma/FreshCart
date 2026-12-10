@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Constants;
-
 public static class LoyaltyPolicy
 {
     public const string Currency = "INR";

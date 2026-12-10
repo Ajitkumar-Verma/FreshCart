@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Operations;
-
 public sealed class ReadinessCheck
 {
     public string Key { get; set; } = string.Empty;

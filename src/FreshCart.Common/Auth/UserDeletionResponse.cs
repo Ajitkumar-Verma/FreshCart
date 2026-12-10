@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Auth;
-
 public sealed class UserDeletionResponse
 {
     public UserDeletionResponse(Guid userId, bool isDeleted)

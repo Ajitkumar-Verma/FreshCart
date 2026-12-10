@@ -18,10 +18,10 @@ CREATE TABLE dbo.RefreshTokens
     CONSTRAINT PK_RefreshTokens PRIMARY KEY NONCLUSTERED (Id),
     CONSTRAINT UQ_RefreshTokens_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT UQ_RefreshTokens_TokenHash UNIQUE (TokenHash),
-    CONSTRAINT FK_RefreshTokens_AspNetUsers_UserId FOREIGN KEY (UserId) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_RefreshTokens_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_RefreshTokens_AspNetUsers_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_RefreshTokens_AspNetUsers_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id)
+    CONSTRAINT FK_RefreshTokens_Users_UserId FOREIGN KEY (UserId) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_RefreshTokens_Users_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_RefreshTokens_Users_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_RefreshTokens_Users_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id)
 );
 GO
 

@@ -2,21 +2,37 @@ import { API_BASE_URL } from "../constants/api";
 
 export function assetUrl(value) {
   if (!value) return "";
-  try { const url = new URL(value, API_BASE_URL); return ["http:", "https:"].includes(url.protocol) ? url.href : ""; } catch { return ""; }
+  try {
+    const url = new URL(value, API_BASE_URL);
+    return ["http:", "https:"].includes(url.protocol) ? url.href : "";
+  } catch {
+    return "";
+  }
 }
 
 export function money(value, currency = "INR") {
-  try { return new Intl.NumberFormat("en-IN", { style: "currency", currency }).format(Number(value || 0)); }
-  catch { return `${currency} ${Number(value || 0).toFixed(2)}`; }
+  try {
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency,
+    }).format(Number(value || 0));
+  } catch {
+    return `${currency} ${Number(value || 0).toFixed(2)}`;
+  }
 }
 
 export function dateOnly(value) {
-  return value ? new Date(`${String(value).slice(0, 10)}T00:00:00`).toLocaleDateString() : "Not recorded";
+  return value
+    ? new Date(`${String(value).slice(0, 10)}T00:00:00`).toLocaleDateString()
+    : "Not recorded";
 }
 
 export function dateTime(value) {
   if (!value) return "Not recorded";
-  const utcValue = /T/.test(value) && !/(Z|[+-]\d{2}:\d{2})$/.test(value) ? `${value}Z` : value;
+  const utcValue =
+    /T/.test(value) && !/(Z|[+-]\d{2}:\d{2})$/.test(value)
+      ? `${value}Z`
+      : value;
   return new Date(utcValue).toLocaleString();
 }
 

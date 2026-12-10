@@ -1,8 +1,10 @@
 CREATE PROCEDURE dbo.Wishlist_Create
+(
     @WishlistId UNIQUEIDENTIFIER,
     @UserId UNIQUEIDENTIFIER,
-    @Name NVARCHAR(100),
+    @Name NVARCHAR (100),
     @CreatedBy UNIQUEIDENTIFIER
+)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -21,4 +23,4 @@ BEGIN
         @Name,
         @CreatedBy
     );
-END;
+END

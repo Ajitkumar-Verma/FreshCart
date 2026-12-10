@@ -1,6 +1,20 @@
-CREATE PROCEDURE dbo.Loyalty_Track @OrderId UNIQUEIDENTIFIER
+CREATE PROCEDURE dbo.Loyalty_Track
+(
+    @Id UNIQUEIDENTIFIER,
+    @OrderId UNIQUEIDENTIFIER
+)
 AS
 BEGIN
- SET NOCOUNT ON;
- INSERT dbo.LoyaltyOrderChecks(Id,OrderId) VALUES(@OrderId,@OrderId);
-END;
+    SET NOCOUNT ON;
+
+    INSERT INTO dbo.LoyaltyOrderChecks
+    (
+        Id,
+        OrderId
+    )
+    VALUES
+    (
+        @Id,
+        @OrderId
+    );
+END

@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Constants;
-
 public static class DevelopmentDiagnosticsPolicy
 {
     public const string DirectoryKey = "DevelopmentDiagnostics:Directory";

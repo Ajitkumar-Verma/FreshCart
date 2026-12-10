@@ -1,5 +1,4 @@
-﻿namespace FreshCart.Common.Constants;
-
+namespace FreshCart.Common.Constants;
 public static class AppRoles
 {
     public const string Customer = "Customer";

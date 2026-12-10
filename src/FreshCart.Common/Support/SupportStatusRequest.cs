@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Support;
-
 public sealed class SupportStatusRequest
 {
     [System.ComponentModel.DataAnnotations.Range(0, 1)]

@@ -1,6 +1,4 @@
-
 namespace FreshCart.Common.Tax;
-
 public sealed class OrderTaxLine : TaxAmounts
 {
     public Guid? ProductVariantId { get; set; }

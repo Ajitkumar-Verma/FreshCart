@@ -17,10 +17,10 @@ CREATE TABLE dbo.AuditLogs
     DeletedAt   DATETIME2(7) NULL,
     CONSTRAINT PK_AuditLogs PRIMARY KEY NONCLUSTERED (Id),
     CONSTRAINT UQ_AuditLogs_InternalId UNIQUE CLUSTERED (InternalId),
-    CONSTRAINT FK_AuditLogs_AspNetUsers_ActorUserId FOREIGN KEY (ActorUserId) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_AuditLogs_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_AuditLogs_AspNetUsers_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_AuditLogs_AspNetUsers_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id)
+    CONSTRAINT FK_AuditLogs_Users_ActorUserId FOREIGN KEY (ActorUserId) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_AuditLogs_Users_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_AuditLogs_Users_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_AuditLogs_Users_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id)
 );
 GO
 

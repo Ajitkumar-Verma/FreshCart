@@ -6,17 +6,13 @@ using FreshCart.IRepository.Marketplace;
 using FreshCart.IService.Catalog;
 
 namespace FreshCart.Service.Catalog;
-
-public sealed class ProductImageService(
-    IProductImageRepository images,
-    IProductRepository products,
-    IShopRepository shops,
-    IIdGenerator idGenerator) : IProductImageService
+public sealed class ProductImageService(IProductImageRepository images, IProductRepository products, IShopRepository shops, IUnitOfWork unitOfWork) : IProductImageService
 {
     public async Task<IReadOnlyList<ProductImage>> GetByProductAsync(Guid productId, CancellationToken cancellationToken = default)
     {
-        if (await products.GetByIdAsync(productId, cancellationToken) is null)
+        if (await products.GetByIdAsync(productId, cancellationToken)is null)
             throw new NotFoundAppException();
+
         return await images.GetByProductAsync(productId, cancellationToken);
     }
 
@@ -24,7 +20,8 @@ public sealed class ProductImageService(
     {
         await EnsureProductAccessAsync(productId, actorUserId, cancellationToken);
         Validate(request);
-        var image = Map(request, idGenerator.NewId(), productId);
+        var image = Map(request, unitOfWork.CreatePrimaryKey(), productId);
+
         return await images.CreateAsync(image, actorUserId, cancellationToken);
     }
 
@@ -32,8 +29,8 @@ public sealed class ProductImageService(
     {
         await EnsureProductAccessAsync(productId, actorUserId, cancellationToken);
         Validate(request);
-        return await images.UpdateAsync(Map(request, imageId, productId), actorUserId, cancellationToken)
-            ?? throw new NotFoundAppException();
+
+        return await images.UpdateAsync(Map(request, imageId, productId), actorUserId, cancellationToken) ?? throw new NotFoundAppException();
     }
 
     public async Task DeleteAsync(Guid productId, Guid imageId, Guid actorUserId, CancellationToken cancellationToken = default)
@@ -56,12 +53,15 @@ public sealed class ProductImageService(
             throw new ValidationAppException();
     }
 
-    private static ProductImage Map(ProductImageRequest request, Guid id, Guid productId) => new()
+    private static ProductImage Map(ProductImageRequest request, Guid id, Guid productId)
     {
-        Id = id,
-        ProductId = productId,
-        ImageUrl = request.ImageUrl.Trim(),
-        AltText = request.AltText?.Trim(),
-        SortOrder = request.SortOrder
-    };
+        return new()
+        {
+            Id = id,
+            ProductId = productId,
+            ImageUrl = request.ImageUrl.Trim(),
+            AltText = request.AltText?.Trim(),
+            SortOrder = request.SortOrder
+        };
+    }
 }

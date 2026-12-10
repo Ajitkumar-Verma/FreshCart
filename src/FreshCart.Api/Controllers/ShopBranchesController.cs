@@ -9,20 +9,20 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Manages shop locations and exposes active approved branches for delivery selection.</summary>
+/// <param name="branches">Branches.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 [Route(ApiRoutes.ShopBranches)]
-public sealed class ShopBranchesController(
-    IShopBranchService branches,
-    IErrorLocalizer localizer,
-    ILogger<ShopBranchesController> logger) : ApiControllerBase(localizer, logger)
+public sealed class ShopBranchesController(IShopBranchService branches, IErrorLocalizer localizer, ILogger<ShopBranchesController> logger) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists active branches for an approved shop.</summary>
     /// <param name="shopId">GUID of the shop.</param>
     /// <param name="cancellationToken">Cancels the branch query.</param>
     /// <response code="200">Returns active public branches.</response>
     /// <response code="500">The server could not retrieve branches.</response>
+    /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ShopBranch>>), StatusCodes.Status200OK)]
@@ -33,9 +33,18 @@ public sealed class ShopBranchesController(
         {
             return CreateSuccessResponse(await branches.GetPublicAsync(shopId, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Gets a branch for a user who manages its shop.</summary>
@@ -47,6 +56,7 @@ public sealed class ShopBranchesController(
     /// <response code="403">The caller cannot manage this shop.</response>
     /// <response code="404">The branch does not exist.</response>
     /// <response code="500">The server could not retrieve the branch.</response>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpGet(ApiRoutes.ShopBranchById)]
     [ProducesResponseType(typeof(ApiResponse<ShopBranch>), StatusCodes.Status200OK)]
@@ -60,9 +70,18 @@ public sealed class ShopBranchesController(
         {
             return CreateSuccessResponse(await branches.GetByIdAsync(shopId, branchId, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Creates a branch in a shop managed by the caller.</summary>
@@ -74,6 +93,7 @@ public sealed class ShopBranchesController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="403">The caller cannot manage this shop.</response>
     /// <response code="500">The server could not create the branch.</response>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpPost]
     [ProducesResponseType(typeof(ApiResponse<ShopBranch>), StatusCodes.Status201Created)]
@@ -86,14 +106,21 @@ public sealed class ShopBranchesController(
         try
         {
             var created = await branches.CreateAsync(shopId, request, GetActorId(), cancellationToken);
-            return CreatedAtAction(
-                nameof(GetById),
-                new { shopId, branchId = created.Id },
-                CreateSuccessEnvelope(created, StatusCodes.Status201Created));
+
+            return CreatedAtAction(nameof(GetById), new { shopId, branchId = created.Id }, CreateSuccessEnvelope(created, StatusCodes.Status201Created));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Updates a branch managed by the caller.</summary>
@@ -107,6 +134,7 @@ public sealed class ShopBranchesController(
     /// <response code="403">The caller cannot manage this shop.</response>
     /// <response code="404">The branch does not exist.</response>
     /// <response code="500">The server could not update the branch.</response>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpPut(ApiRoutes.ShopBranchById)]
     [ProducesResponseType(typeof(ApiResponse<ShopBranch>), StatusCodes.Status200OK)]
@@ -121,9 +149,18 @@ public sealed class ShopBranchesController(
         {
             return CreateSuccessResponse(await branches.UpdateAsync(shopId, branchId, request, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Soft-deletes a branch to preserve inventory and order history.</summary>
@@ -135,6 +172,7 @@ public sealed class ShopBranchesController(
     /// <response code="403">The caller cannot manage this shop.</response>
     /// <response code="404">The branch does not exist.</response>
     /// <response code="500">The server could not delete the branch.</response>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpDelete(ApiRoutes.ShopBranchById)]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
@@ -147,18 +185,27 @@ public sealed class ShopBranchesController(
         try
         {
             await branches.DeleteAsync(shopId, branchId, GetActorId(), cancellationToken);
+
             return CreateSuccessResponse(true);
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     private Guid GetActorId()
     {
         var subject = User.FindFirstValue(TokenClaimNames.Subject);
-        return Guid.TryParse(subject, out var actorId)
-            ? actorId
-            : throw new UnauthorizedAppException();
+
+        return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
     }
 }

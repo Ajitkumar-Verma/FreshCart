@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Constants;
-
 public static class ProductAlertPolicy
 {
     public const int MaximumSubscriptions = 100;

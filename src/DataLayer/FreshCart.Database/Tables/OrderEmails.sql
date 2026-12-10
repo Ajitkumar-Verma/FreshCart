@@ -26,12 +26,12 @@ CREATE TABLE dbo.OrderEmails
     DeletedAt DATETIME2(7) NULL,
     CONSTRAINT PK_OrderEmails PRIMARY KEY NONCLUSTERED (Id),
     CONSTRAINT UQ_OrderEmails_InternalId UNIQUE CLUSTERED (InternalId),
-    CONSTRAINT FK_OrderEmails_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_OrderEmails_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_OrderEmails_LastManualRetryBy FOREIGN KEY (LastManualRetryBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_OrderEmails_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_OrderEmails_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_OrderEmails_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_OrderEmails_LastManualRetryBy FOREIGN KEY (LastManualRetryBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_OrderEmails_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id),
     CONSTRAINT FK_OrderEmails_Orders FOREIGN KEY (OrderId) REFERENCES dbo.Orders(Id),
-    CONSTRAINT FK_OrderEmails_User FOREIGN KEY (UserId) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_OrderEmails_User FOREIGN KEY (UserId) REFERENCES dbo.Users(Id),
     CONSTRAINT CK_OrderEmails_Status CHECK (Status BETWEEN 0 AND 3)
 );
 GO

@@ -10,7 +10,6 @@ using System.Text;
 using System.Security.Cryptography;
 
 namespace FreshCart.Service.Auth;
-
 public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenService
 {
     public AuthResponse CreateToken(UserAccount user, IReadOnlyList<string> roles, Guid sessionId)
@@ -28,9 +27,8 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
             new(TokenClaimNames.SecurityStamp, user.SecurityStamp ?? string.Empty)
         };
         claims.AddRange(roles.Select(role => new Claim(TokenClaimNames.Role, role)));
-        var token = new JwtSecurityToken(settings.Issuer, settings.Audience, claims,
-            expires: expires,
-            signingCredentials: new SigningCredentials(new SymmetricSecurityKey(signingKey), SecurityAlgorithms.HmacSha256));
+        var token = new JwtSecurityToken(settings.Issuer, settings.Audience, claims, expires: expires, signingCredentials: new SigningCredentials(new SymmetricSecurityKey(signingKey), SecurityAlgorithms.HmacSha256));
+
         return new AuthResponse
         {
             UserId = user.Id,
@@ -52,4 +50,3 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(refreshToken)));
     }
 }
-

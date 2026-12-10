@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Constants;
-
 public static class OrderEmailPolicy
 {
     public const byte Pending = 0;
@@ -16,4 +15,3 @@ public static class OrderEmailPolicy
     public const int MaximumRetryExponent = 7;
     public const string OrdersPageFragment = "#orders";
 }
-

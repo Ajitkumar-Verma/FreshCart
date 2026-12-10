@@ -1,9 +1,11 @@
 CREATE PROCEDURE dbo.CartItem_Create
+(
     @ItemId UNIQUEIDENTIFIER,
     @CartId UNIQUEIDENTIFIER,
     @ProductVariantId UNIQUEIDENTIFIER,
-    @Quantity DECIMAL(10,3),
+    @Quantity DECIMAL (10, 3),
     @CreatedBy UNIQUEIDENTIFIER
+)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -24,4 +26,4 @@ BEGIN
         @Quantity,
         @CreatedBy
     );
-END;
+END

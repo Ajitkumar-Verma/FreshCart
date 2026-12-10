@@ -7,31 +7,31 @@ using FreshCart.IService.Catalog;
 using FreshCart.IService.Shopping;
 
 namespace FreshCart.Service.Shopping;
-
-public sealed class WishlistService(
-    IWishlistRepository wishlists,
-    IProductService products,
-    IIdGenerator idGenerator) : IWishlistService
+public sealed class WishlistService(IWishlistRepository wishlists, IProductService products, IUnitOfWork unitOfWork) : IWishlistService
 {
     public async Task<Wishlist> SetReminderAsync(Guid userId, Guid wishlistId, WishlistReminderRequest request, CancellationToken cancellationToken = default)
     {
         _ = await GetByIdAsync(userId, wishlistId, cancellationToken);
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        if (request.RepeatDays is < 1 or > 365 || !request.ReminderOn.HasValue && request.RepeatDays.HasValue
-            || request.ReminderOn.HasValue && (request.ReminderOn.Value < today.AddDays(-1) || request.ReminderOn.Value > today.AddDays(366))) throw new ValidationAppException();
+        if (request.RepeatDays is < 1 or > 365 || !request.ReminderOn.HasValue && request.RepeatDays.HasValue || request.ReminderOn.HasValue && (request.ReminderOn.Value < today.AddDays(-1) || request.ReminderOn.Value > today.AddDays(366)))
+            throw new ValidationAppException();
         await wishlists.SetReminderAsync(userId, wishlistId, request.ReminderOn, request.RepeatDays, null, false, cancellationToken);
+
         return await GetByIdAsync(userId, wishlistId, cancellationToken);
     }
 
     public async Task<Wishlist> CompleteReminderAsync(Guid userId, Guid wishlistId, WishlistReminderRequest request, CancellationToken cancellationToken = default)
     {
         var list = await GetByIdAsync(userId, wishlistId, cancellationToken);
-        if (!request.ReminderOn.HasValue) throw new ValidationAppException();
-        if (list.ReminderOn != request.ReminderOn) return list;
+        if (!request.ReminderOn.HasValue)
+            throw new ValidationAppException();
+        if (list.ReminderOn != request.ReminderOn)
+            return list;
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var basis = list.ReminderOn.Value > today ? list.ReminderOn.Value : today;
-        var next = list.RepeatDays.HasValue ? basis.AddDays(list.RepeatDays.Value) : (DateOnly?)null;
+        var next = list.RepeatDays.HasValue ? basis.AddDays(list.RepeatDays.Value) : (DateOnly? )null;
         await wishlists.SetReminderAsync(userId, wishlistId, next, list.RepeatDays, request.ReminderOn, true, cancellationToken);
+
         return await GetByIdAsync(userId, wishlistId, cancellationToken);
     }
 
@@ -43,17 +43,17 @@ public sealed class WishlistService(
     public async Task<Wishlist> CreateAsync(Guid userId, WishlistRequest request, CancellationToken cancellationToken = default)
     {
         var name = request.Name.Trim();
-        if (await wishlists.GetByNameAsync(userId, name, cancellationToken) is not null)
+        if (await wishlists.GetByNameAsync(userId, name, cancellationToken)is not null)
             throw new ConflictAppException(AppErrorCodes.WishlistNameExists);
-        var wishlistId = idGenerator.NewId();
+        var wishlistId = unitOfWork.CreatePrimaryKey();
         await wishlists.CreateAsync(wishlistId, userId, name, cancellationToken);
+
         return await GetByIdAsync(userId, wishlistId, cancellationToken);
     }
 
     public async Task<Wishlist> GetByIdAsync(Guid userId, Guid wishlistId, CancellationToken cancellationToken = default)
     {
-        return await wishlists.GetByIdAsync(userId, wishlistId, cancellationToken)
-            ?? throw new NotFoundAppException();
+        return await wishlists.GetByIdAsync(userId, wishlistId, cancellationToken) ?? throw new NotFoundAppException();
     }
 
     public async Task<Wishlist> UpdateAsync(Guid userId, Guid wishlistId, WishlistRequest request, CancellationToken cancellationToken = default)
@@ -64,6 +64,7 @@ public sealed class WishlistService(
         if (existing is not null && existing.Id != wishlistId)
             throw new ConflictAppException(AppErrorCodes.WishlistNameExists);
         await wishlists.UpdateAsync(userId, wishlistId, name, cancellationToken);
+
         return await GetByIdAsync(userId, wishlistId, cancellationToken);
     }
 
@@ -77,19 +78,19 @@ public sealed class WishlistService(
     public async Task<IReadOnlyList<WishlistItem>> GetItemsAsync(Guid userId, Guid wishlistId, CancellationToken cancellationToken = default)
     {
         _ = await GetByIdAsync(userId, wishlistId, cancellationToken);
+
         return await wishlists.GetItemsAsync(wishlistId, cancellationToken);
     }
 
     public async Task AddItemAsync(Guid userId, Guid wishlistId, Guid productId, CancellationToken cancellationToken = default)
     {
         _ = await GetByIdAsync(userId, wishlistId, cancellationToken);
-        _ = await products.GetByIdAsync(productId, cancellationToken)
-            ?? throw new NotFoundAppException();
+        _ = await products.GetByIdAsync(productId, cancellationToken) ?? throw new NotFoundAppException();
         var itemId = await wishlists.GetItemIdAsync(wishlistId, productId, cancellationToken);
         if (itemId.HasValue)
             await wishlists.RestoreItemAsync(wishlistId, productId, userId, cancellationToken);
         else
-            await wishlists.CreateItemAsync(idGenerator.NewId(), wishlistId, productId, userId, cancellationToken);
+            await wishlists.CreateItemAsync(unitOfWork.CreatePrimaryKey(), wishlistId, productId, userId, cancellationToken);
     }
 
     public async Task RemoveItemAsync(Guid userId, Guid wishlistId, Guid productId, CancellationToken cancellationToken = default)

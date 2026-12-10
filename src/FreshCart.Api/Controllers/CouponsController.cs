@@ -10,14 +10,13 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Validates coupons for customers and manages coupon records.</summary>
+/// <param name="coupons">Coupons.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 [Route(ApiRoutes.Coupons)]
-public sealed class CouponsController(
-    ICouponService coupons,
-    IErrorLocalizer localizer,
-    ILogger<CouponsController> logger) : ApiControllerBase(localizer, logger)
+public sealed class CouponsController(ICouponService coupons, IErrorLocalizer localizer, ILogger<CouponsController> logger) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists eligible offers for a selected direct-purchase variant without using the customer's cart.</summary>
     /// <param name="request">Selected product variant and quantity.</param>
@@ -27,6 +26,7 @@ public sealed class CouponsController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="404">The product is no longer publicly available.</response>
     /// <response code="500">Offers could not be loaded.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.CouponDirect)]
     [Authorize]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<CouponOffer>>), StatusCodes.Status200OK)]
@@ -39,11 +39,21 @@ public sealed class CouponsController(
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
             return CreateSuccessResponse(await coupons.GetDirectAvailableAsync(request, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Lists active coupons belonging to shops the authenticated actor can manage.</summary>
@@ -52,6 +62,7 @@ public sealed class CouponsController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="403">A shop-owner or platform-administrator role is required.</response>
     /// <response code="500">Coupons could not be loaded.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.CouponManaged)]
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.PlatformAdmin)]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Coupon>>), StatusCodes.Status200OK)]
@@ -63,11 +74,21 @@ public sealed class CouponsController(
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
             return CreateSuccessResponse(await coupons.GetManagedAsync(GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Lists offers eligible for the signed-in customer's cart or selected cart variants.</summary>
@@ -78,6 +99,7 @@ public sealed class CouponsController(
     /// <response code="409">A selected cart item was removed.</response>
     /// <response code="401">Authentication is required.</response>
     /// <response code="500">Offers could not be loaded.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.CouponAvailable)]
     [Authorize]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<CouponOffer>>), StatusCodes.Status200OK)]
@@ -90,11 +112,21 @@ public sealed class CouponsController(
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
             return CreateSuccessResponse(await coupons.GetAvailableAsync(GetActorId(), cancellationToken, Request.Query.ContainsKey("selectedProductVariantIds") ? selectedProductVariantIds ?? Array.Empty<Guid>() : null));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Lists coupon records for platform administration.</summary>
@@ -103,6 +135,7 @@ public sealed class CouponsController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="403">Platform administrator role is required.</response>
     /// <response code="500">Coupons could not be retrieved.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet]
     [Authorize(Roles = AppRoles.PlatformAdmin)]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Coupon>>), StatusCodes.Status200OK)]
@@ -115,9 +148,18 @@ public sealed class CouponsController(
         {
             return CreateSuccessResponse(await coupons.GetAllAsync(cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Validates a coupon for a subtotal and optional shop.</summary>
@@ -130,6 +172,7 @@ public sealed class CouponsController(
     /// <response code="404">Coupon was not found.</response>
     /// <response code="409">Coupon is expired, inactive, below minimum, or for another shop.</response>
     /// <response code="500">Coupon could not be validated.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.CouponValidate)]
     [AllowAnonymous]
     [ProducesResponseType(typeof(ApiResponse<Coupon>), StatusCodes.Status200OK)]
@@ -143,9 +186,18 @@ public sealed class CouponsController(
         {
             return CreateSuccessResponse(await coupons.ValidateAsync(code, subtotal, shopId, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Creates a platform coupon or a shop coupon for a managed shop.</summary>
@@ -157,6 +209,7 @@ public sealed class CouponsController(
     /// <response code="403">The caller cannot manage the requested coupon scope.</response>
     /// <response code="409">Coupon code already exists.</response>
     /// <response code="500">Coupon could not be created.</response>
+    /// <returns>The operation result.</returns>
     [HttpPost]
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.PlatformAdmin)]
     [ProducesResponseType(typeof(ApiResponse<Coupon>), StatusCodes.Status201Created)]
@@ -170,11 +223,21 @@ public sealed class CouponsController(
         try
         {
             var created = await coupons.CreateAsync(request, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), cancellationToken);
+
             return StatusCode(StatusCodes.Status201Created, CreateSuccessEnvelope(created, StatusCodes.Status201Created));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Updates a coupon record.</summary>
@@ -188,6 +251,7 @@ public sealed class CouponsController(
     /// <response code="404">Coupon was not found.</response>
     /// <response code="409">Coupon code already exists.</response>
     /// <response code="500">Coupon could not be updated.</response>
+    /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.CouponById)]
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.PlatformAdmin)]
     [ProducesResponseType(typeof(ApiResponse<Coupon>), StatusCodes.Status200OK)]
@@ -203,9 +267,18 @@ public sealed class CouponsController(
         {
             return CreateSuccessResponse(await coupons.UpdateAsync(couponId, request, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Soft-deletes a coupon.</summary>
@@ -216,6 +289,7 @@ public sealed class CouponsController(
     /// <response code="403">The caller cannot manage this coupon.</response>
     /// <response code="404">Coupon was not found.</response>
     /// <response code="500">Coupon could not be deleted.</response>
+    /// <returns>The operation result.</returns>
     [HttpDelete(ApiRoutes.CouponById)]
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.PlatformAdmin)]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
@@ -228,16 +302,27 @@ public sealed class CouponsController(
         try
         {
             await coupons.DeleteAsync(couponId, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), cancellationToken);
+
             return CreateSuccessResponse(true);
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     private Guid GetActorId()
     {
         var subject = User.FindFirstValue(TokenClaimNames.Subject);
+
         return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
     }
 }

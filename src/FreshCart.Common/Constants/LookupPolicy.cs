@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Constants;
-
 public static class LookupPolicy
 {
     public const int MinimumQueryLength = 2;

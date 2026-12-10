@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Catalog;
-
 public sealed class Category
 {
     public Guid Id { get; set; }

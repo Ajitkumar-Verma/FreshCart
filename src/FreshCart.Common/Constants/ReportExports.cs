@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Constants;
-
 public static class ReportExports
 {
     public const string Sales = "sales";

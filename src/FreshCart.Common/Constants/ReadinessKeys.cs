@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Constants;
-
 public static class ReadinessKeys
 {
     public const string IdentityIndexes = "identity_indexes";

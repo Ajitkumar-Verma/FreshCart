@@ -14,9 +14,9 @@ CREATE TABLE dbo.LoyaltyOrderChecks
     DeletedAt DATETIME2(7) NULL,
     CONSTRAINT PK_LoyaltyOrderChecks PRIMARY KEY NONCLUSTERED(Id),
     CONSTRAINT UQ_LoyaltyOrderChecks_InternalId UNIQUE CLUSTERED(InternalId),
-    CONSTRAINT FK_LoyaltyOrderChecks_CreatedBy FOREIGN KEY(CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_LoyaltyOrderChecks_UpdatedBy FOREIGN KEY(UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_LoyaltyOrderChecks_DeletedBy FOREIGN KEY(DeletedBy) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_LoyaltyOrderChecks_CreatedBy FOREIGN KEY(CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_LoyaltyOrderChecks_UpdatedBy FOREIGN KEY(UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_LoyaltyOrderChecks_DeletedBy FOREIGN KEY(DeletedBy) REFERENCES dbo.Users(Id),
     CONSTRAINT UQ_LoyaltyOrderChecks_Order UNIQUE(OrderId),
     CONSTRAINT FK_LoyaltyOrderChecks_Order FOREIGN KEY(OrderId) REFERENCES dbo.Orders(Id)
 );

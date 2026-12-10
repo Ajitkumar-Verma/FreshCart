@@ -9,8 +9,10 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Manages product GST configuration under shop management authorization.</summary>
+/// <param name="taxes">Taxes.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 [Authorize]
 [Route(ApiRoutes.ProductTax)]
@@ -25,6 +27,7 @@ public sealed class ProductTaxController(ITaxService taxes, IErrorLocalizer loca
     /// <response code="403">Shop management permission required.</response>
     /// <response code="404">The resource does not exist.</response>
     /// <response code="500">Tax settings could not be processed.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<ProductTaxSettings>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
@@ -37,11 +40,21 @@ public sealed class ProductTaxController(ITaxService taxes, IErrorLocalizer loca
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
             return CreateSuccessResponse(await taxes.GetProductAsync(productId, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Saves product GST settings for an authorized shop owner, manager or administrator.</summary>
@@ -54,6 +67,7 @@ public sealed class ProductTaxController(ITaxService taxes, IErrorLocalizer loca
     /// <response code="403">Shop management permission required.</response>
     /// <response code="404">The resource does not exist.</response>
     /// <response code="500">Tax settings could not be processed.</response>
+    /// <returns>The operation result.</returns>
     [HttpPut]
     [ProducesResponseType(typeof(ApiResponse<ProductTaxSettings>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
@@ -66,12 +80,25 @@ public sealed class ProductTaxController(ITaxService taxes, IErrorLocalizer loca
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
             return CreateSuccessResponse(await taxes.SetProductAsync(productId, request, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
-    private Guid GetActorId() => Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var id) ? id : throw new UnauthorizedAppException();
+    private Guid GetActorId()
+    {
+        return Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var id) ? id : throw new UnauthorizedAppException();
+    }
 }

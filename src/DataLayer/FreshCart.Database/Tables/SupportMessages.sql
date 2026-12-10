@@ -17,11 +17,11 @@ CREATE TABLE dbo.SupportMessages
     DeletedAt DATETIME2(7) NULL,
     CONSTRAINT PK_SupportMessages PRIMARY KEY NONCLUSTERED (Id),
     CONSTRAINT UQ_SupportMessages_InternalId UNIQUE CLUSTERED (InternalId),
-    CONSTRAINT FK_SupportMessages_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_SupportMessages_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_SupportMessages_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_SupportMessages_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_SupportMessages_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_SupportMessages_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id),
     CONSTRAINT FK_SupportMessages_Case FOREIGN KEY (CaseId) REFERENCES dbo.SupportCases(Id),
-    CONSTRAINT FK_SupportMessages_Author FOREIGN KEY (AuthorUserId) REFERENCES dbo.AspNetUsers(Id)
+    CONSTRAINT FK_SupportMessages_Author FOREIGN KEY (AuthorUserId) REFERENCES dbo.Users(Id)
 );
 GO
 CREATE INDEX IX_SupportMessages_Lookup ON dbo.SupportMessages(CaseId, CreatedOn) WHERE IsDeleted = 0;

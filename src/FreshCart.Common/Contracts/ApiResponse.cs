@@ -1,16 +1,8 @@
 namespace FreshCart.Common.Contracts;
-
 /// <summary>Consistent API response envelope for successful results and errors.</summary>
 public sealed class ApiResponse<T>
 {
-    public ApiResponse(
-        int status,
-        bool success,
-        string? code,
-        string message,
-        T? data,
-        string? traceId,
-        string? path)
+    public ApiResponse(int status, bool success, string? code, string message, T? data, string? traceId, string? path)
     {
         Status = status;
         Success = success;

@@ -3,9 +3,18 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT Id, ReviewId, ReporterUserId, Reason, Status, Resolution, CreatedOn, ReviewedOn
-    FROM dbo.ReviewReports
-    WHERE IsDeleted = 0
-      AND Status = 0
+    DECLARE @IsDeleted BIT = 0;
+
+    SELECT   Id,
+             ReviewId,
+             ReporterUserId,
+             Reason,
+             Status,
+             Resolution,
+             CreatedOn,
+             ReviewedOn
+    FROM     dbo.ReviewReports
+    WHERE    IsDeleted = @IsDeleted
+             AND Status = 0
     ORDER BY CreatedOn;
-END;
+END

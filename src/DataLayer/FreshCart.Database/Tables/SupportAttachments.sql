@@ -17,9 +17,9 @@ CREATE TABLE dbo.SupportAttachments
     DeletedAt DATETIME2(7) NULL,
     CONSTRAINT PK_SupportAttachments PRIMARY KEY NONCLUSTERED (Id),
     CONSTRAINT UQ_SupportAttachments_InternalId UNIQUE CLUSTERED (InternalId),
-    CONSTRAINT FK_SupportAttachments_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_SupportAttachments_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_SupportAttachments_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_SupportAttachments_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_SupportAttachments_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_SupportAttachments_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id),
     CONSTRAINT FK_SupportAttachments_Case FOREIGN KEY (CaseId) REFERENCES dbo.SupportCases(Id),
     CONSTRAINT FK_SupportAttachments_Message FOREIGN KEY (MessageId) REFERENCES dbo.SupportMessages(Id),
     CONSTRAINT CK_SupportAttachments_Size CHECK (DATALENGTH(Content) BETWEEN 1 AND 5242880)

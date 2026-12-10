@@ -7,13 +7,14 @@ using FreshCart.IRepository.Orders;
 using FreshCart.IService.Orders;
 
 namespace FreshCart.Service.Orders;
-
-public sealed class CheckoutAttemptService(IPurchaseReliabilityRepository attempts, IUnitOfWork unitOfWork, IIdGenerator ids) : ICheckoutAttemptService
+public sealed class CheckoutAttemptService(IPurchaseReliabilityRepository attempts, IUnitOfWork unitOfWork) : ICheckoutAttemptService
 {
     public async Task<CheckoutAttempt?> GetAsync(Guid userId, Guid requestId, string requestHash, CancellationToken cancellationToken = default)
     {
         var attempt = await attempts.GetAttemptAsync(userId, requestId, cancellationToken);
-        if (attempt is not null && attempt.RequestHash != requestHash) throw new ConflictAppException(AppErrorCodes.CheckoutRequestChanged);
+        if (attempt is not null && attempt.RequestHash != requestHash)
+            throw new ConflictAppException(AppErrorCodes.CheckoutRequestChanged);
+
         return attempt;
     }
 
@@ -26,8 +27,10 @@ public sealed class CheckoutAttemptService(IPurchaseReliabilityRepository attemp
             if (attempt?.State == CheckoutReliability.Completed)
             {
                 await unitOfWork.CommitAsync(cancellationToken);
+
                 return attempt;
             }
+
             if (attempt?.State == CheckoutReliability.Processing && attempt.LeaseUntil > DateTime.UtcNow)
                 throw new ConflictAppException(AppErrorCodes.CheckoutInProgress);
             if (attempt is not null && attempt.SnapshotHash != snapshotHash)
@@ -36,26 +39,39 @@ public sealed class CheckoutAttemptService(IPurchaseReliabilityRepository attemp
             {
                 attempt = new CheckoutAttempt
                 {
-                    Id = ids.NewId(), UserId = userId, RequestId = requestId, RequestHash = requestHash,
-                    SnapshotHash = snapshotHash, OrderId = ids.NewId(), Amount = quote.GrandTotal,
-                    CurrencyCode = quote.CurrencyCode, PaymentMethod = method, State = CheckoutReliability.Processing,
-                    LeaseId = ids.NewId(), LeaseUntil = DateTime.UtcNow.AddMinutes(CheckoutReliability.LeaseMinutes)
+                    Id = unitOfWork.CreatePrimaryKey(),
+                    UserId = userId,
+                    RequestId = requestId,
+                    RequestHash = requestHash,
+                    SnapshotHash = snapshotHash,
+                    OrderId = unitOfWork.CreatePrimaryKey(),
+                    Amount = quote.GrandTotal,
+                    CurrencyCode = quote.CurrencyCode,
+                    PaymentMethod = method,
+                    State = CheckoutReliability.Processing,
+                    LeaseId = unitOfWork.CreatePrimaryKey(),
+                    LeaseUntil = DateTime.UtcNow.AddMinutes(CheckoutReliability.LeaseMinutes)
                 };
                 await attempts.CreateAttemptAsync(attempt, cancellationToken);
             }
             else
             {
-                attempt.NeedsReconciliation = method == PaymentMethods.Razorpay &&
-                    (attempt.State == CheckoutReliability.Uncertain || attempt.State == CheckoutReliability.Processing);
-                attempt.LeaseId = ids.NewId();
+                attempt.NeedsReconciliation = method == PaymentMethods.Razorpay && (attempt.State == CheckoutReliability.Uncertain || attempt.State == CheckoutReliability.Processing);
+                attempt.LeaseId = unitOfWork.CreatePrimaryKey();
                 attempt.LeaseUntil = DateTime.UtcNow.AddMinutes(CheckoutReliability.LeaseMinutes);
                 attempt.State = CheckoutReliability.Processing;
                 await attempts.AcquireAttemptAsync(attempt, cancellationToken);
             }
+
             await unitOfWork.CommitAsync(cancellationToken);
+
             return attempt;
         }
-        catch { await unitOfWork.RollbackAsync(CancellationToken.None); throw; }
+        catch
+        {
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+            throw;
+        }
     }
 
     public async Task EnsureLeaseAsync(CheckoutAttempt attempt, CancellationToken cancellationToken = default)

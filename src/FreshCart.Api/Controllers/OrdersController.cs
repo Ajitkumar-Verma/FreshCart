@@ -11,16 +11,15 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Provides customer order history and cancellation workflows.</summary>
+/// <param name="orders">Orders.</param>
+/// <param name="directPurchases">Direct Purchases.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 [Authorize]
 [Route(ApiRoutes.Orders)]
-public sealed class OrdersController(
-    IOrderService orders,
-    IDirectPurchaseService directPurchases,
-    IErrorLocalizer localizer,
-    ILogger<OrdersController> logger) : ApiControllerBase(localizer, logger)
+public sealed class OrdersController(IOrderService orders, IDirectPurchaseService directPurchases, IErrorLocalizer localizer, ILogger<OrdersController> logger) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Searches customer orders by order number, customer name, email or purchased product name.</summary>
     /// <param name="request">Optional two to 160 character query or exact order ID; omit to list recent orders.</param>
@@ -30,6 +29,7 @@ public sealed class OrdersController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="403">Platform administrator access is required.</response>
     /// <response code="500">Orders could not be searched.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.OrderSearch)]
     [Authorize(Roles = AppRoles.PlatformAdmin)]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<OrderLookupResult>>), StatusCodes.Status200OK)]
@@ -42,11 +42,21 @@ public sealed class OrdersController(
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
             return CreateSuccessResponse(await orders.SearchAsync(request.Query, User.IsInRole(AppRoles.PlatformAdmin), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Gets payment status for an order owned by the current customer or visible to a platform administrator.</summary>
@@ -57,6 +67,7 @@ public sealed class OrdersController(
     /// <response code="403">The current customer does not own the order.</response>
     /// <response code="404">Order or payment was not found.</response>
     /// <response code="500">Payment status could not be retrieved.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.OrderPayment)]
     [ProducesResponseType(typeof(ApiResponse<PaymentRecord>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -69,9 +80,18 @@ public sealed class OrdersController(
         {
             return CreateSuccessResponse(await orders.GetPaymentAsync(orderId, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Records externally verified cash-on-delivery collection after an order is delivered.</summary>
@@ -85,6 +105,7 @@ public sealed class OrdersController(
     /// <response code="404">Order or payment was not found.</response>
     /// <response code="409">The order is not delivered or payment is no longer pending COD.</response>
     /// <response code="500">Payment could not be reconciled.</response>
+    /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.OrderCashPaymentConfirm)]
     [Authorize(Roles = AppRoles.PlatformAdmin)]
     [ProducesResponseType(typeof(ApiResponse<PaymentRecord>), StatusCodes.Status200OK)]
@@ -100,15 +121,25 @@ public sealed class OrdersController(
         {
             return CreateSuccessResponse(await orders.ConfirmCashPaymentAsync(orderId, request, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Verifies the Razorpay checkout signature and marks an owned order as paid.</summary>
     /// <param name="orderId">Order GUID.</param>
     /// <param name="request">Razorpay order, payment, and signature values returned by Checkout.</param>
     /// <param name="cancellationToken">Request cancellation token.</param>
+    /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.OrderRazorpayVerify)]
     [ProducesResponseType(typeof(ApiResponse<PaymentRecord>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -117,10 +148,22 @@ public sealed class OrdersController(
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> VerifyRazorpayPayment(Guid orderId, [FromBody] RazorpayVerificationRequest request, CancellationToken cancellationToken)
     {
-        try { return CreateSuccessResponse(await orders.ConfirmRazorpayPaymentAsync(orderId, request, GetActorId(), cancellationToken)); }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        try
+        {
+            return CreateSuccessResponse(await orders.ConfirmRazorpayPaymentAsync(orderId, request, GetActorId(), cancellationToken));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Creates an order from the authenticated customer's cart.</summary>
@@ -133,6 +176,7 @@ public sealed class OrdersController(
     /// <response code="409">Cart, stock, delivery coverage, coupon, or slot is no longer valid.</response>
     /// <response code="500">The order could not be created.</response>
     /// <response code="503">Online payment is not configured or its provider is unavailable.</response>
+    /// <returns>The operation result.</returns>
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status503ServiceUnavailable)]
     [HttpPost(ApiRoutes.Checkout)]
     [ProducesResponseType(typeof(ApiResponse<OrderSummary>), StatusCodes.Status201Created)]
@@ -146,14 +190,21 @@ public sealed class OrdersController(
         try
         {
             var created = await orders.CheckoutAsync(request, GetActorId(), cancellationToken);
-            return CreatedAtAction(
-                nameof(GetById),
-                new { orderId = created.Id },
-                CreateSuccessEnvelope(created, StatusCodes.Status201Created));
+
+            return CreatedAtAction(nameof(GetById), new { orderId = created.Id }, CreateSuccessEnvelope(created, StatusCodes.Status201Created));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Lists orders placed by the authenticated customer.</summary>
@@ -161,6 +212,7 @@ public sealed class OrdersController(
     /// <response code="200">Returns the customer's orders.</response>
     /// <response code="401">Authentication is required.</response>
     /// <response code="500">Orders could not be retrieved.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<OrderSummary>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -171,9 +223,18 @@ public sealed class OrdersController(
         {
             return CreateSuccessResponse(await orders.GetMineAsync(GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Gets an order owned by the current customer or visible to a platform administrator.</summary>
@@ -184,6 +245,7 @@ public sealed class OrdersController(
     /// <response code="403">The current customer does not own the order.</response>
     /// <response code="404">The order does not exist.</response>
     /// <response code="500">The order could not be retrieved.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.OrderById)]
     [ProducesResponseType(typeof(ApiResponse<OrderDetail>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -194,16 +256,20 @@ public sealed class OrdersController(
     {
         try
         {
-            return CreateSuccessResponse(await orders.GetByIdAsync(
-                orderId,
-                GetActorId(),
-                User.IsInRole(AppRoles.PlatformAdmin),
-                User.IsInRole(AppRoles.ShopOwner) || User.IsInRole(AppRoles.ShopStaff),
-                cancellationToken));
+            return CreateSuccessResponse(await orders.GetByIdAsync(orderId, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), User.IsInRole(AppRoles.ShopOwner) || User.IsInRole(AppRoles.ShopStaff), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Copies still-available products from a previous order into the current cart.</summary>
@@ -214,6 +280,7 @@ public sealed class OrdersController(
     /// <response code="403">The current user does not own the order.</response>
     /// <response code="404">The order does not exist.</response>
     /// <response code="500">The cart could not be updated.</response>
+    /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.OrderReorder)]
     [ProducesResponseType(typeof(ApiResponse<ReorderResult>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -226,9 +293,18 @@ public sealed class OrdersController(
         {
             return CreateSuccessResponse(await orders.ReorderAsync(orderId, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Cancels an order while it is new or confirmed.</summary>
@@ -239,6 +315,7 @@ public sealed class OrdersController(
     /// <response code="404">The order does not exist for this customer.</response>
     /// <response code="409">The order is too far along to cancel.</response>
     /// <response code="500">The order could not be cancelled.</response>
+    /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.OrderById + "/cancel")]
     [ProducesResponseType(typeof(ApiResponse<OrderDetail>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -251,9 +328,18 @@ public sealed class OrdersController(
         {
             return CreateSuccessResponse(await orders.CancelAsync(orderId, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Previews current checkout totals without placing an order.</summary>
@@ -265,6 +351,7 @@ public sealed class OrdersController(
     /// <response code="404">The customer's address is missing.</response>
     /// <response code="409">Cart, stock, delivery, or coupon is unavailable.</response>
     /// <response code="500">Preview could not be calculated.</response>
+    /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.CheckoutPreview)]
     [ProducesResponseType(typeof(ApiResponse<CheckoutQuote>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -278,11 +365,19 @@ public sealed class OrdersController(
         {
             return CreateSuccessResponse(await orders.PreviewAsync(request, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
-
 
     /// <summary>Gets server-priced item details for direct purchase without accessing the saved cart.</summary>
     /// <param name="request">Selected variant and quantity.</param>
@@ -292,6 +387,7 @@ public sealed class OrdersController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="404">The selected product is no longer publicly available.</response>
     /// <response code="500">The purchase operation could not be completed.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.DirectPurchaseItem)]
     [ProducesResponseType(typeof(ApiResponse<CartItem>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -303,11 +399,21 @@ public sealed class OrdersController(
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
             return CreateSuccessResponse(await directPurchases.GetItemAsync(request, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Previews a direct purchase without reserving stock or changing the saved cart.</summary>
@@ -319,6 +425,7 @@ public sealed class OrdersController(
     /// <response code="404">The selected product or customer address is missing.</response>
     /// <response code="409">Stock, delivery, or coupon availability has changed.</response>
     /// <response code="500">The purchase operation could not be completed.</response>
+    /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.DirectCheckoutPreview)]
     [ProducesResponseType(typeof(ApiResponse<CheckoutQuote>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -332,9 +439,18 @@ public sealed class OrdersController(
         {
             return CreateSuccessResponse(await orders.PreviewDirectAsync(request, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Places an order for the selected item while preserving the saved cart.</summary>
@@ -347,6 +463,7 @@ public sealed class OrdersController(
     /// <response code="409">Stock, delivery, or coupon availability has changed.</response>
     /// <response code="500">The purchase operation could not be completed.</response>
     /// <response code="503">Online payment is not configured or its provider is unavailable.</response>
+    /// <returns>The operation result.</returns>
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status503ServiceUnavailable)]
     [HttpPost(ApiRoutes.DirectCheckout)]
     [ProducesResponseType(typeof(ApiResponse<OrderSummary>), StatusCodes.Status201Created)]
@@ -360,17 +477,27 @@ public sealed class OrdersController(
         try
         {
             var created = await orders.CheckoutDirectAsync(request, GetActorId(), cancellationToken);
-            return CreatedAtAction(nameof(GetById), new { orderId = created.Id },
-                CreateSuccessEnvelope(created, StatusCodes.Status201Created));
+
+            return CreatedAtAction(nameof(GetById), new { orderId = created.Id }, CreateSuccessEnvelope(created, StatusCodes.Status201Created));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     private Guid GetActorId()
     {
         var subject = User.FindFirstValue(TokenClaimNames.Subject);
+
         return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
     }
 }

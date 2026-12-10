@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Constants;
-
 public static class PasswordPolicy
 {
     public const string TokenPurpose = "FreshCart.PasswordReset.v1";

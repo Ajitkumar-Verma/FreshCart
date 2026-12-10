@@ -6,12 +6,12 @@ using FreshCart.IRepository.Reports;
 using FreshCart.IService.Reports;
 
 namespace FreshCart.Service.Reports;
-
 public sealed class ReportService(IReportRepository reports, IShopRepository shops, FreshCart.IRepository.Auditing.IAuditLogRepository audit, FreshCart.Common.Persistence.IUnitOfWork unitOfWork, FreshCart.IRepository.Inventory.IInventoryRepository inventory, IShopBranchRepository branches) : IReportService
 {
     public Task<SalesSummary> GetPlatformSalesAsync(DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default)
     {
         ValidateRange(fromDate, toDate);
+
         return reports.GetPlatformSalesAsync(fromDate, toDate, cancellationToken);
     }
 
@@ -19,6 +19,7 @@ public sealed class ReportService(IReportRepository reports, IShopRepository sho
     {
         ValidateRange(fromDate, toDate);
         await EnsureCanManageShopAsync(shopId, actorUserId, cancellationToken);
+
         return await reports.GetShopSalesAsync(shopId, fromDate, toDate, cancellationToken);
     }
 
@@ -28,59 +29,98 @@ public sealed class ReportService(IReportRepository reports, IShopRepository sho
         if (take is < 1 or > 100)
             throw new ValidationAppException();
         await EnsureCanManageShopAsync(shopId, actorUserId, cancellationToken);
+
         return await reports.GetPopularProductsAsync(shopId, fromDate, toDate, take, cancellationToken);
     }
 
     public async Task<byte[]> ExportSummaryAsync(Guid? shopId, Guid actorUserId, bool isPlatformAdmin, string kind, DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default)
     {
         ValidateRange(fromDate, toDate);
-        if (kind is not (ReportExports.Sales or ReportExports.Products or ReportExports.Stock) || (!shopId.HasValue && kind != ReportExports.Sales)) throw new ValidationAppException();
-        if (shopId.HasValue) await EnsureCanManageShopAsync(shopId.Value, actorUserId, cancellationToken);
-        else if (!isPlatformAdmin) throw new ForbiddenAppException();
+        if (kind is not (ReportExports.Sales or ReportExports.Products or ReportExports.Stock) || (!shopId.HasValue && kind != ReportExports.Sales))
+            throw new ValidationAppException();
+        if (shopId.HasValue)
+            await EnsureCanManageShopAsync(shopId.Value, actorUserId, cancellationToken);
+        else if (!isPlatformAdmin)
+            throw new ForbiddenAppException();
         var name = shopId.HasValue ? (await shops.GetByIdAsync(shopId.Value, cancellationToken))?.Name ?? "Shop" : "Platform";
-        var rows = new List<object?[]> { new object?[] { "Scope", name, "From UTC inclusive", fromDate.ToString("yyyy-MM-dd"), "To UTC inclusive", toDate.ToString("yyyy-MM-dd"), "Generated UTC", DateTime.UtcNow.ToString("O") } };
+        var rows = new List<object? []>
+        {
+            new object? []
+            {
+                "Scope",
+                name,
+                "From UTC inclusive",
+                fromDate.ToString("yyyy-MM-dd"),
+                "To UTC inclusive",
+                toDate.ToString("yyyy-MM-dd"),
+                "Generated UTC",
+                DateTime.UtcNow.ToString("O")
+            }
+        };
         if (kind == ReportExports.Sales)
         {
             var sale = shopId.HasValue ? await reports.GetShopSalesAsync(shopId.Value, fromDate, toDate, cancellationToken) : await reports.GetPlatformSalesAsync(fromDate, toDate, cancellationToken);
-            rows.Add(new object?[] { "Currency", "Orders", "Items", "Delivery", "Discounts", "Gross total" });
-            rows.Add(new object?[] { sale.CurrencyCode ?? "Mixed / unspecified; no conversion", sale.OrderCount, sale.Subtotal, sale.DeliveryFees, sale.Discounts, sale.GrossTotal });
+            rows.Add(new object? [] { "Currency", "Orders", "Items", "Delivery", "Discounts", "Gross total" });
+            rows.Add(new object? [] { sale.CurrencyCode ?? "Mixed / unspecified; no conversion", sale.OrderCount, sale.Subtotal, sale.DeliveryFees, sale.Discounts, sale.GrossTotal });
         }
         else if (kind == ReportExports.Products)
         {
-            rows.Add(new object?[] { "Top products (up to 100)", "Unit", "Quantity", "Orders", "Sales total", "Currency" });
-            foreach (var item in await reports.GetPopularProductsAsync(shopId!.Value, fromDate, toDate, 100, cancellationToken)) rows.Add(new object?[] { item.ProductName, item.UnitName, item.QuantitySold, item.OrderCount, item.SalesTotal, item.CurrencyCode });
+            rows.Add(new object? [] { "Top products (up to 100)", "Unit", "Quantity", "Orders", "Sales total", "Currency" });
+            foreach (var item in await reports.GetPopularProductsAsync(shopId!.Value, fromDate, toDate, 100, cancellationToken))
+                rows.Add(new object? [] { item.ProductName, item.UnitName, item.QuantitySold, item.OrderCount, item.SalesTotal, item.CurrencyCode });
         }
         else
         {
-            rows.Add(new object?[] { "Current low stock snapshot; date filters do not apply", "Branch", "Product", "Pack", "Quantity", "Reorder threshold" });
+            rows.Add(new object? [] { "Current low stock snapshot; date filters do not apply", "Branch", "Product", "Pack", "Quantity", "Reorder threshold" });
             var branchNames = new Dictionary<Guid, string>();
             foreach (var item in await inventory.GetLowStockByShopAsync(shopId!.Value, cancellationToken))
             {
-                if (!branchNames.ContainsKey(item.ShopBranchId)) branchNames[item.ShopBranchId] = (await branches.GetByIdAsync(shopId.Value, item.ShopBranchId, cancellationToken))?.Name ?? "Dispatch branch";
-                rows.Add(new object?[] { "Stock", branchNames[item.ShopBranchId], item.ProductName, item.VariantName, item.QuantityOnHand, item.ReorderLevel });
+                if (!branchNames.ContainsKey(item.ShopBranchId))
+                    branchNames[item.ShopBranchId] = (await branches.GetByIdAsync(shopId.Value, item.ShopBranchId, cancellationToken))?.Name ?? "Dispatch branch";
+                rows.Add(new object? [] { "Stock", branchNames[item.ShopBranchId], item.ProductName, item.VariantName, item.QuantityOnHand, item.ReorderLevel });
             }
         }
+
         var content = ReportCsv.Render(rows);
         await audit.CreateAsync(actorUserId, "Export " + kind + " report", "Report", shopId?.ToString() ?? "Platform", $"UTC {fromDate:yyyy-MM-dd} through {toDate:yyyy-MM-dd}; data rows {rows.Count - 2}.", cancellationToken);
+
         return content;
     }
 
     public async Task<OperationsReport> GetOperationsAsync(Guid? shopId, Guid actorUserId, bool isPlatformAdmin, DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default)
     {
         ValidateRange(fromDate, toDate);
-        if (shopId.HasValue) await EnsureCanManageShopAsync(shopId.Value, actorUserId, cancellationToken);
-        else if (!isPlatformAdmin) throw new ForbiddenAppException();
+        if (shopId.HasValue)
+            await EnsureCanManageShopAsync(shopId.Value, actorUserId, cancellationToken);
+        else if (!isPlatformAdmin)
+            throw new ForbiddenAppException();
         await unitOfWork.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         try
         {
             var metrics = await reports.GetOperationsAsync(shopId, fromDate, toDate, cancellationToken);
             var amounts = await reports.GetOperationsMoneyAsync(shopId, fromDate, toDate, cancellationToken);
             var slots = await reports.GetSlotUtilizationAsync(shopId, fromDate, toDate, cancellationToken);
-            foreach (var slot in slots) slot.ReferenceUsagePercent = slot.ReferenceCapacity > 0 ? decimal.Round(slot.Bookings * 100m / slot.ReferenceCapacity, 2) : 0;
+            foreach (var slot in slots)
+                slot.ReferenceUsagePercent = slot.ReferenceCapacity > 0 ? decimal.Round(slot.Bookings * 100m / slot.ReferenceCapacity, 2) : 0;
             await unitOfWork.CommitAsync(cancellationToken);
-            return new OperationsReport { FromDate = fromDate.Date, ToDate = toDate.Date, GeneratedAtUtc = DateTime.UtcNow, PlatformScope = !shopId.HasValue, Metrics = metrics, Money = amounts, Slots = slots.Take(ReportExports.MaximumSlotRows).ToArray(), SlotsTruncated = slots.Count > ReportExports.MaximumSlotRows };
+
+            return new OperationsReport
+            {
+                FromDate = fromDate.Date,
+                ToDate = toDate.Date,
+                GeneratedAtUtc = DateTime.UtcNow,
+                PlatformScope = !shopId.HasValue,
+                Metrics = metrics,
+                Money = amounts,
+                Slots = slots.Take(ReportExports.MaximumSlotRows).ToArray(),
+                SlotsTruncated = slots.Count > ReportExports.MaximumSlotRows
+            };
         }
-        catch { await unitOfWork.RollbackAsync(CancellationToken.None); throw; }
+        catch
+        {
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+            throw;
+        }
     }
 
     public async Task<byte[]> ExportOperationsAsync(Guid? shopId, Guid actorUserId, bool isPlatformAdmin, DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default)
@@ -88,6 +128,7 @@ public sealed class ReportService(IReportRepository reports, IShopRepository sho
         var report = await GetOperationsAsync(shopId, actorUserId, isPlatformAdmin, fromDate, toDate, cancellationToken);
         var content = OperationsCsv.Render(report);
         await audit.CreateAsync(actorUserId, "Export operational report", "OperationsReport", shopId?.ToString() ?? "Platform", $"UTC {fromDate:yyyy-MM-dd} through {toDate:yyyy-MM-dd}; slot rows {report.Slots.Count}; truncated {report.SlotsTruncated}.", cancellationToken);
+
         return content;
     }
 

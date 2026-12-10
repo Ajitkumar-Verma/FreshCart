@@ -1,8 +1,13 @@
 CREATE PROCEDURE dbo.Return_Items
+(
     @OrderId UNIQUEIDENTIFIER
+)
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    DECLARE @IsDeleted BIT = 0;
+
     SELECT item.Id AS OrderItemId,
            variant.ProductId,
            item.ProductVariantId,
@@ -18,7 +23,7 @@ BEGIN
            INNER JOIN
            dbo.ShopOrders AS shipment
            ON shipment.Id = item.ShopOrderId
-              AND shipment.IsDeleted = 0
+              AND shipment.IsDeleted = @IsDeleted
            INNER JOIN
            dbo.Shops AS shop
            ON shop.Id = shipment.ShopId
@@ -26,5 +31,5 @@ BEGIN
            dbo.ProductVariants AS variant
            ON variant.Id = item.ProductVariantId
     WHERE  shipment.OrderId = @OrderId
-           AND item.IsDeleted = 0;
-END;
+           AND item.IsDeleted = @IsDeleted;
+END

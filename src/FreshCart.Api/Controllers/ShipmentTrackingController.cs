@@ -9,8 +9,10 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Manages manual shipment tracking within authorized shops.</summary>
+/// <param name="tracking">Tracking.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 [Authorize]
 [Route(ApiRoutes.ShipmentTracking)]
@@ -27,6 +29,7 @@ public sealed class ShipmentTrackingController(IShipmentTrackingService tracking
     /// <response code="404">Request cannot be processed or is not permitted.</response>
     /// <response code="409">Request cannot be processed or is not permitted.</response>
     /// <response code="500">Request cannot be processed or is not permitted.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<ShipmentTracking>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
@@ -41,11 +44,21 @@ public sealed class ShipmentTrackingController(IShipmentTrackingService tracking
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
             var actor = Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var id) ? id : throw new UnauthorizedAppException();
+
             return CreateSuccessResponse(await tracking.GetAsync(shopId, shopOrderId, actor, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Updates tracking metadata for an authorized shop shipment.</summary>
@@ -60,6 +73,7 @@ public sealed class ShipmentTrackingController(IShipmentTrackingService tracking
     /// <response code="404">Request cannot be processed or is not permitted.</response>
     /// <response code="409">Request cannot be processed or is not permitted.</response>
     /// <response code="500">Request cannot be processed or is not permitted.</response>
+    /// <returns>The operation result.</returns>
     [HttpPut]
     [ProducesResponseType(typeof(ApiResponse<ShipmentTracking>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
@@ -74,11 +88,20 @@ public sealed class ShipmentTrackingController(IShipmentTrackingService tracking
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
             var actor = Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var id) ? id : throw new UnauthorizedAppException();
+
             return CreateSuccessResponse(await tracking.SetAsync(shopId, shopOrderId, request, actor, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
-
 }

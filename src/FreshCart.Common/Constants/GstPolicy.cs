@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Constants;
-
 public static class GstPolicy
 {
     public const string StateCodePattern = "^(0[1-9]|[12][0-9]|3[0-8])$";
@@ -9,5 +8,8 @@ public static class GstPolicy
     public const decimal MaximumRate = 100m;
     public const string CurrencyCode = "INR";
     public const string DeliveryLineName = "Delivery";
-    public static bool UsesUtgst(string stateCode) => stateCode is "04" or "26" or "31" or "35" or "38";
+    public static bool UsesUtgst(string stateCode)
+    {
+        return stateCode is "04" or "26" or "31" or "35" or "38";
+    }
 }

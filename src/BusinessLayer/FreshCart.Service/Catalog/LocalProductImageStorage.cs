@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace FreshCart.Service.Catalog;
-
 public sealed class LocalProductImageStorage(IWebHostEnvironment environment, IOptions<ImageStorageOptions> options) : IProductImageStorage
 {
     private static readonly IReadOnlyDictionary<string, (string Extension, byte[] Signature)> Types = new Dictionary<string, (string, byte[])>(StringComparer.OrdinalIgnoreCase)
@@ -16,17 +15,12 @@ public sealed class LocalProductImageStorage(IWebHostEnvironment environment, IO
         ["image/gif"] = (".gif", [0x47, 0x49, 0x46, 0x38]),
         ["image/webp"] = (".webp", [0x52, 0x49, 0x46, 0x46])
     };
-
-    private readonly string root = Path.GetFullPath(Path.IsPathRooted(options.Value.Directory)
-        ? options.Value.Directory
-        : Path.Combine(environment.ContentRootPath, options.Value.Directory));
+    private readonly string root = Path.GetFullPath(Path.IsPathRooted(options.Value.Directory) ? options.Value.Directory : Path.Combine(environment.ContentRootPath, options.Value.Directory));
     private readonly long maximumBytes = Math.Clamp(options.Value.MaximumBytes, 1, 20 * 1024 * 1024);
-
     public async Task<StoredProductImage> StoreAsync(Stream content, string fileName, string contentType, CancellationToken cancellationToken = default)
     {
         if (!Types.TryGetValue(contentType, out var type) || content.CanSeek && (content.Length == 0 || content.Length > maximumBytes))
             throw new ValidationAppException();
-
         var id = Guid.NewGuid().ToString("N");
         var path = Path.Combine(root, id + type.Extension);
         Directory.CreateDirectory(root);
@@ -36,9 +30,9 @@ public sealed class LocalProductImageStorage(IWebHostEnvironment environment, IO
             {
                 var header = new byte[12];
                 var read = await content.ReadAsync(header.AsMemory(0, header.Length), cancellationToken);
-                var validHeader = read >= type.Signature.Length && header.AsSpan(0, type.Signature.Length).SequenceEqual(type.Signature) &&
-                    (!contentType.Equals("image/webp", StringComparison.OrdinalIgnoreCase) || read >= 12 && header.AsSpan(8, 4).SequenceEqual("WEBP"u8));
-                if (!validHeader) throw new ValidationAppException();
+                var validHeader = read >= type.Signature.Length && header.AsSpan(0, type.Signature.Length).SequenceEqual(type.Signature) && (!contentType.Equals("image/webp", StringComparison.OrdinalIgnoreCase) || read >= 12 && header.AsSpan(8, 4).SequenceEqual("WEBP"u8));
+                if (!validHeader)
+                    throw new ValidationAppException();
                 await output.WriteAsync(header.AsMemory(0, read), cancellationToken);
                 var buffer = new byte[81920];
                 long total = read;
@@ -46,16 +40,19 @@ public sealed class LocalProductImageStorage(IWebHostEnvironment environment, IO
                 while ((count = await content.ReadAsync(buffer, cancellationToken)) > 0)
                 {
                     total += count;
-                    if (total > maximumBytes) throw new ValidationAppException();
+                    if (total > maximumBytes)
+                        throw new ValidationAppException();
                     await output.WriteAsync(buffer.AsMemory(0, count), cancellationToken);
                 }
             }
         }
         catch
         {
-            if (File.Exists(path)) File.Delete(path);
+            if (File.Exists(path))
+                File.Delete(path);
             throw;
         }
+
         return new StoredProductImage
         {
             Url = $"/uploads/{Path.GetFileName(path)}",
@@ -69,8 +66,10 @@ public sealed class LocalProductImageStorage(IWebHostEnvironment environment, IO
         {
             var fileName = Path.GetFileName(url);
             var path = Path.Combine(root, fileName);
-            if (File.Exists(path)) File.Delete(path);
+            if (File.Exists(path))
+                File.Delete(path);
         }
+
         return Task.CompletedTask;
     }
 }

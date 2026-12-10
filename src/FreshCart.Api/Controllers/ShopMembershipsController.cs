@@ -10,15 +10,14 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Manages staff assigned to a shop.</summary>
+/// <param name="memberships">Memberships.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
 [Route(ApiRoutes.ShopMemberships)]
-public sealed class ShopMembershipsController(
-    IShopMembershipService memberships,
-    IErrorLocalizer localizer,
-    ILogger<ShopMembershipsController> logger) : ApiControllerBase(localizer, logger)
+public sealed class ShopMembershipsController(IShopMembershipService memberships, IErrorLocalizer localizer, ILogger<ShopMembershipsController> logger) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Finds existing active accounts by name or email for adding to this shop's team.</summary>
     /// <param name="shopId">Shop whose owner, manager or administrator is searching.</param>
@@ -29,6 +28,7 @@ public sealed class ShopMembershipsController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="403">Shop membership management access is required.</response>
     /// <response code="500">Accounts could not be searched.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.ShopMemberCandidates)]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ShopMemberCandidate>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -40,11 +40,21 @@ public sealed class ShopMembershipsController(
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
             return CreateSuccessResponse(await memberships.SearchCandidatesAsync(shopId, request.Query, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Lists active shop memberships.</summary>
@@ -54,6 +64,7 @@ public sealed class ShopMembershipsController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="403">Only the shop owner, a shop manager, or platform admin can manage staff.</response>
     /// <response code="500">Memberships could not be read.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ShopMembership>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -65,9 +76,18 @@ public sealed class ShopMembershipsController(
         {
             return CreateSuccessResponse(await memberships.GetByShopAsync(shopId, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Adds a user as a shop staff member.</summary>
@@ -80,6 +100,7 @@ public sealed class ShopMembershipsController(
     /// <response code="403">Only the shop owner, a shop manager, or platform admin can manage staff.</response>
     /// <response code="409">The user is already assigned to this shop.</response>
     /// <response code="500">Membership could not be created.</response>
+    /// <returns>The operation result.</returns>
     [HttpPost]
     [ProducesResponseType(typeof(ApiResponse<ShopMembership>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -92,11 +113,21 @@ public sealed class ShopMembershipsController(
         try
         {
             var created = await memberships.AddAsync(shopId, request, GetActorId(), cancellationToken);
+
             return StatusCode(StatusCodes.Status201Created, CreateSuccessEnvelope(created, StatusCodes.Status201Created));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Changes the role of one shop member.</summary>
@@ -110,6 +141,7 @@ public sealed class ShopMembershipsController(
     /// <response code="403">Only the shop owner, a shop manager, or platform admin can manage staff.</response>
     /// <response code="404">Membership does not exist.</response>
     /// <response code="500">Membership could not be updated.</response>
+    /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.ShopMembershipById)]
     [ProducesResponseType(typeof(ApiResponse<ShopMembership>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -123,9 +155,18 @@ public sealed class ShopMembershipsController(
         {
             return CreateSuccessResponse(await memberships.UpdateAsync(shopId, membershipId, request, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Deactivates a shop member while preserving its audit history.</summary>
@@ -137,6 +178,7 @@ public sealed class ShopMembershipsController(
     /// <response code="403">Only the shop owner, a shop manager, or platform admin can manage staff.</response>
     /// <response code="404">Membership does not exist.</response>
     /// <response code="500">Membership could not be deactivated.</response>
+    /// <returns>The operation result.</returns>
     [HttpDelete(ApiRoutes.ShopMembershipById)]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -148,16 +190,27 @@ public sealed class ShopMembershipsController(
         try
         {
             await memberships.DeleteAsync(shopId, membershipId, GetActorId(), cancellationToken);
+
             return CreateSuccessResponse(true);
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     private Guid GetActorId()
     {
         var subject = User.FindFirstValue(TokenClaimNames.Subject);
+
         return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
     }
 }

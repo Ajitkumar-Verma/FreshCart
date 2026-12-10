@@ -23,7 +23,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FreshCart.Service;
-
 public static class DependencyInjection
 {
     public static IServiceCollection AddFreshCartServices(this IServiceCollection services)
@@ -77,6 +76,7 @@ public static class DependencyInjection
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IPasswordHasher<UserAccount>, PasswordHasher<UserAccount>>();
+
         return services;
     }
 }

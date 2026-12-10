@@ -9,19 +9,19 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Provides storefront shop discovery and shop-owner administration.</summary>
+/// <param name="shops">Shops.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 [Route(ApiRoutes.Shops)]
-public sealed class ShopsController(
-    IShopService shops,
-    IErrorLocalizer localizer,
-    ILogger<ShopsController> logger) : ApiControllerBase(localizer, logger)
+public sealed class ShopsController(IShopService shops, IErrorLocalizer localizer, ILogger<ShopsController> logger) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists active approved shops.</summary>
     /// <param name="cancellationToken">Cancels the shop query.</param>
     /// <response code="200">Returns approved shops.</response>
     /// <response code="500">The server could not retrieve shops.</response>
+    /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Shop>>), StatusCodes.Status200OK)]
@@ -32,9 +32,18 @@ public sealed class ShopsController(
         {
             return CreateSuccessResponse(await shops.GetApprovedAsync(cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Lists shops the authenticated user owns or manages.</summary>
@@ -42,6 +51,7 @@ public sealed class ShopsController(
     /// <response code="200">Returns the user's managed shops.</response>
     /// <response code="401">Authentication is required.</response>
     /// <response code="500">The server could not retrieve shops.</response>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpGet(ApiRoutes.ShopsMine)]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Shop>>), StatusCodes.Status200OK)]
@@ -54,9 +64,18 @@ public sealed class ShopsController(
         {
             return CreateSuccessResponse(await shops.GetManagedAsync(GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Gets a shop managed by the authenticated user.</summary>
@@ -67,6 +86,7 @@ public sealed class ShopsController(
     /// <response code="403">The caller cannot manage this shop.</response>
     /// <response code="404">The shop does not exist.</response>
     /// <response code="500">The server could not retrieve the shop.</response>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpGet(ApiRoutes.ShopById)]
     [ProducesResponseType(typeof(ApiResponse<Shop>), StatusCodes.Status200OK)]
@@ -80,9 +100,18 @@ public sealed class ShopsController(
         {
             return CreateSuccessResponse(await shops.GetManagedByIdAsync(shopId, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Creates a shop that requires platform approval before appearing in storefronts.</summary>
@@ -94,6 +123,7 @@ public sealed class ShopsController(
     /// <response code="403">The caller is not permitted to create a shop.</response>
     /// <response code="409">The shop slug is already in use.</response>
     /// <response code="500">The server could not create the shop.</response>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.PlatformAdmin)]
     [HttpPost]
     [ProducesResponseType(typeof(ApiResponse<Shop>), StatusCodes.Status201Created)]
@@ -107,14 +137,21 @@ public sealed class ShopsController(
         try
         {
             var created = await shops.CreateAsync(request, GetActorId(), cancellationToken);
-            return CreatedAtAction(
-                nameof(GetById),
-                new { shopId = created.Id },
-                CreateSuccessEnvelope(created, StatusCodes.Status201Created));
+
+            return CreatedAtAction(nameof(GetById), new { shopId = created.Id }, CreateSuccessEnvelope(created, StatusCodes.Status201Created));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Updates the profile of a shop managed by the authenticated user.</summary>
@@ -128,6 +165,7 @@ public sealed class ShopsController(
     /// <response code="404">The shop does not exist.</response>
     /// <response code="409">The shop slug is already in use.</response>
     /// <response code="500">The server could not update the shop.</response>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpPut(ApiRoutes.ShopById)]
     [ProducesResponseType(typeof(ApiResponse<Shop>), StatusCodes.Status200OK)]
@@ -143,9 +181,18 @@ public sealed class ShopsController(
         {
             return CreateSuccessResponse(await shops.UpdateAsync(shopId, request, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Approves, suspends, or returns a shop to pending approval.</summary>
@@ -158,6 +205,7 @@ public sealed class ShopsController(
     /// <response code="403">The caller is not a platform administrator.</response>
     /// <response code="404">The shop does not exist.</response>
     /// <response code="500">The server could not update the status.</response>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.PlatformAdmin)]
     [HttpPut(ApiRoutes.ShopStatus)]
     [ProducesResponseType(typeof(ApiResponse<Shop>), StatusCodes.Status200OK)]
@@ -172,9 +220,18 @@ public sealed class ShopsController(
         {
             return CreateSuccessResponse(await shops.SetStatusAsync(shopId, request.Status, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Sets the platform commission percentage for one shop.</summary>
@@ -187,6 +244,7 @@ public sealed class ShopsController(
     /// <response code="403">Platform administrator access is required.</response>
     /// <response code="404">The shop does not exist.</response>
     /// <response code="500">The fee could not be updated.</response>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.PlatformAdmin)]
     [HttpPut(ApiRoutes.ShopPlatformFee)]
     [ProducesResponseType(typeof(ApiResponse<Shop>), StatusCodes.Status200OK)]
@@ -201,9 +259,18 @@ public sealed class ShopsController(
         {
             return CreateSuccessResponse(await shops.SetPlatformFeeAsync(shopId, request.PlatformFeePercent, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Soft-deletes a shop managed by the authenticated user.</summary>
@@ -214,6 +281,7 @@ public sealed class ShopsController(
     /// <response code="403">The caller cannot manage this shop.</response>
     /// <response code="404">The shop does not exist.</response>
     /// <response code="500">The server could not delete the shop.</response>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpDelete(ApiRoutes.ShopById)]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
@@ -226,18 +294,27 @@ public sealed class ShopsController(
         try
         {
             await shops.DeleteAsync(shopId, GetActorId(), cancellationToken);
+
             return CreateSuccessResponse(true);
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     private Guid GetActorId()
     {
         var subject = User.FindFirstValue(TokenClaimNames.Subject);
-        return Guid.TryParse(subject, out var actorId)
-            ? actorId
-            : throw new UnauthorizedAppException();
+
+        return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
     }
 }

@@ -5,7 +5,6 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace FreshCart.Service.Notifications;
-
 public sealed class OrderEmailWorker(IServiceScopeFactory scopes, ILogger<OrderEmailWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -19,7 +18,7 @@ public sealed class OrderEmailWorker(IServiceScopeFactory scopes, ILogger<OrderE
                 if (await notifications.DispatchNextAsync(stoppingToken))
                     continue;
             }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            catch (OperationCanceledException)when (stoppingToken.IsCancellationRequested)
             {
                 break;
             }
@@ -32,11 +31,10 @@ public sealed class OrderEmailWorker(IServiceScopeFactory scopes, ILogger<OrderE
             {
                 await Task.Delay(TimeSpan.FromSeconds(OrderEmailPolicy.PollSeconds), stoppingToken);
             }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            catch (OperationCanceledException)when (stoppingToken.IsCancellationRequested)
             {
                 break;
             }
         }
     }
 }
-

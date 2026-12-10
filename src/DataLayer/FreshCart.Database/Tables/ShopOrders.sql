@@ -25,9 +25,9 @@ CREATE TABLE dbo.ShopOrders
     CONSTRAINT FK_ShopOrders_Shops_ShopId FOREIGN KEY (ShopId) REFERENCES dbo.Shops(Id),
     CONSTRAINT FK_ShopOrders_ShopBranches_ShopBranchId FOREIGN KEY (ShopBranchId) REFERENCES dbo.ShopBranches(Id),
     CONSTRAINT FK_ShopOrders_DeliverySlots_DeliverySlotId FOREIGN KEY (DeliverySlotId) REFERENCES dbo.DeliverySlots(Id),
-    CONSTRAINT FK_ShopOrders_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_ShopOrders_AspNetUsers_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_ShopOrders_AspNetUsers_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id)
+    CONSTRAINT FK_ShopOrders_Users_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_ShopOrders_Users_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_ShopOrders_Users_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id)
 );
 GO
 

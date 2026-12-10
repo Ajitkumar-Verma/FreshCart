@@ -9,8 +9,10 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Applies configured return eligibility and authorized physical-return workflows.</summary>
+/// <param name="returns">Returns.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 [Authorize]
 public sealed class ReturnsController(IReturnService returns, IErrorLocalizer localizer, ILogger<ReturnsController> logger) : ApiControllerBase(localizer, logger)
@@ -25,6 +27,7 @@ public sealed class ReturnsController(IReturnService returns, IErrorLocalizer lo
     /// <response code="404">Request invalid, unavailable, unauthorized or could not be processed.</response>
     /// <response code="409">Request invalid, unavailable, unauthorized or could not be processed.</response>
     /// <response code="500">Request invalid, unavailable, unauthorized or could not be processed.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.ReturnPolicy)]
     [ProducesResponseType(typeof(ApiResponse<ReturnPolicy>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
@@ -39,11 +42,21 @@ public sealed class ReturnsController(IReturnService returns, IErrorLocalizer lo
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
             var actor = Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var id) ? id : throw new UnauthorizedAppException();
+
             return CreateSuccessResponse(await returns.GetPolicyAsync(shopId, actor, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Saves explicit return policy under owner or Manager authorization.</summary>
@@ -57,6 +70,7 @@ public sealed class ReturnsController(IReturnService returns, IErrorLocalizer lo
     /// <response code="404">Request invalid, unavailable, unauthorized or could not be processed.</response>
     /// <response code="409">Request invalid, unavailable, unauthorized or could not be processed.</response>
     /// <response code="500">Request invalid, unavailable, unauthorized or could not be processed.</response>
+    /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.ReturnPolicy)]
     [ProducesResponseType(typeof(ApiResponse<ReturnPolicy>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
@@ -71,11 +85,21 @@ public sealed class ReturnsController(IReturnService returns, IErrorLocalizer lo
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
             var actor = Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var id) ? id : throw new UnauthorizedAppException();
+
             return CreateSuccessResponse(await returns.SetPolicyAsync(shopId, request, actor, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Reads owned order return requests and current item eligibility.</summary>
@@ -88,6 +112,7 @@ public sealed class ReturnsController(IReturnService returns, IErrorLocalizer lo
     /// <response code="404">Request invalid, unavailable, unauthorized or could not be processed.</response>
     /// <response code="409">Request invalid, unavailable, unauthorized or could not be processed.</response>
     /// <response code="500">Request invalid, unavailable, unauthorized or could not be processed.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.CustomerReturns)]
     [ProducesResponseType(typeof(ApiResponse<ReturnOverview>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
@@ -102,11 +127,21 @@ public sealed class ReturnsController(IReturnService returns, IErrorLocalizer lo
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
             var actor = Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var id) ? id : throw new UnauthorizedAppException();
+
             return CreateSuccessResponse(await returns.GetMineAsync(orderId, actor, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Requests a return for a delivered, eligible purchased quantity.</summary>
@@ -120,6 +155,7 @@ public sealed class ReturnsController(IReturnService returns, IErrorLocalizer lo
     /// <response code="404">Request invalid, unavailable, unauthorized or could not be processed.</response>
     /// <response code="409">Request invalid, unavailable, unauthorized or could not be processed.</response>
     /// <response code="500">Request invalid, unavailable, unauthorized or could not be processed.</response>
+    /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.CustomerReturns)]
     [ProducesResponseType(typeof(ApiResponse<ReturnRecord>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
@@ -134,11 +170,21 @@ public sealed class ReturnsController(IReturnService returns, IErrorLocalizer lo
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
             var actor = Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var id) ? id : throw new UnauthorizedAppException();
+
             return CreateSuccessResponse(await returns.RequestAsync(orderId, request, actor, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Lists return requests for an authorized shop.</summary>
@@ -151,6 +197,7 @@ public sealed class ReturnsController(IReturnService returns, IErrorLocalizer lo
     /// <response code="404">Request invalid, unavailable, unauthorized or could not be processed.</response>
     /// <response code="409">Request invalid, unavailable, unauthorized or could not be processed.</response>
     /// <response code="500">Request invalid, unavailable, unauthorized or could not be processed.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.ShopReturns)]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ReturnRecord>>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
@@ -165,11 +212,21 @@ public sealed class ReturnsController(IReturnService returns, IErrorLocalizer lo
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
             var actor = Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var id) ? id : throw new UnauthorizedAppException();
+
             return CreateSuccessResponse(await returns.GetShopAsync(shopId, actor, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Reviews or receives a return and links a pending refund when money is refundable.</summary>
@@ -184,6 +241,7 @@ public sealed class ReturnsController(IReturnService returns, IErrorLocalizer lo
     /// <response code="404">Request invalid, unavailable, unauthorized or could not be processed.</response>
     /// <response code="409">Request invalid, unavailable, unauthorized or could not be processed.</response>
     /// <response code="500">Request invalid, unavailable, unauthorized or could not be processed.</response>
+    /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.ReturnById)]
     [ProducesResponseType(typeof(ApiResponse<ReturnRecord>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
@@ -198,11 +256,21 @@ public sealed class ReturnsController(IReturnService returns, IErrorLocalizer lo
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
             var actor = Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var id) ? id : throw new UnauthorizedAppException();
+
             return CreateSuccessResponse(await returns.UpdateAsync(shopId, returnId, request, actor, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Requests the owned received return refund without duplicating an existing refund link.</summary>
@@ -216,6 +284,7 @@ public sealed class ReturnsController(IReturnService returns, IErrorLocalizer lo
     /// <response code="404">Request invalid, unavailable, unauthorized or could not be processed.</response>
     /// <response code="409">Request invalid, unavailable, unauthorized or could not be processed.</response>
     /// <response code="500">Request invalid, unavailable, unauthorized or could not be processed.</response>
+    /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.ReturnRefund)]
     [ProducesResponseType(typeof(ApiResponse<ReturnRecord>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
@@ -230,11 +299,20 @@ public sealed class ReturnsController(IReturnService returns, IErrorLocalizer lo
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
             var actor = Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var id) ? id : throw new UnauthorizedAppException();
+
             return CreateSuccessResponse(await returns.RequestRefundAsync(orderId, returnId, actor, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
-
 }

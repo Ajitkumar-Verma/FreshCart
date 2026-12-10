@@ -9,21 +9,21 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Manages notifications for the authenticated user.</summary>
+/// <param name="notifications">Notifications.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 [Authorize]
 [Route(ApiRoutes.Notifications)]
-public sealed class NotificationsController(
-    INotificationService notifications,
-    IErrorLocalizer localizer,
-    ILogger<NotificationsController> logger) : ApiControllerBase(localizer, logger)
+public sealed class NotificationsController(INotificationService notifications, IErrorLocalizer localizer, ILogger<NotificationsController> logger) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists notifications owned by the current user.</summary>
     /// <param name="cancellationToken">Request cancellation token.</param>
     /// <response code="200">Returns the user's active notifications.</response>
     /// <response code="401">Authentication is required.</response>
     /// <response code="500">Notifications could not be retrieved.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<UserNotification>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -34,9 +34,18 @@ public sealed class NotificationsController(
         {
             return CreateSuccessResponse(await notifications.GetMineAsync(GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Marks an owned notification as read.</summary>
@@ -46,6 +55,7 @@ public sealed class NotificationsController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="404">An owned notification was not found.</response>
     /// <response code="500">Notification could not be updated.</response>
+    /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.NotificationRead)]
     [ProducesResponseType(typeof(ApiResponse<UserNotification>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -57,9 +67,18 @@ public sealed class NotificationsController(
         {
             return CreateSuccessResponse(await notifications.MarkReadAsync(notificationId, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Soft-deletes an owned notification.</summary>
@@ -69,6 +88,7 @@ public sealed class NotificationsController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="404">An owned notification was not found.</response>
     /// <response code="500">Notification could not be deleted.</response>
+    /// <returns>The operation result.</returns>
     [HttpDelete(ApiRoutes.NotificationById)]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -79,16 +99,27 @@ public sealed class NotificationsController(
         try
         {
             await notifications.DeleteAsync(notificationId, GetActorId(), cancellationToken);
+
             return CreateSuccessResponse(true);
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     private Guid GetActorId()
     {
         var subject = User.FindFirstValue(TokenClaimNames.Subject);
+
         return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
     }
 }

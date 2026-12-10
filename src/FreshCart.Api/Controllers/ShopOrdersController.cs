@@ -9,15 +9,14 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Allows shop staff to view and fulfill orders assigned to their shop.</summary>
+/// <param name="orders">Orders.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
 [Route(ApiRoutes.ShopOrders)]
-public sealed class ShopOrdersController(
-    IOrderService orders,
-    IErrorLocalizer localizer,
-    ILogger<ShopOrdersController> logger) : ApiControllerBase(localizer, logger)
+public sealed class ShopOrdersController(IOrderService orders, IErrorLocalizer localizer, ILogger<ShopOrdersController> logger) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists the orders assigned to the selected shop.</summary>
     /// <param name="shopId">Shop GUID.</param>
@@ -26,6 +25,7 @@ public sealed class ShopOrdersController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="403">The caller cannot manage this shop.</response>
     /// <response code="500">Shop orders could not be retrieved.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ShopOrderSummary>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -37,9 +37,18 @@ public sealed class ShopOrdersController(
         {
             return CreateSuccessResponse(await orders.GetShopOrdersAsync(shopId, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Updates fulfillment state for one shop order.</summary>
@@ -54,6 +63,7 @@ public sealed class ShopOrdersController(
     /// <response code="404">The shop order does not exist.</response>
     /// <response code="409">The requested transition is not allowed.</response>
     /// <response code="500">The status could not be changed.</response>
+    /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.ShopOrderStatus)]
     [ProducesResponseType(typeof(ApiResponse<ShopOrderSummary>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -68,14 +78,24 @@ public sealed class ShopOrdersController(
         {
             return CreateSuccessResponse(await orders.UpdateShopOrderStatusAsync(shopId, shopOrderId, request, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     private Guid GetActorId()
     {
         var subject = User.FindFirstValue(TokenClaimNames.Subject);
+
         return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
     }
 }

@@ -1,10 +1,10 @@
 namespace FreshCart.Common.Orders;
-
 public sealed class OrderDocument
 {
     public int RevisionNumber { get; set; }
 
     public string? RevisionReason { get; set; }
+
     public FreshCart.Common.Tax.CheckoutTaxSummary? Tax { get; set; }
 
     public Guid OrderId { get; set; }
@@ -37,4 +37,3 @@ public sealed class OrderDocument
 
     public IReadOnlyList<OrderTimelineEntry> Timeline { get; set; } = Array.Empty<OrderTimelineEntry>();
 }
-

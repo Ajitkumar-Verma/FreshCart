@@ -14,9 +14,9 @@ CREATE TABLE dbo.OrderDocuments
     DeletedAt DATETIME2(7) NULL,
     CONSTRAINT PK_OrderDocuments PRIMARY KEY NONCLUSTERED (Id),
     CONSTRAINT UQ_OrderDocuments_InternalId UNIQUE CLUSTERED (InternalId),
-    CONSTRAINT FK_OrderDocuments_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_OrderDocuments_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_OrderDocuments_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_OrderDocuments_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_OrderDocuments_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_OrderDocuments_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id),
     CONSTRAINT FK_OrderDocuments_Orders FOREIGN KEY (OrderId) REFERENCES dbo.Orders(Id),
     CONSTRAINT UQ_OrderDocuments_OrderId UNIQUE (OrderId),
     CONSTRAINT CK_OrderDocuments_Json CHECK (ISJSON(SnapshotJson) = 1)

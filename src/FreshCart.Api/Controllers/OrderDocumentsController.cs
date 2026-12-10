@@ -9,15 +9,14 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Returns purchase documents for the order owner or a platform administrator.</summary>
+/// <param name="documents">Documents.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 [Authorize]
 [Route(ApiRoutes.Orders)]
-public sealed class OrderDocumentsController(
-    IOrderDocumentService documents,
-    IErrorLocalizer localizer,
-    ILogger<OrderDocumentsController> logger) : ApiControllerBase(localizer, logger)
+public sealed class OrderDocumentsController(IOrderDocumentService documents, IErrorLocalizer localizer, ILogger<OrderDocumentsController> logger) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Gets immutable checkout details and current payment and shipment status.</summary>
     /// <param name="orderId">Order identifier.</param>
@@ -26,6 +25,7 @@ public sealed class OrderDocumentsController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="404">The order is missing or inaccessible.</response>
     /// <response code="500">The document could not be loaded.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.OrderInvoice)]
     [ProducesResponseType(typeof(ApiResponse<OrderDocument>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -36,11 +36,21 @@ public sealed class OrderDocumentsController(
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
             return CreateSuccessResponse(await documents.GetAsync(orderId, ActorId(), User.IsInRole(AppRoles.PlatformAdmin), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Downloads a printable PDF purchase invoice.</summary>
@@ -50,6 +60,7 @@ public sealed class OrderDocumentsController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="404">The order is missing or inaccessible.</response>
     /// <response code="500">The PDF could not be generated.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.OrderInvoicePdf)]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK, HttpResponsePolicy.PdfContentType)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -61,11 +72,21 @@ public sealed class OrderDocumentsController(
         {
             var pdf = await documents.GetPdfAsync(orderId, ActorId(), User.IsInRole(AppRoles.PlatformAdmin), cancellationToken);
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
             return File(pdf.Content, HttpResponsePolicy.PdfContentType, pdf.FileName);
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     private Guid ActorId()
@@ -73,4 +94,3 @@ public sealed class OrderDocumentsController(
         return Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var actorId) ? actorId : throw new UnauthorizedAppException();
     }
 }
-

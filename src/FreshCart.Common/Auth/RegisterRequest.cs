@@ -1,9 +1,8 @@
-﻿using FreshCart.Common.Constants;
+using FreshCart.Common.Constants;
 using System.ComponentModel.DataAnnotations;
 using FreshCart.Common.Validation;
 
 namespace FreshCart.Common.Auth;
-
 public sealed class RegisterRequest
 {
     [Required, EmailAddress, MaxLength(256)]

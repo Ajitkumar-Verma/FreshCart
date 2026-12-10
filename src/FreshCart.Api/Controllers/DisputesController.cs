@@ -9,7 +9,6 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
-
 [ApiController]
 [Route(ApiRoutes.Disputes)]
 [Authorize]
@@ -25,6 +24,7 @@ public sealed class DisputesController(IDisputeService disputes, IErrorLocalizer
     /// <response code="403">The caller does not own the order.</response>
     /// <response code="409">The order is not delivered or already has a dispute.</response>
     /// <response code="500">The dispute could not be created.</response>
+    /// <returns>The operation result.</returns>
     [HttpPost("~/" + ApiRoutes.OrderDisputes)]
     [ProducesResponseType(typeof(ApiResponse<OrderDispute>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -37,11 +37,21 @@ public sealed class DisputesController(IDisputeService disputes, IErrorLocalizer
         try
         {
             var result = await disputes.CreateAsync(orderId, request, GetActorId(), cancellationToken);
+
             return CreateSuccessResponse(result, StatusCodes.Status201Created);
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Lists pending and in-review disputes for platform administrators.</summary>
@@ -50,6 +60,7 @@ public sealed class DisputesController(IDisputeService disputes, IErrorLocalizer
     /// <response code="401">Authentication is required.</response>
     /// <response code="403">Platform administrator access is required.</response>
     /// <response code="500">Disputes could not be retrieved.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.DisputesPending)]
     [Authorize(Roles = AppRoles.PlatformAdmin)]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<OrderDispute>>), StatusCodes.Status200OK)]
@@ -62,9 +73,18 @@ public sealed class DisputesController(IDisputeService disputes, IErrorLocalizer
         {
             return CreateSuccessResponse(await disputes.GetPendingAsync(cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Moves a dispute to review or records a final resolution.</summary>
@@ -77,6 +97,7 @@ public sealed class DisputesController(IDisputeService disputes, IErrorLocalizer
     /// <response code="403">Platform administrator access is required.</response>
     /// <response code="404">The dispute is missing or already closed.</response>
     /// <response code="500">The dispute could not be updated.</response>
+    /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.DisputeResolve)]
     [Authorize(Roles = AppRoles.PlatformAdmin)]
     [ProducesResponseType(typeof(ApiResponse<OrderDispute>), StatusCodes.Status200OK)]
@@ -91,14 +112,24 @@ public sealed class DisputesController(IDisputeService disputes, IErrorLocalizer
         {
             return CreateSuccessResponse(await disputes.ResolveAsync(disputeId, request, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     private Guid GetActorId()
     {
         var subject = User.FindFirstValue(TokenClaimNames.Subject);
+
         return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
     }
 }

@@ -1,5 +1,4 @@
-﻿namespace FreshCart.Common.Constants;
-
+namespace FreshCart.Common.Constants;
 public static class AuthPolicy
 {
     public const int MinimumPasswordLength = 12;

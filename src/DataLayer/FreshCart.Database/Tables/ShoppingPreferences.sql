@@ -1,6 +1,6 @@
 CREATE TABLE dbo.ShoppingPreferences
 (
- UserId UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_ShoppingPreferences PRIMARY KEY CONSTRAINT FK_ShoppingPreferences_User REFERENCES dbo.AspNetUsers(Id),
+ UserId UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_ShoppingPreferences PRIMARY KEY CONSTRAINT FK_ShoppingPreferences_User REFERENCES dbo.Users(Id),
  RecommendationsEnabled BIT NOT NULL DEFAULT 0,
  UpdatedOn DATETIME2(7) NOT NULL DEFAULT SYSUTCDATETIME()
 );

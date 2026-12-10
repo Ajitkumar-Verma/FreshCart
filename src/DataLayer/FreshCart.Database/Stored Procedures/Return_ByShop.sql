@@ -1,8 +1,13 @@
 CREATE PROCEDURE dbo.Return_ByShop
+(
     @ShopId UNIQUEIDENTIFIER
+)
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    DECLARE @IsDeleted BIT = 0;
+
     SELECT   request.Id,
              request.OrderId,
              request.ShopOrderId,
@@ -29,6 +34,6 @@ BEGIN
              dbo.OrderItems AS item
              ON item.Id = request.OrderItemId
     WHERE    shipment.ShopId = @ShopId
-             AND request.IsDeleted = 0
+             AND request.IsDeleted = @IsDeleted
     ORDER BY request.CreatedOn DESC;
-END;
+END

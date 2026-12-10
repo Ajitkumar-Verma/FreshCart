@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+
 namespace FreshCart.Common.Auth;
 public sealed class VerifyEmailRequest
 {

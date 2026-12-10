@@ -95,3 +95,10 @@ Keep shop membership roles separate from application roles. Only platform admini
 - Report filters retain their established popup behavior. Freeze scope/date parameters with the displayed result; exports query the API using those parameters and permission-check again.
 - Use the shared authenticated HTTP client for CSV with content-type validation, token recovery and one error surface. Financial totals stay separated by currency. Label UTC cohorts, sample counts, current stock snapshots, reference capacity and truncation explicitly; never present unavailable historical events as measured facts.
 - Render reporting metrics and slot usage in focused common components with the existing full-width grids and medium buttons. Do not display customer personal information in aggregate exports.
+
+
+## Mandatory repository-wide standard update — 11 December 2026
+
+Follow [the consolidated coding standards](../src/docs/CODING_STANDARDS.md) for existing code and all future changes. These rules supersede earlier exceptions: one class per file (including exceptions, helpers and procedure constants); block-bodied methods; one blank line between properties/methods; complete XML summaries, parameters and returns; localized property validation; explicit request/entity/DTO/response mapping; one-table writes with separate read procedures; fresh service-generated row IDs; database-backed editable dropdowns; readable multiline C#/SQL/JSX and Windows CRLF. Retain service-side authorization, existence and concurrency checks.
+
+Identity tables now use unprefixed names. The [manual per-table migration guide](../src/docs/migrations/identity-table-names/README.md) must be followed before publishing the renamed schema to an existing database. Source refactoring is not a live database migration. The consolidated document records remaining behavioral migrations separately from completed formatting changes.

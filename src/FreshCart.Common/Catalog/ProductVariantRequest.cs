@@ -1,7 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
 namespace FreshCart.Common.Catalog;
-
 public sealed class ProductVariantRequest
 {
     [Required, MaxLength(80)]
@@ -10,10 +9,10 @@ public sealed class ProductVariantRequest
     [Required, MaxLength(40)]
     public string UnitName { get; set; } = string.Empty;
 
-    [Range(typeof(decimal), "0.001", "9999999")]
+    [Range(typeof(decimal), "0.001", "9999999", ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Range)]
     public decimal UnitQuantity { get; set; }
 
-    [Range(typeof(decimal), "0", "9999999")]
+    [Range(typeof(decimal), "0", "9999999", ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Range)]
     public decimal UnitPrice { get; set; }
 
     [Required, StringLength(3, MinimumLength = 3)]

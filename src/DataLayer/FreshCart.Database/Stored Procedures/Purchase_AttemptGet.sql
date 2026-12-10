@@ -1,8 +1,14 @@
 CREATE PROCEDURE dbo.Purchase_AttemptGet
-    @UserId UNIQUEIDENTIFIER, @RequestId UNIQUEIDENTIFIER
+(
+    @UserId UNIQUEIDENTIFIER,
+    @RequestId UNIQUEIDENTIFIER
+)
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    DECLARE @IsDeleted BIT = 0;
+
     SELECT Id,
            UserId,
            RequestId,
@@ -19,5 +25,5 @@ BEGIN
     FROM   dbo.CheckoutAttempts WITH (UPDLOCK, HOLDLOCK)
     WHERE  UserId = @UserId
            AND RequestId = @RequestId
-           AND IsDeleted = 0;
-END;
+           AND IsDeleted = @IsDeleted;
+END

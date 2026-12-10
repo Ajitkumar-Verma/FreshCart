@@ -9,8 +9,10 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Records externally collected invoice balances with administrator authorization.</summary>
+/// <param name="orders">Orders.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController, Authorize(Roles = AppRoles.PlatformAdmin)]
 [Route(ApiRoutes.OrderRevisionBalance)]
 public sealed class OrderRevisionBalancesController(IOrderService orders, IErrorLocalizer localizer, ILogger<OrderRevisionBalancesController> logger) : ApiControllerBase(localizer, logger)
@@ -19,6 +21,7 @@ public sealed class OrderRevisionBalancesController(IOrderService orders, IError
     /// <param name="orderId">Order to reconcile.</param>
     /// <param name="request">External collection receipt.</param>
     /// <param name="cancellationToken">Request cancellation.</param>
+    /// <returns>The operation result.</returns>
     [HttpPost]
     [ProducesResponseType(typeof(ApiResponse<OrderDocument>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -31,11 +34,22 @@ public sealed class OrderRevisionBalancesController(IOrderService orders, IError
     {
         try
         {
-            if (!Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var actor)) throw new UnauthorizedAppException();
+            if (!Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var actor))
+                throw new UnauthorizedAppException();
+
             return CreateSuccessResponse(await orders.ConfirmRevisionBalanceAsync(orderId, request, actor, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 }

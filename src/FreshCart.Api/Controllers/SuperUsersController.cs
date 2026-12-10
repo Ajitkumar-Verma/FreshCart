@@ -8,14 +8,13 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Creates platform administrator accounts.</summary>
+/// <param name="authService">Auth Service.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 [Route(ApiRoutes.SuperUsers)]
-public sealed class SuperUsersController(
-    IAuthService authService,
-    IErrorLocalizer localizer,
-    ILogger<SuperUsersController> logger) : ApiControllerBase(localizer, logger)
+public sealed class SuperUsersController(IAuthService authService, IErrorLocalizer localizer, ILogger<SuperUsersController> logger) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Creates another platform administrator account.</summary>
     /// <param name="request">The email, password, and display name for the new administrator.</param>
@@ -26,6 +25,7 @@ public sealed class SuperUsersController(
     /// <response code="403">The authenticated caller lacks the platform administrator role.</response>
     /// <response code="409">The email address is already in use.</response>
     /// <response code="500">The server could not complete the request.</response>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.PlatformAdmin)]
     [HttpPost]
     [ProducesResponseType(typeof(ApiResponse<AuthResponse>), StatusCodes.Status200OK)]
@@ -63,6 +63,7 @@ public sealed class SuperUsersController(
     /// <response code="403">The bootstrap key is missing, invalid, or not configured.</response>
     /// <response code="409">Bootstrap has already been completed, or the email is in use.</response>
     /// <response code="500">The server could not complete bootstrap.</response>
+    /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpPost(ApiRoutes.BootstrapSuperUser)]
     [ProducesResponseType(typeof(ApiResponse<AuthResponse>), StatusCodes.Status200OK)]
@@ -70,10 +71,7 @@ public sealed class SuperUsersController(
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Bootstrap(
-        [FromBody] CreateSuperUserRequest request,
-        [FromHeader(Name = HttpHeaderNames.BootstrapKey)] string? bootstrapKey,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> Bootstrap([FromBody] CreateSuperUserRequest request, [FromHeader(Name = HttpHeaderNames.BootstrapKey)] string? bootstrapKey, CancellationToken cancellationToken)
     {
         try
         {

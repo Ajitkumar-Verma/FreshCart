@@ -3,14 +3,15 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT
-        Id,
-        Email,
-        DisplayName,
-        PhoneNumber,
-        CreatedOn,
-        UpdatedOn
-    FROM dbo.AspNetUsers
-    WHERE IsDeleted = 0
+    DECLARE @IsDeleted BIT = 0;
+
+    SELECT   Id,
+             Email,
+             DisplayName,
+             PhoneNumber,
+             CreatedOn,
+             UpdatedOn
+    FROM     dbo.Users
+    WHERE    IsDeleted = @IsDeleted
     ORDER BY CreatedOn DESC, Id;
-END;
+END

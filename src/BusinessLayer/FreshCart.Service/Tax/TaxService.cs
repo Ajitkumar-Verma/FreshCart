@@ -11,14 +11,16 @@ using FreshCart.IRepository.Tax;
 using FreshCart.IService.Tax;
 
 namespace FreshCart.Service.Tax;
-
-public sealed class TaxService(ITaxRepository taxes, IProductRepository products, IShopRepository shops,
-    IShopBranchRepository branches, IUnitOfWork unitOfWork) : ITaxService
+public sealed class TaxService(ITaxRepository taxes, IProductRepository products, IShopRepository shops, IShopBranchRepository branches, IUnitOfWork unitOfWork) : ITaxService
 {
     public async Task<ProductTaxSettings> GetProductAsync(Guid productId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureProductAccessAsync(productId, actorUserId, cancellationToken);
-        return await taxes.GetProductAsync(productId, cancellationToken) ?? new ProductTaxSettings { ProductId = productId };
+
+        return await taxes.GetProductAsync(productId, cancellationToken) ?? new ProductTaxSettings
+        {
+            ProductId = productId
+        };
     }
 
     public async Task<ProductTaxSettings> SetProductAsync(Guid productId, ProductTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
@@ -32,18 +34,35 @@ public sealed class TaxService(ITaxRepository taxes, IProductRepository products
         try
         {
             var existing = await taxes.GetProductAsync(productId, cancellationToken);
-            var result = existing is null ? await taxes.CreateProductAsync(productId, request, actorUserId, cancellationToken)
-                : await taxes.UpdateProductAsync(productId, request, actorUserId, cancellationToken);
+            if (existing is null)
+            {
+                await taxes.CreateProductAsync(productId, request, actorUserId, cancellationToken);
+            }
+            else
+            {
+                await taxes.UpdateProductAsync(productId, request, actorUserId, cancellationToken);
+            }
+
+            var result = FreshCart.Common.Validation.Guard.Found(await taxes.GetProductAsync(productId, cancellationToken));
             await unitOfWork.CommitAsync(cancellationToken);
+
             return result;
         }
-        catch { await unitOfWork.RollbackAsync(CancellationToken.None); throw; }
+        catch
+        {
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+            throw;
+        }
     }
 
     public async Task<BranchTaxSettings> GetBranchAsync(Guid shopId, Guid branchId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureBranchAccessAsync(shopId, branchId, actorUserId, cancellationToken);
-        return await taxes.GetBranchAsync(branchId, cancellationToken) ?? new BranchTaxSettings { BranchId = branchId };
+
+        return await taxes.GetBranchAsync(branchId, cancellationToken) ?? new BranchTaxSettings
+        {
+            BranchId = branchId
+        };
     }
 
     public async Task<BranchTaxSettings> SetBranchAsync(Guid shopId, Guid branchId, BranchTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
@@ -52,27 +71,37 @@ public sealed class TaxService(ITaxRepository taxes, IProductRepository products
         request.Gstin = string.IsNullOrWhiteSpace(request.Gstin) ? null : request.Gstin.Trim().ToUpperInvariant();
         request.DeliverySacCode = string.IsNullOrWhiteSpace(request.DeliverySacCode) ? null : request.DeliverySacCode.Trim();
         ValidateRate(request.DeliveryGstRate);
-        if (request.Gstin is not null && (!Regex.IsMatch(request.Gstin, GstPolicy.GstinPattern) || !Regex.IsMatch(request.Gstin[..2], GstPolicy.StateCodePattern))
-            || request.DeliverySacCode is not null && !Regex.IsMatch(request.DeliverySacCode, GstPolicy.SacPattern)
-            || request.DeliveryGstRate > 0 && (request.Gstin is null || request.DeliverySacCode is null))
+        if (request.Gstin is not null && (!Regex.IsMatch(request.Gstin, GstPolicy.GstinPattern) || !Regex.IsMatch(request.Gstin[..2], GstPolicy.StateCodePattern)) || request.DeliverySacCode is not null && !Regex.IsMatch(request.DeliverySacCode, GstPolicy.SacPattern) || request.DeliveryGstRate > 0 && (request.Gstin is null || request.DeliverySacCode is null))
             throw new ValidationAppException(AppErrorCodes.GstSettingsInvalid);
         request.UseUtgst = request.Gstin is not null && GstPolicy.UsesUtgst(request.Gstin[..2]);
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
             var existing = await taxes.GetBranchAsync(branchId, cancellationToken);
-            var result = existing is null ? await taxes.CreateBranchAsync(branchId, request, actorUserId, cancellationToken)
-                : await taxes.UpdateBranchAsync(branchId, request, actorUserId, cancellationToken);
+            if (existing is null)
+            {
+                await taxes.CreateBranchAsync(branchId, request, actorUserId, cancellationToken);
+            }
+            else
+            {
+                await taxes.UpdateBranchAsync(branchId, request, actorUserId, cancellationToken);
+            }
+
+            var result = FreshCart.Common.Validation.Guard.Found(await taxes.GetBranchAsync(branchId, cancellationToken));
             await unitOfWork.CommitAsync(cancellationToken);
+
             return result;
         }
-        catch { await unitOfWork.RollbackAsync(CancellationToken.None); throw; }
+        catch
+        {
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+            throw;
+        }
     }
 
     public async Task<CheckoutTaxSummary> CalculateAsync(IReadOnlyList<TaxShipmentInput> shipments, Address address, decimal discount, Guid? couponShopId, CancellationToken cancellationToken = default)
     {
-        var eligible = shipments.Where(shipment => !couponShopId.HasValue || shipment.ShopId == couponShopId.Value)
-            .SelectMany(shipment => shipment.Items).ToArray();
+        var eligible = shipments.Where(shipment => !couponShopId.HasValue || shipment.ShopId == couponShopId.Value).SelectMany(shipment => shipment.Items).ToArray();
         var eligibleSubtotal = eligible.Sum(item => Round(item.UnitPrice * item.Quantity));
         var remainingDiscount = discount;
         var remainingSubtotal = eligibleSubtotal;
@@ -82,9 +111,13 @@ public sealed class TaxService(ITaxRepository taxes, IProductRepository products
             var branch = await taxes.GetBranchAsync(shipment.BranchId, cancellationToken);
             var summary = new ShipmentTaxSummary
             {
-                ShopId = shipment.ShopId, BranchId = shipment.BranchId,
-                Gstin = branch?.Gstin, SellerStateCode = branch?.Gstin?[..2], SupplyStateCode = address.StateCode,
-                SellerStateName = GstStateNames.GetName(branch?.Gstin?[..2]), SupplyStateName = GstStateNames.GetName(address.StateCode)
+                ShopId = shipment.ShopId,
+                BranchId = shipment.BranchId,
+                Gstin = branch?.Gstin,
+                SellerStateCode = branch?.Gstin?[..2],
+                SupplyStateCode = address.StateCode,
+                SellerStateName = GstStateNames.GetName(branch?.Gstin?[..2]),
+                SupplyStateName = GstStateNames.GetName(address.StateCode)
             };
             var lines = new List<OrderTaxLine>();
             foreach (var item in shipment.Items)
@@ -94,11 +127,11 @@ public sealed class TaxService(ITaxRepository taxes, IProductRepository products
                 var itemDiscount = 0m;
                 if ((!couponShopId.HasValue || couponShopId.Value == shipment.ShopId) && amount > 0 && remainingSubtotal > 0)
                 {
-                    itemDiscount = Math.Min(amount, Math.Min(remainingDiscount, amount == remainingSubtotal
-                        ? remainingDiscount : Round(remainingDiscount * amount / remainingSubtotal)));
+                    itemDiscount = Math.Min(amount, Math.Min(remainingDiscount, amount == remainingSubtotal ? remainingDiscount : Round(remainingDiscount * amount / remainingSubtotal)));
                     remainingDiscount -= itemDiscount;
                     remainingSubtotal -= amount;
                 }
+
                 var line = CalculateLine(amount, itemDiscount, settings?.GstRate ?? 0, branch, address.StateCode, item.CurrencyCode);
                 line.ProductVariantId = item.ProductVariantId;
                 line.ProductName = item.ProductName;
@@ -106,6 +139,7 @@ public sealed class TaxService(ITaxRepository taxes, IProductRepository products
                 line.IsConfigured = settings is not null;
                 lines.Add(line);
             }
+
             var currency = shipment.Items.First().CurrencyCode;
             var delivery = CalculateLine(shipment.DeliveryFee, 0, branch?.DeliveryGstRate ?? 0, branch, address.StateCode, currency);
             delivery.ProductName = GstPolicy.DeliveryLineName;
@@ -117,8 +151,14 @@ public sealed class TaxService(ITaxRepository taxes, IProductRepository products
             Sum(summary, lines.Append(delivery));
             result.Add(summary);
         }
-        var total = new CheckoutTaxSummary { Shipments = result, IsConfigured = result.All(item => item.IsConfigured) };
+
+        var total = new CheckoutTaxSummary
+        {
+            Shipments = result,
+            IsConfigured = result.All(item => item.IsConfigured)
+        };
         Sum(total, result);
+
         return total;
     }
 
@@ -132,15 +172,27 @@ public sealed class TaxService(ITaxRepository taxes, IProductRepository products
             if (string.IsNullOrWhiteSpace(stateCode) || !Regex.IsMatch(stateCode, GstPolicy.StateCodePattern))
                 throw new ConflictAppException(AppErrorCodes.GstAddressStateRequired);
         }
+
         var tax = rate > 0 ? Round(gross * rate / (GstPolicy.MaximumRate + rate)) : 0;
-        var line = new OrderTaxLine { GstRate = rate, GrossAmount = gross, DiscountAmount = discount, TaxAmount = tax, TaxableAmount = gross - tax };
-        if (rate > 0 && branch!.Gstin![..2] != stateCode) line.IgstAmount = tax;
+        var line = new OrderTaxLine
+        {
+            GstRate = rate,
+            GrossAmount = gross,
+            DiscountAmount = discount,
+            TaxAmount = tax,
+            TaxableAmount = gross - tax
+        };
+        if (rate > 0 && branch!.Gstin![..2] != stateCode)
+            line.IgstAmount = tax;
         else if (rate > 0)
         {
             line.CgstAmount = Round(tax / 2);
-            if (branch!.UseUtgst) line.UtgstAmount = tax - line.CgstAmount;
-            else line.SgstAmount = tax - line.CgstAmount;
+            if (branch!.UseUtgst)
+                line.UtgstAmount = tax - line.CgstAmount;
+            else
+                line.SgstAmount = tax - line.CgstAmount;
         }
+
         return line;
     }
 
@@ -148,29 +200,40 @@ public sealed class TaxService(ITaxRepository taxes, IProductRepository products
     {
         foreach (var item in items)
         {
-            target.TaxableAmount += item.TaxableAmount; target.CgstAmount += item.CgstAmount;
-            target.SgstAmount += item.SgstAmount; target.UtgstAmount += item.UtgstAmount;
-            target.IgstAmount += item.IgstAmount; target.TaxAmount += item.TaxAmount;
-            target.DiscountAmount += item.DiscountAmount; target.GrossAmount += item.GrossAmount;
+            target.TaxableAmount += item.TaxableAmount;
+            target.CgstAmount += item.CgstAmount;
+            target.SgstAmount += item.SgstAmount;
+            target.UtgstAmount += item.UtgstAmount;
+            target.IgstAmount += item.IgstAmount;
+            target.TaxAmount += item.TaxAmount;
+            target.DiscountAmount += item.DiscountAmount;
+            target.GrossAmount += item.GrossAmount;
         }
     }
 
     private async Task EnsureProductAccessAsync(Guid productId, Guid actorUserId, CancellationToken cancellationToken)
     {
         var shopId = await products.GetShopIdAsync(productId, cancellationToken) ?? throw new NotFoundAppException();
-        if (!await shops.CanManageMembershipsAsync(shopId, actorUserId, cancellationToken)) throw new ForbiddenAppException();
+        if (!await shops.CanManageMembershipsAsync(shopId, actorUserId, cancellationToken))
+            throw new ForbiddenAppException();
     }
 
     private async Task EnsureBranchAccessAsync(Guid shopId, Guid branchId, Guid actorUserId, CancellationToken cancellationToken)
     {
-        if (!await shops.CanManageMembershipsAsync(shopId, actorUserId, cancellationToken)) throw new ForbiddenAppException();
-        if (await branches.GetByIdAsync(shopId, branchId, cancellationToken) is null) throw new NotFoundAppException();
+        if (!await shops.CanManageMembershipsAsync(shopId, actorUserId, cancellationToken))
+            throw new ForbiddenAppException();
+        if (await branches.GetByIdAsync(shopId, branchId, cancellationToken)is null)
+            throw new NotFoundAppException();
     }
 
     private static void ValidateRate(decimal rate)
     {
-        if (rate < 0 || rate > GstPolicy.MaximumRate || rate != Round(rate)) throw new ValidationAppException(AppErrorCodes.GstSettingsInvalid);
+        if (rate < 0 || rate > GstPolicy.MaximumRate || rate != Round(rate))
+            throw new ValidationAppException(AppErrorCodes.GstSettingsInvalid);
     }
 
-    private static decimal Round(decimal amount) => decimal.Round(amount, 2, MidpointRounding.AwayFromZero);
+    private static decimal Round(decimal amount)
+    {
+        return decimal.Round(amount, 2, MidpointRounding.AwayFromZero);
+    }
 }

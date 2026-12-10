@@ -23,8 +23,8 @@ CREATE TABLE dbo.Coupons
     CONSTRAINT PK_Coupons PRIMARY KEY NONCLUSTERED (Id),
     CONSTRAINT UQ_Coupons_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_Coupons_Shops_ShopId FOREIGN KEY (ShopId) REFERENCES dbo.Shops(Id),
-    CONSTRAINT FK_Coupons_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_Coupons_AspNetUsers_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_Coupons_AspNetUsers_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id)
+    CONSTRAINT FK_Coupons_Users_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_Coupons_Users_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_Coupons_Users_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id)
 );
 

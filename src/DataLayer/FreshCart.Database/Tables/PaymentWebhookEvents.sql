@@ -15,9 +15,9 @@ CREATE TABLE dbo.PaymentWebhookEvents
     DeletedAt DATETIME2(7) NULL,
     CONSTRAINT PK_PaymentWebhookEvents PRIMARY KEY NONCLUSTERED (Id),
     CONSTRAINT UQ_PaymentWebhookEvents_InternalId UNIQUE CLUSTERED (InternalId),
-    CONSTRAINT FK_PaymentWebhookEvents_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_PaymentWebhookEvents_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_PaymentWebhookEvents_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id),
+    CONSTRAINT FK_PaymentWebhookEvents_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_PaymentWebhookEvents_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_PaymentWebhookEvents_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id),
     CONSTRAINT UQ_PaymentWebhookEvents_Event UNIQUE (EventId),
     CONSTRAINT FK_PaymentWebhookEvents_Order FOREIGN KEY (OrderId) REFERENCES dbo.Orders(Id)
 );

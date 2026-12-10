@@ -8,11 +8,9 @@ using PdfSharp.Fonts;
 using System.Globalization;
 
 namespace FreshCart.Service.Orders;
-
 internal static class OrderPdfRenderer
 {
     private static readonly object FontLock = new();
-
     public static byte[] Render(OrderDocument purchase, IErrorLocalizer localizer)
     {
         lock (FontLock)
@@ -20,9 +18,7 @@ internal static class OrderPdfRenderer
             GlobalFontSettings.FontResolver ??= new OrderPdfFontResolver();
         }
 
-        string Text(string key, params object?[] arguments) =>
-            string.Format(CultureInfo.InvariantCulture, localizer.GetMessage(key), arguments);
-
+        string Text(string key, params object? [] arguments) => string.Format(CultureInfo.InvariantCulture, localizer.GetMessage(key), arguments);
         var document = new Document();
         document.Info.Title = Text(OrderDocumentMessages.Title) + " " + purchase.Totals.OrderNumber;
         var normal = document.Styles[StyleNames.Normal]!;
@@ -42,6 +38,7 @@ internal static class OrderPdfRenderer
             section.AddParagraph($"Revised purchase invoice · revision {purchase.RevisionNumber}");
             section.AddParagraph(purchase.RevisionReason ?? string.Empty);
         }
+
         if (purchase.HistoricalDetailsAvailable)
         {
             section.AddParagraph(Text(OrderDocumentMessages.Purchaser, purchase.CustomerName, purchase.CustomerEmail));
@@ -66,7 +63,15 @@ internal static class OrderPdfRenderer
             section.AddParagraph(Text(OrderDocumentMessages.Status, localizer.GetMessage(OrderStatusNames.GetResourceKey(shipment.Status))));
             var table = section.AddTable();
             table.Borders.Width = 0.3;
-            foreach (var width in new[] { 7.0, 2.0, 3.0, 3.4 })
+            foreach (var width in new[]
+            {
+                7.0,
+                2.0,
+                3.0,
+                3.4
+            }
+
+            )
                 table.AddColumn(Unit.FromCentimeter(width));
             var header = table.AddRow();
             header.HeadingFormat = true;
@@ -74,27 +79,21 @@ internal static class OrderPdfRenderer
             SetCells(header, Text(OrderDocumentMessages.ProductUnit), Text(OrderDocumentMessages.Quantity), Text(OrderDocumentMessages.UnitPrice), Text(OrderDocumentMessages.LineTotal));
             foreach (var item in shipment.Items)
             {
-                SetCells(table.AddRow(), $"{item.ProductName} / {item.UnitName}",
-                    item.Quantity.ToString("0.###", CultureInfo.InvariantCulture),
-                    Money(item.UnitPrice, purchase.Totals.CurrencyCode),
-                    Money(item.LineTotal, purchase.Totals.CurrencyCode));
+                SetCells(table.AddRow(), $"{item.ProductName} / {item.UnitName}", item.Quantity.ToString("0.###", CultureInfo.InvariantCulture), Money(item.UnitPrice, purchase.Totals.CurrencyCode), Money(item.LineTotal, purchase.Totals.CurrencyCode));
             }
+
             section.AddParagraph(Text(OrderDocumentMessages.ShipmentAmounts, Money(shipment.Subtotal, purchase.Totals.CurrencyCode), Money(shipment.DeliveryFee, purchase.Totals.CurrencyCode)));
             if (shipment.DiscountAmount.HasValue)
                 section.AddParagraph(Text(OrderDocumentMessages.ShipmentDiscount, Money(shipment.DiscountAmount.Value, purchase.Totals.CurrencyCode), Money(shipment.GrandTotal!.Value, purchase.Totals.CurrencyCode)));
             if (shipment.Tax is not null)
             {
                 var tax = shipment.Tax;
-                section.AddParagraph(Text(OrderDocumentMessages.TaxSeller, tax.Gstin ?? Text(OrderDocumentMessages.Unavailable),
-                    tax.SellerStateName is null ? tax.SellerStateCode ?? Text(OrderDocumentMessages.Unavailable) : $"{tax.SellerStateName} ({tax.SellerStateCode})",
-                    tax.SupplyStateName is null ? tax.SupplyStateCode ?? Text(OrderDocumentMessages.Unavailable) : $"{tax.SupplyStateName} ({tax.SupplyStateCode})"));
+                section.AddParagraph(Text(OrderDocumentMessages.TaxSeller, tax.Gstin ?? Text(OrderDocumentMessages.Unavailable), tax.SellerStateName is null ? tax.SellerStateCode ?? Text(OrderDocumentMessages.Unavailable) : $"{tax.SellerStateName} ({tax.SellerStateCode})", tax.SupplyStateName is null ? tax.SupplyStateCode ?? Text(OrderDocumentMessages.Unavailable) : $"{tax.SupplyStateName} ({tax.SupplyStateCode})"));
                 foreach (var line in tax.Items.Append(tax.Delivery))
                 {
-                    if (!line.IsConfigured) continue;
-                    section.AddParagraph(Text(OrderDocumentMessages.TaxLine, line.ProductName, line.HsnCode ?? "—", line.GstRate,
-                        Money(line.TaxableAmount, purchase.Totals.CurrencyCode), Money(line.CgstAmount, purchase.Totals.CurrencyCode),
-                        Money(line.SgstAmount, purchase.Totals.CurrencyCode), Money(line.UtgstAmount, purchase.Totals.CurrencyCode),
-                        Money(line.IgstAmount, purchase.Totals.CurrencyCode), Money(line.TaxAmount, purchase.Totals.CurrencyCode)));
+                    if (!line.IsConfigured)
+                        continue;
+                    section.AddParagraph(Text(OrderDocumentMessages.TaxLine, line.ProductName, line.HsnCode ?? "—", line.GstRate, Money(line.TaxableAmount, purchase.Totals.CurrencyCode), Money(line.CgstAmount, purchase.Totals.CurrencyCode), Money(line.SgstAmount, purchase.Totals.CurrencyCode), Money(line.UtgstAmount, purchase.Totals.CurrencyCode), Money(line.IgstAmount, purchase.Totals.CurrencyCode), Money(line.TaxAmount, purchase.Totals.CurrencyCode)));
                 }
             }
         }
@@ -115,31 +114,37 @@ internal static class OrderPdfRenderer
             if (purchase.Payment.GatewayReference is not null)
                 section.AddParagraph(Text(OrderDocumentMessages.PaymentReference, purchase.Payment.GatewayReference));
         }
+
         if (purchase.Tax is not null)
         {
             var tax = purchase.Tax;
-            section.AddParagraph(Text(OrderDocumentMessages.TaxTotals,
-                Money(tax.TaxableAmount, purchase.Totals.CurrencyCode), Money(tax.CgstAmount, purchase.Totals.CurrencyCode),
-                Money(tax.SgstAmount, purchase.Totals.CurrencyCode), Money(tax.UtgstAmount, purchase.Totals.CurrencyCode),
-                Money(tax.IgstAmount, purchase.Totals.CurrencyCode), Money(tax.TaxAmount, purchase.Totals.CurrencyCode)));
+            section.AddParagraph(Text(OrderDocumentMessages.TaxTotals, Money(tax.TaxableAmount, purchase.Totals.CurrencyCode), Money(tax.CgstAmount, purchase.Totals.CurrencyCode), Money(tax.SgstAmount, purchase.Totals.CurrencyCode), Money(tax.UtgstAmount, purchase.Totals.CurrencyCode), Money(tax.IgstAmount, purchase.Totals.CurrencyCode), Money(tax.TaxAmount, purchase.Totals.CurrencyCode)));
             section.AddParagraph(Text(OrderDocumentMessages.TaxIncluded));
-            if (!tax.IsConfigured) section.AddParagraph(Text(OrderDocumentMessages.TaxIncomplete));
+            if (!tax.IsConfigured)
+                section.AddParagraph(Text(OrderDocumentMessages.TaxIncomplete));
         }
-        else section.AddParagraph(Text(OrderDocumentMessages.TaxNote));
+        else
+            section.AddParagraph(Text(OrderDocumentMessages.TaxNote));
         for (var index = totalsStart; index < section.Elements.Count - 1; index++)
         {
-            if (section.Elements[index] is Paragraph paragraph) paragraph.Format.KeepWithNext = true;
+            if (section.Elements[index] is Paragraph paragraph)
+                paragraph.Format.KeepWithNext = true;
         }
+
         var footer = section.Footers.Primary.AddParagraph();
         footer.Format.Alignment = ParagraphAlignment.Center;
         footer.AddText(Text(OrderDocumentMessages.Footer));
         footer.AddPageField();
         footer.AddText(Text(OrderDocumentMessages.FooterOf));
         footer.AddNumPagesField();
-        var renderer = new PdfDocumentRenderer { Document = document };
+        var renderer = new PdfDocumentRenderer
+        {
+            Document = document
+        };
         renderer.RenderDocument();
         using var output = new MemoryStream();
         renderer.PdfDocument.Save(output, false);
+
         return output.ToArray();
     }
 
@@ -154,4 +159,3 @@ internal static class OrderPdfRenderer
             row.Cells[index].AddParagraph(values[index]);
     }
 }
-

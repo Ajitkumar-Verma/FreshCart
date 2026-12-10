@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Orders;
-
 public sealed class CheckoutRequestStatus
 {
     public Guid RequestId { get; set; }

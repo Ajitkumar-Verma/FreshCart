@@ -9,21 +9,21 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Manages delivery addresses for the authenticated customer.</summary>
+/// <param name="addresses">Addresses.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 [Authorize]
 [Route(ApiRoutes.Addresses)]
-public sealed class AddressesController(
-    IAddressService addresses,
-    IErrorLocalizer localizer,
-    ILogger<AddressesController> logger) : ApiControllerBase(localizer, logger)
+public sealed class AddressesController(IAddressService addresses, IErrorLocalizer localizer, ILogger<AddressesController> logger) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists addresses belonging to the authenticated user.</summary>
     /// <param name="cancellationToken">Cancels the address query.</param>
     /// <response code="200">Returns the user's delivery addresses.</response>
     /// <response code="401">Authentication is required.</response>
     /// <response code="500">The server could not retrieve addresses.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Address>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -34,9 +34,18 @@ public sealed class AddressesController(
         {
             return CreateSuccessResponse(await addresses.GetAllAsync(GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Gets one delivery address belonging to the authenticated user.</summary>
@@ -46,6 +55,7 @@ public sealed class AddressesController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="404">The address does not exist for this user.</response>
     /// <response code="500">The server could not retrieve the address.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.AddressById)]
     [ProducesResponseType(typeof(ApiResponse<Address>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -57,9 +67,18 @@ public sealed class AddressesController(
         {
             return CreateSuccessResponse(await addresses.GetByIdAsync(GetActorId(), addressId, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Creates a delivery address for the authenticated user.</summary>
@@ -69,6 +88,7 @@ public sealed class AddressesController(
     /// <response code="400">The address fields are invalid.</response>
     /// <response code="401">Authentication is required.</response>
     /// <response code="500">The server could not create the address.</response>
+    /// <returns>The operation result.</returns>
     [HttpPost]
     [ProducesResponseType(typeof(ApiResponse<Address>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -79,14 +99,21 @@ public sealed class AddressesController(
         try
         {
             var created = await addresses.CreateAsync(GetActorId(), request, cancellationToken);
-            return CreatedAtAction(
-                nameof(GetById),
-                new { addressId = created.Id },
-                CreateSuccessEnvelope(created, StatusCodes.Status201Created));
+
+            return CreatedAtAction(nameof(GetById), new { addressId = created.Id }, CreateSuccessEnvelope(created, StatusCodes.Status201Created));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Updates an address belonging to the authenticated user.</summary>
@@ -98,6 +125,7 @@ public sealed class AddressesController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="404">The address does not exist for this user.</response>
     /// <response code="500">The server could not update the address.</response>
+    /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.AddressById)]
     [ProducesResponseType(typeof(ApiResponse<Address>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -110,9 +138,18 @@ public sealed class AddressesController(
         {
             return CreateSuccessResponse(await addresses.UpdateAsync(GetActorId(), addressId, request, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Sets one of the user's addresses as the default delivery address.</summary>
@@ -122,6 +159,7 @@ public sealed class AddressesController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="404">The address does not exist for this user.</response>
     /// <response code="500">The server could not update the default address.</response>
+    /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.AddressDefault)]
     [ProducesResponseType(typeof(ApiResponse<Address>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -133,9 +171,18 @@ public sealed class AddressesController(
         {
             return CreateSuccessResponse(await addresses.SetDefaultAsync(GetActorId(), addressId, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Soft-deletes an address belonging to the authenticated user.</summary>
@@ -145,6 +192,7 @@ public sealed class AddressesController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="404">The address does not exist for this user.</response>
     /// <response code="500">The server could not delete the address.</response>
+    /// <returns>The operation result.</returns>
     [HttpDelete(ApiRoutes.AddressById)]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -155,18 +203,27 @@ public sealed class AddressesController(
         try
         {
             await addresses.DeleteAsync(GetActorId(), addressId, cancellationToken);
+
             return CreateSuccessResponse(true);
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     private Guid GetActorId()
     {
         var subject = User.FindFirstValue(TokenClaimNames.Subject);
-        return Guid.TryParse(subject, out var actorId)
-            ? actorId
-            : throw new UnauthorizedAppException();
+
+        return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
     }
 }

@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Marketplace;
-
 public sealed class Shop
 {
     public Guid Id { get; set; }

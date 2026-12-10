@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Auditing;
-
 public sealed class AuditLogEntry
 {
     public Guid Id { get; set; }

@@ -9,22 +9,15 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace FreshCart.Service.Notifications;
-
-public sealed class AccountEmailService(
-    IEmailSender sender,
-    IAccountSecurityService security,
-    IOptions<SmtpOptions> smtp,
-    IOptions<EmailVerificationOptions> verification,
-    IOptions<PasswordRecoveryOptions> recovery,
-    IErrorLocalizer localizer,
-    ILogger<AccountEmailService> logger) : IAccountEmailService
+public sealed class AccountEmailService(IEmailSender sender, IAccountSecurityService security, IOptions<SmtpOptions> smtp, IOptions<EmailVerificationOptions> verification, IOptions<PasswordRecoveryOptions> recovery, IErrorLocalizer localizer, ILogger<AccountEmailService> logger) : IAccountEmailService
 {
     public async Task SendWelcomeAsync(UserAccount account, CancellationToken cancellationToken = default)
     {
-        if (!IsConfigured()) return;
-        await TrySendAsync(account, AccountEmailMessages.WelcomeTitle, AccountEmailMessages.WelcomeBody,
-            verification.Value.Language, cancellationToken);
-        if (account.EmailConfirmed || string.IsNullOrWhiteSpace(verification.Value.VerifyUrl)) return;
+        if (!IsConfigured())
+            return;
+        await TrySendAsync(account, AccountEmailMessages.WelcomeTitle, AccountEmailMessages.WelcomeBody, verification.Value.Language, cancellationToken);
+        if (account.EmailConfirmed || string.IsNullOrWhiteSpace(verification.Value.VerifyUrl))
+            return;
         try
         {
             await security.SendVerificationAsync(account.Id, cancellationToken);
@@ -36,15 +29,19 @@ public sealed class AccountEmailService(
     }
 
     public Task SendPasswordChangedAsync(UserAccount account, CancellationToken cancellationToken = default)
-        => TrySendAsync(account, AccountEmailMessages.PasswordChangedTitle, AccountEmailMessages.PasswordChangedBody,
-            recovery.Value.Language, cancellationToken);
+    {
+        return TrySendAsync(account, AccountEmailMessages.PasswordChangedTitle, AccountEmailMessages.PasswordChangedBody, recovery.Value.Language, cancellationToken);
+    }
 
-    private bool IsConfigured() => !string.IsNullOrWhiteSpace(smtp.Value.Host)
-        && !string.IsNullOrWhiteSpace(smtp.Value.FromAddress);
+    private bool IsConfigured()
+    {
+        return !string.IsNullOrWhiteSpace(smtp.Value.Host) && !string.IsNullOrWhiteSpace(smtp.Value.FromAddress);
+    }
 
     private async Task TrySendAsync(UserAccount account, string titleKey, string bodyKey, string language, CancellationToken cancellationToken)
     {
-        if (!IsConfigured()) return;
+        if (!IsConfigured())
+            return;
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);

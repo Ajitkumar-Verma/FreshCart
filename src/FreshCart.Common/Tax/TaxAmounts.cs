@@ -1,6 +1,4 @@
-
 namespace FreshCart.Common.Tax;
-
 public class TaxAmounts
 {
     public decimal TaxableAmount { get; set; }

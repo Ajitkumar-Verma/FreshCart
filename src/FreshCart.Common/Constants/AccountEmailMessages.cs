@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Constants;
-
 public static class AccountEmailMessages
 {
     public const string WelcomeTitle = "account_welcome_email_title";

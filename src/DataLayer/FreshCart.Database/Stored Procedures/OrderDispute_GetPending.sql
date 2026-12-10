@@ -3,9 +3,18 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT Id, OrderId, RaisedByUserId, Reason, Status, Resolution, CreatedOn, ResolvedOn
-    FROM dbo.OrderDisputes
-    WHERE IsDeleted = 0
-      AND Status IN (0, 1)
+    DECLARE @IsDeleted BIT = 0;
+
+    SELECT   Id,
+             OrderId,
+             RaisedByUserId,
+             Reason,
+             Status,
+             Resolution,
+             CreatedOn,
+             ResolvedOn
+    FROM     dbo.OrderDisputes
+    WHERE    IsDeleted = @IsDeleted
+             AND Status IN (0, 1)
     ORDER BY CreatedOn;
-END;
+END

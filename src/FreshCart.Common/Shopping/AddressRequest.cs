@@ -1,7 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
 namespace FreshCart.Common.Shopping;
-
 public sealed class AddressRequest
 {
     [Required, MaxLength(60)]
@@ -22,10 +21,10 @@ public sealed class AddressRequest
     [Required, MaxLength(20)]
     public string PostalCode { get; set; } = string.Empty;
 
-    [RegularExpression(FreshCart.Common.Constants.GstPolicy.StateCodePattern)]
+    [RegularExpression(FreshCart.Common.Constants.GstPolicy.StateCodePattern, ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.RegularExpression)]
     public string? StateCode { get; set; }
 
-    [MaxLength(500)]
+    [MaxLength(500, ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.MaxLength)]
     public string? DeliveryInstructions { get; set; }
 
     public bool IsDefault { get; set; }

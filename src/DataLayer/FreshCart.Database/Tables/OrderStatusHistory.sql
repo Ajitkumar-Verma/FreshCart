@@ -20,9 +20,9 @@ CREATE TABLE dbo.OrderStatusHistory
     CONSTRAINT UQ_OrderStatusHistory_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_OrderStatusHistory_Orders_OrderId FOREIGN KEY (OrderId) REFERENCES dbo.Orders(Id),
     CONSTRAINT FK_OrderStatusHistory_ShopOrders_ShopOrderId FOREIGN KEY (ShopOrderId) REFERENCES dbo.ShopOrders(Id),
-    CONSTRAINT FK_OrderStatusHistory_AspNetUsers_ChangedByUserId FOREIGN KEY (ChangedByUserId) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_OrderStatusHistory_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_OrderStatusHistory_AspNetUsers_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_OrderStatusHistory_AspNetUsers_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id)
+    CONSTRAINT FK_OrderStatusHistory_Users_ChangedByUserId FOREIGN KEY (ChangedByUserId) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_OrderStatusHistory_Users_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_OrderStatusHistory_Users_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_OrderStatusHistory_Users_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id)
 );
 

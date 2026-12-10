@@ -3,7 +3,6 @@ using System.ComponentModel.DataAnnotations;
 using FreshCart.Common.Validation;
 
 namespace FreshCart.Common.Auth;
-
 public sealed class CreateManagedUserRequest
 {
     [Required, EmailAddress, MaxLength(256)]
@@ -18,6 +17,6 @@ public sealed class CreateManagedUserRequest
     [OptionalPhone, MaxLength(30)]
     public string? PhoneNumber { get; set; }
 
-    [MaxLength(256)]
+    [MaxLength(256, ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.MaxLength)]
     public string? RoleName { get; set; }
 }

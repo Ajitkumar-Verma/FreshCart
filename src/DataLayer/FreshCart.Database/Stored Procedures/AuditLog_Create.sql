@@ -1,10 +1,12 @@
 CREATE PROCEDURE dbo.AuditLog_Create
+(
     @ActorUserId UNIQUEIDENTIFIER,
-    @Action NVARCHAR(120),
-    @EntityName NVARCHAR(120),
-    @EntityId NVARCHAR(100),
-    @Details NVARCHAR(MAX),
+    @Action NVARCHAR (120),
+    @EntityName NVARCHAR (120),
+    @EntityId NVARCHAR (100),
+    @Details NVARCHAR (MAX),
     @CreatedBy UNIQUEIDENTIFIER
+)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -27,4 +29,4 @@ BEGIN
         @Details,
         @CreatedBy
     );
-END;
+END

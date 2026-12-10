@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Constants;
-
 public static class OrderNotificationMessages
 {
     public const string AdjustmentTitle = "order_adjustment_title";
@@ -26,4 +25,3 @@ public static class OrderNotificationMessages
     public const string RefundBody = "order_email_refund_body";
     public const string OrderLink = "order_email_link";
 }
-

@@ -1,1 +1,40 @@
-.profile-menu{position:relative}.avatar-button{border:0!important;border-radius:50%!important;width:40px;height:40px;padding:0!important;background:#dce9e8!important;color:var(--green)!important}.avatar-button span{font-weight:800}.profile-menu__popup{display:none;position:absolute;right:0;top:48px;width:190px;padding:14px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);z-index:10}.profile-menu:hover .profile-menu__popup,.profile-menu:focus-within .profile-menu__popup{display:grid;gap:8px}.profile-menu__popup button{border:0;background:none;text-align:left;color:var(--green);padding:5px 0}
+.profile-menu {
+  position: relative;
+}
+.avatar-button {
+  border: 0 !important;
+  border-radius: 50% !important;
+  width: 40px;
+  height: 40px;
+  padding: 0 !important;
+  background: #dce9e8 !important;
+  color: var(--green) !important;
+}
+.avatar-button span {
+  font-weight: 800;
+}
+.profile-menu__popup {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: 48px;
+  width: 190px;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  z-index: 10;
+}
+.profile-menu:hover .profile-menu__popup,
+.profile-menu:focus-within .profile-menu__popup {
+  display: grid;
+  gap: 8px;
+}
+.profile-menu__popup button {
+  border: 0;
+  background: none;
+  text-align: left;
+  color: var(--green);
+  padding: 5px 0;
+}

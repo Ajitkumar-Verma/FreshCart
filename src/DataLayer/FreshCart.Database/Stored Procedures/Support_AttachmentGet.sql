@@ -1,8 +1,13 @@
 CREATE PROCEDURE dbo.Support_AttachmentGet
+(
     @Id UNIQUEIDENTIFIER
+)
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    DECLARE @IsDeleted BIT = 0;
+
     SELECT Id,
            CaseId,
            MessageId,
@@ -11,5 +16,5 @@ BEGIN
            Content AS Bytes
     FROM   dbo.SupportAttachments
     WHERE  Id = @Id
-           AND IsDeleted = 0;
-END;
+           AND IsDeleted = @IsDeleted;
+END

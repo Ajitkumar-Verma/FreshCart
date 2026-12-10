@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Shopping;
-
 public class Coupon
 {
     public Guid Id { get; set; }

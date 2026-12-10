@@ -8,8 +8,10 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Provides owner-authorized archived invoice PDFs.</summary>
+/// <param name="documents">Documents.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController, Authorize]
 [Route(ApiRoutes.InvoiceVersionPdf)]
 public sealed class InvoiceVersionsController(IOrderDocumentService documents, IErrorLocalizer localizer, ILogger<InvoiceVersionsController> logger) : ApiControllerBase(localizer, logger)
@@ -18,6 +20,7 @@ public sealed class InvoiceVersionsController(IOrderDocumentService documents, I
     /// <param name="orderId">Owned order or administrator scope.</param>
     /// <param name="revisionNumber">Zero for original, otherwise the revision number.</param>
     /// <param name="cancellationToken">Request cancellation.</param>
+    /// <returns>The operation result.</returns>
     [HttpGet]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -28,12 +31,23 @@ public sealed class InvoiceVersionsController(IOrderDocumentService documents, I
     {
         try
         {
-            if (!Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var actor)) throw new UnauthorizedAppException();
+            if (!Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var actor))
+                throw new UnauthorizedAppException();
             var pdf = await documents.GetVersionPdfAsync(orderId, revisionNumber, actor, User.IsInRole(AppRoles.PlatformAdmin), cancellationToken);
+
             return File(pdf.Content, "application/pdf", pdf.FileName);
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 }

@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Constants;
-
 public static class OrderDocumentMessages
 {
     public const string TaxTotals = "order_document_tax_totals";

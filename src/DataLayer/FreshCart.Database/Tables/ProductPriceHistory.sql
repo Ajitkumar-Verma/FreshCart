@@ -18,9 +18,9 @@ CREATE TABLE dbo.ProductPriceHistory
     CONSTRAINT PK_ProductPriceHistory PRIMARY KEY NONCLUSTERED (Id),
     CONSTRAINT UQ_ProductPriceHistory_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_ProductPriceHistory_ProductVariants_ProductVariantId FOREIGN KEY (ProductVariantId) REFERENCES dbo.ProductVariants(Id),
-    CONSTRAINT FK_ProductPriceHistory_AspNetUsers_ChangedByUserId FOREIGN KEY (ChangedByUserId) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_ProductPriceHistory_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_ProductPriceHistory_AspNetUsers_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_ProductPriceHistory_AspNetUsers_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id)
+    CONSTRAINT FK_ProductPriceHistory_Users_ChangedByUserId FOREIGN KEY (ChangedByUserId) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_ProductPriceHistory_Users_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_ProductPriceHistory_Users_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_ProductPriceHistory_Users_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id)
 );
 

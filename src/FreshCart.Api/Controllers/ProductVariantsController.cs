@@ -9,14 +9,13 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Lists and manages the sellable size and price variants of products.</summary>
+/// <param name="products">Products.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 [Route(ApiRoutes.ProductVariants)]
-public sealed class ProductVariantsController(
-    IProductService products,
-    IErrorLocalizer localizer,
-    ILogger<ProductVariantsController> logger) : ApiControllerBase(localizer, logger)
+public sealed class ProductVariantsController(IProductService products, IErrorLocalizer localizer, ILogger<ProductVariantsController> logger) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists active variants for an approved product.</summary>
     /// <param name="productId">GUID of the product.</param>
@@ -24,6 +23,7 @@ public sealed class ProductVariantsController(
     /// <response code="200">Returns active sale variants.</response>
     /// <response code="404">The product is not available.</response>
     /// <response code="500">The server could not retrieve variants.</response>
+    /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ProductVariant>>), StatusCodes.Status200OK)]
@@ -35,9 +35,18 @@ public sealed class ProductVariantsController(
         {
             return CreateSuccessResponse(await products.GetVariantsAsync(productId, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Adds a size and price option to a product.</summary>
@@ -50,6 +59,7 @@ public sealed class ProductVariantsController(
     /// <response code="403">The caller cannot manage this product's shop.</response>
     /// <response code="404">The product does not exist.</response>
     /// <response code="500">The server could not create the variant.</response>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpPost]
     [ProducesResponseType(typeof(ApiResponse<ProductVariant>), StatusCodes.Status201Created)]
@@ -63,14 +73,21 @@ public sealed class ProductVariantsController(
         try
         {
             var created = await products.CreateVariantAsync(productId, request, GetActorId(), cancellationToken);
-            return CreatedAtAction(
-                nameof(GetById),
-                new { productId, variantId = created.Id },
-                CreateSuccessEnvelope(created, StatusCodes.Status201Created));
+
+            return CreatedAtAction(nameof(GetById), new { productId, variantId = created.Id }, CreateSuccessEnvelope(created, StatusCodes.Status201Created));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Gets a variant from the manager view for its parent product.</summary>
@@ -82,6 +99,7 @@ public sealed class ProductVariantsController(
     /// <response code="403">The caller cannot manage the product's shop.</response>
     /// <response code="404">The product variant does not exist.</response>
     /// <response code="500">The server could not retrieve the variant.</response>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpGet(ApiRoutes.ProductVariantById)]
     [ProducesResponseType(typeof(ApiResponse<ProductVariant>), StatusCodes.Status200OK)]
@@ -94,12 +112,23 @@ public sealed class ProductVariantsController(
         try
         {
             var variant = await products.GetVariantForManagementAsync(variantId, GetActorId(), cancellationToken);
-            if (variant.ProductId != productId) throw new NotFoundAppException();
+            if (variant.ProductId != productId)
+                throw new NotFoundAppException();
+
             return CreateSuccessResponse(variant);
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Updates a product variant and records any price change.</summary>
@@ -114,6 +143,7 @@ public sealed class ProductVariantsController(
     /// <response code="404">The product variant does not exist.</response>
     /// <response code="409">The existing default variant cannot be unset without selecting a replacement.</response>
     /// <response code="500">The server could not update the variant.</response>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpPut(ApiRoutes.ProductVariantById)]
     [ProducesResponseType(typeof(ApiResponse<ProductVariant>), StatusCodes.Status200OK)]
@@ -128,12 +158,23 @@ public sealed class ProductVariantsController(
         try
         {
             var existing = await products.GetVariantForManagementAsync(variantId, GetActorId(), cancellationToken);
-            if (existing.ProductId != productId) throw new NotFoundAppException();
+            if (existing.ProductId != productId)
+                throw new NotFoundAppException();
+
             return CreateSuccessResponse(await products.UpdateVariantAsync(variantId, request, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Soft-deletes a non-default product variant.</summary>
@@ -146,6 +187,7 @@ public sealed class ProductVariantsController(
     /// <response code="404">The variant does not exist.</response>
     /// <response code="409">The default variant cannot be deleted.</response>
     /// <response code="500">The server could not delete the variant.</response>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpDelete(ApiRoutes.ProductVariantById)]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
@@ -159,20 +201,30 @@ public sealed class ProductVariantsController(
         try
         {
             var existing = await products.GetVariantForManagementAsync(variantId, GetActorId(), cancellationToken);
-            if (existing.ProductId != productId) throw new NotFoundAppException();
+            if (existing.ProductId != productId)
+                throw new NotFoundAppException();
             await products.DeleteVariantAsync(variantId, GetActorId(), cancellationToken);
+
             return CreateSuccessResponse(true);
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     private Guid GetActorId()
     {
         var subject = User.FindFirstValue(TokenClaimNames.Subject);
-        return Guid.TryParse(subject, out var actorId)
-            ? actorId
-            : throw new UnauthorizedAppException();
+
+        return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
     }
 }

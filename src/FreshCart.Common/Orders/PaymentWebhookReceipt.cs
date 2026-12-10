@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Orders;
-
 public sealed class PaymentWebhookReceipt
 {
     public string EventId { get; set; } = string.Empty;

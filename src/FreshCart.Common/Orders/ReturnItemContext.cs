@@ -1,6 +1,4 @@
-
 namespace FreshCart.Common.Orders;
-
 public sealed class ReturnItemContext
 {
     public Guid OrderItemId { get; set; }

@@ -9,15 +9,14 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Provides self-service profile operations for the authenticated account.</summary>
+/// <param name="users">Users.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 [Authorize]
 [Route(ApiRoutes.Account)]
-public sealed class AccountController(
-    IUserManagementService users,
-    IErrorLocalizer localizer,
-    ILogger<AccountController> logger) : ApiControllerBase(localizer, logger)
+public sealed class AccountController(IUserManagementService users, IErrorLocalizer localizer, ILogger<AccountController> logger) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Returns the authenticated user's own profile.</summary>
     /// <param name="cancellationToken">Request cancellation token.</param>
@@ -25,6 +24,7 @@ public sealed class AccountController(
     /// <response code="401">Authentication is required.</response>
     /// <response code="404">The current account is unavailable.</response>
     /// <response code="500">The profile could not be retrieved.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.AccountProfile)]
     [ProducesResponseType(typeof(ApiResponse<ManagedUserResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -36,9 +36,18 @@ public sealed class AccountController(
         {
             return CreateSuccessResponse(await users.GetByIdAsync(GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Updates the authenticated user's email, display name, and phone number.</summary>
@@ -50,6 +59,7 @@ public sealed class AccountController(
     /// <response code="404">The current account is unavailable.</response>
     /// <response code="409">Email address is already in use.</response>
     /// <response code="500">The profile could not be updated.</response>
+    /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.AccountProfile)]
     [ProducesResponseType(typeof(ApiResponse<ManagedUserResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -68,16 +78,27 @@ public sealed class AccountController(
                 DisplayName = request.DisplayName,
                 PhoneNumber = request.PhoneNumber
             };
+
             return CreateSuccessResponse(await users.UpdateAsync(actorUserId, update, actorUserId, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     private Guid GetActorId()
     {
         var subject = User.FindFirstValue(TokenClaimNames.Subject);
+
         return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
     }
 }

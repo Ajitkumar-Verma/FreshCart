@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Marketplace;
-
 public sealed class ShopMemberCandidate
 {
     public string ApplicationRoles { get; set; } = string.Empty;

@@ -9,20 +9,20 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Returns products available to shoppers.</summary>
+/// <param name="products">Products.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 [Route(ApiRoutes.Products)]
-public sealed class ProductsController(
-    IProductService products,
-    IErrorLocalizer localizer,
-    ILogger<ProductsController> logger) : ApiControllerBase(localizer, logger)
+public sealed class ProductsController(IProductService products, IErrorLocalizer localizer, ILogger<ProductsController> logger) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists products from the authenticated actor's managed shops, including inactive products.</summary>
     /// <param name="cancellationToken">Cancels the authorized product query.</param>
     /// <response code="200">Products within the actor's managed shops.</response>
     /// <response code="401">Authentication is required.</response>
     /// <response code="500">Products could not be loaded.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.ProductManagedList)]
     [Authorize]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Product>>), StatusCodes.Status200OK)]
@@ -33,11 +33,21 @@ public sealed class ProductsController(
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
             return CreateSuccessResponse(await products.GetManagedAsync(GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Lists active products, optionally filtered by shop, category, and search text.</summary>
@@ -51,23 +61,18 @@ public sealed class ProductsController(
     /// <response code="200">Returns the matching active products.</response>
     /// <response code="400">A supplied filter is invalid.</response>
     /// <response code="500">The server could not load the product catalog.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet]
     [AllowAnonymous]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Product>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> GetAvailable(
-        [FromQuery] Guid? shopId,
-        [FromQuery] Guid? categoryId,
-        [FromQuery] string? search,
-        [FromQuery] decimal? minimumPrice,
-        [FromQuery] decimal? maximumPrice,
-        [FromQuery] bool availableOnly,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAvailable([FromQuery] Guid? shopId, [FromQuery] Guid? categoryId, [FromQuery] string? search, [FromQuery] decimal? minimumPrice, [FromQuery] decimal? maximumPrice, [FromQuery] bool availableOnly, CancellationToken cancellationToken)
     {
         try
         {
             var result = await products.GetAvailableAsync(shopId, categoryId, search, minimumPrice, maximumPrice, availableOnly, cancellationToken);
+
             return CreateSuccessResponse(result);
         }
         catch (OperationCanceledException)
@@ -91,6 +96,7 @@ public sealed class ProductsController(
     /// <response code="400">The product ID is invalid.</response>
     /// <response code="404">No active product has the supplied ID.</response>
     /// <response code="500">The server could not load the product.</response>
+    /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.ProductById)]
     [AllowAnonymous]
     [ProducesResponseType(typeof(ApiResponse<Product>), StatusCodes.Status200OK)]
@@ -102,9 +108,8 @@ public sealed class ProductsController(
         try
         {
             var product = await products.GetByIdAsync(productId, cancellationToken);
-            return product is null
-                ? throw new FreshCart.Common.Exceptions.NotFoundAppException()
-                : CreateSuccessResponse(product);
+
+            return product is null ? throw new FreshCart.Common.Exceptions.NotFoundAppException() : CreateSuccessResponse(product);
         }
         catch (OperationCanceledException)
         {
@@ -129,6 +134,7 @@ public sealed class ProductsController(
     /// <response code="403">The caller cannot manage the requested shop.</response>
     /// <response code="404">The category or shop does not exist.</response>
     /// <response code="500">The server could not create the product.</response>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpPost]
     [ProducesResponseType(typeof(ApiResponse<Product>), StatusCodes.Status201Created)]
@@ -141,14 +147,21 @@ public sealed class ProductsController(
         try
         {
             var created = await products.CreateAsync(request, GetActorId(), cancellationToken);
-            return CreatedAtAction(
-                nameof(GetManagedById),
-                new { productId = created.ProductId },
-                CreateSuccessEnvelope(created, StatusCodes.Status201Created));
+
+            return CreatedAtAction(nameof(GetManagedById), new { productId = created.ProductId }, CreateSuccessEnvelope(created, StatusCodes.Status201Created));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Gets a product from its manager view, including products in pending shops.</summary>
@@ -159,6 +172,7 @@ public sealed class ProductsController(
     /// <response code="403">The caller cannot manage the product's shop.</response>
     /// <response code="404">The product does not exist.</response>
     /// <response code="500">The server could not retrieve the product.</response>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpGet(ApiRoutes.ProductManageById)]
     [ProducesResponseType(typeof(ApiResponse<Product>), StatusCodes.Status200OK)]
@@ -172,9 +186,18 @@ public sealed class ProductsController(
         {
             return CreateSuccessResponse(await products.GetManagedByIdAsync(productId, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Updates product name, category, description, and active state.</summary>
@@ -187,6 +210,7 @@ public sealed class ProductsController(
     /// <response code="403">The caller cannot manage the product's shop.</response>
     /// <response code="404">The product or category does not exist.</response>
     /// <response code="500">The server could not update the product.</response>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpPut(ApiRoutes.ProductById)]
     [ProducesResponseType(typeof(ApiResponse<Product>), StatusCodes.Status200OK)]
@@ -201,9 +225,18 @@ public sealed class ProductsController(
         {
             return CreateSuccessResponse(await products.UpdateAsync(productId, request, GetActorId(), cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Soft-deletes a product from the active catalog.</summary>
@@ -214,6 +247,7 @@ public sealed class ProductsController(
     /// <response code="403">The caller cannot manage the product's shop.</response>
     /// <response code="404">The product does not exist.</response>
     /// <response code="500">The server could not delete the product.</response>
+    /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpDelete(ApiRoutes.ProductById)]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
@@ -226,18 +260,27 @@ public sealed class ProductsController(
         try
         {
             await products.DeleteAsync(productId, GetActorId(), cancellationToken);
+
             return CreateSuccessResponse(true);
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     private Guid GetActorId()
     {
         var subject = User.FindFirstValue(TokenClaimNames.Subject);
-        return Guid.TryParse(subject, out var actorId)
-            ? actorId
-            : throw new UnauthorizedAppException();
+
+        return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
     }
 }

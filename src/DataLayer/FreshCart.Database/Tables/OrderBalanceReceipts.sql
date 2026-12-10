@@ -4,7 +4,7 @@ CREATE TABLE dbo.OrderBalanceReceipts
  OrderId UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.Orders(Id),
  Amount DECIMAL(12,2) NOT NULL CHECK(Amount > 0),
  ReceiptReference NVARCHAR(200) NOT NULL,
- CreatedBy UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.AspNetUsers(Id),
+ CreatedBy UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.Users(Id),
  CreatedOn DATETIME2(7) NOT NULL DEFAULT SYSUTCDATETIME(),
  CONSTRAINT UQ_OrderBalanceReceipts_Reference UNIQUE(ReceiptReference)
 );

@@ -21,11 +21,11 @@ CREATE TABLE dbo.OrderDisputes
     CONSTRAINT PK_OrderDisputes PRIMARY KEY NONCLUSTERED (Id),
     CONSTRAINT UQ_OrderDisputes_InternalId UNIQUE CLUSTERED (InternalId),
     CONSTRAINT FK_OrderDisputes_Orders_OrderId FOREIGN KEY (OrderId) REFERENCES dbo.Orders(Id),
-    CONSTRAINT FK_OrderDisputes_AspNetUsers_RaisedBy FOREIGN KEY (RaisedByUserId) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_OrderDisputes_AspNetUsers_ResolvedBy FOREIGN KEY (ResolvedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_OrderDisputes_AspNetUsers_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_OrderDisputes_AspNetUsers_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.AspNetUsers(Id),
-    CONSTRAINT FK_OrderDisputes_AspNetUsers_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.AspNetUsers(Id)
+    CONSTRAINT FK_OrderDisputes_Users_RaisedBy FOREIGN KEY (RaisedByUserId) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_OrderDisputes_Users_ResolvedBy FOREIGN KEY (ResolvedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_OrderDisputes_Users_CreatedBy FOREIGN KEY (CreatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_OrderDisputes_Users_UpdatedBy FOREIGN KEY (UpdatedBy) REFERENCES dbo.Users(Id),
+    CONSTRAINT FK_OrderDisputes_Users_DeletedBy FOREIGN KEY (DeletedBy) REFERENCES dbo.Users(Id)
 );
 GO
 

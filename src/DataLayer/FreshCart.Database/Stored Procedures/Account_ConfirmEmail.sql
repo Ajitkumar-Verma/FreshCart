@@ -1,17 +1,25 @@
 CREATE PROCEDURE dbo.Account_ConfirmEmail
-    @UserId UNIQUEIDENTIFIER, @NormalizedEmail NVARCHAR (256), @SecurityStamp NVARCHAR (MAX), @EmailVersion UNIQUEIDENTIFIER
+(
+    @UserId UNIQUEIDENTIFIER,
+    @NormalizedEmail NVARCHAR (256),
+    @SecurityStamp NVARCHAR (MAX),
+    @EmailVersion UNIQUEIDENTIFIER
+)
 AS
 BEGIN
     SET NOCOUNT ON;
-    UPDATE dbo.AspNetUsers
+
+    DECLARE @IsDeleted BIT = 0;
+
+    UPDATE dbo.Users
     SET    EmailConfirmed = 1,
            UpdatedBy      = @UserId,
            UpdatedOn      = SYSUTCDATETIME()
     WHERE  Id = @UserId
-           AND IsDeleted = 0
+           AND IsDeleted = @IsDeleted
            AND EmailConfirmed = 0
            AND EmailVerificationVersion = @EmailVersion
            AND NormalizedEmail = @NormalizedEmail
            AND ISNULL(SecurityStamp, '') = ISNULL(@SecurityStamp, '');
     SELECT CAST (CASE WHEN @@ROWCOUNT = 1 THEN 1 ELSE 0 END AS BIT);
-END;
+END

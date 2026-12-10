@@ -1,10 +1,9 @@
 using System.ComponentModel.DataAnnotations;
 
 namespace FreshCart.Common.Orders;
-
 public sealed class RefundRequest
 {
-    [Range(typeof(decimal), "0.01", "999999999")]
+    [Range(typeof(decimal), "0.01", "999999999", ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Range)]
     public decimal Amount { get; set; }
 
     [Required, MaxLength(500)]

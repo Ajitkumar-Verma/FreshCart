@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Orders;
-
 public sealed class OrderTimelineEntry
 {
     public Guid Id { get; set; }
@@ -14,4 +13,3 @@ public sealed class OrderTimelineEntry
 
     public string? CustomerNote { get; set; }
 }
-

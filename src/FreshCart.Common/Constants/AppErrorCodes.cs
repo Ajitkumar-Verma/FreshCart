@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Constants;
-
 public static class AppErrorCodes
 {
     public const string ProductAlertLimit = "product_alert_limit";

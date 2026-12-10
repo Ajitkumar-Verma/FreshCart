@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Support;
-
 public sealed class SupportCreateRequest
 {
     public Guid? OrderItemId { get; set; }
@@ -9,6 +8,7 @@ public sealed class SupportCreateRequest
 
     [System.ComponentModel.DataAnnotations.Range(typeof(decimal), "0.001", "9999999")]
     public decimal? AffectedQuantity { get; set; }
+
     public Guid? ShopOrderId { get; set; }
 
     [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.StringLength(200, MinimumLength = 3)]

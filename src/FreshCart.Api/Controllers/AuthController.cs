@@ -10,15 +10,14 @@ using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
-
 /// <summary>Provides registration, sign-in, session renewal, and password management.</summary>
+/// <param name="authService">Auth Service.</param>
+/// <param name="passwords">Passwords.</param>
+/// <param name="localizer">Localizer.</param>
+/// <param name="logger">Logger.</param>
 [ApiController]
 [Route(ApiRoutes.Auth)]
-public sealed class AuthController(
-    IAuthService authService,
-    IPasswordService passwords,
-    IErrorLocalizer localizer,
-    ILogger<AuthController> logger) : ApiControllerBase(localizer, logger)
+public sealed class AuthController(IAuthService authService, IPasswordService passwords, IErrorLocalizer localizer, ILogger<AuthController> logger) : ApiControllerBase(localizer, logger)
 {
     private readonly IErrorLocalizer passwordLocalizer = localizer;
 
@@ -29,6 +28,7 @@ public sealed class AuthController(
     /// <response code="400">The email is invalid.</response>
     /// <response code="429">The request limit was reached.</response>
     /// <response code="500">Recovery is unconfigured or the server could not complete the request.</response>
+    /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpPost(ApiRoutes.AuthForgotPassword)]
     [EnableRateLimiting(PasswordPolicy.RateLimitPolicy)]
@@ -41,11 +41,21 @@ public sealed class AuthController(
         try
         {
             await passwords.ForgotAsync(request, cancellationToken);
+
             return PasswordSuccess(PasswordPolicy.ForgotAccepted);
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Resets a password using an emailed token and revokes previous sessions.</summary>
@@ -55,6 +65,7 @@ public sealed class AuthController(
     /// <response code="400">The password or reset token is invalid, expired, or used.</response>
     /// <response code="429">The request limit was reached.</response>
     /// <response code="500">The server could not update the password.</response>
+    /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpPost(ApiRoutes.AuthResetPassword)]
     [EnableRateLimiting(PasswordPolicy.RateLimitPolicy)]
@@ -67,11 +78,21 @@ public sealed class AuthController(
         try
         {
             await passwords.ResetAsync(request, cancellationToken);
+
             return PasswordSuccess(PasswordPolicy.PasswordUpdated);
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     /// <summary>Changes the signed-in account password after verifying its current password.</summary>
@@ -82,6 +103,7 @@ public sealed class AuthController(
     /// <response code="401">The session is absent or revoked.</response>
     /// <response code="429">The request limit was reached.</response>
     /// <response code="500">The server could not update the password.</response>
+    /// <returns>The operation result.</returns>
     [Authorize]
     [HttpPost(ApiRoutes.AuthChangePassword)]
     [EnableRateLimiting(PasswordPolicy.RateLimitPolicy)]
@@ -97,18 +119,28 @@ public sealed class AuthController(
             if (!Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var userId))
                 throw new UnauthorizedAppException();
             await passwords.ChangeAsync(userId, request, cancellationToken);
+
             return PasswordSuccess(PasswordPolicy.PasswordUpdated);
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 
     private IActionResult PasswordSuccess(string messageCode)
     {
         Response.Headers.CacheControl = HttpResponsePolicy.NoStore;
-        return CreateSuccessResponse(new { message = passwordLocalizer.GetMessage(messageCode,
-            Request.Headers[HttpHeaderNames.AcceptLanguage].FirstOrDefault()) });
+
+        return CreateSuccessResponse(new { message = passwordLocalizer.GetMessage(messageCode, Request.Headers[HttpHeaderNames.AcceptLanguage].FirstOrDefault()) });
     }
 
     /// <summary>Registers a customer account and returns a JWT access token.</summary>
@@ -118,6 +150,7 @@ public sealed class AuthController(
     /// <response code="400">The request fields failed validation.</response>
     /// <response code="409">An account already uses this email address.</response>
     /// <response code="500">The server could not complete registration.</response>
+    /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpPost(ApiRoutes.AuthRegister)]
     [ProducesResponseType(typeof(ApiResponse<AuthResponse>), StatusCodes.Status200OK)]
@@ -151,6 +184,7 @@ public sealed class AuthController(
     /// <response code="400">The request fields failed validation.</response>
     /// <response code="401">The email or password is invalid.</response>
     /// <response code="500">The server could not complete login.</response>
+    /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpPost(ApiRoutes.AuthLogin)]
     [ProducesResponseType(typeof(ApiResponse<AuthResponse>), StatusCodes.Status200OK)]
@@ -184,6 +218,7 @@ public sealed class AuthController(
     /// <response code="400">The refresh token request is invalid.</response>
     /// <response code="401">The refresh token is expired, revoked, or invalid.</response>
     /// <response code="500">The server could not rotate the token.</response>
+    /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpPost(ApiRoutes.AuthRefresh)]
     [ProducesResponseType(typeof(ApiResponse<AuthResponse>), StatusCodes.Status200OK)]
@@ -196,8 +231,17 @@ public sealed class AuthController(
         {
             return CreateSuccessResponse(await authService.RefreshAsync(request, cancellationToken));
         }
-        catch (OperationCanceledException) { throw; }
-        catch (AppException exception) { return CreateErrorResponse(exception); }
-        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 }

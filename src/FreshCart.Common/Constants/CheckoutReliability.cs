@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Constants;
-
 public static class CheckoutReliability
 {
     public const byte Processing = 0;

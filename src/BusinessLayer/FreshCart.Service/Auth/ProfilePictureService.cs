@@ -5,7 +5,6 @@ using FreshCart.IRepository.Auth;
 using FreshCart.IService.Auth;
 
 namespace FreshCart.Service.Auth;
-
 public sealed class ProfilePictureService(IUserRepository users) : IProfilePictureService
 {
     public async Task<ProfilePicture> GetAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -17,7 +16,6 @@ public sealed class ProfilePictureService(IUserRepository users) : IProfilePictu
     {
         if (contentType != ProfilePicturePolicy.Jpeg && contentType != ProfilePicturePolicy.Png)
             throw new ValidationAppException(AppErrorCodes.ProfilePictureInvalid);
-
         using var output = new MemoryStream();
         var buffer = new byte[81920];
         int count;
@@ -27,12 +25,11 @@ public sealed class ProfilePictureService(IUserRepository users) : IProfilePictu
                 throw new ValidationAppException(AppErrorCodes.ProfilePictureInvalid);
             await output.WriteAsync(buffer.AsMemory(0, count), cancellationToken);
         }
-        var bytes = output.ToArray();
-        var valid = contentType == ProfilePicturePolicy.Png
-            ? bytes.Length >= 24 && bytes.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 })
-            : bytes.Length >= 4 && bytes[0] == 255 && bytes[1] == 216 && bytes[2] == 255 && bytes[^2] == 255 && bytes[^1] == 217;
-        if (!valid) throw new ValidationAppException(AppErrorCodes.ProfilePictureInvalid);
 
+        var bytes = output.ToArray();
+        var valid = contentType == ProfilePicturePolicy.Png ? bytes.Length >= 24 && bytes.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }) : bytes.Length >= 4 && bytes[0] == 255 && bytes[1] == 216 && bytes[2] == 255 && bytes[^2] == 255 && bytes[^1] == 217;
+        if (!valid)
+            throw new ValidationAppException(AppErrorCodes.ProfilePictureInvalid);
         if (!await users.SetProfilePictureAsync(userId, bytes, contentType, cancellationToken))
             throw new NotFoundAppException();
     }

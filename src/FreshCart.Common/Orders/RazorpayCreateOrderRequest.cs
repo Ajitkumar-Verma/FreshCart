@@ -1,5 +1,4 @@
 namespace FreshCart.Common.Orders;
-
 public sealed class RazorpayCreateOrderRequest
 {
     public long Amount { get; set; }

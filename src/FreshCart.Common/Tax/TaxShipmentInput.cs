@@ -1,6 +1,4 @@
-
 namespace FreshCart.Common.Tax;
-
 public class TaxShipmentInput
 {
     public Guid ShopId { get; set; }
