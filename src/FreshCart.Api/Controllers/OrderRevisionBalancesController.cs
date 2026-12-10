@@ -1,0 +1,41 @@
+using FreshCart.Common.Constants;
+using FreshCart.Common.Contracts;
+using FreshCart.Common.Exceptions;
+using FreshCart.Common.Localization;
+using FreshCart.Common.Orders;
+using FreshCart.IService.Orders;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+
+namespace FreshCart.Api.Controllers;
+
+/// <summary>Records externally collected invoice balances with administrator authorization.</summary>
+[ApiController, Authorize(Roles = AppRoles.PlatformAdmin)]
+[Route(ApiRoutes.OrderRevisionBalance)]
+public sealed class OrderRevisionBalancesController(IOrderService orders, IErrorLocalizer localizer, ILogger<OrderRevisionBalancesController> logger) : ApiControllerBase(localizer, logger)
+{
+    /// <summary>Records the full outstanding balance after actual collection.</summary>
+    /// <param name="orderId">Order to reconcile.</param>
+    /// <param name="request">External collection receipt.</param>
+    /// <param name="cancellationToken">Request cancellation.</param>
+    [HttpPost]
+    [ProducesResponseType(typeof(ApiResponse<OrderDocument>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Confirm([FromRoute] Guid orderId, [FromBody] RevisionBalanceRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (!Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var actor)) throw new UnauthorizedAppException();
+            return CreateSuccessResponse(await orders.ConfirmRevisionBalanceAsync(orderId, request, actor, cancellationToken));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (AppException exception) { return CreateErrorResponse(exception); }
+        catch (Exception exception) { return CreateInternalErrorResponse(exception); }
+    }
+}

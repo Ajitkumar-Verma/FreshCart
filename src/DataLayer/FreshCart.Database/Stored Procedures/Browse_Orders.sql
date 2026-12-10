@@ -23,7 +23,7 @@ BEGIN
              dbo.AspNetUsers AS account
              ON account.Id = purchase.UserId
              LEFT OUTER JOIN
-             dbo.OrderDocuments AS document
+             dbo.OrderDocumentCurrent AS document
              ON document.OrderId = purchase.Id
                 AND document.IsDeleted = 0 CROSS APPLY (SELECT COALESCE (NULLIF (JSON_VALUE(document.SnapshotJson, '$.CustomerName'), N''), NULLIF (account.DisplayName, N''), account.Email, N'') AS CustomerName,
                                                                COALESCE (NULLIF (JSON_VALUE(document.SnapshotJson, '$.CustomerEmail'), N''), account.Email, N'') AS CustomerEmail) AS purchaser OUTER APPLY (SELECT MIN(item.ProductName) AS ProductName,

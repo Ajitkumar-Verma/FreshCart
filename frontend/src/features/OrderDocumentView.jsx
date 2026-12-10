@@ -1,4 +1,5 @@
 import { ShipmentTrackingView } from "./ShipmentTracking";
+import { InvoiceRevisionHistory } from "../components/orders/InvoiceRevisionHistory";
 import { TaxBreakdown, TaxShipmentDetails } from "./TaxBreakdown";
 import { useEffect, useRef, useState } from "react";
 import { allApi } from "../apis/allApi";
@@ -32,6 +33,7 @@ export function OrderDocumentView({ document: invoice }) {
     <div className="workflow-actions no-print"><Button disabled={downloading} onClick={download}>{downloading ? "Downloading…" : "Download invoice PDF"}</Button><Button variant="secondary" onClick={print}>Print / Save as PDF</Button></div>
     {error && <p className="field__error no-print" role="alert">{error}</p>}
     <div ref={printRef} className="invoice-content"><h2>FreshCart purchase invoice</h2><p><strong>{invoice.totals.orderNumber}</strong><br /><small>{invoice.documentNumber}<br />Issued {dateTime(invoice.issuedAtUtc)}</small></p>
+      <InvoiceRevisionHistory invoice={invoice} />
       {!invoice.historicalDetailsAvailable && <p className="alert">This older order has no saved purchaser, address, or seller details. Some shipment amounts are unavailable.</p>}
       {invoice.historicalDetailsAvailable && <div className="invoice-addresses"><div><h3>Purchaser</h3><p>{invoice.customerName}<br />{invoice.customerEmail}</p></div>{address && <div><h3>Deliver to</h3><p>{address.recipientName}<br />{address.phone}<br />{address.addressLine}<br />{address.city} {address.postalCode}</p></div>}</div>}
       {invoice.shipments.map((shipment, index) => <section className="invoice-shipment" key={shipment.shopOrderId}>

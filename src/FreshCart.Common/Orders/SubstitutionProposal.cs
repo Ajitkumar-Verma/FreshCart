@@ -12,6 +12,10 @@ public sealed class SubstitutionProposal
     public string UnitName { get; set; } = string.Empty;
     public decimal Quantity { get; set; }
     public decimal UnitPrice { get; set; }
+    public decimal PreviousGrandTotal { get; set; }
+    public decimal ProposedGrandTotal { get; set; }
+    public decimal GstRate { get; set; }
+    public string? HsnCode { get; set; }
     public string Reason { get; set; } = string.Empty;
     public byte Status { get; set; }
     public DateTime CreatedOn { get; set; }
@@ -20,6 +24,8 @@ public sealed class SubstitutionProposal
 
 public sealed class SubstitutionProposalRequest
 {
+    [Range(typeof(decimal), "0.001", "9999999")]
+    public decimal? Quantity { get; set; }
     public Guid OrderItemId { get; set; }
     public Guid ProductVariantId { get; set; }
     [Required, MaxLength(500)]

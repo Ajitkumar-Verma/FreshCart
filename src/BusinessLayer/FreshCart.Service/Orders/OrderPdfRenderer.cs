@@ -37,6 +37,11 @@ internal static class OrderPdfRenderer
         section.AddParagraph(Text(OrderDocumentMessages.Order, purchase.Totals.OrderNumber));
         section.AddParagraph(Text(OrderDocumentMessages.Document, purchase.DocumentNumber));
         section.AddParagraph(Text(OrderDocumentMessages.Issued, purchase.IssuedAtUtc));
+        if (purchase.RevisionNumber > 0)
+        {
+            section.AddParagraph($"Revised purchase invoice · revision {purchase.RevisionNumber}");
+            section.AddParagraph(purchase.RevisionReason ?? string.Empty);
+        }
         if (purchase.HistoricalDetailsAvailable)
         {
             section.AddParagraph(Text(OrderDocumentMessages.Purchaser, purchase.CustomerName, purchase.CustomerEmail));

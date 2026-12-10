@@ -18,7 +18,7 @@ BEGIN
                COALESCE(SUM(orderItem.LineTotal), 0) AS ShopSubtotal
         FROM dbo.ShopOrders AS shopOrder
         INNER JOIN dbo.Orders AS orderHeader ON orderHeader.Id = shopOrder.OrderId
-        LEFT JOIN dbo.OrderDocuments AS document ON document.OrderId = orderHeader.Id AND document.IsDeleted = 0
+        LEFT JOIN dbo.OrderDocumentCurrent AS document ON document.OrderId = orderHeader.Id AND document.IsDeleted = 0
         LEFT JOIN dbo.OrderItems AS orderItem ON orderItem.ShopOrderId = shopOrder.Id AND orderItem.IsDeleted = 0
         WHERE shopOrder.IsDeleted = 0
           AND orderHeader.IsDeleted = 0

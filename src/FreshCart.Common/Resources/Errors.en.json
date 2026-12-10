@@ -1,4 +1,9 @@
 {
+  "adjustment_refund_pending": "A refund for this order is still pending. Wait for settlement before approving another amount change.",
+  "adjustment_payment_pending": "Complete the original online payment before approving an order adjustment.",
+  "adjustment_already_open": "This item already has a pending or approved adjustment. Decline a pending proposal before requesting another one.",
+  "order_adjustment_title": "Update to FreshCart order {0}",
+  "order_adjustment_body": "Order {0}: {1}.",
   "validation_error": "The request contains invalid data.",
   "unauthorized": "Authentication is required.",
   "forbidden": "You do not have permission to perform this action.",

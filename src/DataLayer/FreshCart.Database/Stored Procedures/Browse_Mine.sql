@@ -21,7 +21,7 @@ BEGIN
              TRY_CONVERT (DECIMAL (12, 2), JSON_VALUE(document.SnapshotJson, '$.Tax.TaxAmount')) AS IncludedGstAmount
     FROM     dbo.Orders AS purchase
              LEFT OUTER JOIN
-             dbo.OrderDocuments AS document
+             dbo.OrderDocumentCurrent AS document
              ON document.OrderId = purchase.Id
                 AND document.IsDeleted = 0
     WHERE    purchase.UserId = @UserId

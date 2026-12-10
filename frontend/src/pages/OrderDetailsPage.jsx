@@ -17,6 +17,7 @@ const titles = { support: "Order support", returns: "Returns & policy", refund: 
 export function OrderDetailsPage({ orderId, onNavigate, roles = [] }) {
   const [order, setOrder] = useState(null), [error, setError] = useState(""), [loading, setLoading] = useState(true), [action, setAction] = useState(""), [busy, setBusy] = useState(false), [revision, setRevision] = useState(0), [cancel, setCancel] = useState(false);
   const load = useCallback(async () => { try { const result = await allApi.orders.get(orderId); setOrder(result.data); setError(""); } catch (exception) { setError(exception.message); } finally { setLoading(false); } }, [orderId]);
+  useEffect(() => { window.addEventListener("freshcart:order-revised", load); return () => window.removeEventListener("freshcart:order-revised", load); }, [load]);
   useEffect(() => { let active = true; setLoading(true); allApi.orders.get(orderId).then(({ data }) => { if (active) setOrder(data); }).catch((exception) => { if (active) setError(exception.message); }).finally(() => { if (active) setLoading(false); }); return () => { active = false; }; }, [orderId]);
   const act = async (operation, success) => { setBusy(true); try { const result = await operation(); toast.success(success); await load(); return result; } finally { setBusy(false); } };
   const refundable = Math.max(0, Number(order?.document?.amountPaid || 0) - Number(order?.document?.amountRefunded || 0));

@@ -42,8 +42,27 @@ public sealed class OrderService(
     IDirectPurchaseService directPurchases,
     FreshCart.IService.Tax.ITaxService taxes,
     FreshCart.IService.Catalog.IProductService products,
-    FreshCart.IRepository.Tax.ITaxRepository productTaxes) : IOrderService
+    FreshCart.IRepository.Tax.ITaxRepository productTaxes,
+    IOrderDocumentRepository invoiceRecords,
+    IRefundRepository revisionRefunds) : IOrderService
 {
+    public async Task<OrderDocument> ConfirmRevisionBalanceAsync(Guid orderId, RevisionBalanceRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.ReceiptReference)) throw new ValidationAppException();
+        await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        try
+        {
+            var document = await documents.GetAsync(orderId, actorUserId, true, cancellationToken);
+            if (document.RevisionNumber == 0 || document.Totals.OrderStatus == OrderStatuses.Cancelled || document.Payment?.PaidAt is null) throw new ConflictAppException();
+            if (document.AmountDue > 0 && document.AmountDue != request.Amount) throw new ConflictAppException(AppErrorCodes.CheckoutQuoteChanged);
+            if (document.AmountDue > 0)
+                await invoiceRecords.CreateBalanceReceiptAsync(idGenerator.NewId(), orderId, document.AmountDue, request.ReceiptReference.Trim(), actorUserId, cancellationToken);
+            await unitOfWork.CommitAsync(cancellationToken);
+            return await documents.GetAsync(orderId, actorUserId, true, cancellationToken);
+        }
+        catch { await unitOfWork.RollbackAsync(CancellationToken.None); throw; }
+    }
+
     public async Task<IReadOnlyList<SubstitutionProposal>> GetSubstitutionsAsync(Guid shopOrderId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         var shipment = await orders.GetShopOrderAsync(shopOrderId, cancellationToken) ?? throw new NotFoundAppException();
@@ -61,16 +80,32 @@ public sealed class OrderService(
             await EnsureCanManageAsync(shipment.ShopId, actorUserId, cancellationToken);
             if (shipment.Status > OrderStatuses.Preparing) throw new ConflictAppException();
             var item = (await orders.GetItemsByShopOrderIdAsync(shopOrderId, cancellationToken)).SingleOrDefault(item => item.Id == request.OrderItemId) ?? throw new NotFoundAppException();
-            if (item.SubstitutionPreference == SubstitutionPreferences.NoSubstitutions || string.IsNullOrWhiteSpace(request.Reason)) throw new ValidationAppException();
-            if ((await orders.GetSubstitutionsAsync(shopOrderId, cancellationToken)).Any(proposal => proposal.OrderItemId == item.Id && proposal.Status != 2)) throw new ConflictAppException();
+            var weightAdjustment = request.ProductVariantId == item.ProductVariantId && request.Quantity.HasValue && request.Quantity.Value != item.Quantity;
+            if ((!weightAdjustment && item.SubstitutionPreference == SubstitutionPreferences.NoSubstitutions) || string.IsNullOrWhiteSpace(request.Reason)) throw new ValidationAppException();
+            if (weightAdjustment && !new[] { "kg", "g", "kilogram", "gram", "kilograms", "grams" }.Contains(item.UnitName.Trim().ToLowerInvariant())) throw new ValidationAppException();
+            var proposedQuantity = request.Quantity ?? item.Quantity;
+            if (proposedQuantity < PurchaseLimits.MinimumQuantity || proposedQuantity > PurchaseLimits.MaximumQuantity || decimal.Round(proposedQuantity, 3) != proposedQuantity) throw new ValidationAppException();
+            if ((await orders.GetSubstitutionsAsync(shopOrderId, cancellationToken)).Any(proposal => proposal.OrderItemId == item.Id && proposal.Status != 2)) throw new ConflictAppException(AppErrorCodes.AdjustmentAlreadyOpen);
             var variant = await products.GetVariantForStoreAsync(request.ProductVariantId, cancellationToken);
             var product = await products.GetByIdAsync(variant.ProductId, cancellationToken) ?? throw new NotFoundAppException();
             var order = await orders.GetByIdAsync(shipment.OrderId, null, cancellationToken) ?? throw new NotFoundAppException();
-            if (product.ShopId != shipment.ShopId || variant.UnitPrice != item.UnitPrice || variant.Id == item.ProductVariantId || variant.CurrencyCode != order.CurrencyCode || variant.UnitName != item.UnitName
-                || item.MaximumSubstituteUnitPrice.HasValue && variant.UnitPrice > item.MaximumSubstituteUnitPrice.Value) throw new ValidationAppException();
-            var proposal = new SubstitutionProposal { Id = idGenerator.NewId(), ShopOrderId = shopOrderId, OrderItemId = item.Id, ProductVariantId = variant.Id, OriginalProductName = item.ProductName, ProductName = product.Name, UnitName = variant.UnitName, Quantity = item.Quantity, UnitPrice = variant.UnitPrice, Reason = request.Reason.Trim() };
+            if (product.ShopId != shipment.ShopId || (!weightAdjustment && variant.Id == item.ProductVariantId) || variant.CurrencyCode != order.CurrencyCode || variant.UnitName != item.UnitName
+                || !weightAdjustment && item.MaximumSubstituteUnitPrice.HasValue && variant.UnitPrice > item.MaximumSubstituteUnitPrice.Value) throw new ValidationAppException();
+            var proposal = new SubstitutionProposal { Id = idGenerator.NewId(), ShopOrderId = shopOrderId, OrderItemId = item.Id, ProductVariantId = variant.Id, OriginalProductName = item.ProductName, ProductName = product.Name, UnitName = variant.UnitName, Quantity = proposedQuantity, UnitPrice = weightAdjustment ? item.UnitPrice : variant.UnitPrice, Reason = request.Reason.Trim() };
+            var settings = await productTaxes.GetProductByVariantAsync(variant.Id, cancellationToken) ?? throw new ConflictAppException(AppErrorCodes.GstConfigurationMissing);
+            var preview = await documents.GetAsync(order.Id, actorUserId, true, cancellationToken);
+            if (weightAdjustment)
+            {
+                var originalTax = preview.Tax?.Shipments.Single(entry => entry.ShopId == shipment.ShopId).Items.Single(entry => entry.ProductVariantId == item.ProductVariantId) ?? throw new ConflictAppException();
+                settings = new FreshCart.Common.Tax.ProductTaxSettings { GstRate = originalTax.GstRate, HsnCode = originalTax.HsnCode, IsConfigured = originalTax.IsConfigured };
+            }
+            proposal.PreviousGrandTotal = order.GrandTotal;
+            proposal.GstRate = settings.GstRate;
+            proposal.HsnCode = settings.HsnCode;
+            InvoiceRevisionCalculator.Replace(preview, shopOrderId, item.Id, proposal, settings);
+            proposal.ProposedGrandTotal = preview.Totals.GrandTotal;
             await orders.CreateSubstitutionAsync(proposal, actorUserId, cancellationToken);
-            await notifications.QueueAsync(order.Id, OrderNotificationMessages.SupportTitle, OrderNotificationMessages.SupportBody, [order.OrderNumber, "Substitution approval needed: " + proposal.ProductName], actorUserId, cancellationToken, "Open your order to approve or decline the proposed alternative. Your payment has not changed.");
+            await notifications.QueueAsync(order.Id, OrderNotificationMessages.AdjustmentTitle, OrderNotificationMessages.AdjustmentBody, [order.OrderNumber, "Approval needed: " + proposal.ProductName], actorUserId, cancellationToken, "Open your order to review the proposed quantity and total. Your payment has not changed.");
             await unitOfWork.CommitAsync(cancellationToken);
         }
         catch { await unitOfWork.RollbackAsync(CancellationToken.None); throw; }
@@ -91,21 +126,54 @@ public sealed class OrderService(
             {
                 var item = (await orders.GetItemsByShopOrderIdAsync(shopOrderId, cancellationToken)).Single(item => item.Id == proposal.OrderItemId);
                 var variant = await products.GetVariantForStoreAsync(proposal.ProductVariantId, cancellationToken);
-                if (variant.UnitPrice != proposal.UnitPrice || proposal.UnitPrice != item.UnitPrice) throw new ConflictAppException();
+                if (variant.Id != item.ProductVariantId && variant.UnitPrice != proposal.UnitPrice) throw new ConflictAppException(AppErrorCodes.CheckoutQuoteChanged);
                 var purchaseDocument = await documents.GetAsync(order.Id, actorUserId, false, cancellationToken);
-                var purchasedTax = purchaseDocument.Tax?.Shipments.Where(entry => entry.ShopId == shipment.ShopId).SelectMany(entry => entry.Items).SingleOrDefault(entry => entry.ProductVariantId == item.ProductVariantId);
                 var replacementTax = await productTaxes.GetProductByVariantAsync(variant.Id, cancellationToken);
-                if (purchasedTax is null || replacementTax is null || purchasedTax.GstRate != replacementTax.GstRate || purchasedTax.HsnCode != replacementTax.HsnCode) throw new ConflictAppException();
-                var stock = await inventory.GetByBranchAndVariantAsync(shipment.ShopBranchId, variant.Id, cancellationToken) ?? throw new ConflictAppException();
-                if (!await inventory.UpdateQuantityAsync(stock.Id, -proposal.Quantity, actorUserId, cancellationToken)) throw new ConflictAppException();
-                await inventory.CreateMovementAsync(idGenerator.NewId(), stock.Id, -proposal.Quantity, InventoryMovementReasons.Sale, "Approved substitution " + order.OrderNumber, actorUserId, cancellationToken);
+                if (variant.Id == item.ProductVariantId)
+                {
+                    var originalTax = purchaseDocument.Tax?.Shipments.Single(entry => entry.ShopId == shipment.ShopId).Items.Single(entry => entry.ProductVariantId == item.ProductVariantId) ?? throw new ConflictAppException();
+                    replacementTax = new FreshCart.Common.Tax.ProductTaxSettings { GstRate = originalTax.GstRate, HsnCode = originalTax.HsnCode, IsConfigured = originalTax.IsConfigured };
+                }
+                if (replacementTax is null) throw new ConflictAppException(AppErrorCodes.GstConfigurationMissing);
+                if (order.GrandTotal != proposal.PreviousGrandTotal || replacementTax.GstRate != proposal.GstRate || replacementTax.HsnCode != proposal.HsnCode)
+                    throw new ConflictAppException(AppErrorCodes.CheckoutQuoteChanged);
+                var payment = await orders.GetPaymentByOrderIdAsync(order.Id, cancellationToken) ?? throw new NotFoundAppException();
+                if (payment.Method == PaymentMethods.Razorpay && !payment.PaidAt.HasValue)
+                    throw new ConflictAppException(AppErrorCodes.AdjustmentPaymentPending);
+                if ((await revisionRefunds.GetByOrderAsync(order.Id, cancellationToken)).Any(refund => refund.Status == RefundStatuses.Pending))
+                    throw new ConflictAppException(AppErrorCodes.AdjustmentRefundPending);
                 var original = await inventory.GetByBranchAndVariantAsync(shipment.ShopBranchId, item.ProductVariantId!.Value, cancellationToken) ?? throw new ConflictAppException();
                 if (!await inventory.UpdateQuantityAsync(original.Id, item.Quantity, actorUserId, cancellationToken)) throw new ConflictAppException();
                 await inventory.CreateMovementAsync(idGenerator.NewId(), original.Id, item.Quantity, InventoryMovementReasons.Cancellation, "Substituted " + order.OrderNumber, actorUserId, cancellationToken);
+                var stock = await inventory.GetByBranchAndVariantAsync(shipment.ShopBranchId, variant.Id, cancellationToken) ?? throw new ConflictAppException();
+                if (!await inventory.UpdateQuantityAsync(stock.Id, -proposal.Quantity, actorUserId, cancellationToken)) throw new ConflictAppException();
+                await inventory.CreateMovementAsync(idGenerator.NewId(), stock.Id, -proposal.Quantity, InventoryMovementReasons.Sale, "Approved adjustment " + order.OrderNumber, actorUserId, cancellationToken);
+                InvoiceRevisionCalculator.Replace(purchaseDocument, shopOrderId, item.Id, proposal, replacementTax);
+                if (purchaseDocument.Totals.GrandTotal != proposal.ProposedGrandTotal) throw new ConflictAppException(AppErrorCodes.CheckoutQuoteChanged);
+                var revisedItem = purchaseDocument.Shipments.Single(entry => entry.ShopOrderId == shopOrderId).Items.Single(entry => entry.Id == item.Id);
+                await invoiceRecords.ReviseItemAsync(revisedItem, actorUserId, cancellationToken);
+                await invoiceRecords.ReviseTotalsAsync(purchaseDocument.Totals, actorUserId, cancellationToken);
+                if (payment.Method == PaymentMethods.CashOnDelivery && !payment.PaidAt.HasValue)
+                    await invoiceRecords.RevisePendingCashAsync(order.Id, purchaseDocument.Totals.GrandTotal, actorUserId, cancellationToken);
+                else if (payment.PaidAt.HasValue)
+                {
+                    var netPaid = purchaseDocument.AmountPaid - purchaseDocument.AmountRefunded;
+                    var credit = Math.Max(0, netPaid - purchaseDocument.Totals.GrandTotal);
+                    if (credit > payment.Amount - await revisionRefunds.GetReservedAmountAsync(payment.Id, cancellationToken))
+                        throw new ConflictAppException(AppErrorCodes.RefundAmountExceedsAvailable);
+                    if (credit > 0) await revisionRefunds.CreateAsync(new RefundRecord
+                    {
+                        Id = idGenerator.NewId(), PaymentId = payment.Id, OrderId = order.Id,
+                        Amount = credit,
+                        Reason = purchaseDocument.RevisionReason!, Status = RefundStatuses.Pending
+                    }, actorUserId, cancellationToken);
+                }
+                purchaseDocument.AmountDue = Math.Max(0, purchaseDocument.Totals.GrandTotal - purchaseDocument.AmountPaid + purchaseDocument.AmountRefunded);
+                await invoiceRecords.CreateRevisionAsync(purchaseDocument, idGenerator.NewId(), actorUserId, cancellationToken);
             }
             if (!await orders.DecideSubstitutionAsync(proposalId, status, actorUserId, cancellationToken)) throw new ConflictAppException();
             await orders.CreateStatusHistoryAsync(idGenerator.NewId(), order.Id, shopOrderId, shipment.Status, "Customer substitution decision", actorUserId, cancellationToken, (approve ? "Approved: " : "Declined: ") + proposal.ProductName);
-            await notifications.QueueAsync(order.Id, OrderNotificationMessages.SupportTitle, OrderNotificationMessages.SupportBody, [order.OrderNumber, (approve ? "Substitution approved: " : "Substitution declined: ") + proposal.ProductName], actorUserId, cancellationToken);
+            await notifications.QueueAsync(order.Id, OrderNotificationMessages.AdjustmentTitle, OrderNotificationMessages.AdjustmentBody, [order.OrderNumber, (approve ? "Adjustment approved: " : "Adjustment declined: ") + proposal.ProductName], actorUserId, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
         }
         catch { await unitOfWork.RollbackAsync(CancellationToken.None); throw; }

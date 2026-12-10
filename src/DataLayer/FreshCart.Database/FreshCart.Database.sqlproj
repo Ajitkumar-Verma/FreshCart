@@ -113,6 +113,15 @@
     <Build Include="Tables\Inventory.sql" />
     <Build Include="Tables\Notifications.sql" />
     <Build Include="Tables\OrderItems.sql" />
+    <Build Include="Tables\OrderRevisions.sql" />
+    <Build Include="Views\OrderDocumentCurrent.sql" />
+    <Build Include="Stored Procedures\OrderBalanceReceipt_Create.sql" />
+    <Build Include="Stored Procedures\OrderBalanceReceipt_Total.sql" />
+    <Build Include="Stored Procedures\OrderRevision_Create.sql" />
+    <Build Include="Stored Procedures\OrderDocument_GetVersion.sql" />
+    <Build Include="Stored Procedures\Order_ReviseTotals.sql" />
+    <Build Include="Stored Procedures\OrderItem_Revise.sql" />
+    <Build Include="Stored Procedures\Payment_RevisePendingCash.sql" />
     <Build Include="Tables\SubstitutionProposals.sql" />
     <Build Include="Stored Procedures\Substitution_List.sql" />
     <Build Include="Stored Procedures\Substitution_Create.sql" />

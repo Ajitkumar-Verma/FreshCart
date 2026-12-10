@@ -23,6 +23,15 @@ public sealed class OrderDocumentService(
     IIdGenerator idGenerator,
     IErrorLocalizer localizer) : IOrderDocumentService
 {
+    public async Task<OrderPdf> GetVersionPdfAsync(Guid orderId, int revisionNumber, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default)
+    {
+        if (revisionNumber < 0) throw new ValidationAppException();
+        _ = await orders.GetByIdAsync(orderId, isPlatformAdmin ? null : actorUserId, cancellationToken) ?? throw new NotFoundAppException();
+        var json = await documents.GetVersionAsync(orderId, revisionNumber, cancellationToken) ?? throw new NotFoundAppException();
+        var document = JsonSerializer.Deserialize<OrderDocument>(json) ?? throw new InvalidOperationException("Invalid invoice version.");
+        return new OrderPdf { FileName = document.DocumentNumber + ".pdf", Content = OrderPdfRenderer.Render(document, localizer) };
+    }
+
     public async Task CaptureAsync(Guid orderId, CheckoutRequest request, Guid? couponShopId, Guid actorUserId, FreshCart.Common.Tax.CheckoutTaxSummary tax, CancellationToken cancellationToken = default)
     {
         var order = await orders.GetByIdAsync(orderId, actorUserId, cancellationToken)
@@ -87,8 +96,9 @@ public sealed class OrderDocumentService(
             document.AmountPaid = document.Payment.PaidAt.HasValue ? document.Payment.Amount : 0;
             document.AmountRefunded = await refunds.GetCompletedAmountAsync(document.Payment.Id, cancellationToken);
         }
+        document.AmountPaid += await documents.GetBalanceReceiptsAsync(orderId, cancellationToken);
         document.AmountDue = order.OrderStatus == OrderStatuses.Cancelled
-            ? 0 : Math.Max(0, order.GrandTotal - document.AmountPaid);
+            ? 0 : Math.Max(0, order.GrandTotal - document.AmountPaid + document.AmountRefunded);
         document.Timeline = await documents.GetTimelineAsync(orderId, cancellationToken);
         return document;
     }

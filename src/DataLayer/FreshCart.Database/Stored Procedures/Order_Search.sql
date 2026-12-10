@@ -13,7 +13,7 @@ BEGIN
            COALESCE(items.ProductName, N'') AS ProductName, items.ItemCount
     FROM dbo.Orders AS purchase
     INNER JOIN dbo.AspNetUsers AS account ON account.Id = purchase.UserId
-    LEFT JOIN dbo.OrderDocuments AS document ON document.OrderId = purchase.Id AND document.IsDeleted = 0
+    LEFT JOIN dbo.OrderDocumentCurrent AS document ON document.OrderId = purchase.Id AND document.IsDeleted = 0
     CROSS APPLY
     (
         SELECT COALESCE(NULLIF(JSON_VALUE(document.SnapshotJson, '$.CustomerName'), N''),

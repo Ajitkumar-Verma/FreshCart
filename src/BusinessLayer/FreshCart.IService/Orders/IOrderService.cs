@@ -4,6 +4,8 @@ namespace FreshCart.IService.Orders;
 
 public interface IOrderService
 {
+    /// <summary>Records an administrator-confirmed collection for the full outstanding revised balance.</summary>
+    Task<OrderDocument> ConfirmRevisionBalanceAsync(Guid orderId, RevisionBalanceRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<SubstitutionProposal>> GetSubstitutionsAsync(Guid shopOrderId, Guid actorUserId, CancellationToken cancellationToken = default);
     Task ProposeSubstitutionAsync(Guid shopOrderId, SubstitutionProposalRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
     Task DecideSubstitutionAsync(Guid shopOrderId, Guid proposalId, bool approve, Guid actorUserId, CancellationToken cancellationToken = default);

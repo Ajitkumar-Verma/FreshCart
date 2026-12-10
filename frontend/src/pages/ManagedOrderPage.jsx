@@ -3,6 +3,7 @@ import { allApi } from "../apis/allApi";
 import { Button } from "../components/ui/Button";
 import { FormField, TextInput } from "../components/ui/FormField";
 import { OrderStatusForm } from "../components/orders/OrderStatusForm";
+import { RevisionBalanceForm } from "../components/orders/RevisionBalanceForm";
 import { OrderDocumentView } from "../features/OrderDocumentView";
 import { OrderSupport } from "../features/Support";
 import { orderStates, paymentStates } from "../constants/commerce";
@@ -30,6 +31,7 @@ function ManagedOrderDetails({ orderId, onNavigate }) {
     finally { if (current === revision.current) setLoading(false); }
   }, [orderId]);
   useEffect(() => { load(); return () => { revision.current++; }; }, [load]);
+  useEffect(() => { window.addEventListener("freshcart:order-revised", load); return () => window.removeEventListener("freshcart:order-revised", load); }, [load]);
   const payment = order?.document?.payment;
   const shipmentsComplete = Boolean(order?.shopOrders.length) && order.shopOrders.some((shipment) => shipment.status === 5) && order.shopOrders.every((shipment) => [5, 6].includes(shipment.status));
   return <section className="section managed-order-page"><nav className="breadcrumb" aria-label="Order management breadcrumb"><button className="text-button" onClick={() => onNavigate(routes.adminOrders)}>Customer orders</button><span>›</span><span>Manage order</span></nav>
@@ -51,6 +53,7 @@ function ManagedOrderDetails({ orderId, onNavigate }) {
         catch (exception) { setError(exception.message); }
         finally { setBusy(false); }
       }}><h2>Record cash received</h2><FormField label="Receipt reference"><TextInput required disabled={busy} maxLength={200} value={receipt} onChange={(event) => setReceipt(event.target.value)} /></FormField><Button disabled={busy || !receipt.trim()}>Confirm cash received</Button></form>}
+      <RevisionBalanceForm order={order} onSaved={load} />
       {order.document && <OrderDocumentView document={order.document} />}
       <OrderSupport orderId={order.id} allowCreate={false} />
     </>}

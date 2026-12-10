@@ -1,4 +1,9 @@
 {
+  "adjustment_refund_pending": "Un remboursement est en attente. Attendez son règlement avant d'approuver une autre modification du montant.",
+  "adjustment_payment_pending": "Terminez le paiement en ligne initial avant d'approuver une modification de la commande.",
+  "adjustment_already_open": "Cet article a déjà une modification en attente ou approuvée. Refusez la proposition en attente avant d'en demander une autre.",
+  "order_adjustment_title": "Mise à jour de la commande FreshCart {0}",
+  "order_adjustment_body": "Commande {0} : {1}.",
   "validation_error": "La requête contient des données invalides.",
   "unauthorized": "Une authentification est requise.",
   "forbidden": "Vous n’êtes pas autorisé à effectuer cette action.",

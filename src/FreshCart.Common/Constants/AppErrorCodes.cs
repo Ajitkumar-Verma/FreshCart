@@ -2,6 +2,9 @@ namespace FreshCart.Common.Constants;
 
 public static class AppErrorCodes
 {
+    public const string AdjustmentRefundPending = "adjustment_refund_pending";
+    public const string AdjustmentPaymentPending = "adjustment_payment_pending";
+    public const string AdjustmentAlreadyOpen = "adjustment_already_open";
     public const string ReturnPolicyInvalid = "return_policy_invalid";
     public const string ReturnNotEligible = "return_not_eligible";
     public const string ReturnTransitionInvalid = "return_transition_invalid";

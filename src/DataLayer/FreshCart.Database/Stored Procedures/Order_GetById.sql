@@ -10,7 +10,7 @@ BEGIN
            (SELECT TOP (1) payment.Method FROM dbo.Payments AS payment WHERE payment.OrderId = purchase.Id AND payment.IsDeleted = 0 ORDER BY payment.InternalId DESC) AS PaymentMethod,
            TRY_CONVERT(DECIMAL(12,2), JSON_VALUE(document.SnapshotJson, '$.Tax.TaxAmount')) AS IncludedGstAmount
     FROM dbo.Orders AS purchase WITH (UPDLOCK, HOLDLOCK)
-    LEFT JOIN dbo.OrderDocuments AS document ON document.OrderId = purchase.Id AND document.IsDeleted = 0
+    LEFT JOIN dbo.OrderDocumentCurrent AS document ON document.OrderId = purchase.Id AND document.IsDeleted = 0
     WHERE purchase.Id = @OrderId
       AND (@UserId IS NULL OR purchase.UserId = @UserId)
       AND purchase.IsDeleted = 0;
