@@ -12,7 +12,7 @@ public sealed class RefundRepository(IUnitOfWork unitOfWork) : IRefundRepository
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: RefundsProcedures.GetByOrder, parameters: new { OrderId = orderId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.RefundsGetByOrder, parameters: new { OrderId = orderId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<RefundRecord>(command)).AsList();
         }, cancellationToken);
@@ -22,7 +22,7 @@ public sealed class RefundRepository(IUnitOfWork unitOfWork) : IRefundRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: RefundsProcedures.GetById, parameters: new { RefundId = refundId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.RefundsGetById, parameters: new { RefundId = refundId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<RefundRecord>(command);
         }, cancellationToken);
@@ -32,7 +32,7 @@ public sealed class RefundRepository(IUnitOfWork unitOfWork) : IRefundRepository
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: RefundsProcedures.GetPending, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.RefundsGetPending, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<RefundRecord>(command)).AsList();
         }, cancellationToken);
@@ -42,7 +42,7 @@ public sealed class RefundRepository(IUnitOfWork unitOfWork) : IRefundRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: RefundsProcedures.GetReservedAmount, parameters: new { PaymentId = paymentId, RejectedStatus = RefundStatuses.Rejected }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.RefundsGetReservedAmount, parameters: new { PaymentId = paymentId, RejectedStatus = RefundStatuses.Rejected }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<decimal>(command);
         }, cancellationToken);
@@ -52,7 +52,7 @@ public sealed class RefundRepository(IUnitOfWork unitOfWork) : IRefundRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: RefundsProcedures.GetCompletedAmount, parameters: new { PaymentId = paymentId, CompletedStatus = RefundStatuses.Completed }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.RefundsGetCompletedAmount, parameters: new { PaymentId = paymentId, CompletedStatus = RefundStatuses.Completed }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<decimal>(command);
         }, cancellationToken);
@@ -62,7 +62,7 @@ public sealed class RefundRepository(IUnitOfWork unitOfWork) : IRefundRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: RefundsProcedures.Create, parameters: new { refund.Id, refund.PaymentId, refund.Amount, refund.Reason, refund.SourceKind, refund.Status, PendingStatus = RefundStatuses.Pending, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.RefundsCreate, parameters: new { refund.Id, refund.PaymentId, refund.Amount, refund.Reason, refund.SourceKind, refund.Status, PendingStatus = RefundStatuses.Pending, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<RefundRecord>(command);
         }, cancellationToken);
@@ -72,7 +72,7 @@ public sealed class RefundRepository(IUnitOfWork unitOfWork) : IRefundRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: RefundsProcedures.Settle, parameters: new { RefundId = refundId, Status = status, PendingStatus = RefundStatuses.Pending, GatewayReference = gatewayReference, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.RefundsSettle, parameters: new { RefundId = refundId, Status = status, PendingStatus = RefundStatuses.Pending, GatewayReference = gatewayReference, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<RefundRecord>(command);
         }, cancellationToken);

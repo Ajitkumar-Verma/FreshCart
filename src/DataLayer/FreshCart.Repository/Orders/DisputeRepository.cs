@@ -11,7 +11,7 @@ public sealed class DisputeRepository(IUnitOfWork unitOfWork) : IDisputeReposito
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: DisputesProcedures.Exists, parameters: new { OrderId = orderId, UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.DisputesExists, parameters: new { OrderId = orderId, UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);
@@ -21,7 +21,7 @@ public sealed class DisputeRepository(IUnitOfWork unitOfWork) : IDisputeReposito
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: DisputesProcedures.Create, parameters: new { dispute.Id, dispute.OrderId, dispute.RaisedByUserId, dispute.Reason, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.DisputesCreate, parameters: new { dispute.Id, dispute.OrderId, dispute.RaisedByUserId, dispute.Reason, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<OrderDispute>(command);
         }, cancellationToken);
@@ -31,7 +31,7 @@ public sealed class DisputeRepository(IUnitOfWork unitOfWork) : IDisputeReposito
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: DisputesProcedures.GetPending, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.DisputesGetPending, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<OrderDispute>(command)).AsList();
         }, cancellationToken);
@@ -41,7 +41,7 @@ public sealed class DisputeRepository(IUnitOfWork unitOfWork) : IDisputeReposito
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: DisputesProcedures.Resolve, parameters: new { DisputeId = disputeId, Status = status, Resolution = resolution, ResolvedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.DisputesResolve, parameters: new { DisputeId = disputeId, Status = status, Resolution = resolution, ResolvedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<OrderDispute>(command);
         }, cancellationToken);

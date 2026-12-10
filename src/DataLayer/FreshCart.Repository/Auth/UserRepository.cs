@@ -11,7 +11,7 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
     {
         return unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AuthProcedures.UserPictureGet, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AuthUserPictureGet, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<ProfilePicture>(command);
         }, cancellationToken);
@@ -21,7 +21,7 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
     {
         return unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AuthProcedures.UserPictureSet, parameters: new { UserId = userId, Content = content, ContentType = contentType }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AuthUserPictureSet, parameters: new { UserId = userId, Content = content, ContentType = contentType }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);
@@ -31,7 +31,7 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AuthProcedures.UserPasswordUpdate, parameters: new { UserId = userId, PasswordHash = passwordHash, SecurityStamp = securityStamp }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AuthUserPasswordUpdate, parameters: new { UserId = userId, PasswordHash = passwordHash, SecurityStamp = securityStamp }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken);
     }
@@ -40,7 +40,7 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
     {
         return unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AuthProcedures.UserGetAccountById, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AuthUserGetAccountById, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<UserAccount>(command);
         }, cancellationToken);
@@ -50,7 +50,7 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AuthProcedures.UserGetByEmail, parameters: new { NormalizedEmail = normalizedEmail }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AuthUserGetByEmail, parameters: new { NormalizedEmail = normalizedEmail }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<UserAccount>(command);
         }, cancellationToken: cancellationToken);
@@ -60,7 +60,7 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AuthProcedures.UserGetRoles, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AuthUserGetRoles, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<string>(command)).AsList();
         }, cancellationToken: cancellationToken);
@@ -70,7 +70,7 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AuthProcedures.RoleGetByNormalizedName, parameters: new { NormalizedName = normalizedRoleName }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AuthRoleGetByNormalizedName, parameters: new { NormalizedName = normalizedRoleName }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<Guid?>(command);
         }, cancellationToken: cancellationToken);
@@ -80,7 +80,7 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AuthProcedures.UserHasActiveRole, parameters: new { RoleId = roleId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AuthUserHasActiveRole, parameters: new { RoleId = roleId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<bool>(command);
         }, cancellationToken: cancellationToken);
@@ -90,7 +90,7 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AuthProcedures.UserCreate, parameters: new { user.Id, user.Email, user.NormalizedEmail, user.UserName, user.NormalizedUserName, user.DisplayName, user.PhoneNumber, user.PasswordHash }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AuthUserCreate, parameters: new { user.Id, user.Email, user.NormalizedEmail, user.UserName, user.NormalizedUserName, user.DisplayName, user.PhoneNumber, user.PasswordHash }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken: cancellationToken);
     }
@@ -99,7 +99,7 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AuthProcedures.UserRoleCreate, parameters: new { UserId = userId, RoleId = roleId, ActorUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AuthUserRoleCreate, parameters: new { UserId = userId, RoleId = roleId, ActorUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken: cancellationToken);
     }
@@ -108,7 +108,7 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AuthProcedures.UserGetAll, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AuthUserGetAll, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<ManagedUserRecord>(command)).AsList();
         }, cancellationToken: cancellationToken);
@@ -118,7 +118,7 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AuthProcedures.UserGetById, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AuthUserGetById, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<ManagedUserRecord>(command);
         }, cancellationToken: cancellationToken);
@@ -128,7 +128,7 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AuthProcedures.UserGetRoleAssignments, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AuthUserGetRoleAssignments, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<UserRoleAssignment>(command)).AsList();
         }, cancellationToken: cancellationToken);
@@ -138,7 +138,7 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AuthProcedures.UserGetActiveRoleUserCount, parameters: new { RoleId = roleId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AuthUserGetActiveRoleUserCount, parameters: new { RoleId = roleId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<int>(command);
         }, cancellationToken: cancellationToken);
@@ -148,7 +148,7 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AuthProcedures.UserUpdate, parameters: new { UserId = userId, Email = email, NormalizedEmail = normalizedEmail, UserName = email, NormalizedUserName = normalizedEmail, DisplayName = displayName, PhoneNumber = phoneNumber, UpdatedBy = updatedBy }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AuthUserUpdate, parameters: new { UserId = userId, Email = email, NormalizedEmail = normalizedEmail, UserName = email, NormalizedUserName = normalizedEmail, DisplayName = displayName, PhoneNumber = phoneNumber, UpdatedBy = updatedBy }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken: cancellationToken);
     }
@@ -157,7 +157,7 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AuthProcedures.UserSoftDelete, parameters: new { UserId = userId, DeletedBy = deletedBy }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AuthUserSoftDelete, parameters: new { UserId = userId, DeletedBy = deletedBy }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken: cancellationToken);
     }

@@ -35,7 +35,7 @@ These rules apply repository-wide, including existing code during refactoring. U
 - One table definition or one stored procedure per SQL file. Every insert/update seed or migration file targets one table. A deployment orchestrator may include those files but must not contain combined multi-table writes.
 - Declare soft-delete filter values once per procedure (for example DECLARE @IsDeleted BIT = 0), then use the variable in predicates. SQL keywords are uppercase: SELECT, JOIN, AND, EXISTS, WHERE, INSERT INTO and UPDATE. Do not hardcode IsDeleted = 0 in predicates.
 - Procedure parameters use a parenthesized, multiline list. INSERT targets and VALUES use separate multiline lists with one item per line. SELECT columns and conditions must be readable. Use named table-level foreign keys, explicit columns and parameterized calls.
-- Repositories use named procedure constants from one domain-specific *Procedures class per file. No inline SQL or string-built procedure names.
+- Repositories use the single StoredProcedure.cs catalog, containing one class with commented domain sections. Each SQL procedure name is declared once. No inline SQL or string-built procedure names.
 - Business/audit tables use GUID Id, an internal identity key, audit fields and soft deletion according to the established schema. Immutable ledgers are adjusted by new rows, not by editing history.
 
 ## Values and dropdowns
@@ -62,3 +62,17 @@ Still requires operation-by-operation refactoring: remaining legacy write-and-re
 ## Verification for this change
 
 API compilation passed with zero warnings/errors. Frontend production compilation passed (existing bundle-size warning remains). Visual Studio SSDT compilation passed and produced a DACPAC after validating the renamed schema and local filter declarations. Static checks verified one class per active C# source file, no expression-bodied named methods, no literal IsDeleted = 0 predicates in active procedures, 347 valid/nonduplicated SQL project entries and clean whitespace. No live database publication, account migration, email delivery or automated test execution was performed.
+
+
+## Configured mapping and procedure catalog — 11 December 2026
+
+Use one central Mapster IRegister class named ProfileMapper under FreshCart.Service/Mapping/ProfileMapper.cs, with commented domain sections. Do not create separate mapping-profile classes. Register application-owned TypeAdapterConfig and the scoped IMapper through AddFreshCartMappings. Explicit mappings are required and compiled at startup. Use Map/Ignore rules for renamed or service-owned fields and allowlist public destinations. Do not use GlobalSettings, reverse-map account inputs, map onto tracked entities or assign roles/ownership/balance from requests. Services provide localized descriptions and authorized roles after mapping to the DTO. Loyalty and managed-user response flows now use entity/read-model → DTO → response rules in ProfileMapper; other domains remain incremental migrations.
+
+Per the latest user instruction, keep all stored procedure name constants in DataLayer/FreshCart.Repository/StoredProcedure.cs: exactly one class, commented domain sections, no nested classes, no duplicate domain catalogs. This supersedes earlier guidance to use domain-specific *Procedures.cs files. SQL definitions stay one procedure per SQL file.
+
+
+The latest mapping convention is a single ProfileMapper class containing all mappings, grouped with domain comments. MappingRegistration only configures dependency injection and startup compilation; mapping rules must not be duplicated there or in services. This supersedes earlier domain-profile guidance.
+
+Constant catalogs: keep const declarations consecutive, with no blank lines between constants and no blank line after the section comment. Separate domain sections with one blank line. Property spacing does not apply to constants.
+
+Central mapping verification: API build passed with zero warnings/errors. ProfileMapper configuration compiled successfully; in-memory checks verified loyalty/user DTO-to-response values, service-owned roles/descriptions and rejection of an unregistered reverse account mapping. No test files were added and no API workers, live database operations or emails were started. StoredProcedure.cs contains 283 unique procedure names with compact constants and commented domain sections.

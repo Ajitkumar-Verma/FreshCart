@@ -11,7 +11,7 @@ public sealed class CartRepository(IUnitOfWork unitOfWork) : ICartRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.CartGetByUser, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingCartGetByUser, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<Cart>(command);
         }, cancellationToken);
@@ -21,7 +21,7 @@ public sealed class CartRepository(IUnitOfWork unitOfWork) : ICartRepository
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.CartCreate, parameters: new { CartId = cartId, UserId = userId, CreatedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingCartCreate, parameters: new { CartId = cartId, UserId = userId, CreatedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken);
     }
@@ -30,7 +30,7 @@ public sealed class CartRepository(IUnitOfWork unitOfWork) : ICartRepository
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.CartItemGetAll, parameters: new { CartId = cartId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingCartItemGetAll, parameters: new { CartId = cartId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<CartItem>(command)).AsList();
         }, cancellationToken);
@@ -40,7 +40,7 @@ public sealed class CartRepository(IUnitOfWork unitOfWork) : ICartRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.CartItemGetByVariant, parameters: new { CartId = cartId, ProductVariantId = productVariantId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingCartItemGetByVariant, parameters: new { CartId = cartId, ProductVariantId = productVariantId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<CartItem>(command);
         }, cancellationToken);
@@ -50,7 +50,7 @@ public sealed class CartRepository(IUnitOfWork unitOfWork) : ICartRepository
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.CartItemCreate, parameters: new { ItemId = itemId, CartId = cartId, ProductVariantId = productVariantId, Quantity = quantity, CreatedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingCartItemCreate, parameters: new { ItemId = itemId, CartId = cartId, ProductVariantId = productVariantId, Quantity = quantity, CreatedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken);
     }
@@ -59,7 +59,7 @@ public sealed class CartRepository(IUnitOfWork unitOfWork) : ICartRepository
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.CartItemUpdate, parameters: new { ItemId = itemId, Quantity = quantity, UpdatedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingCartItemUpdate, parameters: new { ItemId = itemId, Quantity = quantity, UpdatedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken);
     }
@@ -68,7 +68,7 @@ public sealed class CartRepository(IUnitOfWork unitOfWork) : ICartRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.CartItemSoftDelete, parameters: new { CartId = cartId, ProductVariantId = productVariantId, DeletedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingCartItemSoftDelete, parameters: new { CartId = cartId, ProductVariantId = productVariantId, DeletedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);

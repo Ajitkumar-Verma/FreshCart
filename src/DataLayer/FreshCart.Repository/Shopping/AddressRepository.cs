@@ -11,7 +11,7 @@ public sealed class AddressRepository(IUnitOfWork unitOfWork) : IAddressReposito
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.AddressGetAll, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingAddressGetAll, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<Address>(command)).AsList();
         }, cancellationToken);
@@ -21,7 +21,7 @@ public sealed class AddressRepository(IUnitOfWork unitOfWork) : IAddressReposito
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.AddressGetById, parameters: new { UserId = userId, AddressId = addressId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingAddressGetById, parameters: new { UserId = userId, AddressId = addressId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<Address>(command);
         }, cancellationToken);
@@ -31,7 +31,7 @@ public sealed class AddressRepository(IUnitOfWork unitOfWork) : IAddressReposito
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.AddressCreate, parameters: new { AddressId = addressId, UserId = userId, request.Label, request.RecipientName, request.Phone, request.AddressLine, request.City, request.PostalCode, request.StateCode, request.DeliveryInstructions, CreatedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingAddressCreate, parameters: new { AddressId = addressId, UserId = userId, request.Label, request.RecipientName, request.Phone, request.AddressLine, request.City, request.PostalCode, request.StateCode, request.DeliveryInstructions, CreatedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken);
     }
@@ -40,7 +40,7 @@ public sealed class AddressRepository(IUnitOfWork unitOfWork) : IAddressReposito
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.AddressUpdate, parameters: new { UserId = userId, AddressId = addressId, request.Label, request.RecipientName, request.Phone, request.AddressLine, request.City, request.PostalCode, request.StateCode, request.DeliveryInstructions, UpdatedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingAddressUpdate, parameters: new { UserId = userId, AddressId = addressId, request.Label, request.RecipientName, request.Phone, request.AddressLine, request.City, request.PostalCode, request.StateCode, request.DeliveryInstructions, UpdatedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken);
     }
@@ -49,7 +49,7 @@ public sealed class AddressRepository(IUnitOfWork unitOfWork) : IAddressReposito
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.AddressSetDefault, parameters: new { UserId = userId, AddressId = addressId, UpdatedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingAddressSetDefault, parameters: new { UserId = userId, AddressId = addressId, UpdatedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return await connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);
@@ -59,7 +59,7 @@ public sealed class AddressRepository(IUnitOfWork unitOfWork) : IAddressReposito
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.AddressSoftDelete, parameters: new { UserId = userId, AddressId = addressId, DeletedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingAddressSoftDelete, parameters: new { UserId = userId, AddressId = addressId, DeletedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return await connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);

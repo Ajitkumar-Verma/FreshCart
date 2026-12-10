@@ -12,7 +12,7 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.ProductGetAvailable, parameters: new { ShopId = shopId, CategoryId = categoryId, Search = string.IsNullOrWhiteSpace(search) ? null : search.Trim(), MinimumPrice = minimumPrice, MaximumPrice = maximumPrice, AvailableOnly = availableOnly }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductGetAvailable, parameters: new { ShopId = shopId, CategoryId = categoryId, Search = string.IsNullOrWhiteSpace(search) ? null : search.Trim(), MinimumPrice = minimumPrice, MaximumPrice = maximumPrice, AvailableOnly = availableOnly }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<Product>(command)).AsList();
         }, cancellationToken: cancellationToken);
@@ -22,7 +22,7 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.ProductGetById, parameters: new { ProductId = productId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductGetById, parameters: new { ProductId = productId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<Product>(command);
         }, cancellationToken: cancellationToken);
@@ -32,7 +32,7 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.ProductGetManagedByShop, parameters: new { ShopId = shopId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductGetManagedByShop, parameters: new { ShopId = shopId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<Product>(command)).AsList();
         }, cancellationToken);
@@ -42,7 +42,7 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.ProductGetForManagement, parameters: new { ProductId = productId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductGetForManagement, parameters: new { ProductId = productId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<Product>(command);
         }, cancellationToken);
@@ -52,7 +52,7 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.ProductGetShopId, parameters: new { ProductId = productId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductGetShopId, parameters: new { ProductId = productId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<Guid?>(command);
         }, cancellationToken);
@@ -62,7 +62,7 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.ProductCreate, parameters: new { ProductId = productId, ShopId = shopId, CategoryId = categoryId, Name = name, Description = description, freshness.Origin, freshness.Season, freshness.Grade, PackedOn = freshness.PackedOn, freshness.StorageInstructions, freshness.CertificationName, freshness.CertificationReference, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductCreate, parameters: new { ProductId = productId, ShopId = shopId, CategoryId = categoryId, Name = name, Description = description, freshness.Origin, freshness.Season, freshness.Grade, PackedOn = freshness.PackedOn, freshness.StorageInstructions, freshness.CertificationName, freshness.CertificationReference, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken);
     }
@@ -71,7 +71,7 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.ProductVariantCreate, parameters: new { variant.Id, variant.ProductId, variant.SKU, variant.UnitName, variant.UnitQuantity, variant.UnitPrice, variant.CurrencyCode, variant.IsDefault, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductVariantCreate, parameters: new { variant.Id, variant.ProductId, variant.SKU, variant.UnitName, variant.UnitQuantity, variant.UnitPrice, variant.CurrencyCode, variant.IsDefault, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken);
     }
@@ -80,7 +80,7 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.ProductPriceHistoryCreate, parameters: new { Id = priceHistoryId, ProductVariantId = productVariantId, OldPrice = oldPrice, NewPrice = newPrice, ChangedByUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductPriceHistoryCreate, parameters: new { Id = priceHistoryId, ProductVariantId = productVariantId, OldPrice = oldPrice, NewPrice = newPrice, ChangedByUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken);
     }
@@ -89,7 +89,7 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.ProductUpdate, parameters: new { ProductId = productId, CategoryId = categoryId, Name = name, Description = description, freshness.Origin, freshness.Season, freshness.Grade, PackedOn = freshness.PackedOn, freshness.StorageInstructions, freshness.CertificationName, freshness.CertificationReference, IsActive = isActive, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductUpdate, parameters: new { ProductId = productId, CategoryId = categoryId, Name = name, Description = description, freshness.Origin, freshness.Season, freshness.Grade, PackedOn = freshness.PackedOn, freshness.StorageInstructions, freshness.CertificationName, freshness.CertificationReference, IsActive = isActive, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken);
     }
@@ -98,7 +98,7 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.ProductSoftDelete, parameters: new { ProductId = productId, DeletedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductSoftDelete, parameters: new { ProductId = productId, DeletedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return await connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);
@@ -108,7 +108,7 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.ProductVariantGetAll, parameters: new { ProductId = productId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductVariantGetAll, parameters: new { ProductId = productId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<ProductVariant>(command)).AsList();
         }, cancellationToken);
@@ -118,7 +118,7 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.ProductVariantGetForManagement, parameters: new { ProductId = productId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductVariantGetForManagement, parameters: new { ProductId = productId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<ProductVariant>(command)).AsList();
         }, cancellationToken);
@@ -128,7 +128,7 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.ProductVariantGetById, parameters: new { VariantId = variantId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductVariantGetById, parameters: new { VariantId = variantId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<ProductVariant>(command);
         }, cancellationToken);
@@ -138,7 +138,7 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.ProductVariantGetProductId, parameters: new { VariantId = variantId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductVariantGetProductId, parameters: new { VariantId = variantId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<Guid?>(command);
         }, cancellationToken);
@@ -148,7 +148,7 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.ProductVariantSkuExists, parameters: new { Sku = sku, ExceptVariantId = exceptVariantId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductVariantSkuExists, parameters: new { Sku = sku, ExceptVariantId = exceptVariantId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);
@@ -158,7 +158,7 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.ProductVariantClearDefault, parameters: new { ProductId = productId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductVariantClearDefault, parameters: new { ProductId = productId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken);
     }
@@ -167,7 +167,7 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.ProductVariantUpdate, parameters: new { variant.Id, variant.ProductId, variant.SKU, variant.UnitName, variant.UnitQuantity, variant.UnitPrice, variant.CurrencyCode, variant.IsDefault, variant.IsActive, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductVariantUpdate, parameters: new { variant.Id, variant.ProductId, variant.SKU, variant.UnitName, variant.UnitQuantity, variant.UnitPrice, variant.CurrencyCode, variant.IsDefault, variant.IsActive, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken);
     }
@@ -176,7 +176,7 @@ public sealed class ProductRepository(IUnitOfWork unitOfWork) : IProductReposito
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.ProductVariantSoftDelete, parameters: new { VariantId = variantId, DeletedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductVariantSoftDelete, parameters: new { VariantId = variantId, DeletedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return await connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);

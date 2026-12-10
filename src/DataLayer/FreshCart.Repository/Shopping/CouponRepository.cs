@@ -11,7 +11,7 @@ public sealed class CouponRepository(IUnitOfWork unitOfWork) : ICouponRepository
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CouponsProcedures.GetOfferCandidates, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CouponsGetOfferCandidates, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<CouponOfferCandidate>(command)).AsList();
         }, cancellationToken);
@@ -21,7 +21,7 @@ public sealed class CouponRepository(IUnitOfWork unitOfWork) : ICouponRepository
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CouponsProcedures.GetAll, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CouponsGetAll, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<Coupon>(command)).AsList();
         }, cancellationToken);
@@ -31,7 +31,7 @@ public sealed class CouponRepository(IUnitOfWork unitOfWork) : ICouponRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CouponsProcedures.GetByCode, parameters: new { Code = code }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CouponsGetByCode, parameters: new { Code = code }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<Coupon>(command);
         }, cancellationToken);
@@ -41,7 +41,7 @@ public sealed class CouponRepository(IUnitOfWork unitOfWork) : ICouponRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CouponsProcedures.GetById, parameters: new { CouponId = couponId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CouponsGetById, parameters: new { CouponId = couponId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<Coupon>(command);
         }, cancellationToken);
@@ -51,7 +51,7 @@ public sealed class CouponRepository(IUnitOfWork unitOfWork) : ICouponRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CouponsProcedures.Create, parameters: new { coupon.Id, coupon.ShopId, coupon.Code, coupon.DiscountType, coupon.DiscountValue, coupon.MinimumOrder, coupon.StartsAt, coupon.EndsAt, coupon.UsageLimit, coupon.IsActive, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CouponsCreate, parameters: new { coupon.Id, coupon.ShopId, coupon.Code, coupon.DiscountType, coupon.DiscountValue, coupon.MinimumOrder, coupon.StartsAt, coupon.EndsAt, coupon.UsageLimit, coupon.IsActive, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<Coupon>(command);
         }, cancellationToken);
@@ -61,7 +61,7 @@ public sealed class CouponRepository(IUnitOfWork unitOfWork) : ICouponRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CouponsProcedures.Update, parameters: new { coupon.Id, coupon.ShopId, coupon.Code, coupon.DiscountType, coupon.DiscountValue, coupon.MinimumOrder, coupon.StartsAt, coupon.EndsAt, coupon.UsageLimit, coupon.IsActive, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CouponsUpdate, parameters: new { coupon.Id, coupon.ShopId, coupon.Code, coupon.DiscountType, coupon.DiscountValue, coupon.MinimumOrder, coupon.StartsAt, coupon.EndsAt, coupon.UsageLimit, coupon.IsActive, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<Coupon>(command);
         }, cancellationToken);
@@ -71,7 +71,7 @@ public sealed class CouponRepository(IUnitOfWork unitOfWork) : ICouponRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CouponsProcedures.SoftDelete, parameters: new { CouponId = couponId, DeletedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CouponsSoftDelete, parameters: new { CouponId = couponId, DeletedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);

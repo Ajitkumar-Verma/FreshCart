@@ -9,19 +9,19 @@ public sealed class ReportRepository(IUnitOfWork unitOfWork) : IReportRepository
 {
     public Task<SalesSummary> GetPlatformSalesAsync(DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default)
     {
-        return GetSalesAsync(ReportsProcedures.GetPlatformSales, null, fromDate, toDate, cancellationToken);
+        return GetSalesAsync(StoredProcedure.ReportsGetPlatformSales, null, fromDate, toDate, cancellationToken);
     }
 
     public Task<SalesSummary> GetShopSalesAsync(Guid shopId, DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default)
     {
-        return GetSalesAsync(ReportsProcedures.GetShopSales, shopId, fromDate, toDate, cancellationToken);
+        return GetSalesAsync(StoredProcedure.ReportsGetShopSales, shopId, fromDate, toDate, cancellationToken);
     }
 
     public async Task<IReadOnlyList<PopularProductReportItem>> GetPopularProductsAsync(Guid shopId, DateTime fromDate, DateTime toDate, int take, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ReportsProcedures.GetPopularProducts, parameters: new { ShopId = shopId, FromDate = fromDate, ToDate = toDate, Take = take }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ReportsGetPopularProducts, parameters: new { ShopId = shopId, FromDate = fromDate, ToDate = toDate, Take = take }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<PopularProductReportItem>(command)).AsList();
         }, cancellationToken);
@@ -29,17 +29,17 @@ public sealed class ReportRepository(IUnitOfWork unitOfWork) : IReportRepository
 
     public Task<OperationalMetrics> GetOperationsAsync(Guid? shopId, DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default)
     {
-        return unitOfWork.WithConnectionAsync((connection, transaction) => connection.QuerySingleAsync<OperationalMetrics>(new CommandDefinition(commandText: ReportsProcedures.GetOperations, parameters: new { ShopId = shopId, FromDate = fromDate.Date, ToDate = toDate.Date }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken)), cancellationToken);
+        return unitOfWork.WithConnectionAsync((connection, transaction) => connection.QuerySingleAsync<OperationalMetrics>(new CommandDefinition(commandText: StoredProcedure.ReportsGetOperations, parameters: new { ShopId = shopId, FromDate = fromDate.Date, ToDate = toDate.Date }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken)), cancellationToken);
     }
 
     public Task<IReadOnlyList<OperationalMoney>> GetOperationsMoneyAsync(Guid? shopId, DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default)
     {
-        return ReadOperationsAsync<OperationalMoney>(ReportsProcedures.GetOperationsMoney, shopId, fromDate, toDate, cancellationToken);
+        return ReadOperationsAsync<OperationalMoney>(StoredProcedure.ReportsGetOperationsMoney, shopId, fromDate, toDate, cancellationToken);
     }
 
     public Task<IReadOnlyList<SlotUtilization>> GetSlotUtilizationAsync(Guid? shopId, DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default)
     {
-        return ReadOperationsAsync<SlotUtilization>(ReportsProcedures.GetSlotUtilization, shopId, fromDate, toDate, cancellationToken);
+        return ReadOperationsAsync<SlotUtilization>(StoredProcedure.ReportsGetSlotUtilization, shopId, fromDate, toDate, cancellationToken);
     }
 
     private Task<IReadOnlyList<T>> ReadOperationsAsync<T>(string procedure, Guid? shopId, DateTime fromDate, DateTime toDate, CancellationToken cancellationToken)

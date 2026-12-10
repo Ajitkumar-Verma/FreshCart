@@ -13,22 +13,22 @@ public sealed class ListQueryRepository(IUnitOfWork unitOfWork) : IListQueryRepo
 {
     public Task<PageResult<OrderLookupResult>> OrdersAsync(OrderPageRequest request, bool isPlatformAdmin, CancellationToken cancellationToken = default)
     {
-        return ReadAsync<OrderLookupResult>(ListingProcedures.Orders, new { Status = request.Status, Query = request.Query ?? string.Empty, Skip = (request.Page - 1) * request.PageSize, Take = request.PageSize + 1 }, request, cancellationToken);
+        return ReadAsync<OrderLookupResult>(StoredProcedure.ListingOrders, new { Status = request.Status, Query = request.Query ?? string.Empty, Skip = (request.Page - 1) * request.PageSize, Take = request.PageSize + 1 }, request, cancellationToken);
     }
 
     public Task<PageResult<OrderSummary>> MineAsync(OrderPageRequest request, Guid userId, CancellationToken cancellationToken = default)
     {
-        return ReadAsync<OrderSummary>(ListingProcedures.Mine, new { Status = request.Status, UserId = userId, Query = request.Query ?? string.Empty, Skip = (request.Page - 1) * request.PageSize, Take = request.PageSize + 1 }, request, cancellationToken);
+        return ReadAsync<OrderSummary>(StoredProcedure.ListingMine, new { Status = request.Status, UserId = userId, Query = request.Query ?? string.Empty, Skip = (request.Page - 1) * request.PageSize, Take = request.PageSize + 1 }, request, cancellationToken);
     }
 
     public Task<PageResult<Product>> ProductsAsync(ProductPageRequest request, CancellationToken cancellationToken = default)
     {
-        return ReadAsync<Product>(ListingProcedures.Products, new { request.ShopId, request.CategoryId, Search = request.Query, request.MinimumPrice, request.MaximumPrice, request.AvailableOnly, Skip = (request.Page - 1) * request.PageSize, Take = request.PageSize + 1 }, request, cancellationToken);
+        return ReadAsync<Product>(StoredProcedure.ListingProducts, new { request.ShopId, request.CategoryId, Search = request.Query, request.MinimumPrice, request.MaximumPrice, request.AvailableOnly, Skip = (request.Page - 1) * request.PageSize, Take = request.PageSize + 1 }, request, cancellationToken);
     }
 
     public Task<PageResult<ShopMemberCandidate>> CandidatesAsync(Guid shopId, PageRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        return ReadAsync<ShopMemberCandidate>(ListingProcedures.Candidates, new { ShopId = shopId, Query = request.Query ?? string.Empty, Skip = (request.Page - 1) * request.PageSize, Take = request.PageSize + 1 }, request, cancellationToken);
+        return ReadAsync<ShopMemberCandidate>(StoredProcedure.ListingCandidates, new { ShopId = shopId, Query = request.Query ?? string.Empty, Skip = (request.Page - 1) * request.PageSize, Take = request.PageSize + 1 }, request, cancellationToken);
     }
 
     private async Task<PageResult<T>> ReadAsync<T>(string procedure, object parameters, PageRequest request, CancellationToken cancellationToken)

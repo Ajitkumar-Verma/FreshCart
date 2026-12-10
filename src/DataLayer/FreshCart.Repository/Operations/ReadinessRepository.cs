@@ -16,7 +16,7 @@ public sealed class ReadinessRepository(IUnitOfWork unitOfWork) : IReadinessRepo
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: OperationsProcedures.SchemaReadiness, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.OperationsSchemaReadiness, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);
@@ -26,7 +26,7 @@ public sealed class ReadinessRepository(IUnitOfWork unitOfWork) : IReadinessRepo
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: OperationsProcedures.IndexReadiness, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.OperationsIndexReadiness, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);
@@ -36,7 +36,7 @@ public sealed class ReadinessRepository(IUnitOfWork unitOfWork) : IReadinessRepo
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: OperationsProcedures.ShopReadiness, parameters: new { ShopId = shopId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.OperationsShopReadiness, parameters: new { ShopId = shopId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<ShopReadiness>(command);
         }, cancellationToken);

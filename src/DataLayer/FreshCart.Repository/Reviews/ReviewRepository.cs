@@ -11,7 +11,7 @@ public sealed class ReviewRepository(IUnitOfWork unitOfWork) : IReviewRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ReviewsProcedures.GetById, parameters: new { ReviewId = reviewId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ReviewsGetById, parameters: new { ReviewId = reviewId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<ProductReview>(command);
         }, cancellationToken);
@@ -21,7 +21,7 @@ public sealed class ReviewRepository(IUnitOfWork unitOfWork) : IReviewRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ReviewsProcedures.ReportExists, parameters: new { ReviewId = reviewId, ReporterUserId = reporterUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ReviewsReportExists, parameters: new { ReviewId = reviewId, ReporterUserId = reporterUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);
@@ -31,7 +31,7 @@ public sealed class ReviewRepository(IUnitOfWork unitOfWork) : IReviewRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ReviewsProcedures.ReportCreate, parameters: new { report.Id, report.ReviewId, report.ReporterUserId, report.Reason, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ReviewsReportCreate, parameters: new { report.Id, report.ReviewId, report.ReporterUserId, report.Reason, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<ProductReviewReport>(command);
         }, cancellationToken);
@@ -41,7 +41,7 @@ public sealed class ReviewRepository(IUnitOfWork unitOfWork) : IReviewRepository
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ReviewsProcedures.ReportGetPending, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ReviewsReportGetPending, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<ProductReviewReport>(command)).AsList();
         }, cancellationToken);
@@ -51,7 +51,7 @@ public sealed class ReviewRepository(IUnitOfWork unitOfWork) : IReviewRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ReviewsProcedures.ReportResolve, parameters: new { ReportId = reportId, Status = status, Resolution = resolution, ReviewedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ReviewsReportResolve, parameters: new { ReportId = reportId, Status = status, Resolution = resolution, ReviewedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<ProductReviewReport>(command);
         }, cancellationToken);
@@ -61,7 +61,7 @@ public sealed class ReviewRepository(IUnitOfWork unitOfWork) : IReviewRepository
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ReviewsProcedures.GetByProduct, parameters: new { ProductId = productId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ReviewsGetByProduct, parameters: new { ProductId = productId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<ProductReview>(command)).AsList();
         }, cancellationToken);
@@ -71,7 +71,7 @@ public sealed class ReviewRepository(IUnitOfWork unitOfWork) : IReviewRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ReviewsProcedures.GetByOrderItem, parameters: new { UserId = userId, OrderItemId = orderItemId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ReviewsGetByOrderItem, parameters: new { UserId = userId, OrderItemId = orderItemId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<ProductReview>(command);
         }, cancellationToken);
@@ -81,7 +81,7 @@ public sealed class ReviewRepository(IUnitOfWork unitOfWork) : IReviewRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ReviewsProcedures.CanReviewOrderItem, parameters: new { UserId = userId, ProductId = productId, OrderItemId = orderItemId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ReviewsCanReviewOrderItem, parameters: new { UserId = userId, ProductId = productId, OrderItemId = orderItemId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);
@@ -91,7 +91,7 @@ public sealed class ReviewRepository(IUnitOfWork unitOfWork) : IReviewRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ReviewsProcedures.Create, parameters: new { review.Id, review.ProductId, review.UserId, review.OrderItemId, review.Rating, review.Comment, review.IsPublished, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ReviewsCreate, parameters: new { review.Id, review.ProductId, review.UserId, review.OrderItemId, review.Rating, review.Comment, review.IsPublished, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<ProductReview>(command);
         }, cancellationToken);
@@ -101,7 +101,7 @@ public sealed class ReviewRepository(IUnitOfWork unitOfWork) : IReviewRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ReviewsProcedures.Update, parameters: new { review.Id, review.UserId, review.Rating, review.Comment, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ReviewsUpdate, parameters: new { review.Id, review.UserId, review.Rating, review.Comment, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<ProductReview>(command);
         }, cancellationToken);
@@ -111,7 +111,7 @@ public sealed class ReviewRepository(IUnitOfWork unitOfWork) : IReviewRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ReviewsProcedures.SetPublished, parameters: new { ReviewId = reviewId, IsPublished = isPublished, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ReviewsSetPublished, parameters: new { ReviewId = reviewId, IsPublished = isPublished, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<ProductReview>(command);
         }, cancellationToken);
@@ -121,7 +121,7 @@ public sealed class ReviewRepository(IUnitOfWork unitOfWork) : IReviewRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ReviewsProcedures.SoftDelete, parameters: new { ReviewId = reviewId, UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ReviewsSoftDelete, parameters: new { ReviewId = reviewId, UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);

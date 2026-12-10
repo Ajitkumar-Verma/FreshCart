@@ -1,3 +1,5 @@
+using MapsterMapper;
+using FreshCart.Common.Dto.Auth;
 using FreshCart.Common.Auth;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
@@ -10,7 +12,7 @@ using Microsoft.AspNetCore.Identity;
 using System.Data;
 
 namespace FreshCart.Service.Auth;
-public sealed class UserManagementService(IUserRepository users, IPasswordHasher<UserAccount> passwordHasher, IAccountEmailService accountEmails, IUnitOfWork unitOfWork) : IUserManagementService
+public sealed class UserManagementService(IUserRepository users, IPasswordHasher<UserAccount> passwordHasher, IAccountEmailService accountEmails, IUnitOfWork unitOfWork, IMapper mapper) : IUserManagementService
 {
     private static readonly string[] AssignableRoles = [AppRoles.Customer, AppRoles.ShopOwner, AppRoles.ShopStaff];
     public async Task<IReadOnlyList<ManagedUserResponse>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -159,19 +161,12 @@ public sealed class UserManagementService(IUserRepository users, IPasswordHasher
         return roleName ?? throw new ValidationAppException(AppErrorCodes.RoleAssignmentNotAllowed);
     }
 
-    private static ManagedUserResponse ToResponse(ManagedUserRecord user, IReadOnlyList<string> roles)
+    private ManagedUserResponse ToResponse(ManagedUserRecord user, IReadOnlyList<string> roles)
     {
-        return new()
-        {
-            Id = user.Id,
-            HasProfilePicture = user.HasProfilePicture,
-            Email = user.Email,
-            DisplayName = user.DisplayName,
-            PhoneNumber = user.PhoneNumber,
-            CreatedOn = user.CreatedOn,
-            UpdatedOn = user.UpdatedOn,
-            Roles = roles
-        };
+        var dto = mapper.Map<ManagedUserDto>(user);
+        dto.Roles = roles;
+
+        return mapper.Map<ManagedUserResponse>(dto);
     }
 
     private static string NormalizeEmailInput(string email)

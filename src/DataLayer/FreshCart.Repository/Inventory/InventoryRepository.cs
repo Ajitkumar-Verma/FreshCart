@@ -11,7 +11,7 @@ public sealed class InventoryRepository(IUnitOfWork unitOfWork) : IInventoryRepo
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: InventoryProcedures.SetReorderLevel, parameters: new { InventoryId = inventoryId, ReorderLevel = reorderLevel, ActorUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.InventorySetReorderLevel, parameters: new { InventoryId = inventoryId, ReorderLevel = reorderLevel, ActorUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return await connection.ExecuteAsync(command) > 0;
         }, cancellationToken);
@@ -21,7 +21,7 @@ public sealed class InventoryRepository(IUnitOfWork unitOfWork) : IInventoryRepo
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: InventoryProcedures.GetByShop, parameters: new { ShopId = shopId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.InventoryGetByShop, parameters: new { ShopId = shopId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<InventoryItem>(command)).AsList();
         }, cancellationToken);
@@ -31,7 +31,7 @@ public sealed class InventoryRepository(IUnitOfWork unitOfWork) : IInventoryRepo
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: InventoryProcedures.GetById, parameters: new { InventoryId = inventoryId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.InventoryGetById, parameters: new { InventoryId = inventoryId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<InventoryItem>(command);
         }, cancellationToken);
@@ -41,7 +41,7 @@ public sealed class InventoryRepository(IUnitOfWork unitOfWork) : IInventoryRepo
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: InventoryProcedures.GetLowStockByShop, parameters: new { ShopId = shopId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.InventoryGetLowStockByShop, parameters: new { ShopId = shopId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<InventoryItem>(command)).AsList();
         }, cancellationToken);
@@ -51,7 +51,7 @@ public sealed class InventoryRepository(IUnitOfWork unitOfWork) : IInventoryRepo
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: InventoryProcedures.GetByBranchAndVariant, parameters: new { ShopBranchId = branchId, ProductVariantId = productVariantId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.InventoryGetByBranchAndVariant, parameters: new { ShopBranchId = branchId, ProductVariantId = productVariantId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<InventoryItem>(command);
         }, cancellationToken);
@@ -61,7 +61,7 @@ public sealed class InventoryRepository(IUnitOfWork unitOfWork) : IInventoryRepo
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: InventoryProcedures.Create, parameters: new { Id = id, ShopBranchId = branchId, ProductVariantId = productVariantId, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.InventoryCreate, parameters: new { Id = id, ShopBranchId = branchId, ProductVariantId = productVariantId, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<InventoryItem>(command);
         }, cancellationToken);
@@ -71,7 +71,7 @@ public sealed class InventoryRepository(IUnitOfWork unitOfWork) : IInventoryRepo
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: InventoryProcedures.UpdateQuantity, parameters: new { InventoryId = inventoryId, QuantityChange = quantityChange, ChangedByUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.InventoryUpdateQuantity, parameters: new { InventoryId = inventoryId, QuantityChange = quantityChange, ChangedByUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);
@@ -81,7 +81,7 @@ public sealed class InventoryRepository(IUnitOfWork unitOfWork) : IInventoryRepo
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: InventoryProcedures.CreateStockMovement, parameters: new { Id = movementId, InventoryId = inventoryId, QuantityChange = quantityChange, Reason = reason, Notes = notes, ChangedByUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.InventoryCreateStockMovement, parameters: new { Id = movementId, InventoryId = inventoryId, QuantityChange = quantityChange, Reason = reason, Notes = notes, ChangedByUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken);
     }

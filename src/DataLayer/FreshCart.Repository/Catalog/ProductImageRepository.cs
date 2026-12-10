@@ -11,7 +11,7 @@ public sealed class ProductImageRepository(IUnitOfWork unitOfWork) : IProductIma
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.ProductImageGetByProduct, parameters: new { ProductId = productId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductImageGetByProduct, parameters: new { ProductId = productId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<ProductImage>(command)).AsList();
         }, cancellationToken);
@@ -21,7 +21,7 @@ public sealed class ProductImageRepository(IUnitOfWork unitOfWork) : IProductIma
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.ProductImageGetById, parameters: new { ProductId = productId, ImageId = imageId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductImageGetById, parameters: new { ProductId = productId, ImageId = imageId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<ProductImage>(command);
         }, cancellationToken);
@@ -31,7 +31,7 @@ public sealed class ProductImageRepository(IUnitOfWork unitOfWork) : IProductIma
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.ProductImageCreate, parameters: new { image.Id, image.ProductId, image.ImageUrl, image.AltText, image.SortOrder, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductImageCreate, parameters: new { image.Id, image.ProductId, image.ImageUrl, image.AltText, image.SortOrder, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<ProductImage>(command);
         }, cancellationToken);
@@ -41,7 +41,7 @@ public sealed class ProductImageRepository(IUnitOfWork unitOfWork) : IProductIma
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.ProductImageUpdate, parameters: new { image.Id, image.ProductId, image.ImageUrl, image.AltText, image.SortOrder, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductImageUpdate, parameters: new { image.Id, image.ProductId, image.ImageUrl, image.AltText, image.SortOrder, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<ProductImage>(command);
         }, cancellationToken);
@@ -51,7 +51,7 @@ public sealed class ProductImageRepository(IUnitOfWork unitOfWork) : IProductIma
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.ProductImageSoftDelete, parameters: new { ProductId = productId, ImageId = imageId, DeletedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductImageSoftDelete, parameters: new { ProductId = productId, ImageId = imageId, DeletedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);

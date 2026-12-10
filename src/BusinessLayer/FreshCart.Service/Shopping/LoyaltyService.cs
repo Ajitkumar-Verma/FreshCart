@@ -1,3 +1,6 @@
+using MapsterMapper;
+using FreshCart.Common.Dto.Shopping;
+using FreshCart.Common.Responses.Get.Shopping;
 using FreshCart.Common.Entities.Shopping;
 using System.Data;
 using FreshCart.Common.Constants;
@@ -12,7 +15,7 @@ using FreshCart.IRepository.Shopping;
 using FreshCart.IService.Shopping;
 
 namespace FreshCart.Service.Shopping;
-public sealed class LoyaltyService(ILoyaltyRepository ledger, IOrderRepository orders, IShopRepository shops, IAuditLogRepository audit, IUnitOfWork unitOfWork, IErrorLocalizer localizer) : ILoyaltyService
+public sealed class LoyaltyService(ILoyaltyRepository ledger, IOrderRepository orders, IShopRepository shops, IAuditLogRepository audit, IUnitOfWork unitOfWork, IErrorLocalizer localizer, IMapper mapper) : ILoyaltyService
 {
     public async Task<int> GetAvailableAsync(Guid userId, CancellationToken cancellationToken = default)
     {
@@ -33,7 +36,13 @@ public sealed class LoyaltyService(ILoyaltyRepository ledger, IOrderRepository o
         {
             var balance = await ledger.GetBalanceAsync(userId, cancellationToken);
             var entries = await ledger.GetLedgerAsync(userId, cancellationToken);
-            var responses = entries.Select(entry => LoyaltyEntryMapper.ToResponse(LoyaltyEntryMapper.ToDto(entry, localizer.GetMessage(entry.NoteCode)))).ToArray();
+            var responses = new List<LoyaltyEntryResponse>();
+            foreach (var entry in entries)
+            {
+                var dto = mapper.Map<LoyaltyEntryDto>(entry);
+                dto.Description = localizer.GetMessage(entry.NoteCode);
+                responses.Add(mapper.Map<LoyaltyEntryResponse>(dto));
+            }
             await unitOfWork.CommitAsync(cancellationToken);
 
             return new LoyaltyWallet

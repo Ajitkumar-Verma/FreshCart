@@ -1,3 +1,4 @@
+using FreshCart.Service.Mapping;
 using FreshCart.Common.Auth;
 using FreshCart.IService.Auth;
 using FreshCart.IService.Auditing;
@@ -27,6 +28,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddFreshCartServices(this IServiceCollection services)
     {
+        services.AddFreshCartMappings();
         services.AddHttpClient<IRazorpayGateway, RazorpayGateway>();
         services.AddScoped<IEmailSender, SmtpEmailSender>();
         services.AddScoped<IAccountEmailService, AccountEmailService>();

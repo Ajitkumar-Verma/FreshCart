@@ -11,7 +11,7 @@ public sealed class ShopMembershipRepository(IUnitOfWork unitOfWork) : IShopMemb
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: MarketplaceProcedures.ShopMembershipSearchCandidates, parameters: new { ShopId = shopId, Query = query, Take = take }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.MarketplaceShopMembershipSearchCandidates, parameters: new { ShopId = shopId, Query = query, Take = take }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<ShopMemberCandidate>(command)).AsList();
         }, cancellationToken);
@@ -21,7 +21,7 @@ public sealed class ShopMembershipRepository(IUnitOfWork unitOfWork) : IShopMemb
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: MarketplaceProcedures.ShopMembershipGetByShop, parameters: new { ShopId = shopId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.MarketplaceShopMembershipGetByShop, parameters: new { ShopId = shopId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<ShopMembership>(command)).AsList();
         }, cancellationToken);
@@ -31,7 +31,7 @@ public sealed class ShopMembershipRepository(IUnitOfWork unitOfWork) : IShopMemb
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: MarketplaceProcedures.ShopMembershipGetById, parameters: new { ShopId = shopId, MembershipId = membershipId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.MarketplaceShopMembershipGetById, parameters: new { ShopId = shopId, MembershipId = membershipId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<ShopMembership>(command);
         }, cancellationToken);
@@ -41,7 +41,7 @@ public sealed class ShopMembershipRepository(IUnitOfWork unitOfWork) : IShopMemb
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: MarketplaceProcedures.ShopMembershipExists, parameters: new { ShopId = shopId, UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.MarketplaceShopMembershipExists, parameters: new { ShopId = shopId, UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);
@@ -51,7 +51,7 @@ public sealed class ShopMembershipRepository(IUnitOfWork unitOfWork) : IShopMemb
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: MarketplaceProcedures.ShopMembershipCreate, parameters: new { membership.Id, membership.ShopId, membership.UserId, membership.RoleName, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.MarketplaceShopMembershipCreate, parameters: new { membership.Id, membership.ShopId, membership.UserId, membership.RoleName, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<ShopMembership>(command);
         }, cancellationToken);
@@ -61,7 +61,7 @@ public sealed class ShopMembershipRepository(IUnitOfWork unitOfWork) : IShopMemb
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: MarketplaceProcedures.ShopMembershipUpdate, parameters: new { membership.Id, membership.ShopId, membership.RoleName, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.MarketplaceShopMembershipUpdate, parameters: new { membership.Id, membership.ShopId, membership.RoleName, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<ShopMembership>(command);
         }, cancellationToken);
@@ -71,7 +71,7 @@ public sealed class ShopMembershipRepository(IUnitOfWork unitOfWork) : IShopMemb
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: MarketplaceProcedures.ShopMembershipSoftDelete, parameters: new { ShopId = shopId, MembershipId = membershipId, DeletedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.MarketplaceShopMembershipSoftDelete, parameters: new { ShopId = shopId, MembershipId = membershipId, DeletedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);

@@ -11,7 +11,7 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.WishlistSetReminder, parameters: new { UserId = userId, WishlistId = wishlistId, ReminderOn = reminderOn?.ToDateTime(TimeOnly.MinValue), RepeatDays = repeatDays, ExpectedReminderOn = expectedReminderOn?.ToDateTime(TimeOnly.MinValue), RequireExpected = requireExpected }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingWishlistSetReminder, parameters: new { UserId = userId, WishlistId = wishlistId, ReminderOn = reminderOn?.ToDateTime(TimeOnly.MinValue), RepeatDays = repeatDays, ExpectedReminderOn = expectedReminderOn?.ToDateTime(TimeOnly.MinValue), RequireExpected = requireExpected }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken);
     }
@@ -20,7 +20,7 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.WishlistGetAll, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingWishlistGetAll, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<Wishlist>(command)).AsList();
         }, cancellationToken);
@@ -30,7 +30,7 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.WishlistGetById, parameters: new { UserId = userId, WishlistId = wishlistId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingWishlistGetById, parameters: new { UserId = userId, WishlistId = wishlistId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<Wishlist>(command);
         }, cancellationToken);
@@ -40,7 +40,7 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.WishlistGetByName, parameters: new { UserId = userId, Name = name }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingWishlistGetByName, parameters: new { UserId = userId, Name = name }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<Wishlist>(command);
         }, cancellationToken);
@@ -50,7 +50,7 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.WishlistCreate, parameters: new { WishlistId = wishlistId, UserId = userId, Name = name, CreatedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingWishlistCreate, parameters: new { WishlistId = wishlistId, UserId = userId, Name = name, CreatedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken);
     }
@@ -59,7 +59,7 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.WishlistUpdate, parameters: new { UserId = userId, WishlistId = wishlistId, Name = name, UpdatedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingWishlistUpdate, parameters: new { UserId = userId, WishlistId = wishlistId, Name = name, UpdatedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken);
     }
@@ -68,7 +68,7 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.WishlistSoftDelete, parameters: new { UserId = userId, WishlistId = wishlistId, DeletedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingWishlistSoftDelete, parameters: new { UserId = userId, WishlistId = wishlistId, DeletedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);
@@ -78,7 +78,7 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.WishlistItemGetAll, parameters: new { WishlistId = wishlistId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingWishlistItemGetAll, parameters: new { WishlistId = wishlistId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<WishlistItem>(command)).AsList();
         }, cancellationToken);
@@ -88,7 +88,7 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.WishlistItemGetId, parameters: new { WishlistId = wishlistId, ProductId = productId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingWishlistItemGetId, parameters: new { WishlistId = wishlistId, ProductId = productId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<Guid?>(command);
         }, cancellationToken);
@@ -98,7 +98,7 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.WishlistItemCreate, parameters: new { ItemId = itemId, WishlistId = wishlistId, ProductId = productId, CreatedBy = userId, Quantity = 1m }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingWishlistItemCreate, parameters: new { ItemId = itemId, WishlistId = wishlistId, ProductId = productId, CreatedBy = userId, Quantity = 1m }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken);
     }
@@ -107,7 +107,7 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.WishlistItemRestore, parameters: new { WishlistId = wishlistId, ProductId = productId, UpdatedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingWishlistItemRestore, parameters: new { WishlistId = wishlistId, ProductId = productId, UpdatedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken);
     }
@@ -116,7 +116,7 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.WishlistItemUpdateQuantity, parameters: new { WishlistId = wishlistId, ProductId = productId, Quantity = quantity, UpdatedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingWishlistItemUpdateQuantity, parameters: new { WishlistId = wishlistId, ProductId = productId, Quantity = quantity, UpdatedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);
@@ -126,7 +126,7 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShoppingProcedures.WishlistItemSoftDelete, parameters: new { WishlistId = wishlistId, ProductId = productId, DeletedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShoppingWishlistItemSoftDelete, parameters: new { WishlistId = wishlistId, ProductId = productId, DeletedBy = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);

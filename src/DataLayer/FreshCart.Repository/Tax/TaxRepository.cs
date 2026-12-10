@@ -11,7 +11,7 @@ public sealed class TaxRepository(IUnitOfWork unitOfWork) : ITaxRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: TaxProcedures.ProductGet, parameters: new { ProductId = productId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.TaxProductGet, parameters: new { ProductId = productId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<ProductTaxSettings>(command);
         }, cancellationToken);
@@ -21,7 +21,7 @@ public sealed class TaxRepository(IUnitOfWork unitOfWork) : ITaxRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: TaxProcedures.ProductGetByVariant, parameters: new { VariantId = variantId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.TaxProductGetByVariant, parameters: new { VariantId = variantId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<ProductTaxSettings>(command);
         }, cancellationToken);
@@ -31,7 +31,7 @@ public sealed class TaxRepository(IUnitOfWork unitOfWork) : ITaxRepository
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: TaxProcedures.BranchGet, parameters: new { BranchId = branchId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.TaxBranchGet, parameters: new { BranchId = branchId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<BranchTaxSettings>(command);
         }, cancellationToken);
@@ -41,7 +41,7 @@ public sealed class TaxRepository(IUnitOfWork unitOfWork) : ITaxRepository
     {
         await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: TaxProcedures.ProductCreate, parameters: new { ProductId = productId, request.HsnCode, request.GstRate, ActorUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.TaxProductCreate, parameters: new { ProductId = productId, request.HsnCode, request.GstRate, ActorUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.ExecuteAsync(command);
         }, cancellationToken);
@@ -51,7 +51,7 @@ public sealed class TaxRepository(IUnitOfWork unitOfWork) : ITaxRepository
     {
         await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: TaxProcedures.ProductUpdate, parameters: new { ProductId = productId, request.HsnCode, request.GstRate, ActorUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.TaxProductUpdate, parameters: new { ProductId = productId, request.HsnCode, request.GstRate, ActorUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.ExecuteAsync(command);
         }, cancellationToken);
@@ -61,7 +61,7 @@ public sealed class TaxRepository(IUnitOfWork unitOfWork) : ITaxRepository
     {
         await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: TaxProcedures.BranchCreate, parameters: new { BranchId = branchId, request.Gstin, request.DeliveryGstRate, request.DeliverySacCode, request.UseUtgst, ActorUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.TaxBranchCreate, parameters: new { BranchId = branchId, request.Gstin, request.DeliveryGstRate, request.DeliverySacCode, request.UseUtgst, ActorUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.ExecuteAsync(command);
         }, cancellationToken);
@@ -71,7 +71,7 @@ public sealed class TaxRepository(IUnitOfWork unitOfWork) : ITaxRepository
     {
         await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: TaxProcedures.BranchUpdate, parameters: new { BranchId = branchId, request.Gstin, request.DeliveryGstRate, request.DeliverySacCode, request.UseUtgst, ActorUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.TaxBranchUpdate, parameters: new { BranchId = branchId, request.Gstin, request.DeliveryGstRate, request.DeliverySacCode, request.UseUtgst, ActorUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.ExecuteAsync(command);
         }, cancellationToken);

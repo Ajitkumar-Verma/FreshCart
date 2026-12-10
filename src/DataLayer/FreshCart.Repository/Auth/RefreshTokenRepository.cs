@@ -11,7 +11,7 @@ public sealed class RefreshTokenRepository(IUnitOfWork unitOfWork) : IRefreshTok
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AuthProcedures.RefreshTokenRevokeAll, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AuthRefreshTokenRevokeAll, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken);
     }
@@ -20,7 +20,7 @@ public sealed class RefreshTokenRepository(IUnitOfWork unitOfWork) : IRefreshTok
     {
         return unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AuthProcedures.RefreshTokenGetActive, parameters: new { TokenHash = tokenHash }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AuthRefreshTokenGetActive, parameters: new { TokenHash = tokenHash }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<RefreshTokenRecord>(command);
         }, cancellationToken);
@@ -30,7 +30,7 @@ public sealed class RefreshTokenRepository(IUnitOfWork unitOfWork) : IRefreshTok
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AuthProcedures.RefreshTokenCreate, parameters: new { token.Id, token.UserId, token.TokenHash, token.TokenFamilyId, token.ExpiresAt, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AuthRefreshTokenCreate, parameters: new { token.Id, token.UserId, token.TokenHash, token.TokenFamilyId, token.ExpiresAt, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken);
     }
@@ -39,7 +39,7 @@ public sealed class RefreshTokenRepository(IUnitOfWork unitOfWork) : IRefreshTok
     {
         return unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AuthProcedures.RefreshTokenRevoke, parameters: new { TokenId = tokenId, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AuthRefreshTokenRevoke, parameters: new { TokenId = tokenId, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);

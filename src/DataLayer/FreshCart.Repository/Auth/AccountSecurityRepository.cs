@@ -11,7 +11,7 @@ public sealed class AccountSecurityRepository(IUnitOfWork unitOfWork) : IAccount
     {
         return unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AccountSecurityProcedures.ConfirmEmail, parameters: new { UserId = userId, NormalizedEmail = normalizedEmail, SecurityStamp = securityStamp, EmailVersion = emailVersion }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AccountSecurityConfirmEmail, parameters: new { UserId = userId, NormalizedEmail = normalizedEmail, SecurityStamp = securityStamp, EmailVersion = emailVersion }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);
@@ -21,7 +21,7 @@ public sealed class AccountSecurityRepository(IUnitOfWork unitOfWork) : IAccount
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AccountSecurityProcedures.Sessions, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AccountSecuritySessions, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<AccountSession>(command)).AsList();
         }, cancellationToken);
@@ -31,7 +31,7 @@ public sealed class AccountSecurityRepository(IUnitOfWork unitOfWork) : IAccount
     {
         return unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AccountSecurityProcedures.SessionActive, parameters: new { UserId = userId, SessionId = sessionId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AccountSecuritySessionActive, parameters: new { UserId = userId, SessionId = sessionId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);
@@ -41,7 +41,7 @@ public sealed class AccountSecurityRepository(IUnitOfWork unitOfWork) : IAccount
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AccountSecurityProcedures.RevokeSessions, parameters: new { UserId = userId, CurrentSessionId = currentSessionId, SessionId = sessionId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AccountSecurityRevokeSessions, parameters: new { UserId = userId, CurrentSessionId = currentSessionId, SessionId = sessionId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken);
     }

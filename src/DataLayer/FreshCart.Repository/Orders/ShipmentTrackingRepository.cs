@@ -11,7 +11,7 @@ public sealed class ShipmentTrackingRepository(IUnitOfWork unitOfWork) : IShipme
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShipmentsProcedures.Get, parameters: new { ShopOrderId = shopOrderId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShipmentsGet, parameters: new { ShopOrderId = shopOrderId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<ShipmentTracking>(command);
         }, cancellationToken);
@@ -21,7 +21,7 @@ public sealed class ShipmentTrackingRepository(IUnitOfWork unitOfWork) : IShipme
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShipmentsProcedures.Create, parameters: new { Id = id, ShopOrderId = shopOrderId, request.CarrierName, request.TrackingReference, request.TrackingUrl, request.DeliveryException, request.DeliveryConfirmation, ActorUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShipmentsCreate, parameters: new { Id = id, ShopOrderId = shopOrderId, request.CarrierName, request.TrackingReference, request.TrackingUrl, request.DeliveryException, request.DeliveryConfirmation, ActorUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<ShipmentTracking>(command);
         }, cancellationToken);
@@ -31,7 +31,7 @@ public sealed class ShipmentTrackingRepository(IUnitOfWork unitOfWork) : IShipme
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: ShipmentsProcedures.Update, parameters: new { ShopOrderId = shopOrderId, request.CarrierName, request.TrackingReference, request.TrackingUrl, request.DeliveryException, request.DeliveryConfirmation, ActorUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.ShipmentsUpdate, parameters: new { ShopOrderId = shopOrderId, request.CarrierName, request.TrackingReference, request.TrackingUrl, request.DeliveryException, request.DeliveryConfirmation, ActorUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<ShipmentTracking>(command);
         }, cancellationToken);

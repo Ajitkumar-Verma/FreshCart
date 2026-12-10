@@ -11,7 +11,7 @@ public sealed class PurchaseReliabilityRepository(IUnitOfWork unitOfWork) : IPur
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: PurchaseReliabilityProcedures.OrderOwner, parameters: new { OrderId = orderId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.PurchaseReliabilityOrderOwner, parameters: new { OrderId = orderId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<Guid>(command);
         }, cancellationToken);
@@ -21,7 +21,7 @@ public sealed class PurchaseReliabilityRepository(IUnitOfWork unitOfWork) : IPur
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: PurchaseReliabilityProcedures.AttemptGet, parameters: new { UserId = userId, RequestId = requestId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.PurchaseReliabilityAttemptGet, parameters: new { UserId = userId, RequestId = requestId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return await connection.QuerySingleOrDefaultAsync<CheckoutAttempt>(command);
         }, cancellationToken);
@@ -31,7 +31,7 @@ public sealed class PurchaseReliabilityRepository(IUnitOfWork unitOfWork) : IPur
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: PurchaseReliabilityProcedures.AttemptCreate, parameters: new { attempt.Id, attempt.UserId, attempt.RequestId, attempt.RequestHash, attempt.SnapshotHash, attempt.OrderId, attempt.Amount, attempt.CurrencyCode, attempt.PaymentMethod, attempt.State, attempt.LeaseId, attempt.LeaseUntil }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.PurchaseReliabilityAttemptCreate, parameters: new { attempt.Id, attempt.UserId, attempt.RequestId, attempt.RequestHash, attempt.SnapshotHash, attempt.OrderId, attempt.Amount, attempt.CurrencyCode, attempt.PaymentMethod, attempt.State, attempt.LeaseId, attempt.LeaseUntil }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return await connection.ExecuteAsync(command);
         }, cancellationToken);
@@ -41,7 +41,7 @@ public sealed class PurchaseReliabilityRepository(IUnitOfWork unitOfWork) : IPur
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: PurchaseReliabilityProcedures.AttemptAcquire, parameters: new { attempt.Id, attempt.LeaseId, attempt.LeaseUntil, attempt.State }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.PurchaseReliabilityAttemptAcquire, parameters: new { attempt.Id, attempt.LeaseId, attempt.LeaseUntil, attempt.State }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return await connection.ExecuteAsync(command);
         }, cancellationToken);
@@ -51,7 +51,7 @@ public sealed class PurchaseReliabilityRepository(IUnitOfWork unitOfWork) : IPur
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: PurchaseReliabilityProcedures.AttemptSetState, parameters: new { Id = id, LeaseId = leaseId, State = state, GatewayOrderId = gatewayOrderId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.PurchaseReliabilityAttemptSetState, parameters: new { Id = id, LeaseId = leaseId, State = state, GatewayOrderId = gatewayOrderId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return await connection.ExecuteAsync(command);
         }, cancellationToken);
@@ -61,7 +61,7 @@ public sealed class PurchaseReliabilityRepository(IUnitOfWork unitOfWork) : IPur
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: PurchaseReliabilityProcedures.WebhookGet, parameters: new { EventId = eventId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.PurchaseReliabilityWebhookGet, parameters: new { EventId = eventId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return await connection.QuerySingleOrDefaultAsync<PaymentWebhookReceipt>(command);
         }, cancellationToken);
@@ -71,7 +71,7 @@ public sealed class PurchaseReliabilityRepository(IUnitOfWork unitOfWork) : IPur
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: PurchaseReliabilityProcedures.WebhookCreate, parameters: new { Id = id, EventId = eventId, BodyHash = bodyHash, OrderId = orderId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.PurchaseReliabilityWebhookCreate, parameters: new { Id = id, EventId = eventId, BodyHash = bodyHash, OrderId = orderId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return await connection.ExecuteAsync(command);
         }, cancellationToken);
@@ -81,7 +81,7 @@ public sealed class PurchaseReliabilityRepository(IUnitOfWork unitOfWork) : IPur
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: PurchaseReliabilityProcedures.PaymentGetGateway, parameters: new { GatewayOrderId = gatewayOrderId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.PurchaseReliabilityPaymentGetGateway, parameters: new { GatewayOrderId = gatewayOrderId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return await connection.QuerySingleOrDefaultAsync<PaymentRecord>(command);
         }, cancellationToken);
@@ -91,7 +91,7 @@ public sealed class PurchaseReliabilityRepository(IUnitOfWork unitOfWork) : IPur
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: PurchaseReliabilityProcedures.PaymentCandidates, parameters: new { Take = take }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.PurchaseReliabilityPaymentCandidates, parameters: new { Take = take }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<PaymentRecord>(command)).AsList();
         }, cancellationToken);
@@ -101,7 +101,7 @@ public sealed class PurchaseReliabilityRepository(IUnitOfWork unitOfWork) : IPur
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: PurchaseReliabilityProcedures.PaymentChecked, parameters: new { PaymentId = paymentId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.PurchaseReliabilityPaymentChecked, parameters: new { PaymentId = paymentId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return await connection.ExecuteAsync(command);
         }, cancellationToken);

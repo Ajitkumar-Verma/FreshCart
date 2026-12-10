@@ -11,7 +11,7 @@ public sealed class OrderEmailRepository(IUnitOfWork unitOfWork) : IOrderEmailRe
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: OrderEmailsProcedures.Create, parameters: new { email.Id, email.OrderId, email.UserId, email.Recipient, email.Title, email.Message, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.OrderEmailsCreate, parameters: new { email.Id, email.OrderId, email.UserId, email.Recipient, email.Title, email.Message, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken);
     }
@@ -20,7 +20,7 @@ public sealed class OrderEmailRepository(IUnitOfWork unitOfWork) : IOrderEmailRe
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: OrderEmailsProcedures.CreateInbox, parameters: new { email.Id, email.UserId, email.Title, email.Message, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.OrderEmailsCreateInbox, parameters: new { email.Id, email.UserId, email.Title, email.Message, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken);
     }
@@ -29,7 +29,7 @@ public sealed class OrderEmailRepository(IUnitOfWork unitOfWork) : IOrderEmailRe
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: OrderEmailsProcedures.Claim, parameters: new { LeaseToken = leaseToken, LeaseSeconds = leaseSeconds }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.OrderEmailsClaim, parameters: new { LeaseToken = leaseToken, LeaseSeconds = leaseSeconds }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return await connection.QuerySingleOrDefaultAsync<OrderEmail>(command);
         }, cancellationToken);
@@ -39,7 +39,7 @@ public sealed class OrderEmailRepository(IUnitOfWork unitOfWork) : IOrderEmailRe
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: OrderEmailsProcedures.Complete, parameters: new { Id = id, LeaseToken = leaseToken, Status = status, NextAttemptAt = nextAttemptAt }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.OrderEmailsComplete, parameters: new { Id = id, LeaseToken = leaseToken, Status = status, NextAttemptAt = nextAttemptAt }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken);
     }
@@ -48,7 +48,7 @@ public sealed class OrderEmailRepository(IUnitOfWork unitOfWork) : IOrderEmailRe
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: OrderEmailsProcedures.RetryFailed, parameters: new { Id = id, ActorUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.OrderEmailsRetryFailed, parameters: new { Id = id, ActorUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return await connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);
@@ -58,7 +58,7 @@ public sealed class OrderEmailRepository(IUnitOfWork unitOfWork) : IOrderEmailRe
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: OrderEmailsProcedures.GetRecent, parameters: new { Take = take }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.OrderEmailsGetRecent, parameters: new { Take = take }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<OrderEmail>(command)).AsList();
         }, cancellationToken);

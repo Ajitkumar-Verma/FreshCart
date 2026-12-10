@@ -11,7 +11,7 @@ public sealed class AuditLogRepository(IUnitOfWork unitOfWork) : IAuditLogReposi
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AuditingProcedures.Create, parameters: new { ActorUserId = actorUserId, Action = action, EntityName = entityName, EntityId = entityId, Details = details, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AuditingCreate, parameters: new { ActorUserId = actorUserId, Action = action, EntityName = entityName, EntityId = entityId, Details = details, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
             await connection.ExecuteAsync(command);
         }, cancellationToken);
     }
@@ -20,7 +20,7 @@ public sealed class AuditLogRepository(IUnitOfWork unitOfWork) : IAuditLogReposi
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: AuditingProcedures.Get, parameters: new { ActorUserId = actorUserId, EntityName = string.IsNullOrWhiteSpace(entityName) ? null : entityName.Trim(), Action = string.IsNullOrWhiteSpace(action) ? null : action.Trim(), FromDate = fromDate, ToDate = toDate, Take = take }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.AuditingGet, parameters: new { ActorUserId = actorUserId, EntityName = string.IsNullOrWhiteSpace(entityName) ? null : entityName.Trim(), Action = string.IsNullOrWhiteSpace(action) ? null : action.Trim(), FromDate = fromDate, ToDate = toDate, Take = take }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<AuditLogEntry>(command)).AsList();
         }, cancellationToken);

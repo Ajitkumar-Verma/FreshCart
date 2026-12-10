@@ -11,7 +11,7 @@ public sealed class CategoryRepository(IUnitOfWork unitOfWork) : ICategoryReposi
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.CategoryGetAll, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogCategoryGetAll, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<Category>(command)).AsList();
         }, cancellationToken);
@@ -21,7 +21,7 @@ public sealed class CategoryRepository(IUnitOfWork unitOfWork) : ICategoryReposi
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.CategoryGetAllForManagement, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogCategoryGetAllForManagement, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return (await connection.QueryAsync<Category>(command)).AsList();
         }, cancellationToken);
@@ -31,7 +31,7 @@ public sealed class CategoryRepository(IUnitOfWork unitOfWork) : ICategoryReposi
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.CategoryGetById, parameters: new { CategoryId = categoryId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogCategoryGetById, parameters: new { CategoryId = categoryId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<Category>(command);
         }, cancellationToken);
@@ -41,7 +41,7 @@ public sealed class CategoryRepository(IUnitOfWork unitOfWork) : ICategoryReposi
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.CategoryGetByIdForManagement, parameters: new { CategoryId = categoryId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogCategoryGetByIdForManagement, parameters: new { CategoryId = categoryId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<Category>(command);
         }, cancellationToken);
@@ -51,7 +51,7 @@ public sealed class CategoryRepository(IUnitOfWork unitOfWork) : ICategoryReposi
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.CategoryGetBySlug, parameters: new { Slug = slug }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogCategoryGetBySlug, parameters: new { Slug = slug }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<Category>(command);
         }, cancellationToken);
@@ -61,7 +61,7 @@ public sealed class CategoryRepository(IUnitOfWork unitOfWork) : ICategoryReposi
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.CategoryRestore, parameters: new { category.Id, category.ParentCategoryId, category.Name, category.Slug, category.IsActive, category.SortOrder, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogCategoryRestore, parameters: new { category.Id, category.ParentCategoryId, category.Name, category.Slug, category.IsActive, category.SortOrder, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<Category>(command);
         }, cancellationToken);
@@ -71,7 +71,7 @@ public sealed class CategoryRepository(IUnitOfWork unitOfWork) : ICategoryReposi
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.CategorySetActivation, parameters: new { CategoryId = categoryId, IsActive = isActive, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogCategorySetActivation, parameters: new { CategoryId = categoryId, IsActive = isActive, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<Category>(command);
         }, cancellationToken);
@@ -81,7 +81,7 @@ public sealed class CategoryRepository(IUnitOfWork unitOfWork) : ICategoryReposi
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.CategoryExists, parameters: new { CategoryId = categoryId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogCategoryExists, parameters: new { CategoryId = categoryId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);
@@ -91,7 +91,7 @@ public sealed class CategoryRepository(IUnitOfWork unitOfWork) : ICategoryReposi
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.CategoryCreate, parameters: new { category.Id, category.ParentCategoryId, category.Name, category.Slug, category.IsActive, category.SortOrder, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogCategoryCreate, parameters: new { category.Id, category.ParentCategoryId, category.Name, category.Slug, category.IsActive, category.SortOrder, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleAsync<Category>(command);
         }, cancellationToken);
@@ -101,7 +101,7 @@ public sealed class CategoryRepository(IUnitOfWork unitOfWork) : ICategoryReposi
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.CategoryUpdate, parameters: new { category.Id, category.ParentCategoryId, category.Name, category.Slug, category.IsActive, category.SortOrder, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogCategoryUpdate, parameters: new { category.Id, category.ParentCategoryId, category.Name, category.Slug, category.IsActive, category.SortOrder, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return connection.QuerySingleOrDefaultAsync<Category>(command);
         }, cancellationToken);
@@ -111,7 +111,7 @@ public sealed class CategoryRepository(IUnitOfWork unitOfWork) : ICategoryReposi
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
-            var command = new CommandDefinition(commandText: CatalogProcedures.CategorySoftDelete, parameters: new { CategoryId = categoryId, DeletedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            var command = new CommandDefinition(commandText: StoredProcedure.CatalogCategorySoftDelete, parameters: new { CategoryId = categoryId, DeletedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
             return await connection.QuerySingleAsync<bool>(command);
         }, cancellationToken);
