@@ -2,6 +2,7 @@ namespace FreshCart.Common.Shopping;
 
 public sealed class WishlistItem
 {
+    public bool IsAvailable { get; set; }
     public Guid Id { get; set; }
 
     public Guid ProductId { get; set; }

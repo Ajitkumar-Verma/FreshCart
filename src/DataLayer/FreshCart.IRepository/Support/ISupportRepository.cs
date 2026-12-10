@@ -4,6 +4,8 @@ namespace FreshCart.IRepository.Support;
 
 public interface ISupportRepository
 {
+    /// <summary>Records a quality review outcome without altering attachments or financial records.</summary>
+    Task ResolveQualityAsync(Guid caseId, byte resolution, string? note, byte status, Guid actorUserId, CancellationToken cancellationToken = default);
     /// <summary>Finds one support case and its ownership context under the current transaction.</summary>
     Task<SupportCase?> GetAsync(Guid caseId, CancellationToken cancellationToken = default);
 

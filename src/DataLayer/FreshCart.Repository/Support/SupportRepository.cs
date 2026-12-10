@@ -6,6 +6,17 @@ using FreshCart.IRepository.Support;
 namespace FreshCart.Repository.Support;
 public sealed class SupportRepository(IUnitOfWork unitOfWork) : ISupportRepository
 {
+    public async Task ResolveQualityAsync(Guid caseId, byte resolution, string? note, byte status, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
+        {
+            var command = new CommandDefinition(
+                commandText: StoredProcedure.Support.ResolveQuality,
+                parameters: new { CaseId = caseId, Resolution = resolution, Note = note, Status = status, ActorUserId = actorUserId },
+                transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            await connection.ExecuteAsync(command);
+        }, cancellationToken);
+    }
     public Task<SupportCase?> GetAsync(Guid caseId, CancellationToken cancellationToken = default)
     {
         return unitOfWork.WithConnectionAsync(
@@ -73,6 +84,11 @@ public sealed class SupportRepository(IUnitOfWork unitOfWork) : ISupportReposito
                         item.OrderId,
                         item.ShopOrderId,
                         item.Subject,
+                        item.OrderItemId,
+                        item.IssueType,
+                        item.AffectedQuantity,
+                        item.ProductName,
+                        item.UnitName,
                         ActorUserId = actorUserId
                     },
                     transaction: transaction,

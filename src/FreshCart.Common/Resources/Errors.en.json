@@ -1,4 +1,6 @@
 {
+  "quality_review_required": "Use the quality review action to record an outcome and an explanation before closing this report.",
+  "quality_report_invalid": "Choose a delivered item and a positive affected quantity within the amount not already covered by an open report.",
   "adjustment_refund_pending": "A refund for this order is still pending. Wait for settlement before approving another amount change.",
   "adjustment_payment_pending": "Complete the original online payment before approving an order adjustment.",
   "adjustment_already_open": "This item already has a pending or approved adjustment. Decline a pending proposal before requesting another one.",

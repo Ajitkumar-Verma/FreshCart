@@ -5,7 +5,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT Id, Name
+    SELECT Id, Name, ReminderOn, RepeatDays
     FROM dbo.Wishlists
     WHERE Id = @WishlistId
       AND UserId = @UserId

@@ -13,6 +13,28 @@ public sealed class WishlistService(
     IProductService products,
     IIdGenerator idGenerator) : IWishlistService
 {
+    public async Task<Wishlist> SetReminderAsync(Guid userId, Guid wishlistId, WishlistReminderRequest request, CancellationToken cancellationToken = default)
+    {
+        _ = await GetByIdAsync(userId, wishlistId, cancellationToken);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        if (request.RepeatDays is < 1 or > 365 || !request.ReminderOn.HasValue && request.RepeatDays.HasValue
+            || request.ReminderOn.HasValue && (request.ReminderOn.Value < today.AddDays(-1) || request.ReminderOn.Value > today.AddDays(366))) throw new ValidationAppException();
+        await wishlists.SetReminderAsync(userId, wishlistId, request.ReminderOn, request.RepeatDays, null, false, cancellationToken);
+        return await GetByIdAsync(userId, wishlistId, cancellationToken);
+    }
+
+    public async Task<Wishlist> CompleteReminderAsync(Guid userId, Guid wishlistId, WishlistReminderRequest request, CancellationToken cancellationToken = default)
+    {
+        var list = await GetByIdAsync(userId, wishlistId, cancellationToken);
+        if (!request.ReminderOn.HasValue) throw new ValidationAppException();
+        if (list.ReminderOn != request.ReminderOn) return list;
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var basis = list.ReminderOn.Value > today ? list.ReminderOn.Value : today;
+        var next = list.RepeatDays.HasValue ? basis.AddDays(list.RepeatDays.Value) : (DateOnly?)null;
+        await wishlists.SetReminderAsync(userId, wishlistId, next, list.RepeatDays, request.ReminderOn, true, cancellationToken);
+        return await GetByIdAsync(userId, wishlistId, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Wishlist>> GetAllAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         return await wishlists.GetAllAsync(userId, cancellationToken);

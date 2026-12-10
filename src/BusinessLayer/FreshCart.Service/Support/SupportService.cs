@@ -41,6 +41,20 @@ public sealed class SupportService(ISupportRepository support, IOrderRepository 
             if (string.IsNullOrWhiteSpace(request.Subject) || request.Subject.Trim().Length < 3 || request.Subject.Length > 200)
                 throw new ValidationAppException();
             var item = new SupportCase { Id = ids.NewId(), OrderId = orderId, ShopOrderId = request.ShopOrderId, Subject = request.Subject.Trim(), CustomerUserId = actorUserId };
+            if (request.OrderItemId.HasValue || request.IssueType.HasValue || request.AffectedQuantity.HasValue)
+            {
+                if (!request.OrderItemId.HasValue || !request.IssueType.HasValue || !request.AffectedQuantity.HasValue || !request.ShopOrderId.HasValue
+                    || request.IssueType is < QualityIssuePolicy.Damaged or > QualityIssuePolicy.WrongItem)
+                    throw new ValidationAppException();
+                var shipment = await orders.GetShopOrderAsync(request.ShopOrderId.Value, cancellationToken) ?? throw new NotFoundAppException();
+                if (shipment.Status != OrderStatuses.Delivered) throw new ConflictAppException(AppErrorCodes.QualityReportInvalid);
+                var line = (await orders.GetItemsByShopOrderIdAsync(shipment.Id, cancellationToken)).SingleOrDefault(line => line.Id == request.OrderItemId.Value) ?? throw new NotFoundAppException();
+                var reported = (await support.ByOrderAsync(orderId, cancellationToken)).Where(report => report.OrderItemId == line.Id && report.Status == SupportPolicy.Open).Sum(report => report.AffectedQuantity ?? 0);
+                var quantity = request.AffectedQuantity.Value;
+                if (quantity <= 0 || quantity > line.Quantity - reported || decimal.Round(quantity, 3) != quantity) throw new ConflictAppException(AppErrorCodes.QualityReportInvalid);
+                item.OrderItemId = line.Id; item.IssueType = request.IssueType; item.AffectedQuantity = quantity;
+                item.ProductName = line.ProductName; item.UnitName = line.UnitName;
+            }
             await support.CreateAsync(item, actorUserId, cancellationToken);
             await AddMessageAsync(item, request.Message, actorUserId, false, cancellationToken);
             var result = await GetAsync(item.Id, actorUserId, false, cancellationToken);
@@ -53,6 +67,7 @@ public sealed class SupportService(ISupportRepository support, IOrderRepository 
     public async Task<SupportCaseDetail> GetAsync(Guid caseId, Guid actorUserId, bool isAdmin, CancellationToken cancellationToken = default)
     {
         var item = await EnsureCaseAsync(caseId, actorUserId, isAdmin, cancellationToken);
+        item.CanResolve = item.IssueType.HasValue && (isAdmin || item.ShopId.HasValue && await shops.CanManageAsync(item.ShopId.Value, actorUserId, cancellationToken));
         return new SupportCaseDetail { Case = item, Messages = await support.MessagesAsync(caseId, cancellationToken), Attachments = await support.AttachmentsAsync(caseId, cancellationToken) };
     }
 
@@ -68,7 +83,31 @@ public sealed class SupportService(ISupportRepository support, IOrderRepository 
         {
             if (status is not (SupportPolicy.Open or SupportPolicy.Closed)) throw new ValidationAppException();
             if (item.Status == status) return;
+            if (item.IssueType.HasValue && status == SupportPolicy.Closed && actorUserId != item.CustomerUserId)
+                throw new ConflictAppException(AppErrorCodes.QualityReviewRequired);
+            if (item.IssueType.HasValue && status == SupportPolicy.Open)
+            {
+                await support.ResolveQualityAsync(caseId, 0, null, status, actorUserId, cancellationToken);
+                await AddMessageAsync(item, "Quality case reopened for further review.", actorUserId, isAdmin, cancellationToken);
+                return;
+            }
             await support.StatusAsync(caseId, status, actorUserId, cancellationToken);
+            if (item.IssueType.HasValue)
+                await AddMessageAsync(item, "Quality report closed by the customer.", actorUserId, isAdmin, cancellationToken);
+        }, cancellationToken);
+
+    public Task<SupportCaseDetail> ResolveQualityAsync(Guid caseId, QualityResolutionRequest request, Guid actorUserId, bool isAdmin, CancellationToken cancellationToken = default)
+        => MutateAsync(caseId, actorUserId, isAdmin, async item =>
+        {
+            if (!item.IssueType.HasValue) throw new ConflictAppException(SupportPolicy.CaseClosed);
+            if (!isAdmin && (!item.ShopId.HasValue || !await shops.CanManageAsync(item.ShopId.Value, actorUserId, cancellationToken))) throw new ForbiddenAppException();
+            if (request.Resolution is < QualityIssuePolicy.Resolved or > QualityIssuePolicy.Escalated || string.IsNullOrWhiteSpace(request.Note) || request.Note.Trim().Length < 5 || request.Note.Length > 1000) throw new ValidationAppException();
+            if (item.Resolution == request.Resolution && item.ResolutionNote == request.Note.Trim()) return;
+            if (item.Status != SupportPolicy.Open) throw new ConflictAppException(SupportPolicy.CaseClosed);
+            var status = request.Resolution == QualityIssuePolicy.Escalated ? SupportPolicy.Open : SupportPolicy.Closed;
+            await support.ResolveQualityAsync(caseId, request.Resolution, request.Note.Trim(), status, actorUserId, cancellationToken);
+            var outcome = request.Resolution switch { QualityIssuePolicy.Resolved => "Resolved", QualityIssuePolicy.Declined => "Declined", _ => "Escalated for further review" };
+            await AddMessageAsync(item, $"Quality review — {outcome}: {request.Note.Trim()}", actorUserId, isAdmin, cancellationToken);
         }, cancellationToken);
 
     public async Task<SupportCaseDetail> AttachAsync(Guid caseId, Guid messageId, Stream content, string contentType, Guid actorUserId, bool isAdmin, CancellationToken cancellationToken = default)

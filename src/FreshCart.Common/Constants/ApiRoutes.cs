@@ -2,6 +2,8 @@ namespace FreshCart.Common.Constants;
 
 public static class ApiRoutes
 {
+    public const string WishlistReminder = "api/wishlists/{wishlistId:guid}/reminder";
+    public const string QualityResolution = "api/support/{caseId:guid}/quality-resolution";
     public const string InvoiceVersionPdf = "api/orders/{orderId:guid}/invoices/{revisionNumber:int}/pdf";
     public const string OrderRevisionBalance = "api/orders/{orderId:guid}/revision-balance";
     public const string InventoryReorderLevel = "{inventoryId:guid}/reorder-level";

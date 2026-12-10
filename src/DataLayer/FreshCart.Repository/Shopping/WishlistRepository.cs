@@ -8,6 +8,22 @@ namespace FreshCart.Repository.Shopping;
 
 public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistRepository
 {
+    public async Task SetReminderAsync(Guid userId, Guid wishlistId, DateOnly? reminderOn, int? repeatDays, DateOnly? expectedReminderOn, bool requireExpected, CancellationToken cancellationToken = default)
+    {
+        await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
+        {
+            var command = new CommandDefinition(
+                commandText: StoredProcedure.Shopping.WishlistSetReminder,
+                parameters: new
+                {
+                    UserId = userId, WishlistId = wishlistId,
+                    ReminderOn = reminderOn?.ToDateTime(TimeOnly.MinValue), RepeatDays = repeatDays,
+                    ExpectedReminderOn = expectedReminderOn?.ToDateTime(TimeOnly.MinValue), RequireExpected = requireExpected
+                },
+                transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+            await connection.ExecuteAsync(command);
+        }, cancellationToken);
+    }
     public async Task<IReadOnlyList<Wishlist>> GetAllAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(

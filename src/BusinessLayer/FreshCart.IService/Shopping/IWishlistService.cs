@@ -4,6 +4,11 @@ namespace FreshCart.IService.Shopping;
 
 public interface IWishlistService
 {
+    /// <summary>Configures or clears an optional owned basket reminder without creating an order.</summary>
+    Task<Wishlist> SetReminderAsync(Guid userId, Guid wishlistId, WishlistReminderRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Acknowledges an expected reminder once and advances its optional recurrence.</summary>
+    Task<Wishlist> CompleteReminderAsync(Guid userId, Guid wishlistId, WishlistReminderRequest request, CancellationToken cancellationToken = default);
     /// <summary>Returns active wishlists belonging to a user.</summary>
     Task<IReadOnlyList<Wishlist>> GetAllAsync(Guid userId, CancellationToken cancellationToken = default);
 

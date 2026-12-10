@@ -1,4 +1,6 @@
 {
+  "quality_review_required": "Utilisez l'action de revue qualité pour enregistrer une décision et une explication avant de fermer ce signalement.",
+  "quality_report_invalid": "Choisissez un article livré et une quantité positive qui ne dépasse pas la quantité non couverte par un signalement ouvert.",
   "adjustment_refund_pending": "Un remboursement est en attente. Attendez son règlement avant d'approuver une autre modification du montant.",
   "adjustment_payment_pending": "Terminez le paiement en ligne initial avant d'approuver une modification de la commande.",
   "adjustment_already_open": "Cet article a déjà une modification en attente ou approuvée. Refusez la proposition en attente avant d'en demander une autre.",

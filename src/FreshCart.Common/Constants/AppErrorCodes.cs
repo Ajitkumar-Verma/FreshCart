@@ -2,6 +2,8 @@ namespace FreshCart.Common.Constants;
 
 public static class AppErrorCodes
 {
+    public const string QualityReportInvalid = "quality_report_invalid";
+    public const string QualityReviewRequired = "quality_review_required";
     public const string AdjustmentRefundPending = "adjustment_refund_pending";
     public const string AdjustmentPaymentPending = "adjustment_payment_pending";
     public const string AdjustmentAlreadyOpen = "adjustment_already_open";

@@ -90,6 +90,7 @@ public static class StoredProcedure
 
     public static class Support
     {
+        public const string ResolveQuality = "dbo.Support_ResolveQuality";
         public const string Get = "dbo.Support_Get";
         public const string ByOrder = "dbo.Support_ByOrder";
         public const string ByShop = "dbo.Support_ByShop";
@@ -339,6 +340,7 @@ public static class StoredProcedure
         public const string CartItemUpdate = "dbo.CartItem_Update";
         public const string CartItemSoftDelete = "dbo.CartItem_SoftDelete";
         public const string WishlistGetAll = "dbo.Wishlist_GetAll";
+        public const string WishlistSetReminder = "dbo.Wishlist_SetReminder";
         public const string WishlistGetById = "dbo.Wishlist_GetById";
         public const string WishlistGetByName = "dbo.Wishlist_GetByName";
         public const string WishlistCreate = "dbo.Wishlist_Create";

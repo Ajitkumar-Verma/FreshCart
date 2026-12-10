@@ -4,6 +4,8 @@ namespace FreshCart.IRepository.Shopping;
 
 public interface IWishlistRepository
 {
+    /// <summary>Sets or clears an owned reminder, optionally matching the date being acknowledged.</summary>
+    Task SetReminderAsync(Guid userId, Guid wishlistId, DateOnly? reminderOn, int? repeatDays, DateOnly? expectedReminderOn, bool requireExpected, CancellationToken cancellationToken = default);
     /// <summary>Returns active wishlists owned by a user.</summary>
     Task<IReadOnlyList<Wishlist>> GetAllAsync(Guid userId, CancellationToken cancellationToken = default);
 

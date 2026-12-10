@@ -110,5 +110,5 @@ export const httpClient = {
   put: (path, body, options) => call(path, { ...options, method: "PUT", body: JSON.stringify(body) }),
   patch: (path, body) => call(path, { method: "PATCH", body: JSON.stringify(body) }),
   delete: (path, options) => call(path, { ...options, method: "DELETE" }),
-  postForm: (path, body) => call(path, { method: "POST", body }),
+  postForm: (path, body, options) => call(path, { ...options, method: "POST", body }),
 };

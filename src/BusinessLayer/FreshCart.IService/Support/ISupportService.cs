@@ -4,6 +4,8 @@ namespace FreshCart.IService.Support;
 
 public interface ISupportService
 {
+    /// <summary>Records an authorized shop or administrator quality review, customer note and retained conversation history.</summary>
+    Task<SupportCaseDetail> ResolveQualityAsync(Guid caseId, QualityResolutionRequest request, Guid actorUserId, bool isAdmin, CancellationToken cancellationToken = default);
     /// <summary>Lists order support cases for the purchaser or platform administrator only.</summary>
     Task<IReadOnlyList<SupportCase>> GetOrderAsync(Guid orderId, Guid actorUserId, bool isAdmin, CancellationToken cancellationToken = default);
 

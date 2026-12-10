@@ -10,7 +10,7 @@ BEGIN
            purchase.UserId AS CustomerUserId,
            purchase.OrderNumber,
            shop.Name AS ShopName,
-           support.Subject,
+           support.Subject, support.OrderItemId, support.IssueType, support.AffectedQuantity, support.ProductName, support.UnitName, support.Resolution, support.ResolutionNote, support.ResolvedOn,
            support.Status,
            support.CreatedOn,
            support.UpdatedOn
