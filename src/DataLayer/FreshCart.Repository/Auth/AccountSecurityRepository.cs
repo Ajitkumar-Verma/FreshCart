@@ -1,3 +1,4 @@
+using Entities = FreshCart.Common.Entities;
 using Dapper;
 using System.Data;
 using FreshCart.Common.Auth;
@@ -17,13 +18,13 @@ public sealed class AccountSecurityRepository(IUnitOfWork unitOfWork) : IAccount
         }, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<AccountSession>> GetSessionsAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Auth.AccountSession>> GetSessionsAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.AccountSecuritySessions, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return (await connection.QueryAsync<AccountSession>(command)).AsList();
+            return (await connection.QueryAsync<Entities.Auth.AccountSession>(command)).AsList();
         }, cancellationToken);
     }
 

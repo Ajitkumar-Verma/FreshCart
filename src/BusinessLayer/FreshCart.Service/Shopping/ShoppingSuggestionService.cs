@@ -1,16 +1,15 @@
+using Entities = FreshCart.Common.Entities;
 using System.Data;
-using FreshCart.Common.Catalog;
 using FreshCart.Common.Persistence;
-using FreshCart.Common.Shopping;
 using FreshCart.IRepository.Shopping;
 using FreshCart.IService.Shopping;
 
 namespace FreshCart.Service.Shopping;
 public sealed class ShoppingSuggestionService(IShoppingSuggestionRepository suggestions, IUnitOfWork unitOfWork) : IShoppingSuggestionService
 {
-    public async Task<ShoppingPreference> GetAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Shopping.ShoppingPreference> GetAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        return await suggestions.GetAsync(userId, cancellationToken) ?? new ShoppingPreference();
+        return await suggestions.GetAsync(userId, cancellationToken) ?? new Entities.Shopping.ShoppingPreference();
     }
 
     public Task DeleteAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -18,12 +17,12 @@ public sealed class ShoppingSuggestionService(IShoppingSuggestionRepository sugg
         return suggestions.DeleteAsync(userId, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Product>> SuggestAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Catalog.Product>> SuggestAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        return (await GetAsync(userId, cancellationToken)).RecommendationsEnabled ? await suggestions.SuggestAsync(userId, cancellationToken) : Array.Empty<Product>();
+        return (await GetAsync(userId, cancellationToken)).RecommendationsEnabled ? await suggestions.SuggestAsync(userId, cancellationToken) : Array.Empty<Entities.Catalog.Product>();
     }
 
-    public async Task SetAsync(Guid userId, ShoppingPreference request, CancellationToken cancellationToken = default)
+    public async Task SetAsync(Guid userId, Entities.Shopping.ShoppingPreference request, CancellationToken cancellationToken = default)
     {
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try

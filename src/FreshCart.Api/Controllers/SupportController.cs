@@ -1,6 +1,9 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
+using Responses = FreshCart.Common.Responses;
+using RequestModels = FreshCart.Common.Requests;
 using System.Security.Claims;
 using FreshCart.Api.Requests;
-using FreshCart.Common.Support;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -14,9 +17,10 @@ namespace FreshCart.Api.Controllers;
 /// <param name="support">Support.</param>
 /// <param name="localizer">Localizer.</param>
 /// <param name="logger">Logger.</param>
+/// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController]
 [Authorize]
-public sealed class SupportController(ISupportService support, IErrorLocalizer localizer, ILogger<SupportController> logger) : ApiControllerBase(localizer, logger)
+public sealed class SupportController(ISupportService support, IErrorLocalizer localizer, ILogger<SupportController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>OrderCases within the authorized order support conversation.</summary>
     /// <param name="orderId">Bound request input.</param>
@@ -30,7 +34,7 @@ public sealed class SupportController(ISupportService support, IErrorLocalizer l
     /// <response code="500">Input, permission, case state or server failure.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.SupportOrderCases)]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<SupportCase>>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Support.SupportCaseResponse>>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 403)]
@@ -43,7 +47,7 @@ public sealed class SupportController(ISupportService support, IErrorLocalizer l
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(await support.GetOrderAsync(orderId, Actor(), IsAdmin(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Support.SupportCase>, IReadOnlyList<Responses.Get.Support.SupportCaseResponse>>(mapper.Map<IReadOnlyList<Entities.Support.SupportCase>, IReadOnlyList<DTOs.Support.SupportCase>>(await support.GetOrderAsync(orderId, Actor(), IsAdmin(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -71,7 +75,7 @@ public sealed class SupportController(ISupportService support, IErrorLocalizer l
     /// <response code="500">Input, permission, case state or server failure.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.SupportShopCases)]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<SupportCase>>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Support.SupportCaseResponse>>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 403)]
@@ -84,7 +88,7 @@ public sealed class SupportController(ISupportService support, IErrorLocalizer l
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(await support.GetShopAsync(shopId, Actor(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Support.SupportCase>, IReadOnlyList<Responses.Get.Support.SupportCaseResponse>>(mapper.Map<IReadOnlyList<Entities.Support.SupportCase>, IReadOnlyList<DTOs.Support.SupportCase>>(await support.GetShopAsync(shopId, Actor(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -113,20 +117,22 @@ public sealed class SupportController(ISupportService support, IErrorLocalizer l
     /// <response code="500">Input, permission, case state or server failure.</response>
     /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.SupportOrderCases)]
-    [ProducesResponseType(typeof(ApiResponse<SupportCaseDetail>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Support.SupportCaseDetailResponse>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 403)]
     [ProducesResponseType(typeof(ApiResponse<object>), 404)]
     [ProducesResponseType(typeof(ApiResponse<object>), 409)]
     [ProducesResponseType(typeof(ApiResponse<object>), 500)]
-    public async Task<IActionResult> Create([FromRoute] Guid orderId, [FromBody] SupportCreateRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create([FromRoute] Guid orderId, [FromBody] RequestModels.Post.Support.CreateSupportCreateRequest request, CancellationToken cancellationToken)
     {
         try
         {
+            var requestDto = mapper.Map<RequestModels.Post.Support.CreateSupportCreateRequest, DTOs.Support.SupportCreateInput>(request);
+
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(await support.CreateAsync(orderId, request, Actor(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<DTOs.Support.SupportCaseDetail, Responses.Get.Support.SupportCaseDetailResponse>(mapper.Map<Entities.Support.SupportCaseDetail, DTOs.Support.SupportCaseDetail>(await support.CreateAsync(orderId, requestDto, Actor(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -154,7 +160,7 @@ public sealed class SupportController(ISupportService support, IErrorLocalizer l
     /// <response code="500">Input, permission, case state or server failure.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.SupportCase)]
-    [ProducesResponseType(typeof(ApiResponse<SupportCaseDetail>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Support.SupportCaseDetailResponse>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 403)]
@@ -167,7 +173,7 @@ public sealed class SupportController(ISupportService support, IErrorLocalizer l
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(await support.GetAsync(caseId, Actor(), IsAdmin(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<DTOs.Support.SupportCaseDetail, Responses.Get.Support.SupportCaseDetailResponse>(mapper.Map<Entities.Support.SupportCaseDetail, DTOs.Support.SupportCaseDetail>(await support.GetAsync(caseId, Actor(), IsAdmin(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -196,20 +202,22 @@ public sealed class SupportController(ISupportService support, IErrorLocalizer l
     /// <response code="500">Input, permission, case state or server failure.</response>
     /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.SupportMessages)]
-    [ProducesResponseType(typeof(ApiResponse<SupportCaseDetail>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Support.SupportCaseDetailResponse>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 403)]
     [ProducesResponseType(typeof(ApiResponse<object>), 404)]
     [ProducesResponseType(typeof(ApiResponse<object>), 409)]
     [ProducesResponseType(typeof(ApiResponse<object>), 500)]
-    public async Task<IActionResult> Reply([FromRoute] Guid caseId, [FromBody] SupportMessageRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Reply([FromRoute] Guid caseId, [FromBody] RequestModels.Post.Support.ReplySupportMessageRequest request, CancellationToken cancellationToken)
     {
         try
         {
+            var requestDto = mapper.Map<RequestModels.Post.Support.ReplySupportMessageRequest, DTOs.Support.SupportMessageInput>(request);
+
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(await support.ReplyAsync(caseId, request, Actor(), IsAdmin(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<DTOs.Support.SupportCaseDetail, Responses.Get.Support.SupportCaseDetailResponse>(mapper.Map<Entities.Support.SupportCaseDetail, DTOs.Support.SupportCaseDetail>(await support.ReplyAsync(caseId, requestDto, Actor(), IsAdmin(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -238,20 +246,22 @@ public sealed class SupportController(ISupportService support, IErrorLocalizer l
     /// <response code="500">Input, permission, case state or server failure.</response>
     /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.SupportStatus)]
-    [ProducesResponseType(typeof(ApiResponse<SupportCaseDetail>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Support.SupportCaseDetailResponse>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 403)]
     [ProducesResponseType(typeof(ApiResponse<object>), 404)]
     [ProducesResponseType(typeof(ApiResponse<object>), 409)]
     [ProducesResponseType(typeof(ApiResponse<object>), 500)]
-    public async Task<IActionResult> SetStatus([FromRoute] Guid caseId, [FromBody] SupportStatusRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> SetStatus([FromRoute] Guid caseId, [FromBody] RequestModels.Put.Support.SetStatusSupportStatusRequest request, CancellationToken cancellationToken)
     {
         try
         {
+            var requestDto = mapper.Map<RequestModels.Put.Support.SetStatusSupportStatusRequest, DTOs.Support.SupportStatusInput>(request);
+
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(await support.SetStatusAsync(caseId, request.Status, Actor(), IsAdmin(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<DTOs.Support.SupportCaseDetail, Responses.Get.Support.SupportCaseDetailResponse>(mapper.Map<Entities.Support.SupportCaseDetail, DTOs.Support.SupportCaseDetail>(await support.SetStatusAsync(caseId, requestDto.Status, Actor(), IsAdmin(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -283,7 +293,7 @@ public sealed class SupportController(ISupportService support, IErrorLocalizer l
     [HttpPost(ApiRoutes.SupportAttachments)]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(SupportPolicy.MaximumFileBytes + 65536)]
-    [ProducesResponseType(typeof(ApiResponse<SupportCaseDetail>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Support.SupportCaseDetailResponse>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 403)]
@@ -299,7 +309,7 @@ public sealed class SupportController(ISupportService support, IErrorLocalizer l
                 throw new ValidationAppException();
             await using var stream = request.File.OpenReadStream();
 
-            return CreateSuccessResponse(await support.AttachAsync(caseId, messageId, stream, request.File.ContentType, Actor(), IsAdmin(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<DTOs.Support.SupportCaseDetail, Responses.Get.Support.SupportCaseDetailResponse>(mapper.Map<Entities.Support.SupportCaseDetail, DTOs.Support.SupportCaseDetail>(await support.AttachAsync(caseId, messageId, stream, request.File.ContentType, Actor(), IsAdmin(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {

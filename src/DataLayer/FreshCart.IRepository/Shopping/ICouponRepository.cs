@@ -1,43 +1,42 @@
-using FreshCart.Common.Shopping;
-
+using Entities = FreshCart.Common.Entities;
 namespace FreshCart.IRepository.Shopping;
 public interface ICouponRepository
 {
     /// <summary>Reads active offer candidates with their shop names and usage counts for service-side eligibility checks.</summary>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<CouponOfferCandidate>> GetOfferCandidatesAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Shopping.CouponOfferCandidate>> GetOfferCandidatesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Lists active, non-deleted coupons.</summary>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<Coupon>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Shopping.Coupon>> GetAllAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Finds an active coupon by code for validation.</summary>
     /// <param name="code">Code.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<Coupon?> GetByCodeAsync(string code, CancellationToken cancellationToken = default);
+    Task<Entities.Shopping.Coupon?> GetByCodeAsync(string code, CancellationToken cancellationToken = default);
 
     /// <summary>Finds a non-deleted coupon by identifier.</summary>
     /// <param name="couponId">Coupon Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<Coupon?> GetByIdAsync(Guid couponId, CancellationToken cancellationToken = default);
+    Task<Entities.Shopping.Coupon?> GetByIdAsync(Guid couponId, CancellationToken cancellationToken = default);
 
     /// <summary>Inserts one coupon row.</summary>
     /// <param name="coupon">Coupon.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<Coupon> CreateAsync(Coupon coupon, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Shopping.Coupon> CreateAsync(Entities.Shopping.Coupon coupon, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Updates coupon fields.</summary>
     /// <param name="coupon">Coupon.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<Coupon?> UpdateAsync(Coupon coupon, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Shopping.Coupon?> UpdateAsync(Entities.Shopping.Coupon coupon, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Soft-deletes a coupon.</summary>
     /// <param name="couponId">Coupon Id.</param>

@@ -1,6 +1,6 @@
+using Entities = FreshCart.Common.Entities;
 using Dapper;
 using System.Data;
-using FreshCart.Common.Orders;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Orders;
 
@@ -17,17 +17,17 @@ public sealed class PurchaseReliabilityRepository(IUnitOfWork unitOfWork) : IPur
         }, cancellationToken);
     }
 
-    public async Task<CheckoutAttempt?> GetAttemptAsync(Guid userId, Guid requestId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.CheckoutAttempt?> GetAttemptAsync(Guid userId, Guid requestId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.PurchaseReliabilityAttemptGet, parameters: new { UserId = userId, RequestId = requestId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return await connection.QuerySingleOrDefaultAsync<CheckoutAttempt>(command);
+            return await connection.QuerySingleOrDefaultAsync<Entities.Orders.CheckoutAttempt>(command);
         }, cancellationToken);
     }
 
-    public async Task<int> CreateAttemptAsync(CheckoutAttempt attempt, CancellationToken cancellationToken = default)
+    public async Task<int> CreateAttemptAsync(Entities.Orders.CheckoutAttempt attempt, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
@@ -37,7 +37,7 @@ public sealed class PurchaseReliabilityRepository(IUnitOfWork unitOfWork) : IPur
         }, cancellationToken);
     }
 
-    public async Task<int> AcquireAttemptAsync(CheckoutAttempt attempt, CancellationToken cancellationToken = default)
+    public async Task<int> AcquireAttemptAsync(Entities.Orders.CheckoutAttempt attempt, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
@@ -57,13 +57,13 @@ public sealed class PurchaseReliabilityRepository(IUnitOfWork unitOfWork) : IPur
         }, cancellationToken);
     }
 
-    public async Task<PaymentWebhookReceipt?> GetWebhookAsync(string eventId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.PaymentWebhookReceipt?> GetWebhookAsync(string eventId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.PurchaseReliabilityWebhookGet, parameters: new { EventId = eventId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return await connection.QuerySingleOrDefaultAsync<PaymentWebhookReceipt>(command);
+            return await connection.QuerySingleOrDefaultAsync<Entities.Orders.PaymentWebhookReceipt>(command);
         }, cancellationToken);
     }
 
@@ -77,23 +77,23 @@ public sealed class PurchaseReliabilityRepository(IUnitOfWork unitOfWork) : IPur
         }, cancellationToken);
     }
 
-    public async Task<PaymentRecord?> GetPaymentByGatewayAsync(string gatewayOrderId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.PaymentRecord?> GetPaymentByGatewayAsync(string gatewayOrderId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.PurchaseReliabilityPaymentGetGateway, parameters: new { GatewayOrderId = gatewayOrderId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return await connection.QuerySingleOrDefaultAsync<PaymentRecord>(command);
+            return await connection.QuerySingleOrDefaultAsync<Entities.Orders.PaymentRecord>(command);
         }, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<PaymentRecord>> GetReconciliationCandidatesAsync(int take, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Orders.PaymentRecord>> GetReconciliationCandidatesAsync(int take, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.PurchaseReliabilityPaymentCandidates, parameters: new { Take = take }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return (await connection.QueryAsync<PaymentRecord>(command)).AsList();
+            return (await connection.QueryAsync<Entities.Orders.PaymentRecord>(command)).AsList();
         }, cancellationToken);
     }
 

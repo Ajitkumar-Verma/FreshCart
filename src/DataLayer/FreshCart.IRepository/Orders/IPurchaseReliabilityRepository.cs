@@ -1,4 +1,4 @@
-using FreshCart.Common.Orders;
+using Entities = FreshCart.Common.Entities;
 
 namespace FreshCart.IRepository.Orders;
 public interface IPurchaseReliabilityRepository
@@ -14,19 +14,19 @@ public interface IPurchaseReliabilityRepository
     /// <param name="requestId">Request Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<CheckoutAttempt?> GetAttemptAsync(Guid userId, Guid requestId, CancellationToken cancellationToken = default);
+    Task<Entities.Orders.CheckoutAttempt?> GetAttemptAsync(Guid userId, Guid requestId, CancellationToken cancellationToken = default);
 
     /// <summary>Inserts one durable checkout attempt.</summary>
     /// <param name="attempt">Attempt.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<int> CreateAttemptAsync(CheckoutAttempt attempt, CancellationToken cancellationToken = default);
+    Task<int> CreateAttemptAsync(Entities.Orders.CheckoutAttempt attempt, CancellationToken cancellationToken = default);
 
     /// <summary>Updates a locked checkout attempt lease.</summary>
     /// <param name="attempt">Attempt.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<int> AcquireAttemptAsync(CheckoutAttempt attempt, CancellationToken cancellationToken = default);
+    Task<int> AcquireAttemptAsync(Entities.Orders.CheckoutAttempt attempt, CancellationToken cancellationToken = default);
 
     /// <summary>Updates a checkout attempt only while its lease identity still matches.</summary>
     /// <param name="id">Id.</param>
@@ -41,7 +41,7 @@ public interface IPurchaseReliabilityRepository
     /// <param name="eventId">Event Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<PaymentWebhookReceipt?> GetWebhookAsync(string eventId, CancellationToken cancellationToken = default);
+    Task<Entities.Orders.PaymentWebhookReceipt?> GetWebhookAsync(string eventId, CancellationToken cancellationToken = default);
 
     /// <summary>Records one successfully processed signed provider event.</summary>
     /// <param name="id">Id.</param>
@@ -56,13 +56,13 @@ public interface IPurchaseReliabilityRepository
     /// <param name="gatewayOrderId">Gateway Order Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<PaymentRecord?> GetPaymentByGatewayAsync(string gatewayOrderId, CancellationToken cancellationToken = default);
+    Task<Entities.Orders.PaymentRecord?> GetPaymentByGatewayAsync(string gatewayOrderId, CancellationToken cancellationToken = default);
 
     /// <summary>Lists pending online payments whose last reconciliation is due.</summary>
     /// <param name="take">Take.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<PaymentRecord>> GetReconciliationCandidatesAsync(int take, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Orders.PaymentRecord>> GetReconciliationCandidatesAsync(int take, CancellationToken cancellationToken = default);
 
     /// <summary>Updates the last server reconciliation time of one payment.</summary>
     /// <param name="paymentId">Payment Id.</param>

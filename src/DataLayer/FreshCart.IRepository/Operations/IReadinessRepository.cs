@@ -1,5 +1,4 @@
-using FreshCart.Common.Operations;
-
+using Entities = FreshCart.Common.Entities;
 namespace FreshCart.IRepository.Operations;
 public interface IReadinessRepository
 {
@@ -22,5 +21,5 @@ public interface IReadinessRepository
     /// <param name="shopId">Shop Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<ShopReadiness> GetShopAsync(Guid shopId, CancellationToken cancellationToken = default);
+    Task<Entities.Operations.ShopReadiness> GetShopAsync(Guid shopId, CancellationToken cancellationToken = default);
 }

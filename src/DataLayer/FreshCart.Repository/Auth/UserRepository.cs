@@ -1,3 +1,4 @@
+using Entities = FreshCart.Common.Entities;
 using Dapper;
 using FreshCart.Common.Auth;
 using FreshCart.Common.Persistence;
@@ -7,13 +8,13 @@ using System.Data;
 namespace FreshCart.Repository.Auth;
 public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
 {
-    public Task<ProfilePicture?> GetProfilePictureAsync(Guid userId, CancellationToken cancellationToken = default)
+    public Task<Entities.Auth.ProfilePicture?> GetProfilePictureAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         return unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.AuthUserPictureGet, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return connection.QuerySingleOrDefaultAsync<ProfilePicture>(command);
+            return connection.QuerySingleOrDefaultAsync<Entities.Auth.ProfilePicture>(command);
         }, cancellationToken);
     }
 
@@ -36,23 +37,23 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
         }, cancellationToken);
     }
 
-    public Task<UserAccount?> GetByIdAsync(Guid userId, CancellationToken cancellationToken = default)
+    public Task<Entities.Auth.UserAccount?> GetByIdAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         return unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.AuthUserGetAccountById, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return connection.QuerySingleOrDefaultAsync<UserAccount>(command);
+            return connection.QuerySingleOrDefaultAsync<Entities.Auth.UserAccount>(command);
         }, cancellationToken);
     }
 
-    public async Task<UserAccount?> GetByNormalizedEmailAsync(string normalizedEmail, CancellationToken cancellationToken = default)
+    public async Task<Entities.Auth.UserAccount?> GetByNormalizedEmailAsync(string normalizedEmail, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.AuthUserGetByEmail, parameters: new { NormalizedEmail = normalizedEmail }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return connection.QuerySingleOrDefaultAsync<UserAccount>(command);
+            return connection.QuerySingleOrDefaultAsync<Entities.Auth.UserAccount>(command);
         }, cancellationToken: cancellationToken);
     }
 
@@ -86,7 +87,7 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
         }, cancellationToken: cancellationToken);
     }
 
-    public async Task CreateAsync(UserAccount user, CancellationToken cancellationToken = default)
+    public async Task CreateAsync(Entities.Auth.UserAccount user, CancellationToken cancellationToken = default)
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
@@ -104,33 +105,33 @@ public sealed class UserRepository(IUnitOfWork unitOfWork) : IUserRepository
         }, cancellationToken: cancellationToken);
     }
 
-    public async Task<IReadOnlyList<ManagedUserRecord>> GetAllManagedUsersAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Auth.ManagedUserRecord>> GetAllManagedUsersAsync(CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.AuthUserGetAll, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return (await connection.QueryAsync<ManagedUserRecord>(command)).AsList();
+            return (await connection.QueryAsync<Entities.Auth.ManagedUserRecord>(command)).AsList();
         }, cancellationToken: cancellationToken);
     }
 
-    public async Task<ManagedUserRecord?> GetManagedUserByIdAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Auth.ManagedUserRecord?> GetManagedUserByIdAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.AuthUserGetById, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return connection.QuerySingleOrDefaultAsync<ManagedUserRecord>(command);
+            return connection.QuerySingleOrDefaultAsync<Entities.Auth.ManagedUserRecord>(command);
         }, cancellationToken: cancellationToken);
     }
 
-    public async Task<IReadOnlyList<UserRoleAssignment>> GetManagedUserRoleAssignmentsAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Auth.UserRoleAssignment>> GetManagedUserRoleAssignmentsAsync(CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.AuthUserGetRoleAssignments, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return (await connection.QueryAsync<UserRoleAssignment>(command)).AsList();
+            return (await connection.QueryAsync<Entities.Auth.UserRoleAssignment>(command)).AsList();
         }, cancellationToken: cancellationToken);
     }
 

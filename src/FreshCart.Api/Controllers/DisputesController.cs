@@ -1,8 +1,11 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
+using Responses = FreshCart.Common.Responses;
+using RequestModels = FreshCart.Common.Requests;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Localization;
-using FreshCart.Common.Orders;
 using FreshCart.IService.Orders;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,7 +15,7 @@ namespace FreshCart.Api.Controllers;
 [ApiController]
 [Route(ApiRoutes.Disputes)]
 [Authorize]
-public sealed class DisputesController(IDisputeService disputes, IErrorLocalizer localizer, ILogger<DisputesController> logger) : ApiControllerBase(localizer, logger)
+public sealed class DisputesController(IDisputeService disputes, IErrorLocalizer localizer, ILogger<DisputesController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Opens a dispute for a delivered order owned by the current customer.</summary>
     /// <param name="orderId">GUID of the delivered order.</param>
@@ -26,19 +29,21 @@ public sealed class DisputesController(IDisputeService disputes, IErrorLocalizer
     /// <response code="500">The dispute could not be created.</response>
     /// <returns>The operation result.</returns>
     [HttpPost("~/" + ApiRoutes.OrderDisputes)]
-    [ProducesResponseType(typeof(ApiResponse<OrderDispute>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Orders.OrderDisputeResponse>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Create([FromRoute] Guid orderId, [FromBody] DisputeRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create([FromRoute] Guid orderId, [FromBody] RequestModels.Post.Orders.CreateDisputeRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var result = await disputes.CreateAsync(orderId, request, GetActorId(), cancellationToken);
+            var requestDto = mapper.Map<RequestModels.Post.Orders.CreateDisputeRequest, DTOs.Orders.DisputeInput>(request);
 
-            return CreateSuccessResponse(result, StatusCodes.Status201Created);
+            var result = await disputes.CreateAsync(orderId, requestDto, GetActorId(), cancellationToken);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Orders.OrderDispute, Responses.Get.Orders.OrderDisputeResponse>(mapper.Map<Entities.Orders.OrderDispute, DTOs.Orders.OrderDispute>(result)), StatusCodes.Status201Created);
         }
         catch (OperationCanceledException)
         {
@@ -63,7 +68,7 @@ public sealed class DisputesController(IDisputeService disputes, IErrorLocalizer
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.DisputesPending)]
     [Authorize(Roles = AppRoles.PlatformAdmin)]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<OrderDispute>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Orders.OrderDisputeResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
@@ -71,7 +76,7 @@ public sealed class DisputesController(IDisputeService disputes, IErrorLocalizer
     {
         try
         {
-            return CreateSuccessResponse(await disputes.GetPendingAsync(cancellationToken));
+            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Orders.OrderDispute>, IReadOnlyList<Responses.Get.Orders.OrderDisputeResponse>>(mapper.Map<IReadOnlyList<Entities.Orders.OrderDispute>, IReadOnlyList<DTOs.Orders.OrderDispute>>(await disputes.GetPendingAsync(cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -100,17 +105,19 @@ public sealed class DisputesController(IDisputeService disputes, IErrorLocalizer
     /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.DisputeResolve)]
     [Authorize(Roles = AppRoles.PlatformAdmin)]
-    [ProducesResponseType(typeof(ApiResponse<OrderDispute>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Orders.OrderDisputeResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Resolve([FromRoute] Guid disputeId, [FromBody] DisputeResolutionRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Resolve([FromRoute] Guid disputeId, [FromBody] RequestModels.Put.Orders.ResolveDisputeResolutionRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await disputes.ResolveAsync(disputeId, request, GetActorId(), cancellationToken));
+            var requestDto = mapper.Map<RequestModels.Put.Orders.ResolveDisputeResolutionRequest, DTOs.Orders.DisputeResolutionInput>(request);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Orders.OrderDispute, Responses.Get.Orders.OrderDisputeResponse>(mapper.Map<Entities.Orders.OrderDispute, DTOs.Orders.OrderDispute>(await disputes.ResolveAsync(disputeId, requestDto, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {

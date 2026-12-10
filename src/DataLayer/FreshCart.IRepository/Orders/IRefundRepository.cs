@@ -1,4 +1,4 @@
-using FreshCart.Common.Orders;
+using Entities = FreshCart.Common.Entities;
 
 namespace FreshCart.IRepository.Orders;
 public interface IRefundRepository
@@ -7,18 +7,18 @@ public interface IRefundRepository
     /// <param name="orderId">Order Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<RefundRecord>> GetByOrderAsync(Guid orderId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Orders.RefundRecord>> GetByOrderAsync(Guid orderId, CancellationToken cancellationToken = default);
 
     /// <summary>Returns one refund and its parent order identifiers.</summary>
     /// <param name="refundId">Refund Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<RefundRecord?> GetByIdAsync(Guid refundId, CancellationToken cancellationToken = default);
+    Task<Entities.Orders.RefundRecord?> GetByIdAsync(Guid refundId, CancellationToken cancellationToken = default);
 
     /// <summary>Returns pending refund requests for platform administration.</summary>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<RefundRecord>> GetPendingAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Orders.RefundRecord>> GetPendingAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Counts pending and completed refund value for one payment.</summary>
     /// <param name="paymentId">Payment Id.</param>
@@ -37,7 +37,7 @@ public interface IRefundRepository
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<RefundRecord> CreateAsync(RefundRecord refund, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Orders.RefundRecord> CreateAsync(Entities.Orders.RefundRecord refund, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Changes settlement status and stores an optional external receipt reference.</summary>
     /// <param name="refundId">Refund Id.</param>
@@ -46,5 +46,5 @@ public interface IRefundRepository
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<RefundRecord?> SettleAsync(Guid refundId, byte status, string? gatewayReference, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Orders.RefundRecord?> SettleAsync(Guid refundId, byte status, string? gatewayReference, Guid actorUserId, CancellationToken cancellationToken = default);
 }

@@ -1,3 +1,6 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
+using Responses = FreshCart.Common.Responses;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -12,9 +15,10 @@ namespace FreshCart.Api.Controllers;
 /// <param name="delivery">Delivery.</param>
 /// <param name="localizer">Localizer.</param>
 /// <param name="logger">Logger.</param>
+/// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController]
 [Route(ApiRoutes.DeliveryZonesPublic)]
-public sealed class DeliveryZonesController(IDeliveryConfigurationService delivery, IErrorLocalizer localizer, ILogger<DeliveryZonesController> logger) : ApiControllerBase(localizer, logger)
+public sealed class DeliveryZonesController(IDeliveryConfigurationService delivery, IErrorLocalizer localizer, ILogger<DeliveryZonesController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists approved shop zones that serve the supplied postal code.</summary>
     /// <param name="postalCode">Postal code to check.</param>
@@ -25,14 +29,14 @@ public sealed class DeliveryZonesController(IDeliveryConfigurationService delive
     /// <returns>The operation result.</returns>
     [HttpGet]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<DeliveryZone>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Marketplace.DeliveryZoneResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetByPostalCode([FromQuery] string postalCode, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await delivery.GetZonesByPostalCodeAsync(postalCode, cancellationToken));
+            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Marketplace.DeliveryZone>, IReadOnlyList<Responses.Get.Marketplace.DeliveryZoneResponse>>(mapper.Map<IReadOnlyList<Entities.Marketplace.DeliveryZone>, IReadOnlyList<DTOs.Marketplace.DeliveryZone>>(await delivery.GetZonesByPostalCodeAsync(postalCode, cancellationToken))));
         }
         catch (OperationCanceledException)
         {

@@ -1,5 +1,4 @@
-using FreshCart.Common.Auditing;
-
+using Entities = FreshCart.Common.Entities;
 namespace FreshCart.IRepository.Auditing;
 public interface IAuditLogRepository
 {
@@ -12,7 +11,7 @@ public interface IAuditLogRepository
     /// <param name="take">Take.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<AuditLogEntry>> GetAsync(Guid? actorUserId, string? entityName, string? action, DateTime? fromDate, DateTime? toDate, int take, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Auditing.AuditLogEntry>> GetAsync(Guid? actorUserId, string? entityName, string? action, DateTime? fromDate, DateTime? toDate, int take, CancellationToken cancellationToken = default);
 
     /// <summary>Inserts one audit entry in the current transaction.</summary>
     /// <param name="actorUserId">Actor User Id.</param>

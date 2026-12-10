@@ -1,9 +1,10 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 using System.Data;
 using System.Security.Cryptography;
 using System.Text.Json;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
-using FreshCart.Common.Orders;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Orders;
 using FreshCart.IService.Notifications;
@@ -13,9 +14,10 @@ using Microsoft.Extensions.Logging;
 namespace FreshCart.Service.Orders;
 public sealed class PaymentRecoveryService(IOrderRepository orders, IPurchaseReliabilityRepository reliability, IUnitOfWork unitOfWork, IRazorpayGateway gateway, IOrderNotificationService notifications, ILogger<PaymentRecoveryService> logger, FreshCart.IService.Shopping.ILoyaltyService loyalty) : IPaymentRecoveryService
 {
-    public async Task<OrderSummary> ResumeAsync(Guid orderId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.OrderSummary> ResumeAsync(Guid orderId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         var order = await orders.GetByIdAsync(orderId, actorUserId, cancellationToken) ?? throw new NotFoundAppException();
+
         var payment = await orders.GetPaymentByOrderIdAsync(orderId, cancellationToken) ?? throw new NotFoundAppException();
         if (payment.Method != PaymentMethods.Razorpay || order.OrderStatus == OrderStatuses.Cancelled)
             throw new ConflictAppException(AppErrorCodes.PaymentCannotResume);
@@ -36,6 +38,7 @@ public sealed class PaymentRecoveryService(IOrderRepository orders, IPurchaseRel
         if (providerOrder.Status == "paid")
             throw new ConflictAppException(AppErrorCodes.PaymentNotReady);
         order = await orders.GetByIdAsync(orderId, actorUserId, cancellationToken) ?? throw new NotFoundAppException();
+
         payment = await orders.GetPaymentByOrderIdAsync(orderId, cancellationToken) ?? throw new NotFoundAppException();
         if (order.OrderStatus == OrderStatuses.Cancelled || order.OrderStatus > OrderStatuses.Confirmed)
             throw new ConflictAppException(AppErrorCodes.PaymentCannotResume);
@@ -48,9 +51,10 @@ public sealed class PaymentRecoveryService(IOrderRepository orders, IPurchaseRel
         return order;
     }
 
-    public async Task<PaymentRecord> VerifyAsync(Guid orderId, RazorpayVerificationRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.PaymentRecord> VerifyAsync(Guid orderId, DTOs.Orders.RazorpayVerificationInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         var order = await orders.GetByIdAsync(orderId, actorUserId, cancellationToken) ?? throw new NotFoundAppException();
+
         var payment = await orders.GetPaymentByOrderIdAsync(orderId, cancellationToken) ?? throw new NotFoundAppException();
         if (!gateway.VerifyPaymentSignature(request.RazorpayOrderId, request.RazorpayPaymentId, request.RazorpaySignature))
             throw new ValidationAppException();
@@ -69,7 +73,7 @@ public sealed class PaymentRecoveryService(IOrderRepository orders, IPurchaseRel
             throw new ValidationAppException(AppErrorCodes.WebhookInvalid);
         if (!gateway.VerifyWebhookSignature(body, signature))
             throw new UnauthorizedAppException(AppErrorCodes.WebhookInvalid);
-        GatewayPayment captured;
+        DTOs.Orders.GatewayPayment captured;
         try
         {
             using var json = JsonDocument.Parse(body);
@@ -77,7 +81,7 @@ public sealed class PaymentRecoveryService(IOrderRepository orders, IPurchaseRel
             if (kind is not (CheckoutReliability.PaymentCapturedEvent or CheckoutReliability.OrderPaidEvent))
                 return;
             var item = json.RootElement.GetProperty("payload").GetProperty("payment").GetProperty("entity");
-            captured = new GatewayPayment
+            captured = new DTOs.Orders.GatewayPayment
             {
                 Id = item.GetProperty("id").GetString()!,
                 OrderId = item.GetProperty("order_id").GetString()!,
@@ -124,7 +128,7 @@ public sealed class PaymentRecoveryService(IOrderRepository orders, IPurchaseRel
         }
     }
 
-    private async Task<PaymentRecord> ApplyAsync(GatewayPayment captured, string? eventId, string? bodyHash, CancellationToken cancellationToken)
+    private async Task<Entities.Orders.PaymentRecord> ApplyAsync(DTOs.Orders.GatewayPayment captured, string? eventId, string? bodyHash, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(captured.Id) || captured.Id.Length > 80 || string.IsNullOrWhiteSpace(captured.OrderId) || captured.OrderId.Length > 80 || captured.Status != CheckoutReliability.Captured)
             throw new ValidationAppException(AppErrorCodes.WebhookInvalid);
@@ -133,6 +137,7 @@ public sealed class PaymentRecoveryService(IOrderRepository orders, IPurchaseRel
         try
         {
             var order = await orders.GetByIdAsync(found.OrderId, null, cancellationToken) ?? throw new NotFoundAppException();
+
             var ownerId = await reliability.GetOrderOwnerAsync(order.Id, cancellationToken);
             if (eventId is not null)
             {
@@ -173,7 +178,7 @@ public sealed class PaymentRecoveryService(IOrderRepository orders, IPurchaseRel
         }
     }
 
-    private static void ValidateOrder(GatewayOrderDetails provider, OrderSummary order)
+    private static void ValidateOrder(DTOs.Orders.GatewayOrderDetails provider, Entities.Orders.OrderSummary order)
     {
         if (provider.Receipt != order.OrderNumber || provider.Amount != decimal.ToInt64(order.GrandTotal * 100m) || !string.Equals(provider.Currency, order.CurrencyCode, StringComparison.OrdinalIgnoreCase))
             throw new ConflictAppException(AppErrorCodes.RazorpayPaymentMismatch);

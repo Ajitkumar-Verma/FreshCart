@@ -1,9 +1,11 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
+using Responses = FreshCart.Common.Responses;
+using RequestModels = FreshCart.Common.Requests;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Localization;
-using FreshCart.Common.Orders;
-using FreshCart.Common.Shopping;
 using FreshCart.Common.Validation;
 using FreshCart.IService.Orders;
 using Microsoft.AspNetCore.Authorization;
@@ -16,10 +18,11 @@ namespace FreshCart.Api.Controllers;
 /// <param name="directPurchases">Direct Purchases.</param>
 /// <param name="localizer">Localizer.</param>
 /// <param name="logger">Logger.</param>
+/// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController]
 [Authorize]
 [Route(ApiRoutes.Orders)]
-public sealed class OrdersController(IOrderService orders, IDirectPurchaseService directPurchases, IErrorLocalizer localizer, ILogger<OrdersController> logger) : ApiControllerBase(localizer, logger)
+public sealed class OrdersController(IOrderService orders, IDirectPurchaseService directPurchases, IErrorLocalizer localizer, ILogger<OrdersController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Searches customer orders by order number, customer name, email or purchased product name.</summary>
     /// <param name="request">Optional two to 160 character query or exact order ID; omit to list recent orders.</param>
@@ -32,18 +35,20 @@ public sealed class OrdersController(IOrderService orders, IDirectPurchaseServic
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.OrderSearch)]
     [Authorize(Roles = AppRoles.PlatformAdmin)]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<OrderLookupResult>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Orders.OrderLookupResultResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Search([FromQuery] LookupRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Search([FromQuery] RequestModels.Get.Validation.SearchLookupRequest request, CancellationToken cancellationToken)
     {
         try
         {
+            var requestDto = mapper.Map<RequestModels.Get.Validation.SearchLookupRequest, DTOs.Validation.LookupInput>(request);
+
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(await orders.SearchAsync(request.Query, User.IsInRole(AppRoles.PlatformAdmin), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Orders.OrderLookupResult>, IReadOnlyList<Responses.Get.Orders.OrderLookupResultResponse>>(mapper.Map<IReadOnlyList<Entities.Orders.OrderLookupResult>, IReadOnlyList<DTOs.Orders.OrderLookupResult>>(await orders.SearchAsync(requestDto.Query, User.IsInRole(AppRoles.PlatformAdmin), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -69,7 +74,7 @@ public sealed class OrdersController(IOrderService orders, IDirectPurchaseServic
     /// <response code="500">Payment status could not be retrieved.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.OrderPayment)]
-    [ProducesResponseType(typeof(ApiResponse<PaymentRecord>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Orders.PaymentRecordResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
@@ -78,7 +83,7 @@ public sealed class OrdersController(IOrderService orders, IDirectPurchaseServic
     {
         try
         {
-            return CreateSuccessResponse(await orders.GetPaymentAsync(orderId, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<DTOs.Orders.PaymentRecord, Responses.Get.Orders.PaymentRecordResponse>(mapper.Map<Entities.Orders.PaymentRecord, DTOs.Orders.PaymentRecord>(await orders.GetPaymentAsync(orderId, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -108,18 +113,20 @@ public sealed class OrdersController(IOrderService orders, IDirectPurchaseServic
     /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.OrderCashPaymentConfirm)]
     [Authorize(Roles = AppRoles.PlatformAdmin)]
-    [ProducesResponseType(typeof(ApiResponse<PaymentRecord>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Orders.PaymentRecordResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ConfirmCashPayment([FromRoute] Guid orderId, [FromBody] CashPaymentConfirmationRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> ConfirmCashPayment([FromRoute] Guid orderId, [FromBody] RequestModels.Post.Orders.ConfirmCashPaymentCashPaymentConfirmationRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await orders.ConfirmCashPaymentAsync(orderId, request, GetActorId(), cancellationToken));
+            var requestDto = mapper.Map<RequestModels.Post.Orders.ConfirmCashPaymentCashPaymentConfirmationRequest, DTOs.Orders.CashPaymentConfirmationInput>(request);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Orders.PaymentRecord, Responses.Get.Orders.PaymentRecordResponse>(mapper.Map<Entities.Orders.PaymentRecord, DTOs.Orders.PaymentRecord>(await orders.ConfirmCashPaymentAsync(orderId, requestDto, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -141,16 +148,18 @@ public sealed class OrdersController(IOrderService orders, IDirectPurchaseServic
     /// <param name="cancellationToken">Request cancellation token.</param>
     /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.OrderRazorpayVerify)]
-    [ProducesResponseType(typeof(ApiResponse<PaymentRecord>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Orders.PaymentRecordResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> VerifyRazorpayPayment(Guid orderId, [FromBody] RazorpayVerificationRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> VerifyRazorpayPayment(Guid orderId, [FromBody] RequestModels.Post.Orders.VerifyRazorpayPaymentRazorpayVerificationRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await orders.ConfirmRazorpayPaymentAsync(orderId, request, GetActorId(), cancellationToken));
+            var requestDto = mapper.Map<RequestModels.Post.Orders.VerifyRazorpayPaymentRazorpayVerificationRequest, DTOs.Orders.RazorpayVerificationInput>(request);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Orders.PaymentRecord, Responses.Get.Orders.PaymentRecordResponse>(mapper.Map<Entities.Orders.PaymentRecord, DTOs.Orders.PaymentRecord>(await orders.ConfirmRazorpayPaymentAsync(orderId, requestDto, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -179,19 +188,21 @@ public sealed class OrdersController(IOrderService orders, IDirectPurchaseServic
     /// <returns>The operation result.</returns>
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status503ServiceUnavailable)]
     [HttpPost(ApiRoutes.Checkout)]
-    [ProducesResponseType(typeof(ApiResponse<OrderSummary>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Orders.OrderSummaryResponse>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Checkout([FromBody] CheckoutRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Checkout([FromBody] RequestModels.Post.Orders.CheckoutCheckoutRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var created = await orders.CheckoutAsync(request, GetActorId(), cancellationToken);
+            var requestDto = mapper.Map<RequestModels.Post.Orders.CheckoutCheckoutRequest, DTOs.Orders.CheckoutInput>(request);
 
-            return CreatedAtAction(nameof(GetById), new { orderId = created.Id }, CreateSuccessEnvelope(created, StatusCodes.Status201Created));
+            var created = await orders.CheckoutAsync(requestDto, GetActorId(), cancellationToken);
+
+            return CreatedAtAction(nameof(GetById), new { orderId = created.Id }, CreateSuccessEnvelope(mapper.Map<DTOs.Orders.OrderSummary, Responses.Get.Orders.OrderSummaryResponse>(mapper.Map<Entities.Orders.OrderSummary, DTOs.Orders.OrderSummary>(created)), StatusCodes.Status201Created));
         }
         catch (OperationCanceledException)
         {
@@ -214,14 +225,14 @@ public sealed class OrdersController(IOrderService orders, IDirectPurchaseServic
     /// <response code="500">Orders could not be retrieved.</response>
     /// <returns>The operation result.</returns>
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<OrderSummary>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Orders.OrderSummaryResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetMine(CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await orders.GetMineAsync(GetActorId(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Orders.OrderSummary>, IReadOnlyList<Responses.Get.Orders.OrderSummaryResponse>>(mapper.Map<IReadOnlyList<Entities.Orders.OrderSummary>, IReadOnlyList<DTOs.Orders.OrderSummary>>(await orders.GetMineAsync(GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -247,7 +258,7 @@ public sealed class OrdersController(IOrderService orders, IDirectPurchaseServic
     /// <response code="500">The order could not be retrieved.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.OrderById)]
-    [ProducesResponseType(typeof(ApiResponse<OrderDetail>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Orders.OrderDetailResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
@@ -256,7 +267,7 @@ public sealed class OrdersController(IOrderService orders, IDirectPurchaseServic
     {
         try
         {
-            return CreateSuccessResponse(await orders.GetByIdAsync(orderId, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), User.IsInRole(AppRoles.ShopOwner) || User.IsInRole(AppRoles.ShopStaff), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<DTOs.Orders.OrderDetail, Responses.Get.Orders.OrderDetailResponse>(mapper.Map<Entities.Orders.OrderDetail, DTOs.Orders.OrderDetail>(await orders.GetByIdAsync(orderId, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), User.IsInRole(AppRoles.ShopOwner) || User.IsInRole(AppRoles.ShopStaff), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -282,7 +293,7 @@ public sealed class OrdersController(IOrderService orders, IDirectPurchaseServic
     /// <response code="500">The cart could not be updated.</response>
     /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.OrderReorder)]
-    [ProducesResponseType(typeof(ApiResponse<ReorderResult>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Orders.ReorderResultResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
@@ -291,7 +302,7 @@ public sealed class OrdersController(IOrderService orders, IDirectPurchaseServic
     {
         try
         {
-            return CreateSuccessResponse(await orders.ReorderAsync(orderId, GetActorId(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<DTOs.Orders.ReorderResult, Responses.Get.Orders.ReorderResultResponse>(mapper.Map<Entities.Orders.ReorderResult, DTOs.Orders.ReorderResult>(await orders.ReorderAsync(orderId, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -317,7 +328,7 @@ public sealed class OrdersController(IOrderService orders, IDirectPurchaseServic
     /// <response code="500">The order could not be cancelled.</response>
     /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.OrderById + "/cancel")]
-    [ProducesResponseType(typeof(ApiResponse<OrderDetail>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Orders.OrderSummaryResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
@@ -326,7 +337,7 @@ public sealed class OrdersController(IOrderService orders, IDirectPurchaseServic
     {
         try
         {
-            return CreateSuccessResponse(await orders.CancelAsync(orderId, GetActorId(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<DTOs.Orders.OrderSummary, Responses.Get.Orders.OrderSummaryResponse>(mapper.Map<Entities.Orders.OrderSummary, DTOs.Orders.OrderSummary>(await orders.CancelAsync(orderId, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -353,17 +364,19 @@ public sealed class OrdersController(IOrderService orders, IDirectPurchaseServic
     /// <response code="500">Preview could not be calculated.</response>
     /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.CheckoutPreview)]
-    [ProducesResponseType(typeof(ApiResponse<CheckoutQuote>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Orders.CheckoutQuoteResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Preview([FromBody] CheckoutRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Preview([FromBody] RequestModels.Post.Orders.PreviewCheckoutRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await orders.PreviewAsync(request, GetActorId(), cancellationToken));
+            var requestDto = mapper.Map<RequestModels.Post.Orders.PreviewCheckoutRequest, DTOs.Orders.CheckoutInput>(request);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Orders.CheckoutQuote, Responses.Get.Orders.CheckoutQuoteResponse>(mapper.Map<Entities.Orders.CheckoutQuote, DTOs.Orders.CheckoutQuote>(await orders.PreviewAsync(requestDto, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -389,18 +402,20 @@ public sealed class OrdersController(IOrderService orders, IDirectPurchaseServic
     /// <response code="500">The purchase operation could not be completed.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.DirectPurchaseItem)]
-    [ProducesResponseType(typeof(ApiResponse<CartItem>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Shopping.CartItemResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> GetDirectItem([FromQuery] DirectPurchaseRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetDirectItem([FromQuery] RequestModels.Get.Orders.GetDirectItemDirectPurchaseRequest request, CancellationToken cancellationToken)
     {
         try
         {
+            var requestDto = mapper.Map<RequestModels.Get.Orders.GetDirectItemDirectPurchaseRequest, DTOs.Orders.DirectPurchaseInput>(request);
+
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(await directPurchases.GetItemAsync(request, cancellationToken));
+            return CreateSuccessResponse(mapper.Map<DTOs.Shopping.CartItem, Responses.Get.Shopping.CartItemResponse>(mapper.Map<Entities.Shopping.CartItem, DTOs.Shopping.CartItem>(await directPurchases.GetItemAsync(requestDto, cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -427,17 +442,19 @@ public sealed class OrdersController(IOrderService orders, IDirectPurchaseServic
     /// <response code="500">The purchase operation could not be completed.</response>
     /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.DirectCheckoutPreview)]
-    [ProducesResponseType(typeof(ApiResponse<CheckoutQuote>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Orders.CheckoutQuoteResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> PreviewDirect([FromBody] DirectCheckoutRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> PreviewDirect([FromBody] RequestModels.Post.Orders.PreviewDirectDirectCheckoutRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await orders.PreviewDirectAsync(request, GetActorId(), cancellationToken));
+            var requestDto = mapper.Map<RequestModels.Post.Orders.PreviewDirectDirectCheckoutRequest, DTOs.Orders.DirectCheckoutInput>(request);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Orders.CheckoutQuote, Responses.Get.Orders.CheckoutQuoteResponse>(mapper.Map<Entities.Orders.CheckoutQuote, DTOs.Orders.CheckoutQuote>(await orders.PreviewDirectAsync(requestDto, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -466,19 +483,21 @@ public sealed class OrdersController(IOrderService orders, IDirectPurchaseServic
     /// <returns>The operation result.</returns>
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status503ServiceUnavailable)]
     [HttpPost(ApiRoutes.DirectCheckout)]
-    [ProducesResponseType(typeof(ApiResponse<OrderSummary>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Orders.OrderSummaryResponse>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> CheckoutDirect([FromBody] DirectCheckoutRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> CheckoutDirect([FromBody] RequestModels.Post.Orders.CheckoutDirectDirectCheckoutRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var created = await orders.CheckoutDirectAsync(request, GetActorId(), cancellationToken);
+            var requestDto = mapper.Map<RequestModels.Post.Orders.CheckoutDirectDirectCheckoutRequest, DTOs.Orders.DirectCheckoutInput>(request);
 
-            return CreatedAtAction(nameof(GetById), new { orderId = created.Id }, CreateSuccessEnvelope(created, StatusCodes.Status201Created));
+            var created = await orders.CheckoutDirectAsync(requestDto, GetActorId(), cancellationToken);
+
+            return CreatedAtAction(nameof(GetById), new { orderId = created.Id }, CreateSuccessEnvelope(mapper.Map<DTOs.Orders.OrderSummary, Responses.Get.Orders.OrderSummaryResponse>(mapper.Map<Entities.Orders.OrderSummary, DTOs.Orders.OrderSummary>(created)), StatusCodes.Status201Created));
         }
         catch (OperationCanceledException)
         {

@@ -1,6 +1,6 @@
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
-using FreshCart.Common.Reports;
 using FreshCart.IRepository.Marketplace;
 using FreshCart.IRepository.Reports;
 using FreshCart.IService.Reports;
@@ -8,14 +8,14 @@ using FreshCart.IService.Reports;
 namespace FreshCart.Service.Reports;
 public sealed class ReportService(IReportRepository reports, IShopRepository shops, FreshCart.IRepository.Auditing.IAuditLogRepository audit, FreshCart.Common.Persistence.IUnitOfWork unitOfWork, FreshCart.IRepository.Inventory.IInventoryRepository inventory, IShopBranchRepository branches) : IReportService
 {
-    public Task<SalesSummary> GetPlatformSalesAsync(DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default)
+    public Task<Entities.Reports.SalesSummary> GetPlatformSalesAsync(DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default)
     {
         ValidateRange(fromDate, toDate);
 
         return reports.GetPlatformSalesAsync(fromDate, toDate, cancellationToken);
     }
 
-    public async Task<SalesSummary> GetShopSalesAsync(Guid shopId, Guid actorUserId, DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default)
+    public async Task<Entities.Reports.SalesSummary> GetShopSalesAsync(Guid shopId, Guid actorUserId, DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default)
     {
         ValidateRange(fromDate, toDate);
         await EnsureCanManageShopAsync(shopId, actorUserId, cancellationToken);
@@ -23,7 +23,7 @@ public sealed class ReportService(IReportRepository reports, IShopRepository sho
         return await reports.GetShopSalesAsync(shopId, fromDate, toDate, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<PopularProductReportItem>> GetPopularProductsAsync(Guid shopId, Guid actorUserId, DateTime fromDate, DateTime toDate, int take, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Reports.PopularProductReportItem>> GetPopularProductsAsync(Guid shopId, Guid actorUserId, DateTime fromDate, DateTime toDate, int take, CancellationToken cancellationToken = default)
     {
         ValidateRange(fromDate, toDate);
         if (take is < 1 or > 100)
@@ -87,7 +87,7 @@ public sealed class ReportService(IReportRepository reports, IShopRepository sho
         return content;
     }
 
-    public async Task<OperationsReport> GetOperationsAsync(Guid? shopId, Guid actorUserId, bool isPlatformAdmin, DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default)
+    public async Task<Entities.Reports.OperationsReport> GetOperationsAsync(Guid? shopId, Guid actorUserId, bool isPlatformAdmin, DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default)
     {
         ValidateRange(fromDate, toDate);
         if (shopId.HasValue)
@@ -98,13 +98,15 @@ public sealed class ReportService(IReportRepository reports, IShopRepository sho
         try
         {
             var metrics = await reports.GetOperationsAsync(shopId, fromDate, toDate, cancellationToken);
+
             var amounts = await reports.GetOperationsMoneyAsync(shopId, fromDate, toDate, cancellationToken);
+
             var slots = await reports.GetSlotUtilizationAsync(shopId, fromDate, toDate, cancellationToken);
             foreach (var slot in slots)
                 slot.ReferenceUsagePercent = slot.ReferenceCapacity > 0 ? decimal.Round(slot.Bookings * 100m / slot.ReferenceCapacity, 2) : 0;
             await unitOfWork.CommitAsync(cancellationToken);
 
-            return new OperationsReport
+            return new Entities.Reports.OperationsReport
             {
                 FromDate = fromDate.Date,
                 ToDate = toDate.Date,

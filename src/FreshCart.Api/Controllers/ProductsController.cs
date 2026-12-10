@@ -1,4 +1,7 @@
-using FreshCart.Common.Catalog;
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
+using Responses = FreshCart.Common.Responses;
+using RequestModels = FreshCart.Common.Requests;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -13,9 +16,10 @@ namespace FreshCart.Api.Controllers;
 /// <param name="products">Products.</param>
 /// <param name="localizer">Localizer.</param>
 /// <param name="logger">Logger.</param>
+/// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController]
 [Route(ApiRoutes.Products)]
-public sealed class ProductsController(IProductService products, IErrorLocalizer localizer, ILogger<ProductsController> logger) : ApiControllerBase(localizer, logger)
+public sealed class ProductsController(IProductService products, IErrorLocalizer localizer, ILogger<ProductsController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists products from the authenticated actor's managed shops, including inactive products.</summary>
     /// <param name="cancellationToken">Cancels the authorized product query.</param>
@@ -25,7 +29,7 @@ public sealed class ProductsController(IProductService products, IErrorLocalizer
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.ProductManagedList)]
     [Authorize]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Product>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Catalog.ProductResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetManaged(CancellationToken cancellationToken)
@@ -34,7 +38,7 @@ public sealed class ProductsController(IProductService products, IErrorLocalizer
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(await products.GetManagedAsync(GetActorId(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Catalog.Product>, IReadOnlyList<Responses.Get.Catalog.ProductResponse>>(mapper.Map<IReadOnlyList<Entities.Catalog.Product>, IReadOnlyList<DTOs.Catalog.Product>>(await products.GetManagedAsync(GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -64,7 +68,7 @@ public sealed class ProductsController(IProductService products, IErrorLocalizer
     /// <returns>The operation result.</returns>
     [HttpGet]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Product>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Catalog.ProductResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetAvailable([FromQuery] Guid? shopId, [FromQuery] Guid? categoryId, [FromQuery] string? search, [FromQuery] decimal? minimumPrice, [FromQuery] decimal? maximumPrice, [FromQuery] bool availableOnly, CancellationToken cancellationToken)
@@ -73,7 +77,7 @@ public sealed class ProductsController(IProductService products, IErrorLocalizer
         {
             var result = await products.GetAvailableAsync(shopId, categoryId, search, minimumPrice, maximumPrice, availableOnly, cancellationToken);
 
-            return CreateSuccessResponse(result);
+            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Catalog.Product>, IReadOnlyList<Responses.Get.Catalog.ProductResponse>>(mapper.Map<IReadOnlyList<Entities.Catalog.Product>, IReadOnlyList<DTOs.Catalog.Product>>(result)));
         }
         catch (OperationCanceledException)
         {
@@ -99,7 +103,7 @@ public sealed class ProductsController(IProductService products, IErrorLocalizer
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.ProductById)]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(ApiResponse<Product>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Catalog.ProductResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
@@ -109,7 +113,7 @@ public sealed class ProductsController(IProductService products, IErrorLocalizer
         {
             var product = await products.GetByIdAsync(productId, cancellationToken);
 
-            return product is null ? throw new FreshCart.Common.Exceptions.NotFoundAppException() : CreateSuccessResponse(product);
+            return product is null ? throw new FreshCart.Common.Exceptions.NotFoundAppException() : CreateSuccessResponse(mapper.Map<DTOs.Catalog.Product, Responses.Get.Catalog.ProductResponse>(mapper.Map<Entities.Catalog.Product, DTOs.Catalog.Product>(product)));
         }
         catch (OperationCanceledException)
         {
@@ -137,18 +141,20 @@ public sealed class ProductsController(IProductService products, IErrorLocalizer
     /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpPost]
-    [ProducesResponseType(typeof(ApiResponse<Product>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Catalog.ProductResponse>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Create([FromBody] ProductCreateRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create([FromBody] RequestModels.Post.Catalog.CreateProductCreateRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var created = await products.CreateAsync(request, GetActorId(), cancellationToken);
+            var requestDto = mapper.Map<RequestModels.Post.Catalog.CreateProductCreateRequest, DTOs.Catalog.ProductCreateInput>(request);
 
-            return CreatedAtAction(nameof(GetManagedById), new { productId = created.ProductId }, CreateSuccessEnvelope(created, StatusCodes.Status201Created));
+            var created = await products.CreateAsync(requestDto, GetActorId(), cancellationToken);
+
+            return CreatedAtAction(nameof(GetManagedById), new { productId = created.ProductId }, CreateSuccessEnvelope(mapper.Map<DTOs.Catalog.Product, Responses.Get.Catalog.ProductResponse>(mapper.Map<Entities.Catalog.Product, DTOs.Catalog.Product>(created)), StatusCodes.Status201Created));
         }
         catch (OperationCanceledException)
         {
@@ -175,7 +181,7 @@ public sealed class ProductsController(IProductService products, IErrorLocalizer
     /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpGet(ApiRoutes.ProductManageById)]
-    [ProducesResponseType(typeof(ApiResponse<Product>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Catalog.ProductResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
@@ -184,7 +190,7 @@ public sealed class ProductsController(IProductService products, IErrorLocalizer
     {
         try
         {
-            return CreateSuccessResponse(await products.GetManagedByIdAsync(productId, GetActorId(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<DTOs.Catalog.Product, Responses.Get.Catalog.ProductResponse>(mapper.Map<Entities.Catalog.Product, DTOs.Catalog.Product>(await products.GetManagedByIdAsync(productId, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -213,17 +219,19 @@ public sealed class ProductsController(IProductService products, IErrorLocalizer
     /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpPut(ApiRoutes.ProductById)]
-    [ProducesResponseType(typeof(ApiResponse<Product>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Catalog.ProductResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Update([FromRoute] Guid productId, [FromBody] ProductUpdateRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Update([FromRoute] Guid productId, [FromBody] RequestModels.Put.Catalog.UpdateProductUpdateRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await products.UpdateAsync(productId, request, GetActorId(), cancellationToken));
+            var requestDto = mapper.Map<RequestModels.Put.Catalog.UpdateProductUpdateRequest, DTOs.Catalog.ProductUpdateInput>(request);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Catalog.Product, Responses.Get.Catalog.ProductResponse>(mapper.Map<Entities.Catalog.Product, DTOs.Catalog.Product>(await products.UpdateAsync(productId, requestDto, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {

@@ -1,3 +1,4 @@
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Service.Mapping;
 using FreshCart.Common.Auth;
 using FreshCart.IService.Auth;
@@ -77,7 +78,7 @@ public static class DependencyInjection
         services.AddScoped<IAuditLogService, AuditLogService>();
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IJwtTokenService, JwtTokenService>();
-        services.AddScoped<IPasswordHasher<UserAccount>, PasswordHasher<UserAccount>>();
+        services.AddScoped<IPasswordHasher<Entities.Auth.UserAccount>, PasswordHasher<Entities.Auth.UserAccount>>();
 
         return services;
     }

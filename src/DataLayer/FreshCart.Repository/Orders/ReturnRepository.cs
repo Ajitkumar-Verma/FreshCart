@@ -1,19 +1,19 @@
+using Entities = FreshCart.Common.Entities;
 using Dapper;
 using System.Data;
-using FreshCart.Common.Orders;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Orders;
 
 namespace FreshCart.Repository.Orders;
 public sealed class ReturnRepository(IUnitOfWork unitOfWork) : IReturnRepository
 {
-    public async Task<IReadOnlyList<ReturnEvent>> GetHistoryAsync(Guid returnId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Orders.ReturnEvent>> GetHistoryAsync(Guid returnId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.ReturnsHistory, parameters: new { ReturnId = returnId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return (await connection.QueryAsync<ReturnEvent>(command)).AsList();
+            return (await connection.QueryAsync<Entities.Orders.ReturnEvent>(command)).AsList();
         }, cancellationToken);
     }
 
@@ -26,13 +26,13 @@ public sealed class ReturnRepository(IUnitOfWork unitOfWork) : IReturnRepository
         }, cancellationToken);
     }
 
-    public async Task<ReturnPolicyRecord?> GetPolicyAsync(Guid shopId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.ReturnPolicyRecord?> GetPolicyAsync(Guid shopId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.ReturnsPolicyGet, parameters: new { ShopId = shopId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return await connection.QuerySingleOrDefaultAsync<ReturnPolicyRecord>(command);
+            return await connection.QuerySingleOrDefaultAsync<Entities.Orders.ReturnPolicyRecord>(command);
         }, cancellationToken);
     }
 
@@ -56,47 +56,47 @@ public sealed class ReturnRepository(IUnitOfWork unitOfWork) : IReturnRepository
         }, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<ReturnItemContext>> GetItemsAsync(Guid orderId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Orders.ReturnItemContext>> GetItemsAsync(Guid orderId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.ReturnsItems, parameters: new { OrderId = orderId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return (await connection.QueryAsync<ReturnItemContext>(command)).AsList();
+            return (await connection.QueryAsync<Entities.Orders.ReturnItemContext>(command)).AsList();
         }, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<ReturnRecord>> GetByOrderAsync(Guid orderId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Orders.ReturnRecord>> GetByOrderAsync(Guid orderId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.ReturnsByOrder, parameters: new { OrderId = orderId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return (await connection.QueryAsync<ReturnRecord>(command)).AsList();
+            return (await connection.QueryAsync<Entities.Orders.ReturnRecord>(command)).AsList();
         }, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<ReturnRecord>> GetByShopAsync(Guid shopId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Orders.ReturnRecord>> GetByShopAsync(Guid shopId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.ReturnsByShop, parameters: new { ShopId = shopId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return (await connection.QueryAsync<ReturnRecord>(command)).AsList();
+            return (await connection.QueryAsync<Entities.Orders.ReturnRecord>(command)).AsList();
         }, cancellationToken);
     }
 
-    public async Task<ReturnRecord?> GetAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.ReturnRecord?> GetAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.ReturnsGet, parameters: new { Id = id }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return await connection.QuerySingleOrDefaultAsync<ReturnRecord>(command);
+            return await connection.QuerySingleOrDefaultAsync<Entities.Orders.ReturnRecord>(command);
         }, cancellationToken);
     }
 
-    public async Task<int> CreateAsync(ReturnRecord item, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<int> CreateAsync(Entities.Orders.ReturnRecord item, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {

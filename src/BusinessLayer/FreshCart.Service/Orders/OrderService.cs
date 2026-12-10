@@ -1,11 +1,11 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Constants;
-using FreshCart.Common.Orders;
 using FreshCart.Common.Persistence;
-using FreshCart.Common.Shopping;
 using FreshCart.Common.Validation;
 using FreshCart.IRepository.Marketplace;
 using FreshCart.IRepository.Orders;
@@ -21,7 +21,7 @@ using FreshCart.Common.Notifications;
 namespace FreshCart.Service.Orders;
 public sealed class OrderService(IOrderRepository orders, IShopRepository shops, ICartRepository carts, IAddressRepository addresses, IInventoryRepository inventory, IShopBranchRepository branches, IDeliveryConfigurationRepository delivery, ICouponService coupons, ICartService customerCarts, IUnitOfWork unitOfWork, IRazorpayGateway razorpay, IPaymentRecoveryService payments, ICheckoutAttemptService checkoutAttempts, IPurchaseReliabilityRepository reliability, IShipmentTrackingRepository tracking, IOrderDocumentService documents, IOrderNotificationService notifications, IDirectPurchaseService directPurchases, FreshCart.IService.Tax.ITaxService taxes, FreshCart.IService.Catalog.IProductService products, FreshCart.IRepository.Tax.ITaxRepository productTaxes, IOrderDocumentRepository invoiceRecords, IRefundRepository revisionRefunds, ILoyaltyService loyalty) : IOrderService
 {
-    public async Task<OrderDocument> ConfirmRevisionBalanceAsync(Guid orderId, RevisionBalanceRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.OrderDocument> ConfirmRevisionBalanceAsync(Guid orderId, DTOs.Orders.RevisionBalanceInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(request.ReceiptReference))
             throw new ValidationAppException();
@@ -47,7 +47,7 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
         }
     }
 
-    public async Task<IReadOnlyList<SubstitutionProposal>> GetSubstitutionsAsync(Guid shopOrderId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Orders.SubstitutionProposal>> GetSubstitutionsAsync(Guid shopOrderId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         var shipment = await orders.GetShopOrderAsync(shopOrderId, cancellationToken) ?? throw new NotFoundAppException();
         if (await orders.GetByIdAsync(shipment.OrderId, actorUserId, cancellationToken)is null)
@@ -56,13 +56,14 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
         return await orders.GetSubstitutionsAsync(shopOrderId, cancellationToken);
     }
 
-    public async Task ProposeSubstitutionAsync(Guid shopOrderId, SubstitutionProposalRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task ProposeSubstitutionAsync(Guid shopOrderId, DTOs.Orders.SubstitutionProposalInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         var linkage = await orders.GetShopOrderAsync(shopOrderId, cancellationToken) ?? throw new NotFoundAppException();
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
             _ = await orders.GetByIdAsync(linkage.OrderId, null, cancellationToken) ?? throw new NotFoundAppException();
+
             var shipment = await orders.GetShopOrderAsync(shopOrderId, cancellationToken) ?? throw new NotFoundAppException();
             await EnsureCanManageAsync(shipment.ShopId, actorUserId, cancellationToken);
             if (shipment.Status > OrderStatuses.Preparing)
@@ -91,7 +92,7 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
             var order = await orders.GetByIdAsync(shipment.OrderId, null, cancellationToken) ?? throw new NotFoundAppException();
             if (product.ShopId != shipment.ShopId || (!weightAdjustment && variant.Id == item.ProductVariantId) || variant.CurrencyCode != order.CurrencyCode || variant.UnitName != item.UnitName || !weightAdjustment && item.MaximumSubstituteUnitPrice.HasValue && variant.UnitPrice > item.MaximumSubstituteUnitPrice.Value)
                 throw new ValidationAppException();
-            var proposal = new SubstitutionProposal
+            var proposal = new Entities.Orders.SubstitutionProposal
             {
                 Id = unitOfWork.CreatePrimaryKey(),
                 ShopOrderId = shopOrderId,
@@ -109,7 +110,7 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
             if (weightAdjustment)
             {
                 var originalTax = preview.Tax?.Shipments.Single(entry => entry.ShopId == shipment.ShopId).Items.Single(entry => entry.ProductVariantId == item.ProductVariantId) ?? throw new ConflictAppException();
-                settings = new FreshCart.Common.Tax.ProductTaxSettings
+                settings = new Entities.Tax.ProductTaxSettings
                 {
                     GstRate = originalTax.GstRate,
                     HsnCode = originalTax.HsnCode,
@@ -140,8 +141,11 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
         try
         {
             _ = await orders.GetByIdAsync(linkage.OrderId, null, cancellationToken) ?? throw new NotFoundAppException();
+
             var shipment = await orders.GetShopOrderAsync(shopOrderId, cancellationToken) ?? throw new NotFoundAppException();
+
             var order = await orders.GetByIdAsync(shipment.OrderId, actorUserId, cancellationToken) ?? throw new NotFoundAppException();
+
             var proposal = (await orders.GetSubstitutionsAsync(shopOrderId, cancellationToken)).SingleOrDefault(item => item.Id == proposalId) ?? throw new NotFoundAppException();
             var status = (byte)(approve ? 1 : 2);
             if (proposal.Status == status)
@@ -164,7 +168,7 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
                 if (variant.Id == item.ProductVariantId)
                 {
                     var originalTax = purchaseDocument.Tax?.Shipments.Single(entry => entry.ShopId == shipment.ShopId).Items.Single(entry => entry.ProductVariantId == item.ProductVariantId) ?? throw new ConflictAppException();
-                    replacementTax = new FreshCart.Common.Tax.ProductTaxSettings
+                    replacementTax = new Entities.Tax.ProductTaxSettings
                     {
                         GstRate = originalTax.GstRate,
                         HsnCode = originalTax.HsnCode,
@@ -185,6 +189,7 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
                 if (!await inventory.UpdateQuantityAsync(original.Id, item.Quantity, actorUserId, cancellationToken))
                     throw new ConflictAppException();
                 await inventory.CreateMovementAsync(unitOfWork.CreatePrimaryKey(), original.Id, item.Quantity, InventoryMovementReasons.Cancellation, "Substituted " + order.OrderNumber, actorUserId, cancellationToken);
+
                 var stock = await inventory.GetByBranchAndVariantAsync(shipment.ShopBranchId, variant.Id, cancellationToken) ?? throw new ConflictAppException();
                 if (!await inventory.UpdateQuantityAsync(stock.Id, -proposal.Quantity, actorUserId, cancellationToken))
                     throw new ConflictAppException();
@@ -194,6 +199,7 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
                     throw new ConflictAppException(AppErrorCodes.CheckoutQuoteChanged);
                 var revisedItem = purchaseDocument.Shipments.Single(entry => entry.ShopOrderId == shopOrderId).Items.Single(entry => entry.Id == item.Id);
                 await invoiceRecords.ReviseItemAsync(revisedItem, actorUserId, cancellationToken);
+
                 await invoiceRecords.ReviseTotalsAsync(purchaseDocument.Totals, actorUserId, cancellationToken);
                 if (payment.Method == PaymentMethods.CashOnDelivery && !payment.PaidAt.HasValue)
                     await invoiceRecords.RevisePendingCashAsync(order.Id, purchaseDocument.Totals.GrandTotal, actorUserId, cancellationToken);
@@ -204,7 +210,7 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
                     if (credit > payment.Amount - await revisionRefunds.GetReservedAmountAsync(payment.Id, cancellationToken))
                         throw new ConflictAppException(AppErrorCodes.RefundAmountExceedsAvailable);
                     if (credit > 0)
-                        await revisionRefunds.CreateAsync(new RefundRecord { Id = unitOfWork.CreatePrimaryKey(), PaymentId = payment.Id, OrderId = order.Id, SourceKind = RefundSources.PriceRevision, Amount = credit, Reason = purchaseDocument.RevisionReason!, Status = RefundStatuses.Pending }, actorUserId, cancellationToken);
+                        await revisionRefunds.CreateAsync(new Entities.Orders.RefundRecord { Id = unitOfWork.CreatePrimaryKey(), PaymentId = payment.Id, OrderId = order.Id, SourceKind = RefundSources.PriceRevision, Amount = credit, Reason = purchaseDocument.RevisionReason!, Status = RefundStatuses.Pending }, actorUserId, cancellationToken);
                 }
 
                 purchaseDocument.AmountDue = Math.Max(0, purchaseDocument.Totals.GrandTotal - purchaseDocument.AmountPaid + purchaseDocument.AmountRefunded);
@@ -225,12 +231,12 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
         }
     }
 
-    public async Task<IReadOnlyList<OrderSummary>> GetMineAsync(Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Orders.OrderSummary>> GetMineAsync(Guid actorUserId, CancellationToken cancellationToken = default)
     {
         return await orders.GetByUserAsync(actorUserId, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<OrderLookupResult>> SearchAsync(string? query, bool isPlatformAdmin, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Orders.OrderLookupResult>> SearchAsync(string? query, bool isPlatformAdmin, CancellationToken cancellationToken = default)
     {
         if (!isPlatformAdmin)
             throw new ForbiddenAppException();
@@ -238,29 +244,29 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
         return await orders.SearchAsync(LookupQuery.Normalize(query), LookupPolicy.ResultLimit, cancellationToken);
     }
 
-    public Task<OrderSummary> CheckoutAsync(CheckoutRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public Task<Entities.Orders.OrderSummary> CheckoutAsync(DTOs.Orders.CheckoutInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         return CheckoutCoreAsync(request, null, actorUserId, cancellationToken);
     }
 
-    public Task<OrderSummary> CheckoutDirectAsync(DirectCheckoutRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public Task<Entities.Orders.OrderSummary> CheckoutDirectAsync(DTOs.Orders.DirectCheckoutInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         return CheckoutCoreAsync(request, request, actorUserId, cancellationToken);
     }
 
-    public async Task<CheckoutQuote> PreviewDirectAsync(DirectCheckoutRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.CheckoutQuote> PreviewDirectAsync(DTOs.Orders.DirectCheckoutInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         return (await PrepareCheckoutAsync(request, request, actorUserId, cancellationToken)).Quote;
     }
 
-    private async Task<OrderSummary> CheckoutCoreAsync(CheckoutRequest request, DirectCheckoutRequest? directRequest, Guid actorUserId, CancellationToken cancellationToken)
+    private async Task<Entities.Orders.OrderSummary> CheckoutCoreAsync(DTOs.Orders.CheckoutInput request, DTOs.Orders.DirectCheckoutInput? directRequest, Guid actorUserId, CancellationToken cancellationToken)
     {
         if (request.AddressId == Guid.Empty || request.PaymentMethod is not (PaymentMethods.CashOnDelivery or PaymentMethods.Razorpay))
             throw new ValidationAppException();
         var requestId = request.RequestId ?? unitOfWork.CreatePrimaryKey();
         if (requestId == Guid.Empty)
             throw new ValidationAppException();
-        var requestHash = Hash(JsonSerializer.Serialize(new CheckoutIdentityPayload { RewardPoints = request.RewardPoints, AddressId = request.AddressId, CouponCode = request.CouponCode?.Trim().ToUpperInvariant(), PaymentMethod = request.PaymentMethod, SelectedProductVariantIds = request.SelectedProductVariantIds?.OrderBy(id => id).ToArray(), Shops = request.Shops.OrderBy(item => item.ShopId).ToArray(), Item = directRequest?.Item }));
+        var requestHash = Hash(JsonSerializer.Serialize(new DTOs.Orders.CheckoutIdentityPayload { RewardPoints = request.RewardPoints, AddressId = request.AddressId, CouponCode = request.CouponCode?.Trim().ToUpperInvariant(), PaymentMethod = request.PaymentMethod, SelectedProductVariantIds = request.SelectedProductVariantIds?.OrderBy(id => id).ToArray(), Shops = request.Shops.OrderBy(item => item.ShopId).ToArray(), Item = directRequest?.Item }));
         var previous = await checkoutAttempts.GetAsync(actorUserId, requestId, requestHash, cancellationToken);
         if (previous?.State == CheckoutReliability.Completed)
             return await ReplayCheckoutAsync(previous, cancellationToken);
@@ -298,7 +304,7 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
             var orderId = attempt.OrderId;
             createdOrderId = orderId;
             var orderNumber = CreateOrderNumber(orderId);
-            var order = new OrderCreateCommand
+            var order = new Entities.Orders.OrderCreateCommand
             {
                 Id = orderId,
                 OrderNumber = orderNumber,
@@ -318,14 +324,14 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
             await loyalty.RegisterOrderAsync(actorUserId, orderId, orderNumber, order.RewardsRedeemed, order.RewardsEligible, cancellationToken);
             foreach (var line in checkoutLines.OrderBy(line => line.Selection.DeliverySlotId))
             {
-                var shopOrderId = await orders.CreateShopOrderAsync(new ShopOrderCreateCommand { Id = unitOfWork.CreatePrimaryKey(), OrderId = orderId, ShopId = line.ShopId, BranchId = line.Selection.BranchId, DeliverySlotId = line.Selection.DeliverySlotId, DeliveryDate = line.Selection.DeliveryDate, DeliveryFee = line.DeliveryFee, DeliveryInstructions = prepared.DeliveryInstructions }, actorUserId, cancellationToken);
+                var shopOrderId = await orders.CreateShopOrderAsync(new Entities.Orders.ShopOrderCreateCommand { Id = unitOfWork.CreatePrimaryKey(), OrderId = orderId, ShopId = line.ShopId, BranchId = line.Selection.BranchId, DeliverySlotId = line.Selection.DeliverySlotId, DeliveryDate = line.Selection.DeliveryDate, DeliveryFee = line.DeliveryFee, DeliveryInstructions = prepared.DeliveryInstructions }, actorUserId, cancellationToken);
                 foreach (var item in line.Items)
                 {
                     var stock = await inventory.GetByBranchAndVariantAsync(line.Selection.BranchId, item.ProductVariantId, cancellationToken) ?? throw new ConflictAppException(AppErrorCodes.CheckoutInventoryChanged);
                     if (stock.QuantityOnHand < item.Quantity)
                         throw new ConflictAppException(AppErrorCodes.CheckoutInventoryChanged);
                     var lineTotal = RoundMoney(item.UnitPrice * item.Quantity);
-                    await orders.CreateItemAsync(new OrderItemCreateCommand { Id = unitOfWork.CreatePrimaryKey(), ShopOrderId = shopOrderId, ProductVariantId = item.ProductVariantId, ProductName = item.ProductName, UnitName = item.UnitName, Origin = item.Origin, Season = item.Season, Grade = item.Grade, PackedOn = item.PackedOn, StorageInstructions = item.StorageInstructions, CertificationName = item.CertificationName, CertificationReference = item.CertificationReference, Quantity = item.Quantity, UnitPrice = item.UnitPrice, LineTotal = lineTotal, SubstitutionPreference = prepared.SubstitutionPreferences.TryGetValue(item.ProductVariantId, out var substitution) ? substitution.Preference : SubstitutionPreferences.NoSubstitutions, MaximumSubstituteUnitPrice = prepared.SubstitutionPreferences.TryGetValue(item.ProductVariantId, out substitution) ? substitution.MaximumUnitPrice : null }, actorUserId, cancellationToken);
+                    await orders.CreateItemAsync(new Entities.Orders.OrderItemCreateCommand { Id = unitOfWork.CreatePrimaryKey(), ShopOrderId = shopOrderId, ProductVariantId = item.ProductVariantId, ProductName = item.ProductName, UnitName = item.UnitName, Origin = item.Origin, Season = item.Season, Grade = item.Grade, PackedOn = item.PackedOn, StorageInstructions = item.StorageInstructions, CertificationName = item.CertificationName, CertificationReference = item.CertificationReference, Quantity = item.Quantity, UnitPrice = item.UnitPrice, LineTotal = lineTotal, SubstitutionPreference = prepared.SubstitutionPreferences.TryGetValue(item.ProductVariantId, out var substitution) ? substitution.Preference : SubstitutionPreferences.NoSubstitutions, MaximumSubstituteUnitPrice = prepared.SubstitutionPreferences.TryGetValue(item.ProductVariantId, out substitution) ? substitution.MaximumUnitPrice : null }, actorUserId, cancellationToken);
                     if (!await inventory.UpdateQuantityAsync(stock.Id, -item.Quantity, actorUserId, cancellationToken))
                         throw new ConflictAppException(AppErrorCodes.CheckoutInventoryChanged);
                     await inventory.CreateMovementAsync(unitOfWork.CreatePrimaryKey(), stock.Id, -item.Quantity, InventoryMovementReasons.Sale, orderNumber, actorUserId, cancellationToken);
@@ -359,10 +365,10 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
                 razorpayKeyId = razorpay.GetPublicKeyId();
             }
 
-            await orders.CreatePaymentAsync(new PaymentCreateCommand { Id = unitOfWork.CreatePrimaryKey(), OrderId = orderId, Method = request.PaymentMethod, Status = PaymentStatuses.Pending, Amount = grandTotal, GatewayReference = razorpayOrderId }, actorUserId, cancellationToken);
+            await orders.CreatePaymentAsync(new Entities.Orders.PaymentCreateCommand { Id = unitOfWork.CreatePrimaryKey(), OrderId = orderId, Method = request.PaymentMethod, Status = PaymentStatuses.Pending, Amount = grandTotal, GatewayReference = razorpayOrderId }, actorUserId, cancellationToken);
             if (appliedCoupon is not null)
             {
-                await orders.CreateCouponUsageAsync(new CouponUsageCreateCommand { Id = unitOfWork.CreatePrimaryKey(), CouponId = appliedCoupon.Id, OrderId = orderId, UserId = actorUserId, DiscountAmount = discount }, actorUserId, cancellationToken);
+                await orders.CreateCouponUsageAsync(new Entities.Orders.CouponUsageCreateCommand { Id = unitOfWork.CreatePrimaryKey(), CouponId = appliedCoupon.Id, OrderId = orderId, UserId = actorUserId, DiscountAmount = discount }, actorUserId, cancellationToken);
             }
 
             await orders.CreateStatusHistoryAsync(unitOfWork.CreatePrimaryKey(), orderId, null, OrderStatuses.New, null, actorUserId, cancellationToken);
@@ -391,7 +397,7 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
         }
     }
 
-    private async Task<OrderSummary> ReplayCheckoutAsync(CheckoutAttempt attempt, CancellationToken cancellationToken)
+    private async Task<Entities.Orders.OrderSummary> ReplayCheckoutAsync(Entities.Orders.CheckoutAttempt attempt, CancellationToken cancellationToken)
     {
         var order = await orders.GetByIdAsync(attempt.OrderId, attempt.UserId, cancellationToken) ?? throw new NotFoundAppException();
         order.CheckoutRequestId = attempt.RequestId;
@@ -415,16 +421,16 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
         return Hash(JsonSerializer.Serialize(new { prepared.Quote, prepared.Lines, prepared.DeliveryInstructions, SubstitutionPreferences = prepared.SubstitutionPreferences.OrderBy(pair => pair.Key).ToArray() }));
     }
 
-    public Task<PaymentRecord> ConfirmRazorpayPaymentAsync(Guid orderId, RazorpayVerificationRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public Task<Entities.Orders.PaymentRecord> ConfirmRazorpayPaymentAsync(Guid orderId, DTOs.Orders.RazorpayVerificationInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         return payments.VerifyAsync(orderId, request, actorUserId, cancellationToken);
     }
 
-    public async Task<CheckoutRequestStatus> GetCheckoutStatusAsync(Guid requestId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.CheckoutRequestStatus> GetCheckoutStatusAsync(Guid requestId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         var attempt = await reliability.GetAttemptAsync(actorUserId, requestId, cancellationToken) ?? throw new NotFoundAppException();
 
-        return new CheckoutRequestStatus
+        return new Entities.Orders.CheckoutRequestStatus
         {
             RequestId = requestId,
             Completed = attempt.State == CheckoutReliability.Completed,
@@ -434,12 +440,12 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
         };
     }
 
-    public async Task<OrderDetail> GetByIdAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, bool isShopOperator, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.OrderDetail> GetByIdAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, bool isShopOperator, CancellationToken cancellationToken = default)
     {
         var order = await orders.GetByIdAsync(orderId, isPlatformAdmin ? null : actorUserId, cancellationToken);
         var fullAccess = order is not null;
         var shopOrders = await orders.GetShopOrdersByOrderIdAsync(orderId, cancellationToken);
-        var visibleShops = new List<ShopOrderSummary>();
+        var visibleShops = new List<Entities.Orders.ShopOrderSummary>();
         foreach (var shopOrder in shopOrders)
         {
             if (fullAccess || isShopOperator && await shops.CanManageAsync(shopOrder.ShopId, actorUserId, cancellationToken))
@@ -453,7 +459,7 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
             order = await orders.GetByIdAsync(orderId, null, cancellationToken) ?? throw new NotFoundAppException();
         }
 
-        var detail = new OrderDetail
+        var detail = new Entities.Orders.OrderDetail
         {
             Id = order!.Id,
             PaymentMethod = order.PaymentMethod,
@@ -470,10 +476,10 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
             CurrencyCode = order.CurrencyCode,
             CreatedOn = order.CreatedOn
         };
-        var shopDetails = new List<ShopOrderDetail>();
+        var shopDetails = new List<Entities.Orders.ShopOrderDetail>();
         foreach (var shopOrder in visibleShops)
         {
-            shopDetails.Add(new ShopOrderDetail { Id = shopOrder.Id, OrderId = shopOrder.OrderId, ShopId = shopOrder.ShopId, ShopBranchId = shopOrder.ShopBranchId, DeliveryDate = shopOrder.DeliveryDate, Status = shopOrder.Status, DeliveryFee = shopOrder.DeliveryFee, OrderNumber = shopOrder.OrderNumber, ShopOrderTotal = shopOrder.ShopOrderTotal, CreatedOn = shopOrder.CreatedOn, Tracking = await tracking.GetAsync(shopOrder.Id, cancellationToken), Items = await orders.GetItemsByShopOrderIdAsync(shopOrder.Id, cancellationToken) });
+            shopDetails.Add(new Entities.Orders.ShopOrderDetail { Id = shopOrder.Id, OrderId = shopOrder.OrderId, ShopId = shopOrder.ShopId, ShopBranchId = shopOrder.ShopBranchId, DeliveryDate = shopOrder.DeliveryDate, Status = shopOrder.Status, DeliveryFee = shopOrder.DeliveryFee, OrderNumber = shopOrder.OrderNumber, ShopOrderTotal = shopOrder.ShopOrderTotal, CreatedOn = shopOrder.CreatedOn, Tracking = await tracking.GetAsync(shopOrder.Id, cancellationToken), Items = await orders.GetItemsByShopOrderIdAsync(shopOrder.Id, cancellationToken) });
         }
 
         detail.ShopOrders = shopDetails;
@@ -495,7 +501,7 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
         return detail;
     }
 
-    public async Task<ReorderResult> ReorderAsync(Guid orderId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.ReorderResult> ReorderAsync(Guid orderId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         var order = await GetByIdAsync(orderId, actorUserId, isPlatformAdmin: false, isShopOperator: false, cancellationToken);
         var unavailableProducts = new List<string>();
@@ -509,7 +515,7 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
 
             try
             {
-                await customerCarts.AddItemAsync(actorUserId, item.ProductVariantId.Value, new CartItemRequest { Quantity = item.Quantity }, cancellationToken);
+                await customerCarts.AddItemAsync(actorUserId, item.ProductVariantId.Value, new DTOs.Shopping.CartItemInput { Quantity = item.Quantity }, cancellationToken);
             }
             catch (NotFoundAppException)
             {
@@ -517,14 +523,14 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
             }
         }
 
-        return new ReorderResult
+        return new Entities.Orders.ReorderResult
         {
             Cart = await customerCarts.GetAsync(actorUserId, cancellationToken),
             UnavailableProducts = unavailableProducts
         };
     }
 
-    public async Task<PaymentRecord> GetPaymentAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.PaymentRecord> GetPaymentAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default)
     {
         var order = await orders.GetByIdAsync(orderId, isPlatformAdmin ? null : actorUserId, cancellationToken);
         if (order is null)
@@ -537,7 +543,7 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
         return await orders.GetPaymentByOrderIdAsync(orderId, cancellationToken) ?? throw new NotFoundAppException();
     }
 
-    public async Task<PaymentRecord> ConfirmCashPaymentAsync(Guid orderId, CashPaymentConfirmationRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.PaymentRecord> ConfirmCashPaymentAsync(Guid orderId, DTOs.Orders.CashPaymentConfirmationInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(request.ReceiptReference))
             throw new ValidationAppException();
@@ -571,14 +577,14 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
         }
     }
 
-    public async Task<IReadOnlyList<ShopOrderSummary>> GetShopOrdersAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Orders.ShopOrderSummary>> GetShopOrdersAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureCanManageAsync(shopId, actorUserId, cancellationToken);
 
         return await orders.GetShopOrdersAsync(shopId, cancellationToken);
     }
 
-    public async Task<ShopOrderSummary> UpdateShopOrderStatusAsync(Guid shopId, Guid shopOrderId, OrderStatusRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.ShopOrderSummary> UpdateShopOrderStatusAsync(Guid shopId, Guid shopOrderId, DTOs.Orders.OrderStatusInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureCanManageAsync(shopId, actorUserId, cancellationToken);
         var linkage = await orders.GetShopOrderAsync(shopOrderId, cancellationToken) ?? throw new NotFoundAppException();
@@ -586,6 +592,7 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
         try
         {
             _ = await orders.GetByIdAsync(linkage.OrderId, null, cancellationToken) ?? throw new NotFoundAppException();
+
             var shopOrder = await orders.GetShopOrderAsync(shopOrderId, cancellationToken) ?? throw new NotFoundAppException();
             if (shopOrder.ShopId != shopId)
                 throw new NotFoundAppException();
@@ -626,7 +633,7 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
         return await orders.GetShopOrderAsync(shopOrderId, cancellationToken) ?? throw new NotFoundAppException();
     }
 
-    public async Task<OrderSummary> CancelAsync(Guid orderId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.OrderSummary> CancelAsync(Guid orderId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
@@ -664,7 +671,7 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
         return await orders.GetByIdAsync(orderId, actorUserId, cancellationToken) ?? throw new NotFoundAppException();
     }
 
-    private async Task RestoreStockAsync(IReadOnlyList<OrderStockLine> lines, string notes, Guid actorUserId, CancellationToken cancellationToken)
+    private async Task RestoreStockAsync(IReadOnlyList<Entities.Orders.OrderStockLine> lines, string notes, Guid actorUserId, CancellationToken cancellationToken)
     {
         foreach (var line in lines)
         {
@@ -742,7 +749,7 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
         };
     }
 
-    private static void ValidateShopSelections(IEnumerable<Guid> shopIds, IReadOnlyList<ShopCheckoutSelection> selections)
+    private static void ValidateShopSelections(IEnumerable<Guid> shopIds, IReadOnlyList<DTOs.Orders.ShopCheckoutSelectionInput> selections)
     {
         if (selections is null || selections.Count == 0 || selections.Any(selection => selection is null || selection.ShopId == Guid.Empty || selection.BranchId == Guid.Empty || selection.DeliverySlotId == Guid.Empty || selection.DeliveryDate == default) || selections.Select(selection => selection.ShopId).Distinct().Count() != selections.Count || !shopIds.Order().SequenceEqual(selections.Select(selection => selection.ShopId).Order()))
             throw new ValidationAppException();
@@ -758,20 +765,21 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
         return OrderNumberSettings.Prefix + orderId.ToString("N")[..OrderNumberSettings.IdentifierLength].ToUpperInvariant();
     }
 
-    public async Task<CheckoutQuote> PreviewAsync(CheckoutRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.CheckoutQuote> PreviewAsync(DTOs.Orders.CheckoutInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         return (await PrepareCheckoutAsync(request, null, actorUserId, cancellationToken)).Quote;
     }
 
-    private async Task<OrderServicePreparedCheckout> PrepareCheckoutAsync(CheckoutRequest request, DirectCheckoutRequest? directRequest, Guid actorUserId, CancellationToken cancellationToken)
+    private async Task<OrderServicePreparedCheckout> PrepareCheckoutAsync(DTOs.Orders.CheckoutInput request, DTOs.Orders.DirectCheckoutInput? directRequest, Guid actorUserId, CancellationToken cancellationToken)
     {
         if (request.AddressId == Guid.Empty || request.PaymentMethod is not (PaymentMethods.CashOnDelivery or PaymentMethods.Razorpay))
             throw new ValidationAppException();
-        Cart? cart = null;
-        IReadOnlyList<CartItem> items;
+        Entities.Shopping.Cart? cart = null;
+        IReadOnlyList<Entities.Shopping.CartItem> items;
         if (directRequest is null)
         {
             cart = await carts.GetByUserIdAsync(actorUserId, cancellationToken) ?? throw new ConflictAppException(AppErrorCodes.CheckoutCartUnavailable);
+
             items = CartSelection.Apply(await carts.GetItemsAsync(cart.Id, cancellationToken), request.SelectedProductVariantIds);
         }
         else
@@ -786,7 +794,7 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
 
         if (items.Count == 0 || items.Any(item => !item.IsAvailable || item.Quantity <= 0 || item.ShopId == Guid.Empty))
             throw new ConflictAppException(AppErrorCodes.CheckoutItemsUnavailable);
-        var requestedPreferences = request.SubstitutionPreferences ?? Array.Empty<CheckoutItemSubstitutionPreference>();
+        var requestedPreferences = request.SubstitutionPreferences ?? Array.Empty<DTOs.Orders.CheckoutItemSubstitutionPreferenceInput>();
         if (requestedPreferences.Count != requestedPreferences.Select(item => item.ProductVariantId).Distinct().Count() || requestedPreferences.Any(item => item.Preference > SubstitutionPreferences.AllowWithinPriceLimit) || requestedPreferences.Any(preference => !items.Any(item => item.ProductVariantId == preference.ProductVariantId)))
             throw new ValidationAppException();
         var substitutionPreferences = requestedPreferences.ToDictionary(item => item.ProductVariantId);
@@ -837,7 +845,7 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
         }
 
         var discount = 0m;
-        Coupon? appliedCoupon = null;
+        Entities.Shopping.Coupon? appliedCoupon = null;
         if (!string.IsNullOrWhiteSpace(request.CouponCode))
         {
             appliedCoupon = await coupons.ValidateAsync(request.CouponCode, subtotal, null, cancellationToken, allowShopSpecific: true);
@@ -862,7 +870,7 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
         if (request.RewardPoints > maximumRewardPoints)
             throw new ConflictAppException(rewardsEligible ? AppErrorCodes.LoyaltyBalanceChanged : AppErrorCodes.LoyaltyNotEligible);
         discount += request.RewardPoints;
-        var tax = await taxes.CalculateAsync(checkoutLines.Select(line => new FreshCart.Common.Tax.TaxShipmentInput { ShopId = line.ShopId, BranchId = line.Selection.BranchId, DeliveryFee = line.DeliveryFee, Items = line.Items }).ToArray(), address, discount, appliedCoupon?.ShopId, cancellationToken);
+        var tax = await taxes.CalculateAsync(checkoutLines.Select(line => new DTOs.Tax.TaxShipmentInput { ShopId = line.ShopId, BranchId = line.Selection.BranchId, DeliveryFee = line.DeliveryFee, Items = line.Items }).ToArray(), address, discount, appliedCoupon?.ShopId, cancellationToken);
         var grandTotal = RoundMoney(subtotal + deliveryFee - discount);
         if (request.PaymentMethod == PaymentMethods.Razorpay && grandTotal <= 0)
             throw new ValidationAppException();
@@ -874,7 +882,7 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
             Lines = checkoutLines,
             SubstitutionPreferences = substitutionPreferences,
             Coupon = appliedCoupon,
-            Quote = new CheckoutQuote
+            Quote = new Entities.Orders.CheckoutQuote
             {
                 RewardsEligible = rewardsEligible,
                 RewardsAvailable = rewardsAvailable,

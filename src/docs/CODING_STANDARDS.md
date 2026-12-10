@@ -7,6 +7,7 @@ These rules apply repository-wide, including existing code during refactoring. U
 - One class per file, named after that class. This includes exceptions, private helper models and procedure-constant groups. Do not group related classes in one file. Use namespace/folder organization instead of nested class containers.
 - Models are classes with public get/set properties. Separate properties and methods by exactly one blank line. Avoid positional records and init-only binding models.
 - Methods use an explicit block body. Do not use expression-bodied methods. Lambdas remain appropriate for callbacks and LINQ; they are not named methods.
+- Leave exactly one blank line between consecutive repository calls, including awaited reads, writes and not-found guards. Keep each call on its own statement; do not change call order, authorization or transaction boundaries.
 - Put each statement on its own line. Expand object initializers, branches, loops, catches and return paths for readability. Separate preparation/loops/guards from the final return with a blank line.
 - Format C# consistently using the compiler syntax tree/formatter. Format JS, JSX and CSS with Prettier. Preserve Windows CRLF endings. Do not compress components or complete pages into one line.
 

@@ -1,9 +1,11 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
+using Responses = FreshCart.Common.Responses;
 using System.Security.Claims;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Localization;
-using FreshCart.Common.Orders;
 using FreshCart.IService.Orders;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,8 +16,9 @@ namespace FreshCart.Api.Controllers;
 /// <param name="orders">Orders.</param>
 /// <param name="localizer">Localizer.</param>
 /// <param name="logger">Logger.</param>
+/// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController]
-public sealed class PaymentRecoveryController(IPaymentRecoveryService payments, IOrderService orders, IErrorLocalizer localizer, ILogger<PaymentRecoveryController> logger) : ApiControllerBase(localizer, logger)
+public sealed class PaymentRecoveryController(IPaymentRecoveryService payments, IOrderService orders, IErrorLocalizer localizer, ILogger<PaymentRecoveryController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Reconciles an owned order and returns its existing gateway checkout when payment is still pending.</summary>
     /// <param name="orderId">Owned customer order.</param>
@@ -29,7 +32,7 @@ public sealed class PaymentRecoveryController(IPaymentRecoveryService payments, 
     /// <returns>The operation result.</returns>
     [Authorize]
     [HttpPost(ApiRoutes.Orders + "/" + ApiRoutes.OrderPaymentResume)]
-    [ProducesResponseType(typeof(ApiResponse<OrderSummary>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Orders.OrderSummaryResponse>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 404)]
     [ProducesResponseType(typeof(ApiResponse<object>), 409)]
@@ -41,7 +44,7 @@ public sealed class PaymentRecoveryController(IPaymentRecoveryService payments, 
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(await payments.ResumeAsync(orderId, GetActorId(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<DTOs.Orders.OrderSummary, Responses.Get.Orders.OrderSummaryResponse>(mapper.Map<Entities.Orders.OrderSummary, DTOs.Orders.OrderSummary>(await payments.ResumeAsync(orderId, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -67,7 +70,7 @@ public sealed class PaymentRecoveryController(IPaymentRecoveryService payments, 
     /// <returns>The operation result.</returns>
     [Authorize]
     [HttpGet(ApiRoutes.Orders + "/" + ApiRoutes.CheckoutRequestStatus)]
-    [ProducesResponseType(typeof(ApiResponse<CheckoutRequestStatus>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Orders.CheckoutRequestStatusResponse>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 404)]
     [ProducesResponseType(typeof(ApiResponse<object>), 500)]
@@ -77,7 +80,7 @@ public sealed class PaymentRecoveryController(IPaymentRecoveryService payments, 
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(await orders.GetCheckoutStatusAsync(requestId, GetActorId(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<DTOs.Orders.CheckoutRequestStatus, Responses.Get.Orders.CheckoutRequestStatusResponse>(mapper.Map<Entities.Orders.CheckoutRequestStatus, DTOs.Orders.CheckoutRequestStatus>(await orders.GetCheckoutStatusAsync(requestId, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -131,7 +134,7 @@ public sealed class PaymentRecoveryController(IPaymentRecoveryService payments, 
 
             await payments.ProcessWebhookAsync(bytes.ToArray(), signature, eventId, cancellationToken);
 
-            return CreateSuccessResponse(new WebhookAcknowledgement());
+            return CreateSuccessResponse(new DTOs.Orders.WebhookAcknowledgement());
         }
         catch (OperationCanceledException)
         {

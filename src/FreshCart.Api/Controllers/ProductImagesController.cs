@@ -1,4 +1,7 @@
-using FreshCart.Common.Catalog;
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
+using Responses = FreshCart.Common.Responses;
+using RequestModels = FreshCart.Common.Requests;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -14,9 +17,10 @@ namespace FreshCart.Api.Controllers;
 /// <param name="storage">Storage.</param>
 /// <param name="localizer">Localizer.</param>
 /// <param name="logger">Logger.</param>
+/// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController]
 [Route(ApiRoutes.ProductImages)]
-public sealed class ProductImagesController(IProductImageService images, IProductImageStorage storage, IErrorLocalizer localizer, ILogger<ProductImagesController> logger) : ApiControllerBase(localizer, logger)
+public sealed class ProductImagesController(IProductImageService images, IProductImageStorage storage, IErrorLocalizer localizer, ILogger<ProductImagesController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists visible image metadata for a public product.</summary>
     /// <param name="productId">Product GUID.</param>
@@ -26,12 +30,12 @@ public sealed class ProductImagesController(IProductImageService images, IProduc
     /// <returns>The operation result.</returns>
     [HttpGet]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ProductImage>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Catalog.ProductImageResponse>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetByProduct(Guid productId, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await images.GetByProductAsync(productId, cancellationToken));
+            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Catalog.ProductImage>, IReadOnlyList<Responses.Get.Catalog.ProductImageResponse>>(mapper.Map<IReadOnlyList<Entities.Catalog.ProductImage>, IReadOnlyList<DTOs.Catalog.ProductImage>>(await images.GetByProductAsync(productId, cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -59,14 +63,16 @@ public sealed class ProductImagesController(IProductImageService images, IProduc
     /// <returns>The operation result.</returns>
     [HttpPost]
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
-    [ProducesResponseType(typeof(ApiResponse<ProductImage>), StatusCodes.Status201Created)]
-    public async Task<IActionResult> Create(Guid productId, [FromBody] ProductImageRequest request, CancellationToken cancellationToken)
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Catalog.ProductImageResponse>), StatusCodes.Status201Created)]
+    public async Task<IActionResult> Create(Guid productId, [FromBody] RequestModels.Post.Catalog.CreateProductImageRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var created = await images.CreateAsync(productId, request, GetActorId(), cancellationToken);
+            var requestDto = mapper.Map<RequestModels.Post.Catalog.CreateProductImageRequest, DTOs.Catalog.ProductImageInput>(request);
 
-            return StatusCode(StatusCodes.Status201Created, CreateSuccessEnvelope(created, StatusCodes.Status201Created));
+            var created = await images.CreateAsync(productId, requestDto, GetActorId(), cancellationToken);
+
+            return StatusCode(StatusCodes.Status201Created, CreateSuccessEnvelope(mapper.Map<DTOs.Catalog.ProductImage, Responses.Get.Catalog.ProductImageResponse>(mapper.Map<Entities.Catalog.ProductImage, DTOs.Catalog.ProductImage>(created)), StatusCodes.Status201Created));
         }
         catch (OperationCanceledException)
         {
@@ -99,19 +105,19 @@ public sealed class ProductImagesController(IProductImageService images, IProduc
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(5 * 1024 * 1024 + 64 * 1024)]
-    [ProducesResponseType(typeof(ApiResponse<ProductImage>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Catalog.ProductImageResponse>), StatusCodes.Status201Created)]
     public async Task<IActionResult> Upload(Guid productId, IFormFile file, [FromForm] string? altText, [FromForm] int sortOrder, CancellationToken cancellationToken)
     {
         if (file is null || file.Length <= 0 || file.Length > 5 * 1024 * 1024 || sortOrder < 0 || altText?.Length > 250)
             return CreateErrorResponse(new ValidationAppException());
-        FreshCart.Common.Catalog.StoredProductImage? stored = null;
+        DTOs.Catalog.StoredProductImage? stored = null;
         try
         {
             await using var stream = file.OpenReadStream();
             stored = await storage.StoreAsync(stream, file.FileName, file.ContentType, cancellationToken);
-            var image = await images.CreateAsync(productId, new ProductImageRequest { ImageUrl = stored.Url, AltText = altText, SortOrder = sortOrder }, GetActorId(), cancellationToken);
+            var image = await images.CreateAsync(productId, new DTOs.Catalog.ProductImageInput { ImageUrl = stored.Url, AltText = altText, SortOrder = sortOrder }, GetActorId(), cancellationToken);
 
-            return StatusCode(StatusCodes.Status201Created, CreateSuccessEnvelope(image, StatusCodes.Status201Created));
+            return StatusCode(StatusCodes.Status201Created, CreateSuccessEnvelope(mapper.Map<DTOs.Catalog.ProductImage, Responses.Get.Catalog.ProductImageResponse>(mapper.Map<Entities.Catalog.ProductImage, DTOs.Catalog.ProductImage>(image)), StatusCodes.Status201Created));
         }
         catch (OperationCanceledException)
         {
@@ -148,12 +154,14 @@ public sealed class ProductImagesController(IProductImageService images, IProduc
     /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.ProductImageById)]
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
-    [ProducesResponseType(typeof(ApiResponse<ProductImage>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> Update(Guid productId, Guid imageId, [FromBody] ProductImageRequest request, CancellationToken cancellationToken)
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Catalog.ProductImageResponse>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> Update(Guid productId, Guid imageId, [FromBody] RequestModels.Put.Catalog.UpdateProductImageRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await images.UpdateAsync(productId, imageId, request, GetActorId(), cancellationToken));
+            var requestDto = mapper.Map<RequestModels.Put.Catalog.UpdateProductImageRequest, DTOs.Catalog.ProductImageInput>(request);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Catalog.ProductImage, Responses.Get.Catalog.ProductImageResponse>(mapper.Map<Entities.Catalog.ProductImage, DTOs.Catalog.ProductImage>(await images.UpdateAsync(productId, imageId, requestDto, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {

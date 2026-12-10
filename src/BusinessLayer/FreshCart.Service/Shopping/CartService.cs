@@ -1,6 +1,7 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Persistence;
-using FreshCart.Common.Shopping;
 using FreshCart.IRepository.Shopping;
 using FreshCart.IService.Catalog;
 using FreshCart.IService.Shopping;
@@ -9,10 +10,10 @@ using System.Data;
 namespace FreshCart.Service.Shopping;
 public sealed class CartService(ICartRepository carts, IProductService products, IUnitOfWork unitOfWork) : ICartService
 {
-    public async Task<Cart> GetAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Shopping.Cart> GetAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-        Cart cart;
+        Entities.Shopping.Cart cart;
         try
         {
             cart = await GetOrCreateAsync(userId, cancellationToken);
@@ -27,11 +28,11 @@ public sealed class CartService(ICartRepository carts, IProductService products,
         return await LoadAsync(cart, cancellationToken);
     }
 
-    public async Task<Cart> AddItemAsync(Guid userId, Guid productVariantId, CartItemRequest request, CancellationToken cancellationToken = default)
+    public async Task<Entities.Shopping.Cart> AddItemAsync(Guid userId, Guid productVariantId, DTOs.Shopping.CartItemInput request, CancellationToken cancellationToken = default)
     {
         _ = await products.GetVariantForStoreAsync(productVariantId, cancellationToken);
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-        Cart cart;
+        Entities.Shopping.Cart cart;
         try
         {
             cart = await GetOrCreateAsync(userId, cancellationToken);
@@ -51,9 +52,10 @@ public sealed class CartService(ICartRepository carts, IProductService products,
         return await LoadAsync(cart, cancellationToken);
     }
 
-    public async Task<Cart> UpdateItemAsync(Guid userId, Guid productVariantId, CartItemRequest request, CancellationToken cancellationToken = default)
+    public async Task<Entities.Shopping.Cart> UpdateItemAsync(Guid userId, Guid productVariantId, DTOs.Shopping.CartItemInput request, CancellationToken cancellationToken = default)
     {
         var cart = await carts.GetByUserIdAsync(userId, cancellationToken) ?? throw new NotFoundAppException();
+
         var item = await carts.GetItemByVariantAsync(cart.Id, productVariantId, cancellationToken);
         if (item is null || item.IsDeleted)
             throw new NotFoundAppException();
@@ -62,7 +64,7 @@ public sealed class CartService(ICartRepository carts, IProductService products,
         return await LoadAsync(cart, cancellationToken);
     }
 
-    public async Task<Cart> RemoveItemAsync(Guid userId, Guid productVariantId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Shopping.Cart> RemoveItemAsync(Guid userId, Guid productVariantId, CancellationToken cancellationToken = default)
     {
         var cart = await carts.GetByUserIdAsync(userId, cancellationToken) ?? throw new NotFoundAppException();
         if (!await carts.SoftDeleteItemAsync(cart.Id, productVariantId, userId, cancellationToken))
@@ -71,12 +73,12 @@ public sealed class CartService(ICartRepository carts, IProductService products,
         return await LoadAsync(cart, cancellationToken);
     }
 
-    private async Task<Cart> GetOrCreateAsync(Guid userId, CancellationToken cancellationToken)
+    private async Task<Entities.Shopping.Cart> GetOrCreateAsync(Guid userId, CancellationToken cancellationToken)
     {
         var cart = await carts.GetByUserIdAsync(userId, cancellationToken);
         if (cart is not null)
             return cart;
-        cart = new Cart
+        cart = new Entities.Shopping.Cart
         {
             Id = unitOfWork.CreatePrimaryKey(),
             UserId = userId
@@ -86,7 +88,7 @@ public sealed class CartService(ICartRepository carts, IProductService products,
         return cart;
     }
 
-    private async Task<Cart> LoadAsync(Cart cart, CancellationToken cancellationToken)
+    private async Task<Entities.Shopping.Cart> LoadAsync(Entities.Shopping.Cart cart, CancellationToken cancellationToken)
     {
         var items = await carts.GetItemsAsync(cart.Id, cancellationToken);
         cart.Items = items;

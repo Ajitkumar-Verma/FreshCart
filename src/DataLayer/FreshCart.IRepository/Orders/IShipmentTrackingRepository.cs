@@ -1,4 +1,4 @@
-using FreshCart.Common.Orders;
+using Entities = FreshCart.Common.Entities;
 
 namespace FreshCart.IRepository.Orders;
 public interface IShipmentTrackingRepository
@@ -7,7 +7,7 @@ public interface IShipmentTrackingRepository
     /// <param name="shopOrderId">Shop Order Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<ShipmentTracking?> GetAsync(Guid shopOrderId, CancellationToken cancellationToken = default);
+    Task<Entities.Orders.ShipmentTracking?> GetAsync(Guid shopOrderId, CancellationToken cancellationToken = default);
 
     /// <summary>Creates one manual tracking metadata row.</summary>
     /// <param name="id">Id.</param>
@@ -16,7 +16,7 @@ public interface IShipmentTrackingRepository
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<ShipmentTracking> CreateAsync(Guid id, Guid shopOrderId, ShipmentTrackingRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Orders.ShipmentTracking> CreateAsync(Guid id, Guid shopOrderId, Entities.Orders.ShipmentTrackingRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Updates one manual tracking metadata row.</summary>
     /// <param name="shopOrderId">Shop Order Id.</param>
@@ -24,5 +24,5 @@ public interface IShipmentTrackingRepository
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<ShipmentTracking> UpdateAsync(Guid shopOrderId, ShipmentTrackingRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Orders.ShipmentTracking> UpdateAsync(Guid shopOrderId, Entities.Orders.ShipmentTrackingRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
 }

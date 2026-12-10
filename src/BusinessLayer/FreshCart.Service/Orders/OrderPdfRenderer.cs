@@ -1,5 +1,5 @@
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Constants;
-using FreshCart.Common.Orders;
 using FreshCart.Common.Localization;
 using MigraDoc.DocumentObjectModel;
 using MigraDoc.DocumentObjectModel.Tables;
@@ -11,7 +11,7 @@ namespace FreshCart.Service.Orders;
 internal static class OrderPdfRenderer
 {
     private static readonly object FontLock = new();
-    public static byte[] Render(OrderDocument purchase, IErrorLocalizer localizer)
+    public static byte[] Render(Entities.Orders.OrderDocument purchase, IErrorLocalizer localizer)
     {
         lock (FontLock)
         {

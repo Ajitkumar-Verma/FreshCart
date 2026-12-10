@@ -1,5 +1,7 @@
+using Responses = FreshCart.Common.Responses;
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 using MapsterMapper;
-using FreshCart.Common.Dto.Auth;
 using FreshCart.Common.Auth;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
@@ -12,26 +14,27 @@ using Microsoft.AspNetCore.Identity;
 using System.Data;
 
 namespace FreshCart.Service.Auth;
-public sealed class UserManagementService(IUserRepository users, IPasswordHasher<UserAccount> passwordHasher, IAccountEmailService accountEmails, IUnitOfWork unitOfWork, IMapper mapper) : IUserManagementService
+public sealed class UserManagementService(IUserRepository users, IPasswordHasher<Entities.Auth.UserAccount> passwordHasher, IAccountEmailService accountEmails, IUnitOfWork unitOfWork, IMapper mapper) : IUserManagementService
 {
     private static readonly string[] AssignableRoles = [AppRoles.Customer, AppRoles.ShopOwner, AppRoles.ShopStaff];
-    public async Task<IReadOnlyList<ManagedUserResponse>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Responses.Get.Auth.ManagedUserResponse>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var records = await users.GetAllManagedUsersAsync(cancellationToken);
+
         var assignments = await users.GetManagedUserRoleAssignmentsAsync(cancellationToken);
         var rolesByUser = assignments.GroupBy(assignment => assignment.UserId).ToDictionary(group => group.Key, group => (IReadOnlyList<string>)group.Select(item => item.RoleName).Distinct().Order().ToArray());
 
         return records.Select(record => ToResponse(record, rolesByUser.GetValueOrDefault(record.Id, Array.Empty<string>()))).ToArray();
     }
 
-    public async Task<ManagedUserResponse> GetByIdAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<Responses.Get.Auth.ManagedUserResponse> GetByIdAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         var record = await users.GetManagedUserByIdAsync(userId, cancellationToken) ?? throw new NotFoundAppException();
 
         return ToResponse(record, await users.GetRolesAsync(userId, cancellationToken));
     }
 
-    public async Task<ManagedUserResponse> CreateAsync(CreateManagedUserRequest request, CancellationToken cancellationToken = default)
+    public async Task<Responses.Get.Auth.ManagedUserResponse> CreateAsync(DTOs.Auth.CreateManagedUserInput request, CancellationToken cancellationToken = default)
     {
         var email = NormalizeEmailInput(request.Email);
         var displayName = NormalizeDisplayName(request.DisplayName);
@@ -39,7 +42,7 @@ public sealed class UserManagementService(IUserRepository users, IPasswordHasher
             throw new ValidationAppException(AppErrorCodes.PasswordTooShort);
         var roleName = ResolveAssignableRole(request.RoleName);
         var normalizedEmail = NormalizeEmail(email);
-        var account = new UserAccount
+        var account = new Entities.Auth.UserAccount
         {
             Id = unitOfWork.CreatePrimaryKey(),
             Email = email,
@@ -50,14 +53,16 @@ public sealed class UserManagementService(IUserRepository users, IPasswordHasher
             PhoneNumber = Guard.OptionalTrimmed(request.PhoneNumber)
         };
         account.PasswordHash = passwordHasher.HashPassword(account, request.Password);
-        ManagedUserResponse response;
+        Responses.Get.Auth.ManagedUserResponse response;
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
             if (await users.GetByNormalizedEmailAsync(normalizedEmail, cancellationToken)is not null)
                 throw new ConflictAppException(AppErrorCodes.AccountExists);
             var roleId = await users.GetRoleIdByNormalizedNameAsync(roleName.ToUpperInvariant(), cancellationToken) ?? throw new ConfigurationAppException(AppErrorCodes.RoleNotConfigured);
+
             await users.CreateAsync(account, cancellationToken);
+
             await users.AssignRoleAsync(account.Id, roleId, cancellationToken: cancellationToken);
             response = await GetByIdAsync(account.Id, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
@@ -73,7 +78,7 @@ public sealed class UserManagementService(IUserRepository users, IPasswordHasher
         return response;
     }
 
-    public async Task<ManagedUserResponse> UpdateAsync(Guid userId, UpdateManagedUserRequest request, Guid updatedBy, CancellationToken cancellationToken = default)
+    public async Task<Responses.Get.Auth.ManagedUserResponse> UpdateAsync(Guid userId, DTOs.Auth.UpdateManagedUserInput request, Guid updatedBy, CancellationToken cancellationToken = default)
     {
         var email = NormalizeEmailInput(request.Email);
         var normalizedEmail = NormalizeEmail(email);
@@ -82,11 +87,14 @@ public sealed class UserManagementService(IUserRepository users, IPasswordHasher
         try
         {
             var existing = await users.GetManagedUserByIdAsync(userId, cancellationToken) ?? throw new NotFoundAppException();
+
             var emailOwner = await users.GetByNormalizedEmailAsync(normalizedEmail, cancellationToken);
             if (emailOwner is not null && emailOwner.Id != userId)
                 throw new ConflictAppException(AppErrorCodes.AccountExists);
             await users.UpdateManagedUserAsync(userId, email, normalizedEmail, displayName, Guard.OptionalTrimmed(request.PhoneNumber), updatedBy, cancellationToken);
+
             var updated = await users.GetManagedUserByIdAsync(existing.Id, cancellationToken) ?? throw new NotFoundAppException();
+
             var response = ToResponse(updated, await users.GetRolesAsync(userId, cancellationToken));
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -99,7 +107,7 @@ public sealed class UserManagementService(IUserRepository users, IPasswordHasher
         }
     }
 
-    public async Task<ManagedUserResponse> EnableShopDeskAsync(Guid userId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Responses.Get.Auth.ManagedUserResponse> EnableShopDeskAsync(Guid userId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         if (!(await users.GetRolesAsync(actorUserId, cancellationToken)).Contains(AppRoles.PlatformAdmin))
             throw new ForbiddenAppException();
@@ -107,10 +115,12 @@ public sealed class UserManagementService(IUserRepository users, IPasswordHasher
         try
         {
             _ = await users.GetManagedUserByIdAsync(userId, cancellationToken) ?? throw new NotFoundAppException();
+
             var roles = await users.GetRolesAsync(userId, cancellationToken);
             if (!roles.Any(role => role is AppRoles.ShopOwner or AppRoles.ShopStaff or AppRoles.PlatformAdmin))
             {
                 var roleId = await users.GetRoleIdByNormalizedNameAsync(AppRoles.ShopStaff.ToUpperInvariant(), cancellationToken) ?? throw new ConfigurationAppException(AppErrorCodes.RoleNotConfigured);
+
                 await users.AssignRoleAsync(userId, roleId, actorUserId, cancellationToken);
             }
 
@@ -161,12 +171,12 @@ public sealed class UserManagementService(IUserRepository users, IPasswordHasher
         return roleName ?? throw new ValidationAppException(AppErrorCodes.RoleAssignmentNotAllowed);
     }
 
-    private ManagedUserResponse ToResponse(ManagedUserRecord user, IReadOnlyList<string> roles)
+    private Responses.Get.Auth.ManagedUserResponse ToResponse(Entities.Auth.ManagedUserRecord user, IReadOnlyList<string> roles)
     {
-        var dto = mapper.Map<ManagedUserDto>(user);
+        var dto = mapper.Map<DTOs.Auth.ManagedUser>(user);
         dto.Roles = roles;
 
-        return mapper.Map<ManagedUserResponse>(dto);
+        return mapper.Map<Responses.Get.Auth.ManagedUserResponse>(dto);
     }
 
     private static string NormalizeEmailInput(string email)

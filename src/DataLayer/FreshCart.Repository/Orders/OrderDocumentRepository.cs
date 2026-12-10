@@ -1,5 +1,5 @@
+using Entities = FreshCart.Common.Entities;
 using Dapper;
-using FreshCart.Common.Orders;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Orders;
 using System.Data;
@@ -26,7 +26,7 @@ public sealed class OrderDocumentRepository(IUnitOfWork unitOfWork) : IOrderDocu
         }, cancellationToken);
     }
 
-    public async Task CreateRevisionAsync(OrderDocument document, Guid revisionId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task CreateRevisionAsync(Entities.Orders.OrderDocument document, Guid revisionId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
@@ -35,7 +35,7 @@ public sealed class OrderDocumentRepository(IUnitOfWork unitOfWork) : IOrderDocu
         }, cancellationToken);
     }
 
-    public async Task ReviseTotalsAsync(OrderSummary order, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task ReviseTotalsAsync(Entities.Orders.OrderSummary order, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
@@ -44,7 +44,7 @@ public sealed class OrderDocumentRepository(IUnitOfWork unitOfWork) : IOrderDocu
         }, cancellationToken);
     }
 
-    public async Task ReviseItemAsync(OrderItemSummary item, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task ReviseItemAsync(Entities.Orders.OrderItemSummary item, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
@@ -81,23 +81,23 @@ public sealed class OrderDocumentRepository(IUnitOfWork unitOfWork) : IOrderDocu
         }, cancellationToken);
     }
 
-    public async Task<OrderRecipient?> GetRecipientAsync(Guid orderId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.OrderRecipient?> GetRecipientAsync(Guid orderId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.OrderDocumentsRecipientGet, parameters: new { OrderId = orderId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return await connection.QuerySingleOrDefaultAsync<OrderRecipient>(command);
+            return await connection.QuerySingleOrDefaultAsync<Entities.Orders.OrderRecipient>(command);
         }, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<OrderTimelineEntry>> GetTimelineAsync(Guid orderId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Orders.OrderTimelineEntry>> GetTimelineAsync(Guid orderId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.OrderDocumentsTimelineGet, parameters: new { OrderId = orderId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return (await connection.QueryAsync<OrderTimelineEntry>(command)).AsList();
+            return (await connection.QueryAsync<Entities.Orders.OrderTimelineEntry>(command)).AsList();
         }, cancellationToken);
     }
 }

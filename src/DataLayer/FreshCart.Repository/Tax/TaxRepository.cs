@@ -1,43 +1,43 @@
+using Entities = FreshCart.Common.Entities;
 using Dapper;
 using System.Data;
 using FreshCart.Common.Persistence;
-using FreshCart.Common.Tax;
 using FreshCart.IRepository.Tax;
 
 namespace FreshCart.Repository.Tax;
 public sealed class TaxRepository(IUnitOfWork unitOfWork) : ITaxRepository
 {
-    public async Task<ProductTaxSettings?> GetProductAsync(Guid productId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Tax.ProductTaxSettings?> GetProductAsync(Guid productId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.TaxProductGet, parameters: new { ProductId = productId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return connection.QuerySingleOrDefaultAsync<ProductTaxSettings>(command);
+            return connection.QuerySingleOrDefaultAsync<Entities.Tax.ProductTaxSettings>(command);
         }, cancellationToken);
     }
 
-    public async Task<ProductTaxSettings?> GetProductByVariantAsync(Guid variantId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Tax.ProductTaxSettings?> GetProductByVariantAsync(Guid variantId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.TaxProductGetByVariant, parameters: new { VariantId = variantId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return connection.QuerySingleOrDefaultAsync<ProductTaxSettings>(command);
+            return connection.QuerySingleOrDefaultAsync<Entities.Tax.ProductTaxSettings>(command);
         }, cancellationToken);
     }
 
-    public async Task<BranchTaxSettings?> GetBranchAsync(Guid branchId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Tax.BranchTaxSettings?> GetBranchAsync(Guid branchId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.TaxBranchGet, parameters: new { BranchId = branchId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return connection.QuerySingleOrDefaultAsync<BranchTaxSettings>(command);
+            return connection.QuerySingleOrDefaultAsync<Entities.Tax.BranchTaxSettings>(command);
         }, cancellationToken);
     }
 
-    public async Task CreateProductAsync(Guid productId, ProductTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task CreateProductAsync(Guid productId, Entities.Tax.ProductTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
@@ -47,7 +47,7 @@ public sealed class TaxRepository(IUnitOfWork unitOfWork) : ITaxRepository
         }, cancellationToken);
     }
 
-    public async Task UpdateProductAsync(Guid productId, ProductTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task UpdateProductAsync(Guid productId, Entities.Tax.ProductTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
@@ -57,7 +57,7 @@ public sealed class TaxRepository(IUnitOfWork unitOfWork) : ITaxRepository
         }, cancellationToken);
     }
 
-    public async Task CreateBranchAsync(Guid branchId, BranchTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task CreateBranchAsync(Guid branchId, Entities.Tax.BranchTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
@@ -67,7 +67,7 @@ public sealed class TaxRepository(IUnitOfWork unitOfWork) : ITaxRepository
         }, cancellationToken);
     }
 
-    public async Task UpdateBranchAsync(Guid branchId, BranchTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task UpdateBranchAsync(Guid branchId, Entities.Tax.BranchTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {

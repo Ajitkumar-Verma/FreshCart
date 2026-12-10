@@ -1,3 +1,5 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Marketplace;
 using FreshCart.Common.Persistence;
@@ -7,19 +9,19 @@ using FreshCart.IService.Marketplace;
 namespace FreshCart.Service.Marketplace;
 public sealed class ShopBranchService(IShopBranchRepository branches, IShopRepository shops, IUnitOfWork unitOfWork) : IShopBranchService
 {
-    public async Task<IReadOnlyList<ShopBranch>> GetPublicAsync(Guid shopId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Marketplace.ShopBranch>> GetPublicAsync(Guid shopId, CancellationToken cancellationToken = default)
     {
         return await branches.GetPublicAsync(shopId, cancellationToken);
     }
 
-    public async Task<ShopBranch> GetByIdAsync(Guid shopId, Guid branchId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Marketplace.ShopBranch> GetByIdAsync(Guid shopId, Guid branchId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureCanManageAsync(shopId, actorUserId, cancellationToken);
 
         return await branches.GetByIdAsync(shopId, branchId, cancellationToken) ?? throw new NotFoundAppException();
     }
 
-    public async Task<ShopBranch> CreateAsync(Guid shopId, ShopBranchRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Marketplace.ShopBranch> CreateAsync(Guid shopId, DTOs.Marketplace.ShopBranchInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureCanManageAsync(shopId, actorUserId, cancellationToken);
         var branch = Map(request, unitOfWork.CreatePrimaryKey(), shopId);
@@ -27,7 +29,7 @@ public sealed class ShopBranchService(IShopBranchRepository branches, IShopRepos
         return await branches.CreateAsync(branch, actorUserId, cancellationToken);
     }
 
-    public async Task<ShopBranch> UpdateAsync(Guid shopId, Guid branchId, ShopBranchRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Marketplace.ShopBranch> UpdateAsync(Guid shopId, Guid branchId, DTOs.Marketplace.ShopBranchInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureCanManageAsync(shopId, actorUserId, cancellationToken);
         _ = await branches.GetByIdAsync(shopId, branchId, cancellationToken) ?? throw new NotFoundAppException();
@@ -50,7 +52,7 @@ public sealed class ShopBranchService(IShopBranchRepository branches, IShopRepos
             throw new ForbiddenAppException();
     }
 
-    private static ShopBranch Map(ShopBranchRequest request, Guid id, Guid shopId)
+    private static Entities.Marketplace.ShopBranch Map(DTOs.Marketplace.ShopBranchInput request, Guid id, Guid shopId)
     {
         return new()
         {

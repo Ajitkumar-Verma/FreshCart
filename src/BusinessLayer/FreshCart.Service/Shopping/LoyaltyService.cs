@@ -1,13 +1,12 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
+using Responses = FreshCart.Common.Responses;
 using MapsterMapper;
-using FreshCart.Common.Dto.Shopping;
-using FreshCart.Common.Responses.Get.Shopping;
-using FreshCart.Common.Entities.Shopping;
 using System.Data;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Localization;
 using FreshCart.Common.Persistence;
-using FreshCart.Common.Shopping;
 using FreshCart.IRepository.Auditing;
 using FreshCart.IRepository.Marketplace;
 using FreshCart.IRepository.Orders;
@@ -27,7 +26,7 @@ public sealed class LoyaltyService(ILoyaltyRepository ledger, IOrderRepository o
         return (await ledger.GetShopAsync(shopId, cancellationToken))?.Enabled == true;
     }
 
-    public async Task<LoyaltyWallet> GetWalletAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Shopping.LoyaltyWallet> GetWalletAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         foreach (var orderId in await ledger.GetDueAsync(DateTime.UtcNow, userId, cancellationToken))
             await ReconcileAsync(orderId, cancellationToken);
@@ -35,17 +34,18 @@ public sealed class LoyaltyService(ILoyaltyRepository ledger, IOrderRepository o
         try
         {
             var balance = await ledger.GetBalanceAsync(userId, cancellationToken);
+
             var entries = await ledger.GetLedgerAsync(userId, cancellationToken);
-            var responses = new List<LoyaltyEntryResponse>();
+            var responses = new List<Responses.Get.Shopping.LoyaltyEntryResponse>();
             foreach (var entry in entries)
             {
-                var dto = mapper.Map<LoyaltyEntryDto>(entry);
+                var dto = mapper.Map<DTOs.Shopping.LoyaltyEntry>(entry);
                 dto.Description = localizer.GetMessage(entry.NoteCode);
-                responses.Add(mapper.Map<LoyaltyEntryResponse>(dto));
+                responses.Add(mapper.Map<Responses.Get.Shopping.LoyaltyEntryResponse>(dto));
             }
             await unitOfWork.CommitAsync(cancellationToken);
 
-            return new LoyaltyWallet
+            return new Entities.Shopping.LoyaltyWallet
             {
                 Balance = balance,
                 AvailablePoints = (int)Math.Clamp(balance, 0L, int.MaxValue),
@@ -62,17 +62,18 @@ public sealed class LoyaltyService(ILoyaltyRepository ledger, IOrderRepository o
         }
     }
 
-    public async Task<LoyaltyShopSettings> GetShopAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Shopping.LoyaltyShopSettings> GetShopAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         if (!await shops.CanManageAsync(shopId, actorUserId, cancellationToken))
             throw new ForbiddenAppException();
-        var settings = await ledger.GetShopAsync(shopId, cancellationToken) ?? new LoyaltyShopSettings();
+        var settings = await ledger.GetShopAsync(shopId, cancellationToken) ?? new Entities.Shopping.LoyaltyShopSettings();
+
         settings.CanEdit = await shops.CanManageMembershipsAsync(shopId, actorUserId, cancellationToken);
 
         return settings;
     }
 
-    public async Task SetShopAsync(Guid shopId, LoyaltyParticipationRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task SetShopAsync(Guid shopId, DTOs.Shopping.LoyaltyParticipationInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         if (!request.Enabled.HasValue)
             throw new ValidationAppException();
@@ -106,7 +107,7 @@ public sealed class LoyaltyService(ILoyaltyRepository ledger, IOrderRepository o
         if (!eligible && points > 0)
             throw new ValidationAppException(AppErrorCodes.LoyaltyNotEligible);
         if (points > 0)
-            await ledger.AppendAsync(new LoyaltyLedgerEntity { Id = unitOfWork.CreatePrimaryKey(), UserId = userId, OrderId = orderId, OrderNumber = orderNumber, Kind = LoyaltyPolicy.Redeemed, Points = -points, NoteCode = LoyaltyPolicy.RedeemNote }, userId, cancellationToken);
+            await ledger.AppendAsync(new Entities.Shopping.LoyaltyLedger { Id = unitOfWork.CreatePrimaryKey(), UserId = userId, OrderId = orderId, OrderNumber = orderNumber, Kind = LoyaltyPolicy.Redeemed, Points = -points, NoteCode = LoyaltyPolicy.RedeemNote }, userId, cancellationToken);
         if (eligible || points > 0)
             await ledger.TrackAsync(unitOfWork.CreatePrimaryKey(), orderId, cancellationToken);
     }
@@ -125,7 +126,9 @@ public sealed class LoyaltyService(ILoyaltyRepository ledger, IOrderRepository o
         try
         {
             var order = await orders.GetByIdAsync(orderId, null, cancellationToken) ?? throw new NotFoundAppException();
+
             _ = await ledger.GetBalanceAsync(order.UserId, cancellationToken);
+
             var state = await ledger.GetOrderStateAsync(orderId, cancellationToken);
             if (state is not null)
             {
@@ -137,9 +140,9 @@ public sealed class LoyaltyService(ILoyaltyRepository ledger, IOrderRepository o
                 var fraction = state.PrimaryPaid > 0 ? Math.Min(1m, state.CustomerRefunded / state.PrimaryPaid) : 0m;
                 var returned = order.OrderStatus == OrderStatuses.Cancelled ? redeemed : Math.Min(redeemed, unused + (long)decimal.Floor((redeemed - unused) * fraction));
                 if (earned != state.EarnedPosted)
-                    await ledger.AppendAsync(new LoyaltyLedgerEntity { Id = unitOfWork.CreatePrimaryKey(), UserId = state.UserId, OrderId = orderId, OrderNumber = order.OrderNumber, Kind = LoyaltyPolicy.EarnAdjustment, Points = checked((int)(earned - state.EarnedPosted)), NoteCode = LoyaltyPolicy.EarnNote }, null, cancellationToken);
+                    await ledger.AppendAsync(new Entities.Shopping.LoyaltyLedger { Id = unitOfWork.CreatePrimaryKey(), UserId = state.UserId, OrderId = orderId, OrderNumber = order.OrderNumber, Kind = LoyaltyPolicy.EarnAdjustment, Points = checked((int)(earned - state.EarnedPosted)), NoteCode = LoyaltyPolicy.EarnNote }, null, cancellationToken);
                 if (returned != state.ReturnedPosted)
-                    await ledger.AppendAsync(new LoyaltyLedgerEntity { Id = unitOfWork.CreatePrimaryKey(), UserId = state.UserId, OrderId = orderId, OrderNumber = order.OrderNumber, Kind = LoyaltyPolicy.RedemptionReturned, Points = checked((int)(returned - state.ReturnedPosted)), NoteCode = LoyaltyPolicy.ReturnNote }, null, cancellationToken);
+                    await ledger.AppendAsync(new Entities.Shopping.LoyaltyLedger { Id = unitOfWork.CreatePrimaryKey(), UserId = state.UserId, OrderId = orderId, OrderNumber = order.OrderNumber, Kind = LoyaltyPolicy.RedemptionReturned, Points = checked((int)(returned - state.ReturnedPosted)), NoteCode = LoyaltyPolicy.ReturnNote }, null, cancellationToken);
                 await ledger.SetNextCheckAsync(orderId, DateTime.UtcNow.AddMinutes(LoyaltyPolicy.CheckMinutes), cancellationToken);
             }
 

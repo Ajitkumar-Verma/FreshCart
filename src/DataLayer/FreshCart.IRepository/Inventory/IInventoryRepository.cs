@@ -1,5 +1,4 @@
-using FreshCart.Common.Inventory;
-
+using Entities = FreshCart.Common.Entities;
 namespace FreshCart.IRepository.Inventory;
 public interface IInventoryRepository
 {
@@ -15,26 +14,26 @@ public interface IInventoryRepository
     /// <param name="shopId">Shop Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<InventoryItem>> GetByShopAsync(Guid shopId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Inventory.InventoryItem>> GetByShopAsync(Guid shopId, CancellationToken cancellationToken = default);
 
     /// <summary>Lists active inventory rows at or below reorder level for a shop.</summary>
     /// <param name="shopId">Shop Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<InventoryItem>> GetLowStockByShopAsync(Guid shopId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Inventory.InventoryItem>> GetLowStockByShopAsync(Guid shopId, CancellationToken cancellationToken = default);
 
     /// <summary>Finds an active inventory row by identifier.</summary>
     /// <param name="inventoryId">Inventory Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<InventoryItem?> GetByIdAsync(Guid inventoryId, CancellationToken cancellationToken = default);
+    Task<Entities.Inventory.InventoryItem?> GetByIdAsync(Guid inventoryId, CancellationToken cancellationToken = default);
 
     /// <summary>Finds an active inventory row for one branch and product variant.</summary>
     /// <param name="branchId">Branch Id.</param>
     /// <param name="productVariantId">Product Variant Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<InventoryItem?> GetByBranchAndVariantAsync(Guid branchId, Guid productVariantId, CancellationToken cancellationToken = default);
+    Task<Entities.Inventory.InventoryItem?> GetByBranchAndVariantAsync(Guid branchId, Guid productVariantId, CancellationToken cancellationToken = default);
 
     /// <summary>Creates an empty inventory row for a branch and variant.</summary>
     /// <param name="id">Id.</param>
@@ -43,7 +42,7 @@ public interface IInventoryRepository
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<InventoryItem> CreateAsync(Guid id, Guid branchId, Guid productVariantId, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Inventory.InventoryItem> CreateAsync(Guid id, Guid branchId, Guid productVariantId, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Applies a signed quantity change and returns whether stock constraints allowed it.</summary>
     /// <param name="inventoryId">Inventory Id.</param>

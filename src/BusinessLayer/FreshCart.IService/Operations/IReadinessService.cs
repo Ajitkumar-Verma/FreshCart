@@ -1,5 +1,4 @@
-using FreshCart.Common.Operations;
-
+using Entities = FreshCart.Common.Entities;
 namespace FreshCart.IService.Operations;
 public interface IReadinessService
 {
@@ -9,7 +8,7 @@ public interface IReadinessService
     /// <param name="isPlatformAdmin">Is Platform Admin.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<ReadinessReport> GetAsync(Guid? shopId, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default);
+    Task<Entities.Operations.ReadinessReport> GetAsync(Guid? shopId, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default);
 
     /// <summary>Reports coarse database/schema readiness for health probes without configuration details.</summary>
     /// <param name="cancellationToken">Cancels the operation.</param>

@@ -1,3 +1,4 @@
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Marketplace;
 
 namespace FreshCart.IRepository.Marketplace;
@@ -9,20 +10,20 @@ public interface IShopMembershipRepository
     /// <param name="take">Take.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<ShopMemberCandidate>> SearchCandidatesAsync(Guid shopId, string query, int take, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Marketplace.ShopMemberCandidate>> SearchCandidatesAsync(Guid shopId, string query, int take, CancellationToken cancellationToken = default);
 
     /// <summary>Returns active memberships for one shop.</summary>
     /// <param name="shopId">Shop Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<ShopMembership>> GetByShopAsync(Guid shopId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Marketplace.ShopMembership>> GetByShopAsync(Guid shopId, CancellationToken cancellationToken = default);
 
     /// <summary>Finds a non-deleted membership by shop and membership identifiers.</summary>
     /// <param name="shopId">Shop Id.</param>
     /// <param name="membershipId">Membership Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<ShopMembership?> GetByIdAsync(Guid shopId, Guid membershipId, CancellationToken cancellationToken = default);
+    Task<Entities.Marketplace.ShopMembership?> GetByIdAsync(Guid shopId, Guid membershipId, CancellationToken cancellationToken = default);
 
     /// <summary>Checks whether a non-deleted membership exists for one user and shop.</summary>
     /// <param name="shopId">Shop Id.</param>
@@ -36,14 +37,14 @@ public interface IShopMembershipRepository
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<ShopMembership> CreateAsync(ShopMembership membership, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Marketplace.ShopMembership> CreateAsync(Entities.Marketplace.ShopMembership membership, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Updates a membership role and active state.</summary>
     /// <param name="membership">Membership.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<ShopMembership?> UpdateAsync(ShopMembership membership, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Marketplace.ShopMembership?> UpdateAsync(Entities.Marketplace.ShopMembership membership, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Soft-deletes and deactivates a membership.</summary>
     /// <param name="shopId">Shop Id.</param>

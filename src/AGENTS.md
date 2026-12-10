@@ -4,6 +4,7 @@ Read docs/CODING_STANDARDS.md, ../docs/ARCHITECTURE_RULES.md and ../docs/FRONTEN
 
 - Exactly one class per file, including exceptions, helpers and procedure constants. No nested class containers. Classes use get/set binding properties; no records/init DTOs.
 - Named methods use block bodies. Keep one blank line between properties and methods, and between preparation/guards/loops and return statements. Use readable multiline C#, SQL and JSX. Preserve CRLF.
+- Leave exactly one blank line between consecutive repository calls, including awaited reads, writes and not-found guards. Keep each call on its own statement; do not change call order, authorization or transaction boundaries.
 - Service/repository interfaces and controller actions need summary, all param/typeparam tags and a meaningful returns tag for non-void methods. Controller actions declare bindings and response codes and retain standard error handling.
 - Request property validation uses public localized ValidationMessages resources and ValidationKeys constants. Preserve service checks for existence, permissions, stock/capacity, balance, transitions and concurrency. Guard.Found is the standard persisted-entity not-found check.
 - Use dedicated per-operation request classes organized by HTTP verb/domain, persistence entities, intermediate DTOs, explicit mappers and response allowlists. Do not expose entities as API responses.

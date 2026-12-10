@@ -1,8 +1,8 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Persistence;
-using FreshCart.Common.Shopping;
-using FreshCart.Common.Orders;
 using FreshCart.IService.Orders;
 using FreshCart.IRepository.Marketplace;
 using FreshCart.IRepository.Shopping;
@@ -11,37 +11,37 @@ using FreshCart.IService.Shopping;
 namespace FreshCart.Service.Shopping;
 public sealed class CouponService(ICouponRepository coupons, IShopRepository shops, IUnitOfWork unitOfWork, ICartRepository carts, IDirectPurchaseService directPurchases) : ICouponService
 {
-    public async Task<IReadOnlyList<Coupon>> GetManagedAsync(Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Shopping.Coupon>> GetManagedAsync(Guid actorUserId, CancellationToken cancellationToken = default)
     {
         var shopIds = (await shops.GetManagedByUserAsync(actorUserId, cancellationToken)).Select(shop => shop.Id).ToHashSet();
 
         return (await coupons.GetAllAsync(cancellationToken)).Where(coupon => coupon.ShopId.HasValue && shopIds.Contains(coupon.ShopId.Value)).ToArray();
     }
 
-    public async Task<IReadOnlyList<CouponOffer>> GetAvailableAsync(Guid actorUserId, CancellationToken cancellationToken = default, IReadOnlyList<Guid>? selectedProductVariantIds = null)
+    public async Task<IReadOnlyList<Entities.Shopping.CouponOffer>> GetAvailableAsync(Guid actorUserId, CancellationToken cancellationToken = default, IReadOnlyList<Guid>? selectedProductVariantIds = null)
     {
         var cart = await carts.GetByUserIdAsync(actorUserId, cancellationToken);
         if (cart is null)
-            return Array.Empty<CouponOffer>();
+            return Array.Empty<Entities.Shopping.CouponOffer>();
         var items = CartSelection.Apply(await carts.GetItemsAsync(cart.Id, cancellationToken), selectedProductVariantIds).Where(item => item.IsAvailable && item.Quantity > 0).ToArray();
 
         return await BuildOffersAsync(items, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<CouponOffer>> GetDirectAvailableAsync(DirectPurchaseRequest request, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Shopping.CouponOffer>> GetDirectAvailableAsync(DTOs.Orders.DirectPurchaseInput request, CancellationToken cancellationToken = default)
     {
         var item = await directPurchases.GetItemAsync(request, cancellationToken);
 
         return await BuildOffersAsync(new[] { item }, cancellationToken);
     }
 
-    private async Task<IReadOnlyList<CouponOffer>> BuildOffersAsync(CartItem[] items, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<Entities.Shopping.CouponOffer>> BuildOffersAsync(Entities.Shopping.CartItem[] items, CancellationToken cancellationToken)
     {
         var currencies = items.Select(item => item.CurrencyCode).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         if (items.Length == 0 || currencies.Length != 1 || string.IsNullOrWhiteSpace(currencies[0]))
-            return Array.Empty<CouponOffer>();
+            return Array.Empty<Entities.Shopping.CouponOffer>();
         var now = DateTime.UtcNow;
-        var offers = new List<CouponOffer>();
+        var offers = new List<Entities.Shopping.CouponOffer>();
         foreach (var coupon in await coupons.GetOfferCandidatesAsync(cancellationToken))
         {
             if (!coupon.IsActive || coupon.StartsAt > now || coupon.EndsAt <= now || coupon.UsageLimit.HasValue && coupon.UsageCount >= coupon.UsageLimit.Value)
@@ -50,18 +50,18 @@ public sealed class CouponService(ICouponRepository coupons, IShopRepository sho
             if (eligibleSubtotal <= 0 || eligibleSubtotal < coupon.MinimumOrder)
                 continue;
             var discount = coupon.DiscountType == DiscountTypes.Percentage ? decimal.Round(eligibleSubtotal * coupon.DiscountValue / 100m, 2, MidpointRounding.AwayFromZero) : coupon.DiscountValue;
-            offers.Add(new CouponOffer { Id = coupon.Id, Code = coupon.Code, ShopId = coupon.ShopId, ShopName = coupon.ShopName, DiscountType = coupon.DiscountType, DiscountValue = coupon.DiscountValue, MinimumOrder = coupon.MinimumOrder, EndsAt = coupon.EndsAt, EligibleSubtotal = eligibleSubtotal, EstimatedDiscount = Math.Min(discount, eligibleSubtotal), CurrencyCode = currencies[0].ToUpperInvariant() });
+            offers.Add(new Entities.Shopping.CouponOffer { Id = coupon.Id, Code = coupon.Code, ShopId = coupon.ShopId, ShopName = coupon.ShopName, DiscountType = coupon.DiscountType, DiscountValue = coupon.DiscountValue, MinimumOrder = coupon.MinimumOrder, EndsAt = coupon.EndsAt, EligibleSubtotal = eligibleSubtotal, EstimatedDiscount = Math.Min(discount, eligibleSubtotal), CurrencyCode = currencies[0].ToUpperInvariant() });
         }
 
         return offers.OrderByDescending(offer => offer.EstimatedDiscount).ThenBy(offer => offer.Code).ToArray();
     }
 
-    public async Task<IReadOnlyList<Coupon>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Shopping.Coupon>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         return await coupons.GetAllAsync(cancellationToken);
     }
 
-    public async Task<Coupon> ValidateAsync(string code, decimal subtotal, Guid? shopId, CancellationToken cancellationToken = default, bool allowShopSpecific = false)
+    public async Task<Entities.Shopping.Coupon> ValidateAsync(string code, decimal subtotal, Guid? shopId, CancellationToken cancellationToken = default, bool allowShopSpecific = false)
     {
         if (string.IsNullOrWhiteSpace(code) || subtotal < 0)
             throw new ValidationAppException();
@@ -75,7 +75,7 @@ public sealed class CouponService(ICouponRepository coupons, IShopRepository sho
         return coupon;
     }
 
-    public async Task<Coupon> CreateAsync(CouponRequest request, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default)
+    public async Task<Entities.Shopping.Coupon> CreateAsync(DTOs.Shopping.CouponInput request, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default)
     {
         await EnsureCanManageAsync(request.ShopId, actorUserId, isPlatformAdmin, cancellationToken);
         ValidateRequest(request);
@@ -86,7 +86,7 @@ public sealed class CouponService(ICouponRepository coupons, IShopRepository sho
         return await coupons.CreateAsync(Map(request, unitOfWork.CreatePrimaryKey(), code), actorUserId, cancellationToken);
     }
 
-    public async Task<Coupon> UpdateAsync(Guid couponId, CouponRequest request, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default)
+    public async Task<Entities.Shopping.Coupon> UpdateAsync(Guid couponId, DTOs.Shopping.CouponInput request, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default)
     {
         var current = await coupons.GetByIdAsync(couponId, cancellationToken) ?? throw new NotFoundAppException();
         await EnsureCanManageAsync(current.ShopId, actorUserId, isPlatformAdmin, cancellationToken);
@@ -116,13 +116,13 @@ public sealed class CouponService(ICouponRepository coupons, IShopRepository sho
             throw new ForbiddenAppException();
     }
 
-    private static void ValidateRequest(CouponRequest request)
+    private static void ValidateRequest(DTOs.Shopping.CouponInput request)
     {
         if (string.IsNullOrWhiteSpace(request.Code) || request.StartsAt == default || request.EndsAt <= request.StartsAt || request.DiscountValue <= 0 || request.MinimumOrder < 0 || request.DiscountType > 1 || request.DiscountType == 0 && request.DiscountValue > 100)
             throw new ValidationAppException();
     }
 
-    private static Coupon Map(CouponRequest request, Guid id, string code)
+    private static Entities.Shopping.Coupon Map(DTOs.Shopping.CouponInput request, Guid id, string code)
     {
         return new()
         {

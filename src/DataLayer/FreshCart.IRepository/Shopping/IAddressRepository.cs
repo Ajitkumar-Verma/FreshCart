@@ -1,5 +1,5 @@
-using FreshCart.Common.Shopping;
-
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 namespace FreshCart.IRepository.Shopping;
 public interface IAddressRepository
 {
@@ -7,14 +7,14 @@ public interface IAddressRepository
     /// <param name="userId">User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<Address>> GetAllAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Shopping.Address>> GetAllAsync(Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>Finds one active address owned by a user.</summary>
     /// <param name="userId">User Id.</param>
     /// <param name="addressId">Address Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<Address?> GetByIdAsync(Guid userId, Guid addressId, CancellationToken cancellationToken = default);
+    Task<Entities.Shopping.Address?> GetByIdAsync(Guid userId, Guid addressId, CancellationToken cancellationToken = default);
 
     /// <summary>Inserts an address row for one user.</summary>
     /// <param name="addressId">Address Id.</param>
@@ -22,7 +22,7 @@ public interface IAddressRepository
     /// <param name="request">Request.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task CreateAsync(Guid addressId, Guid userId, AddressRequest request, CancellationToken cancellationToken = default);
+    Task CreateAsync(Guid addressId, Guid userId, DTOs.Shopping.AddressInput request, CancellationToken cancellationToken = default);
 
     /// <summary>Updates the editable fields of one active address.</summary>
     /// <param name="userId">User Id.</param>
@@ -30,7 +30,7 @@ public interface IAddressRepository
     /// <param name="request">Request.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task UpdateAsync(Guid userId, Guid addressId, AddressRequest request, CancellationToken cancellationToken = default);
+    Task UpdateAsync(Guid userId, Guid addressId, DTOs.Shopping.AddressInput request, CancellationToken cancellationToken = default);
 
     /// <summary>Sets one active address as default and clears the other defaults for that user.</summary>
     /// <param name="userId">User Id.</param>

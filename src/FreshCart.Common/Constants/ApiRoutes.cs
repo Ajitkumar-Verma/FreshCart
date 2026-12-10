@@ -1,6 +1,8 @@
 namespace FreshCart.Common.Constants;
 public static class ApiRoutes
 {
+    public const string Substitutions = "api/shipments/{shopOrderId:guid}/substitutions";
+    public const string SubstitutionDecision = "{proposalId:guid}/decision";
     public const string SummaryExport = "exports/{kind}";
     public const string OperationalReport = "operations";
     public const string OperationalExport = "operations/export";

@@ -1,3 +1,4 @@
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Notifications;
 
 namespace FreshCart.IService.Notifications;
@@ -22,7 +23,7 @@ public interface IOrderNotificationService
     /// <summary>Returns the latest delivery attempts for administrator monitoring.</summary>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<OrderEmail>> GetRecentAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Notifications.OrderEmail>> GetRecentAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Requeues a failed customer email without changing its order notification or inbox entry.</summary>
     /// <param name="emailId">Email Id.</param>

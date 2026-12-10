@@ -1,6 +1,6 @@
-using FreshCart.Common.Catalog;
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Contracts;
-using FreshCart.Common.Orders;
 using FreshCart.Common.Marketplace;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
@@ -11,7 +11,7 @@ using FreshCart.IService.Operations;
 namespace FreshCart.Service.Operations;
 public sealed class ListQueryService(IListQueryRepository lists, IShopRepository shops) : IListQueryService
 {
-    public Task<PageResult<OrderLookupResult>> OrdersAsync(OrderPageRequest request, bool isPlatformAdmin, CancellationToken cancellationToken = default)
+    public Task<PageResult<Entities.Orders.OrderLookupResult>> OrdersAsync(DTOs.Orders.OrderPageInput request, bool isPlatformAdmin, CancellationToken cancellationToken = default)
     {
         if (!isPlatformAdmin)
             throw new ForbiddenAppException();
@@ -20,14 +20,14 @@ public sealed class ListQueryService(IListQueryRepository lists, IShopRepository
         return lists.OrdersAsync(request, isPlatformAdmin, cancellationToken);
     }
 
-    public Task<PageResult<OrderSummary>> MineAsync(OrderPageRequest request, Guid userId, CancellationToken cancellationToken = default)
+    public Task<PageResult<Entities.Orders.OrderSummary>> MineAsync(DTOs.Orders.OrderPageInput request, Guid userId, CancellationToken cancellationToken = default)
     {
         Validate(request);
 
         return lists.MineAsync(request, userId, cancellationToken);
     }
 
-    public Task<PageResult<Product>> ProductsAsync(ProductPageRequest request, CancellationToken cancellationToken = default)
+    public Task<PageResult<Entities.Catalog.Product>> ProductsAsync(DTOs.Catalog.ProductPageInput request, CancellationToken cancellationToken = default)
     {
         Validate(request);
         if (request.MinimumPrice > request.MaximumPrice)
@@ -36,7 +36,7 @@ public sealed class ListQueryService(IListQueryRepository lists, IShopRepository
         return lists.ProductsAsync(request, cancellationToken);
     }
 
-    public async Task<PageResult<ShopMemberCandidate>> CandidatesAsync(Guid shopId, PageRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<PageResult<Entities.Marketplace.ShopMemberCandidate>> CandidatesAsync(Guid shopId, PageRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         if (!await shops.CanManageMembershipsAsync(shopId, actorUserId, cancellationToken))
             throw new ForbiddenAppException();

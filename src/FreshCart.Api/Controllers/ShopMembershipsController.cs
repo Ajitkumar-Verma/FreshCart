@@ -1,3 +1,7 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
+using Responses = FreshCart.Common.Responses;
+using RequestModels = FreshCart.Common.Requests;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -14,10 +18,11 @@ namespace FreshCart.Api.Controllers;
 /// <param name="memberships">Memberships.</param>
 /// <param name="localizer">Localizer.</param>
 /// <param name="logger">Logger.</param>
+/// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController]
 [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
 [Route(ApiRoutes.ShopMemberships)]
-public sealed class ShopMembershipsController(IShopMembershipService memberships, IErrorLocalizer localizer, ILogger<ShopMembershipsController> logger) : ApiControllerBase(localizer, logger)
+public sealed class ShopMembershipsController(IShopMembershipService memberships, IErrorLocalizer localizer, ILogger<ShopMembershipsController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Finds existing active accounts by name or email for adding to this shop's team.</summary>
     /// <param name="shopId">Shop whose owner, manager or administrator is searching.</param>
@@ -30,18 +35,20 @@ public sealed class ShopMembershipsController(IShopMembershipService memberships
     /// <response code="500">Accounts could not be searched.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.ShopMemberCandidates)]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ShopMemberCandidate>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Marketplace.ShopMemberCandidateResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> SearchCandidates([FromRoute] Guid shopId, [FromQuery] LookupRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> SearchCandidates([FromRoute] Guid shopId, [FromQuery] RequestModels.Get.Validation.SearchCandidatesLookupRequest request, CancellationToken cancellationToken)
     {
         try
         {
+            var requestDto = mapper.Map<RequestModels.Get.Validation.SearchCandidatesLookupRequest, DTOs.Validation.LookupInput>(request);
+
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(await memberships.SearchCandidatesAsync(shopId, request.Query, GetActorId(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Marketplace.ShopMemberCandidate>, IReadOnlyList<Responses.Get.Marketplace.ShopMemberCandidateResponse>>(mapper.Map<IReadOnlyList<Entities.Marketplace.ShopMemberCandidate>, IReadOnlyList<DTOs.Marketplace.ShopMemberCandidate>>(await memberships.SearchCandidatesAsync(shopId, requestDto.Query, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -66,7 +73,7 @@ public sealed class ShopMembershipsController(IShopMembershipService memberships
     /// <response code="500">Memberships could not be read.</response>
     /// <returns>The operation result.</returns>
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ShopMembership>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Marketplace.ShopMembershipResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
@@ -74,7 +81,7 @@ public sealed class ShopMembershipsController(IShopMembershipService memberships
     {
         try
         {
-            return CreateSuccessResponse(await memberships.GetByShopAsync(shopId, GetActorId(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Marketplace.ShopMembership>, IReadOnlyList<Responses.Get.Marketplace.ShopMembershipResponse>>(mapper.Map<IReadOnlyList<Entities.Marketplace.ShopMembership>, IReadOnlyList<DTOs.Marketplace.ShopMembership>>(await memberships.GetByShopAsync(shopId, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -102,19 +109,21 @@ public sealed class ShopMembershipsController(IShopMembershipService memberships
     /// <response code="500">Membership could not be created.</response>
     /// <returns>The operation result.</returns>
     [HttpPost]
-    [ProducesResponseType(typeof(ApiResponse<ShopMembership>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Marketplace.ShopMembershipResponse>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Add([FromRoute] Guid shopId, [FromBody] ShopMembershipRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Add([FromRoute] Guid shopId, [FromBody] RequestModels.Post.Marketplace.AddShopMembershipRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var created = await memberships.AddAsync(shopId, request, GetActorId(), cancellationToken);
+            var requestDto = mapper.Map<RequestModels.Post.Marketplace.AddShopMembershipRequest, DTOs.Marketplace.ShopMembershipInput>(request);
 
-            return StatusCode(StatusCodes.Status201Created, CreateSuccessEnvelope(created, StatusCodes.Status201Created));
+            var created = await memberships.AddAsync(shopId, requestDto, GetActorId(), cancellationToken);
+
+            return StatusCode(StatusCodes.Status201Created, CreateSuccessEnvelope(mapper.Map<DTOs.Marketplace.ShopMembership, Responses.Get.Marketplace.ShopMembershipResponse>(mapper.Map<Entities.Marketplace.ShopMembership, DTOs.Marketplace.ShopMembership>(created)), StatusCodes.Status201Created));
         }
         catch (OperationCanceledException)
         {
@@ -143,17 +152,19 @@ public sealed class ShopMembershipsController(IShopMembershipService memberships
     /// <response code="500">Membership could not be updated.</response>
     /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.ShopMembershipById)]
-    [ProducesResponseType(typeof(ApiResponse<ShopMembership>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Marketplace.ShopMembershipResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Update([FromRoute] Guid shopId, [FromRoute] Guid membershipId, [FromBody] ShopMembershipRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Update([FromRoute] Guid shopId, [FromRoute] Guid membershipId, [FromBody] RequestModels.Put.Marketplace.UpdateShopMembershipRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await memberships.UpdateAsync(shopId, membershipId, request, GetActorId(), cancellationToken));
+            var requestDto = mapper.Map<RequestModels.Put.Marketplace.UpdateShopMembershipRequest, DTOs.Marketplace.ShopMembershipInput>(request);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Marketplace.ShopMembership, Responses.Get.Marketplace.ShopMembershipResponse>(mapper.Map<Entities.Marketplace.ShopMembership, DTOs.Marketplace.ShopMembership>(await memberships.UpdateAsync(shopId, membershipId, requestDto, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {

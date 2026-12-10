@@ -1,3 +1,5 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 using System.Data;
 using System.Globalization;
 using System.Security.Cryptography;
@@ -19,11 +21,11 @@ namespace FreshCart.Service.Auth;
 public sealed class AccountSecurityService(IUserRepository users, IAccountSecurityRepository security, IUnitOfWork unitOfWork, IDataProtectionProvider protection, IEmailSender emailSender, IOptions<EmailVerificationOptions> options, IOptions<SmtpOptions> smtp, IErrorLocalizer localizer, ILogger<AccountSecurityService> logger) : IAccountSecurityService
 {
     private readonly ITimeLimitedDataProtector protector = protection.CreateProtector(AccountSecurityPolicy.TokenPurpose).ToTimeLimitedDataProtector();
-    public async Task<EmailVerificationStatus> GetVerificationAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Auth.EmailVerificationStatus> GetVerificationAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         var user = await users.GetByIdAsync(userId, cancellationToken) ?? throw new UnauthorizedAppException();
 
-        return new EmailVerificationStatus
+        return new Entities.Auth.EmailVerificationStatus
         {
             Email = user.Email,
             Verified = user.EmailConfirmed,
@@ -60,7 +62,7 @@ public sealed class AccountSecurityService(IUserRepository users, IAccountSecuri
         }
     }
 
-    public async Task VerifyEmailAsync(VerifyEmailRequest request, CancellationToken cancellationToken = default)
+    public async Task VerifyEmailAsync(DTOs.Auth.VerifyEmailInput request, CancellationToken cancellationToken = default)
     {
         AccountSecurityServiceVerificationTicket ticket;
         try
@@ -84,7 +86,7 @@ public sealed class AccountSecurityService(IUserRepository users, IAccountSecuri
         return security.IsSessionActiveAsync(userId, sessionId, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<AccountSession>> GetSessionsAsync(Guid userId, Guid currentSessionId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Auth.AccountSession>> GetSessionsAsync(Guid userId, Guid currentSessionId, CancellationToken cancellationToken = default)
     {
         var sessions = await security.GetSessionsAsync(userId, cancellationToken);
         foreach (var session in sessions)

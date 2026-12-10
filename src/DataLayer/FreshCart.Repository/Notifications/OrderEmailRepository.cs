@@ -1,3 +1,4 @@
+using Entities = FreshCart.Common.Entities;
 using Dapper;
 using FreshCart.Common.Notifications;
 using FreshCart.Common.Persistence;
@@ -7,7 +8,7 @@ using System.Data;
 namespace FreshCart.Repository.Notifications;
 public sealed class OrderEmailRepository(IUnitOfWork unitOfWork) : IOrderEmailRepository
 {
-    public async Task CreateAsync(OrderEmail email, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task CreateAsync(Entities.Notifications.OrderEmail email, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
@@ -16,7 +17,7 @@ public sealed class OrderEmailRepository(IUnitOfWork unitOfWork) : IOrderEmailRe
         }, cancellationToken);
     }
 
-    public async Task CreateInboxAsync(OrderEmail email, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task CreateInboxAsync(Entities.Notifications.OrderEmail email, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
@@ -25,13 +26,13 @@ public sealed class OrderEmailRepository(IUnitOfWork unitOfWork) : IOrderEmailRe
         }, cancellationToken);
     }
 
-    public async Task<OrderEmail?> ClaimAsync(Guid leaseToken, int leaseSeconds, CancellationToken cancellationToken = default)
+    public async Task<Entities.Notifications.OrderEmail?> ClaimAsync(Guid leaseToken, int leaseSeconds, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.OrderEmailsClaim, parameters: new { LeaseToken = leaseToken, LeaseSeconds = leaseSeconds }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return await connection.QuerySingleOrDefaultAsync<OrderEmail>(command);
+            return await connection.QuerySingleOrDefaultAsync<Entities.Notifications.OrderEmail>(command);
         }, cancellationToken);
     }
 
@@ -54,13 +55,13 @@ public sealed class OrderEmailRepository(IUnitOfWork unitOfWork) : IOrderEmailRe
         }, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<OrderEmail>> GetRecentAsync(int take, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Notifications.OrderEmail>> GetRecentAsync(int take, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.OrderEmailsGetRecent, parameters: new { Take = take }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return (await connection.QueryAsync<OrderEmail>(command)).AsList();
+            return (await connection.QueryAsync<Entities.Notifications.OrderEmail>(command)).AsList();
         }, cancellationToken);
     }
 }

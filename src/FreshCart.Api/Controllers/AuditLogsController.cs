@@ -1,4 +1,6 @@
-using FreshCart.Common.Auditing;
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
+using Responses = FreshCart.Common.Responses;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -11,7 +13,7 @@ namespace FreshCart.Api.Controllers;
 [ApiController]
 [Route(ApiRoutes.AuditLogs)]
 [Authorize(Roles = AppRoles.PlatformAdmin)]
-public sealed class AuditLogsController(IAuditLogService auditLogs, IErrorLocalizer localizer, ILogger<AuditLogsController> logger) : ApiControllerBase(localizer, logger)
+public sealed class AuditLogsController(IAuditLogService auditLogs, IErrorLocalizer localizer, ILogger<AuditLogsController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Searches audit history for platform administrators.</summary>
     /// <param name="actorUserId">Optional actor user GUID filter.</param>
@@ -28,7 +30,7 @@ public sealed class AuditLogsController(IAuditLogService auditLogs, IErrorLocali
     /// <response code="500">The audit history could not be read.</response>
     /// <returns>The operation result.</returns>
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<AuditLogEntry>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Auditing.AuditLogEntryResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
@@ -37,7 +39,7 @@ public sealed class AuditLogsController(IAuditLogService auditLogs, IErrorLocali
     {
         try
         {
-            return CreateSuccessResponse(await auditLogs.GetAsync(actorUserId, entityName, action, fromDate, toDate, take, cancellationToken));
+            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Auditing.AuditLogEntry>, IReadOnlyList<Responses.Get.Auditing.AuditLogEntryResponse>>(mapper.Map<IReadOnlyList<Entities.Auditing.AuditLogEntry>, IReadOnlyList<DTOs.Auditing.AuditLogEntry>>(await auditLogs.GetAsync(actorUserId, entityName, action, fromDate, toDate, take, cancellationToken))));
         }
         catch (OperationCanceledException)
         {

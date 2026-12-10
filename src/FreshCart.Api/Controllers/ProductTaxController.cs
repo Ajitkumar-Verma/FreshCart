@@ -1,8 +1,11 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
+using Responses = FreshCart.Common.Responses;
+using RequestModels = FreshCart.Common.Requests;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Localization;
-using FreshCart.Common.Tax;
 using FreshCart.IService.Tax;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,10 +16,11 @@ namespace FreshCart.Api.Controllers;
 /// <param name="taxes">Taxes.</param>
 /// <param name="localizer">Localizer.</param>
 /// <param name="logger">Logger.</param>
+/// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController]
 [Authorize]
 [Route(ApiRoutes.ProductTax)]
-public sealed class ProductTaxController(ITaxService taxes, IErrorLocalizer localizer, ILogger<ProductTaxController> logger) : ApiControllerBase(localizer, logger)
+public sealed class ProductTaxController(ITaxService taxes, IErrorLocalizer localizer, ILogger<ProductTaxController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Reads product GST settings for an authorized shop owner, manager or administrator.</summary>
     /// <param name="productId">Selected product.</param>
@@ -29,7 +33,7 @@ public sealed class ProductTaxController(ITaxService taxes, IErrorLocalizer loca
     /// <response code="500">Tax settings could not be processed.</response>
     /// <returns>The operation result.</returns>
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<ProductTaxSettings>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Tax.ProductTaxSettingsResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 403)]
@@ -41,7 +45,7 @@ public sealed class ProductTaxController(ITaxService taxes, IErrorLocalizer loca
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(await taxes.GetProductAsync(productId, GetActorId(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<DTOs.Tax.ProductTaxSettings, Responses.Get.Tax.ProductTaxSettingsResponse>(mapper.Map<Entities.Tax.ProductTaxSettings, DTOs.Tax.ProductTaxSettings>(await taxes.GetProductAsync(productId, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -69,19 +73,22 @@ public sealed class ProductTaxController(ITaxService taxes, IErrorLocalizer loca
     /// <response code="500">Tax settings could not be processed.</response>
     /// <returns>The operation result.</returns>
     [HttpPut]
-    [ProducesResponseType(typeof(ApiResponse<ProductTaxSettings>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Tax.ProductTaxSettingsResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 403)]
     [ProducesResponseType(typeof(ApiResponse<object>), 404)]
     [ProducesResponseType(typeof(ApiResponse<object>), 500)]
-    public async Task<IActionResult> Set([FromRoute] Guid productId, [FromBody] ProductTaxRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Set([FromRoute] Guid productId, [FromBody] RequestModels.Put.Tax.SetProductTaxRequest request, CancellationToken cancellationToken)
     {
         try
         {
+            var requestDto = mapper.Map<RequestModels.Put.Tax.SetProductTaxRequest, DTOs.Tax.ProductTaxInput>(request);
+            var requestValue = mapper.Map<DTOs.Tax.ProductTaxInput, Entities.Tax.ProductTaxRequest>(requestDto);
+
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(await taxes.SetProductAsync(productId, request, GetActorId(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<DTOs.Tax.ProductTaxSettings, Responses.Get.Tax.ProductTaxSettingsResponse>(mapper.Map<Entities.Tax.ProductTaxSettings, DTOs.Tax.ProductTaxSettings>(await taxes.SetProductAsync(productId, requestValue, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {

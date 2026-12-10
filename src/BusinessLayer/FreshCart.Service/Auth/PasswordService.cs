@@ -1,3 +1,5 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Auth;
 using FreshCart.Common.Configuration;
 using FreshCart.Common.Constants;
@@ -17,10 +19,10 @@ using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace FreshCart.Service.Auth;
-public sealed class PasswordService(IUserRepository users, IRefreshTokenRepository refreshTokens, IUnitOfWork unitOfWork, IPasswordHasher<UserAccount> passwordHasher, IDataProtectionProvider protection, IEmailSender emailSender, IAccountEmailService accountEmails, IOptions<PasswordRecoveryOptions> recoveryOptions, IOptions<SmtpOptions> smtpOptions, IErrorLocalizer localizer, ILogger<PasswordService> logger) : IPasswordService
+public sealed class PasswordService(IUserRepository users, IRefreshTokenRepository refreshTokens, IUnitOfWork unitOfWork, IPasswordHasher<Entities.Auth.UserAccount> passwordHasher, IDataProtectionProvider protection, IEmailSender emailSender, IAccountEmailService accountEmails, IOptions<PasswordRecoveryOptions> recoveryOptions, IOptions<SmtpOptions> smtpOptions, IErrorLocalizer localizer, ILogger<PasswordService> logger) : IPasswordService
 {
     private readonly ITimeLimitedDataProtector protector = protection.CreateProtector(PasswordPolicy.TokenPurpose).ToTimeLimitedDataProtector();
-    public async Task ForgotAsync(ForgotPasswordRequest request, CancellationToken cancellationToken = default)
+    public async Task ForgotAsync(DTOs.Auth.ForgotPasswordInput request, CancellationToken cancellationToken = default)
     {
         var settings = recoveryOptions.Value;
         if (string.IsNullOrWhiteSpace(settings.ResetUrl) || string.IsNullOrWhiteSpace(smtpOptions.Value.Host) || string.IsNullOrWhiteSpace(smtpOptions.Value.FromAddress))
@@ -50,7 +52,7 @@ public sealed class PasswordService(IUserRepository users, IRefreshTokenReposito
         }
     }
 
-    public async Task ResetAsync(ResetPasswordRequest request, CancellationToken cancellationToken = default)
+    public async Task ResetAsync(DTOs.Auth.ResetPasswordInput request, CancellationToken cancellationToken = default)
     {
         ValidatePassword(request.NewPassword);
         PasswordServiceResetTicket ticket;
@@ -63,7 +65,7 @@ public sealed class PasswordService(IUserRepository users, IRefreshTokenReposito
             throw new ValidationAppException(PasswordPolicy.InvalidResetToken);
         }
 
-        UserAccount user;
+        Entities.Auth.UserAccount user;
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
@@ -82,10 +84,10 @@ public sealed class PasswordService(IUserRepository users, IRefreshTokenReposito
         await accountEmails.SendPasswordChangedAsync(user, cancellationToken);
     }
 
-    public async Task ChangeAsync(Guid userId, ChangePasswordRequest request, CancellationToken cancellationToken = default)
+    public async Task ChangeAsync(Guid userId, DTOs.Auth.ChangePasswordInput request, CancellationToken cancellationToken = default)
     {
         ValidatePassword(request.NewPassword);
-        UserAccount user;
+        Entities.Auth.UserAccount user;
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
@@ -111,11 +113,12 @@ public sealed class PasswordService(IUserRepository users, IRefreshTokenReposito
         return user is not null && (user.SecurityStamp ?? string.Empty) == (securityStamp ?? string.Empty);
     }
 
-    private async Task UpdatePasswordAsync(UserAccount user, string password, CancellationToken cancellationToken)
+    private async Task UpdatePasswordAsync(Entities.Auth.UserAccount user, string password, CancellationToken cancellationToken)
     {
         if (passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password) != PasswordVerificationResult.Failed)
             throw new ValidationAppException(PasswordPolicy.PasswordUnchanged);
         await users.UpdatePasswordAsync(user.Id, passwordHasher.HashPassword(user, password), Guid.NewGuid().ToString("N"), cancellationToken);
+
         await refreshTokens.RevokeAllAsync(user.Id, cancellationToken);
     }
 

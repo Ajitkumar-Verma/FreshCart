@@ -1,6 +1,6 @@
+using Entities = FreshCart.Common.Entities;
 using Dapper;
 using FreshCart.Common.Persistence;
-using FreshCart.Common.Shopping;
 using FreshCart.IRepository.Shopping;
 using System.Data;
 
@@ -16,33 +16,33 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
         }, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Wishlist>> GetAllAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Shopping.Wishlist>> GetAllAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.ShoppingWishlistGetAll, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return (await connection.QueryAsync<Wishlist>(command)).AsList();
+            return (await connection.QueryAsync<Entities.Shopping.Wishlist>(command)).AsList();
         }, cancellationToken);
     }
 
-    public async Task<Wishlist?> GetByIdAsync(Guid userId, Guid wishlistId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Shopping.Wishlist?> GetByIdAsync(Guid userId, Guid wishlistId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.ShoppingWishlistGetById, parameters: new { UserId = userId, WishlistId = wishlistId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return connection.QuerySingleOrDefaultAsync<Wishlist>(command);
+            return connection.QuerySingleOrDefaultAsync<Entities.Shopping.Wishlist>(command);
         }, cancellationToken);
     }
 
-    public async Task<Wishlist?> GetByNameAsync(Guid userId, string name, CancellationToken cancellationToken = default)
+    public async Task<Entities.Shopping.Wishlist?> GetByNameAsync(Guid userId, string name, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.ShoppingWishlistGetByName, parameters: new { UserId = userId, Name = name }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return connection.QuerySingleOrDefaultAsync<Wishlist>(command);
+            return connection.QuerySingleOrDefaultAsync<Entities.Shopping.Wishlist>(command);
         }, cancellationToken);
     }
 
@@ -74,13 +74,13 @@ public sealed class WishlistRepository(IUnitOfWork unitOfWork) : IWishlistReposi
         }, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<WishlistItem>> GetItemsAsync(Guid wishlistId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Shopping.WishlistItem>> GetItemsAsync(Guid wishlistId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.ShoppingWishlistItemGetAll, parameters: new { WishlistId = wishlistId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return (await connection.QueryAsync<WishlistItem>(command)).AsList();
+            return (await connection.QueryAsync<Entities.Shopping.WishlistItem>(command)).AsList();
         }, cancellationToken);
     }
 

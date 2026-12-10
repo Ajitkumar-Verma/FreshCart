@@ -1,3 +1,6 @@
+using Responses = FreshCart.Common.Responses;
+using DTOs = FreshCart.Common.Dto;
+using RequestModels = FreshCart.Common.Requests;
 using FreshCart.Common.Auth;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
@@ -13,10 +16,11 @@ namespace FreshCart.Api.Controllers;
 /// <param name="users">Users.</param>
 /// <param name="localizer">Localizer.</param>
 /// <param name="logger">Logger.</param>
+/// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController]
 [Authorize]
 [Route(ApiRoutes.Account)]
-public sealed class AccountController(IUserManagementService users, IErrorLocalizer localizer, ILogger<AccountController> logger) : ApiControllerBase(localizer, logger)
+public sealed class AccountController(IUserManagementService users, IErrorLocalizer localizer, ILogger<AccountController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Returns the authenticated user's own profile.</summary>
     /// <param name="cancellationToken">Request cancellation token.</param>
@@ -26,7 +30,7 @@ public sealed class AccountController(IUserManagementService users, IErrorLocali
     /// <response code="500">The profile could not be retrieved.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.AccountProfile)]
-    [ProducesResponseType(typeof(ApiResponse<ManagedUserResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Auth.ManagedUserResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
@@ -61,22 +65,24 @@ public sealed class AccountController(IUserManagementService users, IErrorLocali
     /// <response code="500">The profile could not be updated.</response>
     /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.AccountProfile)]
-    [ProducesResponseType(typeof(ApiResponse<ManagedUserResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Auth.ManagedUserResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> UpdateProfile([FromBody] UserProfileRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateProfile([FromBody] RequestModels.Put.Auth.UpdateProfileUserProfileRequest request, CancellationToken cancellationToken)
     {
         try
         {
+            var requestDto = mapper.Map<RequestModels.Put.Auth.UpdateProfileUserProfileRequest, DTOs.Auth.UserProfileInput>(request);
+
             var actorUserId = GetActorId();
-            var update = new UpdateManagedUserRequest
+            var update = new DTOs.Auth.UpdateManagedUserInput
             {
-                Email = request.Email,
-                DisplayName = request.DisplayName,
-                PhoneNumber = request.PhoneNumber
+                Email = requestDto.Email,
+                DisplayName = requestDto.DisplayName,
+                PhoneNumber = requestDto.PhoneNumber
             };
 
             return CreateSuccessResponse(await users.UpdateAsync(actorUserId, update, actorUserId, cancellationToken));

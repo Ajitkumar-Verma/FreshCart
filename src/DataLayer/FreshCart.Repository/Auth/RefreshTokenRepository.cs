@@ -1,3 +1,4 @@
+using Entities = FreshCart.Common.Entities;
 using Dapper;
 using FreshCart.Common.Auth;
 using FreshCart.Common.Persistence;
@@ -16,17 +17,17 @@ public sealed class RefreshTokenRepository(IUnitOfWork unitOfWork) : IRefreshTok
         }, cancellationToken);
     }
 
-    public Task<RefreshTokenRecord?> GetActiveByHashAsync(string tokenHash, CancellationToken cancellationToken = default)
+    public Task<Entities.Auth.RefreshTokenRecord?> GetActiveByHashAsync(string tokenHash, CancellationToken cancellationToken = default)
     {
         return unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.AuthRefreshTokenGetActive, parameters: new { TokenHash = tokenHash }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return connection.QuerySingleOrDefaultAsync<RefreshTokenRecord>(command);
+            return connection.QuerySingleOrDefaultAsync<Entities.Auth.RefreshTokenRecord>(command);
         }, cancellationToken);
     }
 
-    public async Task CreateAsync(RefreshTokenRecord token, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task CreateAsync(Entities.Auth.RefreshTokenRecord token, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {

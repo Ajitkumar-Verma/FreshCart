@@ -1,5 +1,4 @@
-using FreshCart.Common.Support;
-
+using Entities = FreshCart.Common.Entities;
 namespace FreshCart.IRepository.Support;
 public interface ISupportRepository
 {
@@ -17,26 +16,26 @@ public interface ISupportRepository
     /// <param name="caseId">Case Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<SupportCase?> GetAsync(Guid caseId, CancellationToken cancellationToken = default);
+    Task<Entities.Support.SupportCase?> GetAsync(Guid caseId, CancellationToken cancellationToken = default);
 
     /// <summary>Lists support cases for one customer order.</summary>
     /// <param name="orderId">Order Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<SupportCase>> ByOrderAsync(Guid orderId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Support.SupportCase>> ByOrderAsync(Guid orderId, CancellationToken cancellationToken = default);
 
     /// <summary>Lists only support cases explicitly assigned to one shop shipment.</summary>
     /// <param name="shopId">Shop Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<SupportCase>> ByShopAsync(Guid shopId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Support.SupportCase>> ByShopAsync(Guid shopId, CancellationToken cancellationToken = default);
 
     /// <summary>Inserts one support case in the current unit of work.</summary>
     /// <param name="item">Item.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task CreateAsync(SupportCase item, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task CreateAsync(Entities.Support.SupportCase item, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Sets one case status without modifying its messages.</summary>
     /// <param name="caseId">Case Id.</param>
@@ -50,30 +49,30 @@ public interface ISupportRepository
     /// <param name="caseId">Case Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<SupportMessage>> MessagesAsync(Guid caseId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Support.SupportMessage>> MessagesAsync(Guid caseId, CancellationToken cancellationToken = default);
 
     /// <summary>Inserts one immutable attributed message.</summary>
     /// <param name="item">Item.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task MessageCreateAsync(SupportMessage item, CancellationToken cancellationToken = default);
+    Task MessageCreateAsync(Entities.Support.SupportMessage item, CancellationToken cancellationToken = default);
 
     /// <summary>Lists attachment metadata without loading private file contents.</summary>
     /// <param name="caseId">Case Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<SupportAttachment>> AttachmentsAsync(Guid caseId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Support.SupportAttachment>> AttachmentsAsync(Guid caseId, CancellationToken cancellationToken = default);
 
     /// <summary>Finds a private attachment and its case identifier for authorization.</summary>
     /// <param name="id">Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<SupportAttachmentFile?> AttachmentGetAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<Entities.Support.SupportAttachmentFile?> AttachmentGetAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>Stores one bounded private attachment in the current transaction.</summary>
     /// <param name="item">Item.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task AttachmentCreateAsync(SupportAttachmentFile item, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task AttachmentCreateAsync(Entities.Support.SupportAttachmentFile item, Guid actorUserId, CancellationToken cancellationToken = default);
 }

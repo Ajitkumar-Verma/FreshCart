@@ -1,4 +1,4 @@
-using FreshCart.Common.Orders;
+using Entities = FreshCart.Common.Entities;
 
 namespace FreshCart.IRepository.Orders;
 public interface IDisputeRepository
@@ -15,12 +15,12 @@ public interface IDisputeRepository
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<OrderDispute> CreateAsync(OrderDispute dispute, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Orders.OrderDispute> CreateAsync(Entities.Orders.OrderDispute dispute, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Reads pending, non-deleted disputes.</summary>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<OrderDispute>> GetPendingAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Orders.OrderDispute>> GetPendingAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Updates a pending dispute and returns it when the transition succeeds.</summary>
     /// <param name="disputeId">Dispute Id.</param>
@@ -29,5 +29,5 @@ public interface IDisputeRepository
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<OrderDispute?> ResolveAsync(Guid disputeId, byte status, string? resolution, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Orders.OrderDispute?> ResolveAsync(Guid disputeId, byte status, string? resolution, Guid actorUserId, CancellationToken cancellationToken = default);
 }

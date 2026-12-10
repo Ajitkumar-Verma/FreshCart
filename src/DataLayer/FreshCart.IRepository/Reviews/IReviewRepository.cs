@@ -1,5 +1,4 @@
-using FreshCart.Common.Reviews;
-
+using Entities = FreshCart.Common.Entities;
 namespace FreshCart.IRepository.Reviews;
 public interface IReviewRepository
 {
@@ -7,20 +6,20 @@ public interface IReviewRepository
     /// <param name="productId">Product Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<ProductReview>> GetByProductAsync(Guid productId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Reviews.ProductReview>> GetByProductAsync(Guid productId, CancellationToken cancellationToken = default);
 
     /// <summary>Finds the review for a user and purchased order item.</summary>
     /// <param name="userId">User Id.</param>
     /// <param name="orderItemId">Order Item Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<ProductReview?> GetByOrderItemAsync(Guid userId, Guid orderItemId, CancellationToken cancellationToken = default);
+    Task<Entities.Reviews.ProductReview?> GetByOrderItemAsync(Guid userId, Guid orderItemId, CancellationToken cancellationToken = default);
 
     /// <summary>Finds an active review by its identifier.</summary>
     /// <param name="reviewId">Review Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<ProductReview?> GetByIdAsync(Guid reviewId, CancellationToken cancellationToken = default);
+    Task<Entities.Reviews.ProductReview?> GetByIdAsync(Guid reviewId, CancellationToken cancellationToken = default);
 
     /// <summary>Checks whether this user already reported the review.</summary>
     /// <param name="reviewId">Review Id.</param>
@@ -34,12 +33,12 @@ public interface IReviewRepository
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<ProductReviewReport> CreateReportAsync(ProductReviewReport report, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Reviews.ProductReviewReport> CreateReportAsync(Entities.Reviews.ProductReviewReport report, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Reads pending, non-deleted review reports.</summary>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<ProductReviewReport>> GetPendingReportsAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Reviews.ProductReviewReport>> GetPendingReportsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Updates a pending report and returns it when the transition succeeds.</summary>
     /// <param name="reportId">Report Id.</param>
@@ -48,7 +47,7 @@ public interface IReviewRepository
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<ProductReviewReport?> ResolveReportAsync(Guid reportId, byte status, string? resolution, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Reviews.ProductReviewReport?> ResolveReportAsync(Guid reportId, byte status, string? resolution, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Validates ownership and product relationship for a completed purchased order item.</summary>
     /// <param name="userId">User Id.</param>
@@ -63,14 +62,14 @@ public interface IReviewRepository
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<ProductReview> CreateAsync(ProductReview review, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Reviews.ProductReview> CreateAsync(Entities.Reviews.ProductReview review, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Updates rating and comment on an existing review.</summary>
     /// <param name="review">Review.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<ProductReview?> UpdateAsync(ProductReview review, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Reviews.ProductReview?> UpdateAsync(Entities.Reviews.ProductReview review, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Changes published state for an active review.</summary>
     /// <param name="reviewId">Review Id.</param>
@@ -78,7 +77,7 @@ public interface IReviewRepository
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<ProductReview?> SetPublishedAsync(Guid reviewId, bool isPublished, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Reviews.ProductReview?> SetPublishedAsync(Guid reviewId, bool isPublished, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Soft-deletes an active review owned by one user.</summary>
     /// <param name="reviewId">Review Id.</param>

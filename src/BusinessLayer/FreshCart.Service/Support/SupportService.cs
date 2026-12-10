@@ -1,8 +1,9 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 using System.Data;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Persistence;
-using FreshCart.Common.Support;
 using FreshCart.IRepository.Auth;
 using FreshCart.IRepository.Marketplace;
 using FreshCart.IRepository.Orders;
@@ -13,14 +14,14 @@ using FreshCart.IService.Support;
 namespace FreshCart.Service.Support;
 public sealed class SupportService(ISupportRepository support, IOrderRepository orders, IShopRepository shops, IUserRepository users, IOrderNotificationService notifications, IUnitOfWork unitOfWork) : ISupportService
 {
-    public async Task<IReadOnlyList<SupportCase>> GetOrderAsync(Guid orderId, Guid actorUserId, bool isAdmin, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Support.SupportCase>> GetOrderAsync(Guid orderId, Guid actorUserId, bool isAdmin, CancellationToken cancellationToken = default)
     {
         _ = await orders.GetByIdAsync(orderId, isAdmin ? null : actorUserId, cancellationToken) ?? throw new NotFoundAppException();
 
         return await support.ByOrderAsync(orderId, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<SupportCase>> GetShopAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Support.SupportCase>> GetShopAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         if (!await shops.CanManageAsync(shopId, actorUserId, cancellationToken))
             throw new ForbiddenAppException();
@@ -28,7 +29,7 @@ public sealed class SupportService(ISupportRepository support, IOrderRepository 
         return await support.ByShopAsync(shopId, cancellationToken);
     }
 
-    public async Task<SupportCaseDetail> CreateAsync(Guid orderId, SupportCreateRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Support.SupportCaseDetail> CreateAsync(Guid orderId, DTOs.Support.SupportCreateInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
@@ -43,7 +44,7 @@ public sealed class SupportService(ISupportRepository support, IOrderRepository 
 
             if (string.IsNullOrWhiteSpace(request.Subject) || request.Subject.Trim().Length < 3 || request.Subject.Length > 200)
                 throw new ValidationAppException();
-            var item = new SupportCase
+            var item = new Entities.Support.SupportCase
             {
                 Id = unitOfWork.CreatePrimaryKey(),
                 OrderId = orderId,
@@ -59,6 +60,7 @@ public sealed class SupportService(ISupportRepository support, IOrderRepository 
                 if (shipment.Status != OrderStatuses.Delivered)
                     throw new ConflictAppException(AppErrorCodes.QualityReportInvalid);
                 var line = (await orders.GetItemsByShopOrderIdAsync(shipment.Id, cancellationToken)).SingleOrDefault(line => line.Id == request.OrderItemId.Value) ?? throw new NotFoundAppException();
+
                 var reported = (await support.ByOrderAsync(orderId, cancellationToken)).Where(report => report.OrderItemId == line.Id && report.Status == SupportPolicy.Open).Sum(report => report.AffectedQuantity ?? 0);
                 var quantity = request.AffectedQuantity.Value;
                 if (quantity <= 0 || quantity > line.Quantity - reported || decimal.Round(quantity, 3) != quantity)
@@ -84,12 +86,12 @@ public sealed class SupportService(ISupportRepository support, IOrderRepository 
         }
     }
 
-    public async Task<SupportCaseDetail> GetAsync(Guid caseId, Guid actorUserId, bool isAdmin, CancellationToken cancellationToken = default)
+    public async Task<Entities.Support.SupportCaseDetail> GetAsync(Guid caseId, Guid actorUserId, bool isAdmin, CancellationToken cancellationToken = default)
     {
         var item = await EnsureCaseAsync(caseId, actorUserId, isAdmin, cancellationToken);
         item.CanResolve = item.IssueType.HasValue && (isAdmin || item.ShopId.HasValue && await shops.CanManageAsync(item.ShopId.Value, actorUserId, cancellationToken));
 
-        return new SupportCaseDetail
+        return new Entities.Support.SupportCaseDetail
         {
             Case = item,
             Messages = await support.MessagesAsync(caseId, cancellationToken),
@@ -97,7 +99,7 @@ public sealed class SupportService(ISupportRepository support, IOrderRepository 
         };
     }
 
-    public Task<SupportCaseDetail> ReplyAsync(Guid caseId, SupportMessageRequest request, Guid actorUserId, bool isAdmin, CancellationToken cancellationToken = default)
+    public Task<Entities.Support.SupportCaseDetail> ReplyAsync(Guid caseId, DTOs.Support.SupportMessageInput request, Guid actorUserId, bool isAdmin, CancellationToken cancellationToken = default)
     {
         return MutateAsync(caseId, actorUserId, isAdmin, async item =>
         {
@@ -107,7 +109,7 @@ public sealed class SupportService(ISupportRepository support, IOrderRepository 
         }, cancellationToken);
     }
 
-    public Task<SupportCaseDetail> SetStatusAsync(Guid caseId, byte status, Guid actorUserId, bool isAdmin, CancellationToken cancellationToken = default)
+    public Task<Entities.Support.SupportCaseDetail> SetStatusAsync(Guid caseId, byte status, Guid actorUserId, bool isAdmin, CancellationToken cancellationToken = default)
     {
         return MutateAsync(caseId, actorUserId, isAdmin, async item =>
         {
@@ -131,7 +133,7 @@ public sealed class SupportService(ISupportRepository support, IOrderRepository 
         }, cancellationToken);
     }
 
-    public Task<SupportCaseDetail> ResolveQualityAsync(Guid caseId, QualityResolutionRequest request, Guid actorUserId, bool isAdmin, CancellationToken cancellationToken = default)
+    public Task<Entities.Support.SupportCaseDetail> ResolveQualityAsync(Guid caseId, DTOs.Support.QualityResolutionInput request, Guid actorUserId, bool isAdmin, CancellationToken cancellationToken = default)
     {
         return MutateAsync(caseId, actorUserId, isAdmin, async item =>
         {
@@ -157,7 +159,7 @@ public sealed class SupportService(ISupportRepository support, IOrderRepository 
         }, cancellationToken);
     }
 
-    public async Task<SupportCaseDetail> AttachAsync(Guid caseId, Guid messageId, Stream content, string contentType, Guid actorUserId, bool isAdmin, CancellationToken cancellationToken = default)
+    public async Task<Entities.Support.SupportCaseDetail> AttachAsync(Guid caseId, Guid messageId, Stream content, string contentType, Guid actorUserId, bool isAdmin, CancellationToken cancellationToken = default)
     {
         // Authorize before reading the upload. Store no public URL or executable filename.
         _ = await EnsureCaseAsync(caseId, actorUserId, isAdmin, cancellationToken);
@@ -173,7 +175,7 @@ public sealed class SupportService(ISupportRepository support, IOrderRepository 
 
         var bytes = buffer.ToArray();
         var extension = FileExtension(bytes, contentType);
-        var attachment = new SupportAttachmentFile
+        var attachment = new Entities.Support.SupportAttachmentFile
         {
             Id = unitOfWork.CreatePrimaryKey(),
             CaseId = caseId,
@@ -197,7 +199,7 @@ public sealed class SupportService(ISupportRepository support, IOrderRepository 
         }, cancellationToken);
     }
 
-    public async Task<SupportAttachmentFile> DownloadAsync(Guid caseId, Guid attachmentId, Guid actorUserId, bool isAdmin, CancellationToken cancellationToken = default)
+    public async Task<Entities.Support.SupportAttachmentFile> DownloadAsync(Guid caseId, Guid attachmentId, Guid actorUserId, bool isAdmin, CancellationToken cancellationToken = default)
     {
         _ = await EnsureCaseAsync(caseId, actorUserId, isAdmin, cancellationToken);
         var file = await support.AttachmentGetAsync(attachmentId, cancellationToken) ?? throw new NotFoundAppException();
@@ -207,7 +209,7 @@ public sealed class SupportService(ISupportRepository support, IOrderRepository 
         return file;
     }
 
-    private async Task<SupportCase> EnsureCaseAsync(Guid caseId, Guid actorUserId, bool isAdmin, CancellationToken cancellationToken)
+    private async Task<Entities.Support.SupportCase> EnsureCaseAsync(Guid caseId, Guid actorUserId, bool isAdmin, CancellationToken cancellationToken)
     {
         var item = await support.GetAsync(caseId, cancellationToken) ?? throw new NotFoundAppException();
         if (isAdmin || item.CustomerUserId == actorUserId)
@@ -217,7 +219,7 @@ public sealed class SupportService(ISupportRepository support, IOrderRepository 
         throw new NotFoundAppException();
     }
 
-    private async Task<SupportCaseDetail> MutateAsync(Guid caseId, Guid actorUserId, bool isAdmin, Func<SupportCase, Task> operation, CancellationToken cancellationToken)
+    private async Task<Entities.Support.SupportCaseDetail> MutateAsync(Guid caseId, Guid actorUserId, bool isAdmin, Func<Entities.Support.SupportCase, Task> operation, CancellationToken cancellationToken)
     {
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
@@ -236,12 +238,13 @@ public sealed class SupportService(ISupportRepository support, IOrderRepository 
         }
     }
 
-    private async Task AddMessageAsync(SupportCase item, string body, Guid actorUserId, bool isAdmin, CancellationToken cancellationToken)
+    private async Task AddMessageAsync(Entities.Support.SupportCase item, string body, Guid actorUserId, bool isAdmin, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(body) || body.Length > 2000)
             throw new ValidationAppException();
         var actor = await users.GetByIdAsync(actorUserId, cancellationToken) ?? throw new UnauthorizedAppException();
-        await support.MessageCreateAsync(new SupportMessage { Id = unitOfWork.CreatePrimaryKey(), CaseId = item.Id, AuthorUserId = actorUserId, AuthorName = actor.DisplayName, AuthorRole = actorUserId == item.CustomerUserId ? SupportPolicy.Customer : isAdmin ? SupportPolicy.PlatformTeam : SupportPolicy.ShopTeam, Body = body.Trim() }, cancellationToken);
+
+        await support.MessageCreateAsync(new Entities.Support.SupportMessage { Id = unitOfWork.CreatePrimaryKey(), CaseId = item.Id, AuthorUserId = actorUserId, AuthorName = actor.DisplayName, AuthorRole = actorUserId == item.CustomerUserId ? SupportPolicy.Customer : isAdmin ? SupportPolicy.PlatformTeam : SupportPolicy.ShopTeam, Body = body.Trim() }, cancellationToken);
         if (actorUserId != item.CustomerUserId)
             await notifications.QueueAsync(item.OrderId, OrderNotificationMessages.SupportTitle, OrderNotificationMessages.SupportBody, [item.OrderNumber, item.Subject], actorUserId, cancellationToken);
     }

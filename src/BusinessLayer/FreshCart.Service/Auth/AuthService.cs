@@ -1,3 +1,6 @@
+using Responses = FreshCart.Common.Responses;
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Auth;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Configuration;
@@ -13,16 +16,16 @@ using System.Security.Cryptography;
 using System.Text;
 
 namespace FreshCart.Service.Auth;
-public sealed class AuthService(IUserRepository users, IPasswordHasher<UserAccount> passwordHasher, IJwtTokenService tokenService, IRefreshTokenRepository refreshTokens, IOptions<BootstrapOptions> bootstrapOptions, IOptions<JwtOptions> jwtOptions, IAccountEmailService accountEmails, FreshCart.Common.Persistence.IUnitOfWork unitOfWork) : IAuthService
+public sealed class AuthService(IUserRepository users, IPasswordHasher<Entities.Auth.UserAccount> passwordHasher, IJwtTokenService tokenService, IRefreshTokenRepository refreshTokens, IOptions<BootstrapOptions> bootstrapOptions, IOptions<JwtOptions> jwtOptions, IAccountEmailService accountEmails, FreshCart.Common.Persistence.IUnitOfWork unitOfWork) : IAuthService
 {
-    public async Task<AuthResponse> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default)
+    public async Task<Responses.Get.Auth.AuthResponse> RegisterAsync(DTOs.Auth.RegisterInput request, CancellationToken cancellationToken = default)
     {
         var user = MakeUser(request.Email, request.DisplayName, request.PhoneNumber, request.Password);
 
         return await CreateAccountAsync(user, AppRoles.Customer, false, cancellationToken);
     }
 
-    public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default)
+    public async Task<Responses.Get.Auth.AuthResponse> LoginAsync(DTOs.Auth.LoginInput request, CancellationToken cancellationToken = default)
     {
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
@@ -43,7 +46,7 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher<UserAccou
         }
     }
 
-    public async Task<AuthResponse> RefreshAsync(RefreshTokenRequest request, CancellationToken cancellationToken = default)
+    public async Task<Responses.Get.Auth.AuthResponse> RefreshAsync(DTOs.Auth.RefreshTokenInput request, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(request.RefreshToken))
             throw new ValidationAppException();
@@ -52,7 +55,9 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher<UserAccou
         try
         {
             var current = await refreshTokens.GetActiveByHashAsync(tokenHash, cancellationToken) ?? throw new UnauthorizedAppException(AppErrorCodes.InvalidCredentials);
+
             var user = await users.GetByIdAsync(current.UserId, cancellationToken) ?? throw new UnauthorizedAppException(AppErrorCodes.InvalidCredentials);
+
             var roles = await users.GetRolesAsync(user.Id, cancellationToken);
             if (!await refreshTokens.RevokeAsync(current.Id, user.Id, cancellationToken))
                 throw new UnauthorizedAppException(AppErrorCodes.InvalidCredentials);
@@ -68,14 +73,14 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher<UserAccou
         }
     }
 
-    public async Task<AuthResponse> CreatePlatformAdminAsync(CreateSuperUserRequest request, CancellationToken cancellationToken = default)
+    public async Task<Responses.Get.Auth.AuthResponse> CreatePlatformAdminAsync(DTOs.Auth.CreateSuperUserInput request, CancellationToken cancellationToken = default)
     {
         var user = MakeUser(request.Email, request.DisplayName, null, request.Password);
 
         return await CreateAccountAsync(user, AppRoles.PlatformAdmin, false, cancellationToken);
     }
 
-    public async Task<AuthResponse> BootstrapPlatformAdminAsync(CreateSuperUserRequest request, string? suppliedKey, CancellationToken cancellationToken = default)
+    public async Task<Responses.Get.Auth.AuthResponse> BootstrapPlatformAdminAsync(DTOs.Auth.CreateSuperUserInput request, string? suppliedKey, CancellationToken cancellationToken = default)
     {
         var expectedKey = bootstrapOptions.Value.SuperUserKey;
         if (string.IsNullOrWhiteSpace(expectedKey) || string.IsNullOrWhiteSpace(suppliedKey) || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(expectedKey), Encoding.UTF8.GetBytes(suppliedKey)))
@@ -85,9 +90,9 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher<UserAccou
         return await CreateAccountAsync(user, AppRoles.PlatformAdmin, true, cancellationToken);
     }
 
-    private async Task<AuthResponse> CreateAccountAsync(UserAccount user, string roleName, bool requireFirstRoleAssignment, CancellationToken cancellationToken)
+    private async Task<Responses.Get.Auth.AuthResponse> CreateAccountAsync(Entities.Auth.UserAccount user, string roleName, bool requireFirstRoleAssignment, CancellationToken cancellationToken)
     {
-        AuthResponse response;
+        Responses.Get.Auth.AuthResponse response;
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
@@ -100,8 +105,11 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher<UserAccou
             if (requireFirstRoleAssignment && await users.HasActiveUserInRoleAsync(roleId.Value, cancellationToken))
                 throw new ConflictAppException(AppErrorCodes.BootstrapAlreadyUsed);
             await users.CreateAsync(user, cancellationToken);
+
             user = await users.GetByIdAsync(user.Id, cancellationToken) ?? throw new InvalidOperationException("The created account could not be loaded.");
+
             await users.AssignRoleAsync(user.Id, roleId.Value, user.Id, cancellationToken);
+
             var roles = await users.GetRolesAsync(user.Id, cancellationToken);
             response = await IssueTokenPairAsync(user, roles, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
@@ -117,7 +125,7 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher<UserAccou
         return response;
     }
 
-    private UserAccount MakeUser(string email, string displayName, string? phoneNumber, string password)
+    private Entities.Auth.UserAccount MakeUser(string email, string displayName, string? phoneNumber, string password)
     {
         if (string.IsNullOrWhiteSpace(email))
             throw new ValidationAppException(AppErrorCodes.EmailRequired);
@@ -128,7 +136,7 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher<UserAccou
         email = email.Trim();
         displayName = displayName.Trim();
         var normalized = NormalizeEmail(email);
-        var account = new UserAccount
+        var account = new Entities.Auth.UserAccount
         {
             Id = unitOfWork.CreatePrimaryKey(),
             Email = email,
@@ -148,7 +156,7 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher<UserAccou
         return email.Trim().ToUpperInvariant();
     }
 
-    private async Task<AuthResponse> IssueTokenPairAsync(UserAccount user, IReadOnlyList<string> roles, CancellationToken cancellationToken, Guid? tokenFamilyId = null)
+    private async Task<Responses.Get.Auth.AuthResponse> IssueTokenPairAsync(Entities.Auth.UserAccount user, IReadOnlyList<string> roles, CancellationToken cancellationToken, Guid? tokenFamilyId = null)
     {
         var familyId = tokenFamilyId ?? unitOfWork.CreatePrimaryKey();
         var response = tokenService.CreateToken(user, roles, familyId);
@@ -156,7 +164,7 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher<UserAccou
         var refreshExpires = DateTime.UtcNow.AddDays(jwtOptions.Value.RefreshTokenExpirationDays);
         response.RefreshToken = refreshToken;
         response.RefreshTokenExpiresAtUtc = refreshExpires;
-        await refreshTokens.CreateAsync(new RefreshTokenRecord { Id = unitOfWork.CreatePrimaryKey(), UserId = user.Id, TokenHash = tokenService.HashRefreshToken(refreshToken), TokenFamilyId = familyId, ExpiresAt = refreshExpires }, user.Id, cancellationToken);
+        await refreshTokens.CreateAsync(new Entities.Auth.RefreshTokenRecord { Id = unitOfWork.CreatePrimaryKey(), UserId = user.Id, TokenHash = tokenService.HashRefreshToken(refreshToken), TokenFamilyId = familyId, ExpiresAt = refreshExpires }, user.Id, cancellationToken);
 
         return response;
     }

@@ -1,7 +1,8 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Persistence;
-using FreshCart.Common.Shopping;
 using FreshCart.IRepository.Shopping;
 using FreshCart.IService.Catalog;
 using FreshCart.IService.Shopping;
@@ -9,7 +10,7 @@ using FreshCart.IService.Shopping;
 namespace FreshCart.Service.Shopping;
 public sealed class WishlistService(IWishlistRepository wishlists, IProductService products, IUnitOfWork unitOfWork) : IWishlistService
 {
-    public async Task<Wishlist> SetReminderAsync(Guid userId, Guid wishlistId, WishlistReminderRequest request, CancellationToken cancellationToken = default)
+    public async Task<Entities.Shopping.Wishlist> SetReminderAsync(Guid userId, Guid wishlistId, DTOs.Shopping.WishlistReminderInput request, CancellationToken cancellationToken = default)
     {
         _ = await GetByIdAsync(userId, wishlistId, cancellationToken);
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -20,7 +21,7 @@ public sealed class WishlistService(IWishlistRepository wishlists, IProductServi
         return await GetByIdAsync(userId, wishlistId, cancellationToken);
     }
 
-    public async Task<Wishlist> CompleteReminderAsync(Guid userId, Guid wishlistId, WishlistReminderRequest request, CancellationToken cancellationToken = default)
+    public async Task<Entities.Shopping.Wishlist> CompleteReminderAsync(Guid userId, Guid wishlistId, DTOs.Shopping.WishlistReminderInput request, CancellationToken cancellationToken = default)
     {
         var list = await GetByIdAsync(userId, wishlistId, cancellationToken);
         if (!request.ReminderOn.HasValue)
@@ -35,12 +36,12 @@ public sealed class WishlistService(IWishlistRepository wishlists, IProductServi
         return await GetByIdAsync(userId, wishlistId, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Wishlist>> GetAllAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Shopping.Wishlist>> GetAllAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         return await wishlists.GetAllAsync(userId, cancellationToken);
     }
 
-    public async Task<Wishlist> CreateAsync(Guid userId, WishlistRequest request, CancellationToken cancellationToken = default)
+    public async Task<Entities.Shopping.Wishlist> CreateAsync(Guid userId, DTOs.Shopping.WishlistInput request, CancellationToken cancellationToken = default)
     {
         var name = request.Name.Trim();
         if (await wishlists.GetByNameAsync(userId, name, cancellationToken)is not null)
@@ -51,12 +52,12 @@ public sealed class WishlistService(IWishlistRepository wishlists, IProductServi
         return await GetByIdAsync(userId, wishlistId, cancellationToken);
     }
 
-    public async Task<Wishlist> GetByIdAsync(Guid userId, Guid wishlistId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Shopping.Wishlist> GetByIdAsync(Guid userId, Guid wishlistId, CancellationToken cancellationToken = default)
     {
         return await wishlists.GetByIdAsync(userId, wishlistId, cancellationToken) ?? throw new NotFoundAppException();
     }
 
-    public async Task<Wishlist> UpdateAsync(Guid userId, Guid wishlistId, WishlistRequest request, CancellationToken cancellationToken = default)
+    public async Task<Entities.Shopping.Wishlist> UpdateAsync(Guid userId, Guid wishlistId, DTOs.Shopping.WishlistInput request, CancellationToken cancellationToken = default)
     {
         _ = await GetByIdAsync(userId, wishlistId, cancellationToken);
         var name = request.Name.Trim();
@@ -75,7 +76,7 @@ public sealed class WishlistService(IWishlistRepository wishlists, IProductServi
             throw new NotFoundAppException();
     }
 
-    public async Task<IReadOnlyList<WishlistItem>> GetItemsAsync(Guid userId, Guid wishlistId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Shopping.WishlistItem>> GetItemsAsync(Guid userId, Guid wishlistId, CancellationToken cancellationToken = default)
     {
         _ = await GetByIdAsync(userId, wishlistId, cancellationToken);
 
@@ -100,7 +101,7 @@ public sealed class WishlistService(IWishlistRepository wishlists, IProductServi
             throw new NotFoundAppException();
     }
 
-    public async Task UpdateItemQuantityAsync(Guid userId, Guid wishlistId, Guid productId, WishlistItemRequest request, CancellationToken cancellationToken = default)
+    public async Task UpdateItemQuantityAsync(Guid userId, Guid wishlistId, Guid productId, DTOs.Shopping.WishlistItemInput request, CancellationToken cancellationToken = default)
     {
         _ = await GetByIdAsync(userId, wishlistId, cancellationToken);
         if (!await wishlists.UpdateItemQuantityAsync(wishlistId, productId, request.Quantity, userId, cancellationToken))

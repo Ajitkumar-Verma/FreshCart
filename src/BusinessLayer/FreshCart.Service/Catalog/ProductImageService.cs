@@ -1,4 +1,5 @@
-using FreshCart.Common.Catalog;
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Catalog;
@@ -8,7 +9,7 @@ using FreshCart.IService.Catalog;
 namespace FreshCart.Service.Catalog;
 public sealed class ProductImageService(IProductImageRepository images, IProductRepository products, IShopRepository shops, IUnitOfWork unitOfWork) : IProductImageService
 {
-    public async Task<IReadOnlyList<ProductImage>> GetByProductAsync(Guid productId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Catalog.ProductImage>> GetByProductAsync(Guid productId, CancellationToken cancellationToken = default)
     {
         if (await products.GetByIdAsync(productId, cancellationToken)is null)
             throw new NotFoundAppException();
@@ -16,7 +17,7 @@ public sealed class ProductImageService(IProductImageRepository images, IProduct
         return await images.GetByProductAsync(productId, cancellationToken);
     }
 
-    public async Task<ProductImage> CreateAsync(Guid productId, ProductImageRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Catalog.ProductImage> CreateAsync(Guid productId, DTOs.Catalog.ProductImageInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureProductAccessAsync(productId, actorUserId, cancellationToken);
         Validate(request);
@@ -25,7 +26,7 @@ public sealed class ProductImageService(IProductImageRepository images, IProduct
         return await images.CreateAsync(image, actorUserId, cancellationToken);
     }
 
-    public async Task<ProductImage> UpdateAsync(Guid productId, Guid imageId, ProductImageRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Catalog.ProductImage> UpdateAsync(Guid productId, Guid imageId, DTOs.Catalog.ProductImageInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureProductAccessAsync(productId, actorUserId, cancellationToken);
         Validate(request);
@@ -47,13 +48,13 @@ public sealed class ProductImageService(IProductImageRepository images, IProduct
             throw new ForbiddenAppException();
     }
 
-    private static void Validate(ProductImageRequest request)
+    private static void Validate(DTOs.Catalog.ProductImageInput request)
     {
         if (string.IsNullOrWhiteSpace(request.ImageUrl) || request.SortOrder < 0)
             throw new ValidationAppException();
     }
 
-    private static ProductImage Map(ProductImageRequest request, Guid id, Guid productId)
+    private static Entities.Catalog.ProductImage Map(DTOs.Catalog.ProductImageInput request, Guid id, Guid productId)
     {
         return new()
         {

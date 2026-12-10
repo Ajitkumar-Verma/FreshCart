@@ -1,12 +1,11 @@
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
-using FreshCart.Common.Orders;
-using FreshCart.Common.Tax;
 
 namespace FreshCart.Service.Orders;
 internal static class InvoiceRevisionCalculator
 {
-    public static void Replace(OrderDocument document, Guid shipmentId, Guid itemId, SubstitutionProposal proposal, ProductTaxSettings settings)
+    public static void Replace(Entities.Orders.OrderDocument document, Guid shipmentId, Guid itemId, Entities.Orders.SubstitutionProposal proposal, Entities.Tax.ProductTaxSettings settings)
     {
         var shipment = document.Shipments.Single(entry => entry.ShopOrderId == shipmentId);
         var item = shipment.Items.Single(entry => entry.Id == itemId);
@@ -80,7 +79,7 @@ internal static class InvoiceRevisionCalculator
         return decimal.Round(value, 2, MidpointRounding.AwayFromZero);
     }
 
-    private static void Sum(TaxAmounts target, IEnumerable<TaxAmounts> values)
+    private static void Sum(Entities.Tax.TaxAmounts target, IEnumerable<Entities.Tax.TaxAmounts> values)
     {
         var lines = values.ToArray();
         target.TaxableAmount = lines.Sum(line => line.TaxableAmount);

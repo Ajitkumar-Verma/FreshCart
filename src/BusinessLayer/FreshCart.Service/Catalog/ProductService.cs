@@ -1,4 +1,5 @@
-using FreshCart.Common.Catalog;
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Marketplace;
@@ -11,7 +12,7 @@ using System.Data;
 namespace FreshCart.Service.Catalog;
 public sealed class ProductService(IProductRepository products, ICategoryRepository categories, IShopRepository shops, IUnitOfWork unitOfWork) : IProductService
 {
-    public Task<IReadOnlyList<Product>> GetAvailableAsync(Guid? shopId = null, Guid? categoryId = null, string? search = null, decimal? minimumPrice = null, decimal? maximumPrice = null, bool availableOnly = false, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<Entities.Catalog.Product>> GetAvailableAsync(Guid? shopId = null, Guid? categoryId = null, string? search = null, decimal? minimumPrice = null, decimal? maximumPrice = null, bool availableOnly = false, CancellationToken cancellationToken = default)
     {
         if (shopId == Guid.Empty)
             throw new ValidationAppException(AppErrorCodes.ShopIdInvalid);
@@ -23,7 +24,7 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
         return products.GetAvailableAsync(shopId, categoryId, search, minimumPrice, maximumPrice, availableOnly, cancellationToken);
     }
 
-    public Task<Product?> GetByIdAsync(Guid productId, CancellationToken cancellationToken = default)
+    public Task<Entities.Catalog.Product?> GetByIdAsync(Guid productId, CancellationToken cancellationToken = default)
     {
         if (productId == Guid.Empty)
             throw new ValidationAppException(AppErrorCodes.ProductIdInvalid);
@@ -31,16 +32,16 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
         return products.GetByIdAsync(productId, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Product>> GetManagedAsync(Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Catalog.Product>> GetManagedAsync(Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        var result = new List<Product>();
+        var result = new List<Entities.Catalog.Product>();
         foreach (var shop in await shops.GetManagedByUserAsync(actorUserId, cancellationToken))
             result.AddRange(await products.GetManagedByShopAsync(shop.Id, cancellationToken));
 
         return result.OrderBy(product => product.Name).ThenBy(product => product.ProductId).ToArray();
     }
 
-    public async Task<Product> GetManagedByIdAsync(Guid productId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Catalog.Product> GetManagedByIdAsync(Guid productId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         if (productId == Guid.Empty)
             throw new ValidationAppException(AppErrorCodes.ProductIdInvalid);
@@ -51,7 +52,7 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
         return await products.GetForManagementAsync(productId, cancellationToken) ?? throw new NotFoundAppException();
     }
 
-    public async Task<Product> CreateAsync(ProductCreateRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Catalog.Product> CreateAsync(DTOs.Catalog.ProductCreateInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         if (request.ShopId == Guid.Empty)
             throw new ValidationAppException(AppErrorCodes.ShopIdInvalid);
@@ -71,7 +72,7 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
         var description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
         var freshness = ToFreshnessDetails(request);
         ValidateFreshnessDetails(freshness);
-        var variant = new ProductVariant
+        var variant = new Entities.Catalog.ProductVariant
         {
             Id = variantId,
             ProductId = productId,
@@ -87,7 +88,9 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
         try
         {
             await products.CreateAsync(productId, request.ShopId, request.CategoryId, name, description, freshness, actorUserId, cancellationToken);
+
             await products.CreateVariantAsync(variant, actorUserId, cancellationToken);
+
             await products.CreatePriceHistoryAsync(priceHistoryId, variantId, null, request.UnitPrice, actorUserId, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
@@ -97,7 +100,7 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
             throw;
         }
 
-        return new Product
+        return new Entities.Catalog.Product
         {
             ProductId = productId,
             ProductVariantId = variantId,
@@ -121,7 +124,7 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
         };
     }
 
-    public async Task<Product> UpdateAsync(Guid productId, ProductUpdateRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Catalog.Product> UpdateAsync(Guid productId, DTOs.Catalog.ProductUpdateInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         if (productId == Guid.Empty)
             throw new ValidationAppException(AppErrorCodes.ProductIdInvalid);
@@ -137,7 +140,7 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
         return await products.GetForManagementAsync(productId, cancellationToken) ?? throw new NotFoundAppException();
     }
 
-    private static ProductFreshnessDetails ToFreshnessDetails(ProductCreateRequest request)
+    private static Entities.Catalog.ProductFreshnessDetails ToFreshnessDetails(DTOs.Catalog.ProductCreateInput request)
     {
         return new()
         {
@@ -151,7 +154,7 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
         };
     }
 
-    private static ProductFreshnessDetails ToFreshnessDetails(ProductUpdateRequest request)
+    private static Entities.Catalog.ProductFreshnessDetails ToFreshnessDetails(DTOs.Catalog.ProductUpdateInput request)
     {
         return new()
         {
@@ -170,7 +173,7 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
         return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 
-    private static void ValidateFreshnessDetails(ProductFreshnessDetails details)
+    private static void ValidateFreshnessDetails(Entities.Catalog.ProductFreshnessDetails details)
     {
         if (details.PackedOn > DateTime.UtcNow.Date || details.CertificationReference is not null && details.CertificationName is null)
             throw new ValidationAppException();
@@ -187,7 +190,7 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
             throw new NotFoundAppException();
     }
 
-    public async Task<IReadOnlyList<ProductVariant>> GetVariantsAsync(Guid productId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Catalog.ProductVariant>> GetVariantsAsync(Guid productId, CancellationToken cancellationToken = default)
     {
         if (productId == Guid.Empty)
             throw new ValidationAppException(AppErrorCodes.ProductIdInvalid);
@@ -197,10 +200,12 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
         return await products.GetVariantsAsync(productId, cancellationToken);
     }
 
-    public async Task<ProductVariant> GetVariantForManagementAsync(Guid variantId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Catalog.ProductVariant> GetVariantForManagementAsync(Guid variantId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         var variant = await products.GetVariantByIdAsync(variantId, cancellationToken) ?? throw new NotFoundAppException();
+
         var productId = await products.GetProductIdByVariantIdAsync(variantId, cancellationToken) ?? throw new NotFoundAppException();
+
         var shopId = await products.GetShopIdAsync(productId, cancellationToken) ?? throw new NotFoundAppException();
         if (!await shops.CanManageAsync(shopId, actorUserId, cancellationToken))
             throw new ForbiddenAppException();
@@ -208,18 +213,19 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
         return variant;
     }
 
-    public async Task<ProductVariant> GetVariantForStoreAsync(Guid variantId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Catalog.ProductVariant> GetVariantForStoreAsync(Guid variantId, CancellationToken cancellationToken = default)
     {
         var variant = await products.GetVariantByIdAsync(variantId, cancellationToken) ?? throw new NotFoundAppException();
         if (!variant.IsActive)
             throw new NotFoundAppException();
         var productId = await products.GetProductIdByVariantIdAsync(variantId, cancellationToken) ?? throw new NotFoundAppException();
+
         _ = await products.GetByIdAsync(productId, cancellationToken) ?? throw new NotFoundAppException();
 
         return variant;
     }
 
-    public async Task<ProductVariant> CreateVariantAsync(Guid productId, ProductVariantRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Catalog.ProductVariant> CreateVariantAsync(Guid productId, DTOs.Catalog.ProductVariantInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         if (request.IsDefault && !request.IsActive)
             throw new ValidationAppException();
@@ -236,6 +242,7 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
             if (variant.IsDefault)
                 await products.ClearDefaultVariantAsync(productId, cancellationToken);
             await products.CreateVariantAsync(variant, actorUserId, cancellationToken);
+
             await products.CreatePriceHistoryAsync(priceHistoryId, variant.Id, null, variant.UnitPrice, actorUserId, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -248,7 +255,7 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
         }
     }
 
-    public async Task<ProductVariant> UpdateVariantAsync(Guid variantId, ProductVariantRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Catalog.ProductVariant> UpdateVariantAsync(Guid variantId, DTOs.Catalog.ProductVariantInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         if (request.IsDefault && !request.IsActive)
             throw new ValidationAppException();
@@ -288,7 +295,7 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
             throw new NotFoundAppException();
     }
 
-    private static ProductVariant MapVariant(ProductVariantRequest request, Guid productId, Guid id)
+    private static Entities.Catalog.ProductVariant MapVariant(DTOs.Catalog.ProductVariantInput request, Guid productId, Guid id)
     {
         return new()
         {

@@ -1,10 +1,10 @@
+using Entities = FreshCart.Common.Entities;
 using System.Text;
-using FreshCart.Common.Reports;
 
 namespace FreshCart.Service.Reports;
 internal static class OperationsCsv
 {
-    public static byte[] Render(OperationsReport report)
+    public static byte[] Render(Entities.Reports.OperationsReport report)
     {
         var csv = new StringBuilder();
         void Row(params object? [] values) => csv.AppendLine(string.Join(",", values.Select(ReportCsv.Cell)));

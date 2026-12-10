@@ -1,33 +1,34 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 using Dapper;
 using FreshCart.Common.Persistence;
-using FreshCart.Common.Shopping;
 using FreshCart.IRepository.Shopping;
 using System.Data;
 
 namespace FreshCart.Repository.Shopping;
 public sealed class AddressRepository(IUnitOfWork unitOfWork) : IAddressRepository
 {
-    public async Task<IReadOnlyList<Address>> GetAllAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Shopping.Address>> GetAllAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.ShoppingAddressGetAll, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return (await connection.QueryAsync<Address>(command)).AsList();
+            return (await connection.QueryAsync<Entities.Shopping.Address>(command)).AsList();
         }, cancellationToken);
     }
 
-    public async Task<Address?> GetByIdAsync(Guid userId, Guid addressId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Shopping.Address?> GetByIdAsync(Guid userId, Guid addressId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.ShoppingAddressGetById, parameters: new { UserId = userId, AddressId = addressId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return connection.QuerySingleOrDefaultAsync<Address>(command);
+            return connection.QuerySingleOrDefaultAsync<Entities.Shopping.Address>(command);
         }, cancellationToken);
     }
 
-    public async Task CreateAsync(Guid addressId, Guid userId, AddressRequest request, CancellationToken cancellationToken = default)
+    public async Task CreateAsync(Guid addressId, Guid userId, DTOs.Shopping.AddressInput request, CancellationToken cancellationToken = default)
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
@@ -36,7 +37,7 @@ public sealed class AddressRepository(IUnitOfWork unitOfWork) : IAddressReposito
         }, cancellationToken);
     }
 
-    public async Task UpdateAsync(Guid userId, Guid addressId, AddressRequest request, CancellationToken cancellationToken = default)
+    public async Task UpdateAsync(Guid userId, Guid addressId, DTOs.Shopping.AddressInput request, CancellationToken cancellationToken = default)
     {
         await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {

@@ -1,5 +1,5 @@
+using Entities = FreshCart.Common.Entities;
 using Dapper;
-using FreshCart.Common.Auditing;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Auditing;
 using System.Data;
@@ -16,13 +16,13 @@ public sealed class AuditLogRepository(IUnitOfWork unitOfWork) : IAuditLogReposi
         }, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<AuditLogEntry>> GetAsync(Guid? actorUserId, string? entityName, string? action, DateTime? fromDate, DateTime? toDate, int take, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Auditing.AuditLogEntry>> GetAsync(Guid? actorUserId, string? entityName, string? action, DateTime? fromDate, DateTime? toDate, int take, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.AuditingGet, parameters: new { ActorUserId = actorUserId, EntityName = string.IsNullOrWhiteSpace(entityName) ? null : entityName.Trim(), Action = string.IsNullOrWhiteSpace(action) ? null : action.Trim(), FromDate = fromDate, ToDate = toDate, Take = take }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return (await connection.QueryAsync<AuditLogEntry>(command)).AsList();
+            return (await connection.QueryAsync<Entities.Auditing.AuditLogEntry>(command)).AsList();
         }, cancellationToken);
     }
 }

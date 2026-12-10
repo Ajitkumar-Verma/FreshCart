@@ -1,4 +1,5 @@
-using FreshCart.Common.Orders;
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 
 namespace FreshCart.IService.Orders;
 public interface IRazorpayGateway
@@ -11,19 +12,19 @@ public interface IRazorpayGateway
     /// <param name="orderId">Order Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<GatewayOrderDetails> GetOrderAsync(string orderId, CancellationToken cancellationToken = default);
+    Task<DTOs.Orders.GatewayOrderDetails> GetOrderAsync(string orderId, CancellationToken cancellationToken = default);
 
     /// <summary>Finds a previously created provider order by its stable unique receipt, without creating another order.</summary>
     /// <param name="receipt">Receipt.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<GatewayOrderDetails?> FindOrderAsync(string receipt, CancellationToken cancellationToken = default);
+    Task<DTOs.Orders.GatewayOrderDetails?> FindOrderAsync(string receipt, CancellationToken cancellationToken = default);
 
     /// <summary>Returns captured payments reported by the provider for one order.</summary>
     /// <param name="orderId">Order Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<GatewayPayment>> GetCapturedPaymentsAsync(string orderId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<DTOs.Orders.GatewayPayment>> GetCapturedPaymentsAsync(string orderId, CancellationToken cancellationToken = default);
 
     /// <summary>Validates the exact raw webhook bytes against the separately configured webhook signing secret.</summary>
     /// <param name="body">Body.</param>
@@ -33,7 +34,7 @@ public interface IRazorpayGateway
 
     /// <summary>Reports whether online payment credentials and the gateway endpoint are configured without exposing credentials.</summary>
     /// <returns>The operation result.</returns>
-    PaymentAvailability GetAvailability();
+    Entities.Orders.PaymentAvailability GetAvailability();
 
     /// <summary>Creates a gateway order for the supplied total, currency, and receipt identifier.</summary>
     /// <param name="amount">Amount.</param>
@@ -41,7 +42,7 @@ public interface IRazorpayGateway
     /// <param name="receipt">Receipt.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<RazorpayOrder> CreateOrderAsync(decimal amount, string currency, string receipt, CancellationToken cancellationToken = default);
+    Task<DTOs.Orders.RazorpayOrder> CreateOrderAsync(decimal amount, string currency, string receipt, CancellationToken cancellationToken = default);
 
     /// <summary>Checks a gateway payment signature against the configured signing secret.</summary>
     /// <param name="orderId">Order Id.</param>

@@ -1,5 +1,5 @@
-using FreshCart.Common.Orders;
-using FreshCart.Common.Shopping;
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 
 namespace FreshCart.IService.Orders;
 public interface IDirectPurchaseService
@@ -8,5 +8,5 @@ public interface IDirectPurchaseService
     /// <param name="request">Request.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<CartItem> GetItemAsync(DirectPurchaseRequest request, CancellationToken cancellationToken = default);
+    Task<Entities.Shopping.CartItem> GetItemAsync(DTOs.Orders.DirectPurchaseInput request, CancellationToken cancellationToken = default);
 }

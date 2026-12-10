@@ -1,4 +1,4 @@
-using FreshCart.Common.Orders;
+using Entities = FreshCart.Common.Entities;
 
 namespace FreshCart.IRepository.Orders;
 public interface IOrderDocumentRepository
@@ -32,21 +32,21 @@ public interface IOrderDocumentRepository
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task CreateRevisionAsync(OrderDocument document, Guid revisionId, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task CreateRevisionAsync(Entities.Orders.OrderDocument document, Guid revisionId, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Updates current order totals after a customer-authorized revision.</summary>
     /// <param name="order">Order.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task ReviseTotalsAsync(OrderSummary order, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task ReviseTotalsAsync(Entities.Orders.OrderSummary order, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Replaces current fulfilment details while the original document remains archived.</summary>
     /// <param name="item">Item.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task ReviseItemAsync(OrderItemSummary item, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task ReviseItemAsync(Entities.Orders.OrderItemSummary item, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Updates an unpaid cash payment to its revised amount.</summary>
     /// <param name="orderId">Order Id.</param>
@@ -75,11 +75,11 @@ public interface IOrderDocumentRepository
     /// <param name="orderId">Order Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<OrderRecipient?> GetRecipientAsync(Guid orderId, CancellationToken cancellationToken = default);
+    Task<Entities.Orders.OrderRecipient?> GetRecipientAsync(Guid orderId, CancellationToken cancellationToken = default);
 
     /// <summary>Returns public status changes in chronological order for an order.</summary>
     /// <param name="orderId">Order Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<OrderTimelineEntry>> GetTimelineAsync(Guid orderId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Orders.OrderTimelineEntry>> GetTimelineAsync(Guid orderId, CancellationToken cancellationToken = default);
 }

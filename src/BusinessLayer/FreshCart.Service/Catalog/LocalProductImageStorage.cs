@@ -1,4 +1,4 @@
-using FreshCart.Common.Catalog;
+using DTOs = FreshCart.Common.Dto;
 using FreshCart.Common.Configuration;
 using FreshCart.Common.Exceptions;
 using FreshCart.IService.Catalog;
@@ -17,7 +17,7 @@ public sealed class LocalProductImageStorage(IWebHostEnvironment environment, IO
     };
     private readonly string root = Path.GetFullPath(Path.IsPathRooted(options.Value.Directory) ? options.Value.Directory : Path.Combine(environment.ContentRootPath, options.Value.Directory));
     private readonly long maximumBytes = Math.Clamp(options.Value.MaximumBytes, 1, 20 * 1024 * 1024);
-    public async Task<StoredProductImage> StoreAsync(Stream content, string fileName, string contentType, CancellationToken cancellationToken = default)
+    public async Task<DTOs.Catalog.StoredProductImage> StoreAsync(Stream content, string fileName, string contentType, CancellationToken cancellationToken = default)
     {
         if (!Types.TryGetValue(contentType, out var type) || content.CanSeek && (content.Length == 0 || content.Length > maximumBytes))
             throw new ValidationAppException();
@@ -53,7 +53,7 @@ public sealed class LocalProductImageStorage(IWebHostEnvironment environment, IO
             throw;
         }
 
-        return new StoredProductImage
+        return new DTOs.Catalog.StoredProductImage
         {
             Url = $"/uploads/{Path.GetFileName(path)}",
             PhysicalPath = path

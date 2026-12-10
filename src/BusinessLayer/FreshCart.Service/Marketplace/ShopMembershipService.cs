@@ -1,3 +1,5 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Marketplace;
@@ -10,24 +12,24 @@ using FreshCart.IService.Marketplace;
 namespace FreshCart.Service.Marketplace;
 public sealed class ShopMembershipService(IShopMembershipRepository memberships, IShopRepository shops, IUserRepository users, IUnitOfWork unitOfWork) : IShopMembershipService
 {
-    public async Task<IReadOnlyList<ShopMemberCandidate>> SearchCandidatesAsync(Guid shopId, string? query, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Marketplace.ShopMemberCandidate>> SearchCandidatesAsync(Guid shopId, string? query, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureCanManageAsync(shopId, actorUserId, cancellationToken);
         var value = LookupQuery.Normalize(query);
         if (value.Length == 0)
-            return Array.Empty<ShopMemberCandidate>();
+            return Array.Empty<Entities.Marketplace.ShopMemberCandidate>();
 
         return await memberships.SearchCandidatesAsync(shopId, value, LookupPolicy.ResultLimit, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<ShopMembership>> GetByShopAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Marketplace.ShopMembership>> GetByShopAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureCanManageAsync(shopId, actorUserId, cancellationToken);
 
         return await memberships.GetByShopAsync(shopId, cancellationToken);
     }
 
-    public async Task<ShopMembership> AddAsync(Guid shopId, ShopMembershipRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Marketplace.ShopMembership> AddAsync(Guid shopId, DTOs.Marketplace.ShopMembershipInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureCanManageAsync(shopId, actorUserId, cancellationToken);
         var role = NormalizeRole(request.RoleName);
@@ -36,7 +38,7 @@ public sealed class ShopMembershipService(IShopMembershipRepository memberships,
         var user = await users.GetManagedUserByIdAsync(request.UserId, cancellationToken) ?? throw new ValidationAppException();
         if (await memberships.ExistsAsync(shopId, request.UserId, cancellationToken))
             throw new ConflictAppException(AppErrorCodes.ShopMembershipExists);
-        var membership = new ShopMembership
+        var membership = new Entities.Marketplace.ShopMembership
         {
             Id = unitOfWork.CreatePrimaryKey(),
             ShopId = shopId,
@@ -45,6 +47,7 @@ public sealed class ShopMembershipService(IShopMembershipRepository memberships,
             IsActive = true
         };
         var roles = await users.GetRolesAsync(request.UserId, cancellationToken);
+
         var created = await memberships.CreateAsync(membership, actorUserId, cancellationToken);
         created.UserDisplayName = user.DisplayName;
         created.UserEmail = user.Email;
@@ -54,7 +57,7 @@ public sealed class ShopMembershipService(IShopMembershipRepository memberships,
         return created;
     }
 
-    public async Task<ShopMembership> UpdateAsync(Guid shopId, Guid membershipId, ShopMembershipRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Marketplace.ShopMembership> UpdateAsync(Guid shopId, Guid membershipId, DTOs.Marketplace.ShopMembershipInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureCanManageAsync(shopId, actorUserId, cancellationToken);
         var current = await memberships.GetByIdAsync(shopId, membershipId, cancellationToken) ?? throw new NotFoundAppException();

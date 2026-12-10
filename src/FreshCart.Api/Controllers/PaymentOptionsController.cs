@@ -1,8 +1,10 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
+using Responses = FreshCart.Common.Responses;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Localization;
-using FreshCart.Common.Orders;
 using FreshCart.IService.Orders;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,10 +14,11 @@ namespace FreshCart.Api.Controllers;
 /// <param name="gateway">Gateway.</param>
 /// <param name="localizer">Localizer.</param>
 /// <param name="logger">Logger.</param>
+/// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController]
 [Authorize]
 [Route(ApiRoutes.PaymentOptions)]
-public sealed class PaymentOptionsController(IRazorpayGateway gateway, IErrorLocalizer localizer, ILogger<PaymentOptionsController> logger) : ApiControllerBase(localizer, logger)
+public sealed class PaymentOptionsController(IRazorpayGateway gateway, IErrorLocalizer localizer, ILogger<PaymentOptionsController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Returns payment availability without exposing gateway credentials.</summary>
     /// <response code="200">Payment method availability.</response>
@@ -23,7 +26,7 @@ public sealed class PaymentOptionsController(IRazorpayGateway gateway, IErrorLoc
     /// <response code="500">Availability could not be read.</response>
     /// <returns>The operation result.</returns>
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<PaymentAvailability>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Orders.PaymentAvailabilityResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
     public IActionResult Get()
@@ -32,7 +35,7 @@ public sealed class PaymentOptionsController(IRazorpayGateway gateway, IErrorLoc
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(gateway.GetAvailability());
+            return CreateSuccessResponse(mapper.Map<DTOs.Orders.PaymentAvailability, Responses.Get.Orders.PaymentAvailabilityResponse>(mapper.Map<Entities.Orders.PaymentAvailability, DTOs.Orders.PaymentAvailability>(gateway.GetAvailability())));
         }
         catch (OperationCanceledException)
         {

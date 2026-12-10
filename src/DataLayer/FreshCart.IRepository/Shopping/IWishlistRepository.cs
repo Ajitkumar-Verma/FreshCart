@@ -1,5 +1,4 @@
-using FreshCart.Common.Shopping;
-
+using Entities = FreshCart.Common.Entities;
 namespace FreshCart.IRepository.Shopping;
 public interface IWishlistRepository
 {
@@ -18,21 +17,21 @@ public interface IWishlistRepository
     /// <param name="userId">User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<Wishlist>> GetAllAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Shopping.Wishlist>> GetAllAsync(Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>Finds one active wishlist owned by a user.</summary>
     /// <param name="userId">User Id.</param>
     /// <param name="wishlistId">Wishlist Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<Wishlist?> GetByIdAsync(Guid userId, Guid wishlistId, CancellationToken cancellationToken = default);
+    Task<Entities.Shopping.Wishlist?> GetByIdAsync(Guid userId, Guid wishlistId, CancellationToken cancellationToken = default);
 
     /// <summary>Finds a wishlist name, including soft-deleted rows, to enforce the unique owner/name key.</summary>
     /// <param name="userId">User Id.</param>
     /// <param name="name">Name.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<Wishlist?> GetByNameAsync(Guid userId, string name, CancellationToken cancellationToken = default);
+    Task<Entities.Shopping.Wishlist?> GetByNameAsync(Guid userId, string name, CancellationToken cancellationToken = default);
 
     /// <summary>Inserts one wishlist.</summary>
     /// <param name="wishlistId">Wishlist Id.</param>
@@ -61,7 +60,7 @@ public interface IWishlistRepository
     /// <param name="wishlistId">Wishlist Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<WishlistItem>> GetItemsAsync(Guid wishlistId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Shopping.WishlistItem>> GetItemsAsync(Guid wishlistId, CancellationToken cancellationToken = default);
 
     /// <summary>Finds a wishlist entry for a product, including soft-deleted entries.</summary>
     /// <param name="wishlistId">Wishlist Id.</param>

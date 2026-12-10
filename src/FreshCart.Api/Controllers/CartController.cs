@@ -1,8 +1,11 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
+using Responses = FreshCart.Common.Responses;
+using RequestModels = FreshCart.Common.Requests;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Localization;
-using FreshCart.Common.Shopping;
 using FreshCart.IService.Shopping;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,10 +16,11 @@ namespace FreshCart.Api.Controllers;
 /// <param name="carts">Carts.</param>
 /// <param name="localizer">Localizer.</param>
 /// <param name="logger">Logger.</param>
+/// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController]
 [Authorize]
 [Route(ApiRoutes.Cart)]
-public sealed class CartController(ICartService carts, IErrorLocalizer localizer, ILogger<CartController> logger) : ApiControllerBase(localizer, logger)
+public sealed class CartController(ICartService carts, IErrorLocalizer localizer, ILogger<CartController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Returns the authenticated user's cart and current item totals.</summary>
     /// <param name="cancellationToken">Cancels the cart query.</param>
@@ -25,14 +29,14 @@ public sealed class CartController(ICartService carts, IErrorLocalizer localizer
     /// <response code="500">The server could not retrieve the cart.</response>
     /// <returns>The operation result.</returns>
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<Cart>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Shopping.CartResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Get(CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await carts.GetAsync(GetActorId(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<DTOs.Shopping.Cart, Responses.Get.Shopping.CartResponse>(mapper.Map<Entities.Shopping.Cart, DTOs.Shopping.Cart>(await carts.GetAsync(GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -59,16 +63,18 @@ public sealed class CartController(ICartService carts, IErrorLocalizer localizer
     /// <response code="500">The server could not update the cart.</response>
     /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.CartItemByVariant)]
-    [ProducesResponseType(typeof(ApiResponse<Cart>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Shopping.CartResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> AddItem([FromRoute] Guid productVariantId, [FromBody] CartItemRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> AddItem([FromRoute] Guid productVariantId, [FromBody] RequestModels.Post.Shopping.AddItemCartItemRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await carts.AddItemAsync(GetActorId(), productVariantId, request, cancellationToken));
+            var requestDto = mapper.Map<RequestModels.Post.Shopping.AddItemCartItemRequest, DTOs.Shopping.CartItemInput>(request);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Shopping.Cart, Responses.Get.Shopping.CartResponse>(mapper.Map<Entities.Shopping.Cart, DTOs.Shopping.Cart>(await carts.AddItemAsync(GetActorId(), productVariantId, requestDto, cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -95,16 +101,18 @@ public sealed class CartController(ICartService carts, IErrorLocalizer localizer
     /// <response code="500">The server could not update the cart.</response>
     /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.CartItemByVariant)]
-    [ProducesResponseType(typeof(ApiResponse<Cart>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Shopping.CartResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> UpdateItem([FromRoute] Guid productVariantId, [FromBody] CartItemRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateItem([FromRoute] Guid productVariantId, [FromBody] RequestModels.Put.Shopping.UpdateItemCartItemRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await carts.UpdateItemAsync(GetActorId(), productVariantId, request, cancellationToken));
+            var requestDto = mapper.Map<RequestModels.Put.Shopping.UpdateItemCartItemRequest, DTOs.Shopping.CartItemInput>(request);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Shopping.Cart, Responses.Get.Shopping.CartResponse>(mapper.Map<Entities.Shopping.Cart, DTOs.Shopping.Cart>(await carts.UpdateItemAsync(GetActorId(), productVariantId, requestDto, cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -129,7 +137,7 @@ public sealed class CartController(ICartService carts, IErrorLocalizer localizer
     /// <response code="500">The server could not update the cart.</response>
     /// <returns>The operation result.</returns>
     [HttpDelete(ApiRoutes.CartItemByVariant)]
-    [ProducesResponseType(typeof(ApiResponse<Cart>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Shopping.CartResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
@@ -137,7 +145,7 @@ public sealed class CartController(ICartService carts, IErrorLocalizer localizer
     {
         try
         {
-            return CreateSuccessResponse(await carts.RemoveItemAsync(GetActorId(), productVariantId, cancellationToken));
+            return CreateSuccessResponse(mapper.Map<DTOs.Shopping.Cart, Responses.Get.Shopping.CartResponse>(mapper.Map<Entities.Shopping.Cart, DTOs.Shopping.Cart>(await carts.RemoveItemAsync(GetActorId(), productVariantId, cancellationToken))));
         }
         catch (OperationCanceledException)
         {

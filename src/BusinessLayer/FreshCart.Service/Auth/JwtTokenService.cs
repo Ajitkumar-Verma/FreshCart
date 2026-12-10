@@ -1,3 +1,5 @@
+using Responses = FreshCart.Common.Responses;
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Auth;
 using FreshCart.Common.Configuration;
 using FreshCart.Common.Constants;
@@ -12,7 +14,7 @@ using System.Security.Cryptography;
 namespace FreshCart.Service.Auth;
 public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenService
 {
-    public AuthResponse CreateToken(UserAccount user, IReadOnlyList<string> roles, Guid sessionId)
+    public Responses.Get.Auth.AuthResponse CreateToken(Entities.Auth.UserAccount user, IReadOnlyList<string> roles, Guid sessionId)
     {
         var settings = options.Value;
         var signingKey = Encoding.UTF8.GetBytes(settings.SigningKey);
@@ -29,7 +31,7 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
         claims.AddRange(roles.Select(role => new Claim(TokenClaimNames.Role, role)));
         var token = new JwtSecurityToken(settings.Issuer, settings.Audience, claims, expires: expires, signingCredentials: new SigningCredentials(new SymmetricSecurityKey(signingKey), SecurityAlgorithms.HmacSha256));
 
-        return new AuthResponse
+        return new Responses.Get.Auth.AuthResponse
         {
             UserId = user.Id,
             Email = user.Email,

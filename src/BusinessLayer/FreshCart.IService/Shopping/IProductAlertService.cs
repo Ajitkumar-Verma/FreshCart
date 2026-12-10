@@ -1,5 +1,5 @@
-using FreshCart.Common.Shopping;
-
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 namespace FreshCart.IService.Shopping;
 public interface IProductAlertService
 {
@@ -7,7 +7,7 @@ public interface IProductAlertService
     /// <param name="userId">User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<ProductAlert>> GetMineAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Shopping.ProductAlert>> GetMineAsync(Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>Opts in to an active public pack, or removes a preference when both flags are false.</summary>
     /// <param name="userId">User Id.</param>
@@ -15,7 +15,7 @@ public interface IProductAlertService
     /// <param name="request">Request.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task SetAsync(Guid userId, Guid variantId, ProductAlertRequest request, CancellationToken cancellationToken = default);
+    Task SetAsync(Guid userId, Guid variantId, DTOs.Shopping.ProductAlertInput request, CancellationToken cancellationToken = default);
 
     /// <summary>Removes one owned subscription, including one for an unavailable pack.</summary>
     /// <param name="userId">User Id.</param>

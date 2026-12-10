@@ -1,5 +1,5 @@
+using Entities = FreshCart.Common.Entities;
 using Dapper;
-using FreshCart.Common.Inventory;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Inventory;
 using System.Data;
@@ -17,53 +17,53 @@ public sealed class InventoryRepository(IUnitOfWork unitOfWork) : IInventoryRepo
         }, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<InventoryItem>> GetByShopAsync(Guid shopId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Inventory.InventoryItem>> GetByShopAsync(Guid shopId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.InventoryGetByShop, parameters: new { ShopId = shopId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return (await connection.QueryAsync<InventoryItem>(command)).AsList();
+            return (await connection.QueryAsync<Entities.Inventory.InventoryItem>(command)).AsList();
         }, cancellationToken);
     }
 
-    public async Task<InventoryItem?> GetByIdAsync(Guid inventoryId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Inventory.InventoryItem?> GetByIdAsync(Guid inventoryId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.InventoryGetById, parameters: new { InventoryId = inventoryId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return connection.QuerySingleOrDefaultAsync<InventoryItem>(command);
+            return connection.QuerySingleOrDefaultAsync<Entities.Inventory.InventoryItem>(command);
         }, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<InventoryItem>> GetLowStockByShopAsync(Guid shopId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Inventory.InventoryItem>> GetLowStockByShopAsync(Guid shopId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.InventoryGetLowStockByShop, parameters: new { ShopId = shopId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return (await connection.QueryAsync<InventoryItem>(command)).AsList();
+            return (await connection.QueryAsync<Entities.Inventory.InventoryItem>(command)).AsList();
         }, cancellationToken);
     }
 
-    public async Task<InventoryItem?> GetByBranchAndVariantAsync(Guid branchId, Guid productVariantId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Inventory.InventoryItem?> GetByBranchAndVariantAsync(Guid branchId, Guid productVariantId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.InventoryGetByBranchAndVariant, parameters: new { ShopBranchId = branchId, ProductVariantId = productVariantId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return connection.QuerySingleOrDefaultAsync<InventoryItem>(command);
+            return connection.QuerySingleOrDefaultAsync<Entities.Inventory.InventoryItem>(command);
         }, cancellationToken);
     }
 
-    public async Task<InventoryItem> CreateAsync(Guid id, Guid branchId, Guid productVariantId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Inventory.InventoryItem> CreateAsync(Guid id, Guid branchId, Guid productVariantId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.InventoryCreate, parameters: new { Id = id, ShopBranchId = branchId, ProductVariantId = productVariantId, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return connection.QuerySingleAsync<InventoryItem>(command);
+            return connection.QuerySingleAsync<Entities.Inventory.InventoryItem>(command);
         }, cancellationToken);
     }
 

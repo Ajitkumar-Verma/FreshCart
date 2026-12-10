@@ -1,5 +1,4 @@
-using FreshCart.Common.Reports;
-
+using Entities = FreshCart.Common.Entities;
 namespace FreshCart.IService.Reports;
 public interface IReportService
 {
@@ -22,7 +21,7 @@ public interface IReportService
     /// <param name="toDate">To Date.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<OperationsReport> GetOperationsAsync(Guid? shopId, Guid actorUserId, bool isPlatformAdmin, DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default);
+    Task<Entities.Reports.OperationsReport> GetOperationsAsync(Guid? shopId, Guid actorUserId, bool isPlatformAdmin, DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default);
 
     /// <summary>Rechecks scope, generates formula-safe CSV and audits the export before returning its bytes.</summary>
     /// <param name="shopId">Shop Id.</param>
@@ -39,7 +38,7 @@ public interface IReportService
     /// <param name="toDate">To Date.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<SalesSummary> GetPlatformSalesAsync(DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default);
+    Task<Entities.Reports.SalesSummary> GetPlatformSalesAsync(DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default);
 
     /// <summary>Checks shop access and returns its sales totals for the date range.</summary>
     /// <param name="shopId">Shop Id.</param>
@@ -48,7 +47,7 @@ public interface IReportService
     /// <param name="toDate">To Date.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<SalesSummary> GetShopSalesAsync(Guid shopId, Guid actorUserId, DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default);
+    Task<Entities.Reports.SalesSummary> GetShopSalesAsync(Guid shopId, Guid actorUserId, DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default);
 
     /// <summary>Checks shop access and returns popular products within the requested limit.</summary>
     /// <param name="shopId">Shop Id.</param>
@@ -58,5 +57,5 @@ public interface IReportService
     /// <param name="take">Take.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<PopularProductReportItem>> GetPopularProductsAsync(Guid shopId, Guid actorUserId, DateTime fromDate, DateTime toDate, int take, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Reports.PopularProductReportItem>> GetPopularProductsAsync(Guid shopId, Guid actorUserId, DateTime fromDate, DateTime toDate, int take, CancellationToken cancellationToken = default);
 }

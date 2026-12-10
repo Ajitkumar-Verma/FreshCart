@@ -1,3 +1,4 @@
+using Entities = FreshCart.Common.Entities;
 using System.Globalization;
 using FreshCart.Common.Auth;
 using FreshCart.Common.Configuration;
@@ -11,7 +12,7 @@ using Microsoft.Extensions.Options;
 namespace FreshCart.Service.Notifications;
 public sealed class AccountEmailService(IEmailSender sender, IAccountSecurityService security, IOptions<SmtpOptions> smtp, IOptions<EmailVerificationOptions> verification, IOptions<PasswordRecoveryOptions> recovery, IErrorLocalizer localizer, ILogger<AccountEmailService> logger) : IAccountEmailService
 {
-    public async Task SendWelcomeAsync(UserAccount account, CancellationToken cancellationToken = default)
+    public async Task SendWelcomeAsync(Entities.Auth.UserAccount account, CancellationToken cancellationToken = default)
     {
         if (!IsConfigured())
             return;
@@ -28,7 +29,7 @@ public sealed class AccountEmailService(IEmailSender sender, IAccountSecuritySer
         }
     }
 
-    public Task SendPasswordChangedAsync(UserAccount account, CancellationToken cancellationToken = default)
+    public Task SendPasswordChangedAsync(Entities.Auth.UserAccount account, CancellationToken cancellationToken = default)
     {
         return TrySendAsync(account, AccountEmailMessages.PasswordChangedTitle, AccountEmailMessages.PasswordChangedBody, recovery.Value.Language, cancellationToken);
     }
@@ -38,7 +39,7 @@ public sealed class AccountEmailService(IEmailSender sender, IAccountSecuritySer
         return !string.IsNullOrWhiteSpace(smtp.Value.Host) && !string.IsNullOrWhiteSpace(smtp.Value.FromAddress);
     }
 
-    private async Task TrySendAsync(UserAccount account, string titleKey, string bodyKey, string language, CancellationToken cancellationToken)
+    private async Task TrySendAsync(Entities.Auth.UserAccount account, string titleKey, string bodyKey, string language, CancellationToken cancellationToken)
     {
         if (!IsConfigured())
             return;

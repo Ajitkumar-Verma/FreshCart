@@ -1,8 +1,11 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
+using Responses = FreshCart.Common.Responses;
+using RequestModels = FreshCart.Common.Requests;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Localization;
-using FreshCart.Common.Reviews;
 using FreshCart.IService.Reviews;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,9 +16,10 @@ namespace FreshCart.Api.Controllers;
 /// <param name="reviews">Reviews.</param>
 /// <param name="localizer">Localizer.</param>
 /// <param name="logger">Logger.</param>
+/// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController]
 [Route(ApiRoutes.ProductReviews)]
-public sealed class ReviewsController(IReviewService reviews, IErrorLocalizer localizer, ILogger<ReviewsController> logger) : ApiControllerBase(localizer, logger)
+public sealed class ReviewsController(IReviewService reviews, IErrorLocalizer localizer, ILogger<ReviewsController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists public reviews for a product.</summary>
     /// <param name="productId">Product GUID.</param>
@@ -25,13 +29,13 @@ public sealed class ReviewsController(IReviewService reviews, IErrorLocalizer lo
     /// <returns>The operation result.</returns>
     [HttpGet]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ProductReview>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Reviews.ProductReviewResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetByProduct([FromRoute] Guid productId, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await reviews.GetByProductAsync(productId, cancellationToken));
+            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Reviews.ProductReview>, IReadOnlyList<Responses.Get.Reviews.ProductReviewResponse>>(mapper.Map<IReadOnlyList<Entities.Reviews.ProductReview>, IReadOnlyList<DTOs.Reviews.ProductReview>>(await reviews.GetByProductAsync(productId, cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -60,16 +64,18 @@ public sealed class ReviewsController(IReviewService reviews, IErrorLocalizer lo
     /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.ProductReviewByOrderItem)]
     [Authorize]
-    [ProducesResponseType(typeof(ApiResponse<ProductReview>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Reviews.ProductReviewResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Submit([FromRoute] Guid productId, [FromRoute] Guid orderItemId, [FromBody] ProductReviewRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Submit([FromRoute] Guid productId, [FromRoute] Guid orderItemId, [FromBody] RequestModels.Put.Reviews.SubmitProductReviewRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await reviews.SubmitAsync(productId, orderItemId, request, GetActorId(), cancellationToken));
+            var requestDto = mapper.Map<RequestModels.Put.Reviews.SubmitProductReviewRequest, DTOs.Reviews.ProductReviewInput>(request);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Reviews.ProductReview, Responses.Get.Reviews.ProductReviewResponse>(mapper.Map<Entities.Reviews.ProductReview, DTOs.Reviews.ProductReview>(await reviews.SubmitAsync(productId, orderItemId, requestDto, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -99,17 +105,19 @@ public sealed class ReviewsController(IReviewService reviews, IErrorLocalizer lo
     /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.ProductReviewReport)]
     [Authorize]
-    [ProducesResponseType(typeof(ApiResponse<ProductReviewReport>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Reviews.ProductReviewReportResponse>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Report([FromRoute] Guid productId, [FromRoute] Guid reviewId, [FromBody] ReviewReportRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Report([FromRoute] Guid productId, [FromRoute] Guid reviewId, [FromBody] RequestModels.Post.Reviews.ReportReviewReportRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await reviews.ReportAsync(productId, reviewId, request, GetActorId(), cancellationToken), StatusCodes.Status201Created);
+            var requestDto = mapper.Map<RequestModels.Post.Reviews.ReportReviewReportRequest, DTOs.Reviews.ReviewReportInput>(request);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Reviews.ProductReviewReport, Responses.Get.Reviews.ProductReviewReportResponse>(mapper.Map<Entities.Reviews.ProductReviewReport, DTOs.Reviews.ProductReviewReport>(await reviews.ReportAsync(productId, reviewId, requestDto, GetActorId(), cancellationToken))), StatusCodes.Status201Created);
         }
         catch (OperationCanceledException)
         {
@@ -137,7 +145,7 @@ public sealed class ReviewsController(IReviewService reviews, IErrorLocalizer lo
     /// <returns>The operation result.</returns>
     [HttpPatch(ApiRoutes.ReviewModeration)]
     [Authorize(Roles = AppRoles.PlatformAdmin)]
-    [ProducesResponseType(typeof(ApiResponse<ProductReview>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Reviews.ProductReviewResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
@@ -146,7 +154,7 @@ public sealed class ReviewsController(IReviewService reviews, IErrorLocalizer lo
     {
         try
         {
-            return CreateSuccessResponse(await reviews.SetPublishedAsync(reviewId, isPublished, GetActorId(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<DTOs.Reviews.ProductReview, Responses.Get.Reviews.ProductReviewResponse>(mapper.Map<Entities.Reviews.ProductReview, DTOs.Reviews.ProductReview>(await reviews.SetPublishedAsync(reviewId, isPublished, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {

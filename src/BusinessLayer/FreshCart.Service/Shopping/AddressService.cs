@@ -1,23 +1,24 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Persistence;
-using FreshCart.Common.Shopping;
 using FreshCart.IRepository.Shopping;
 using FreshCart.IService.Shopping;
 
 namespace FreshCart.Service.Shopping;
 public sealed class AddressService(IAddressRepository addresses, IUnitOfWork unitOfWork) : IAddressService
 {
-    public async Task<IReadOnlyList<Address>> GetAllAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Shopping.Address>> GetAllAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         return await addresses.GetAllAsync(userId, cancellationToken);
     }
 
-    public async Task<Address> GetByIdAsync(Guid userId, Guid addressId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Shopping.Address> GetByIdAsync(Guid userId, Guid addressId, CancellationToken cancellationToken = default)
     {
         return await addresses.GetByIdAsync(userId, addressId, cancellationToken) ?? throw new NotFoundAppException();
     }
 
-    public async Task<Address> CreateAsync(Guid userId, AddressRequest request, CancellationToken cancellationToken = default)
+    public async Task<Entities.Shopping.Address> CreateAsync(Guid userId, DTOs.Shopping.AddressInput request, CancellationToken cancellationToken = default)
     {
         var existing = await addresses.GetAllAsync(userId, cancellationToken);
         var addressId = unitOfWork.CreatePrimaryKey();
@@ -47,7 +48,7 @@ public sealed class AddressService(IAddressRepository addresses, IUnitOfWork uni
         }
     }
 
-    public async Task<Address> UpdateAsync(Guid userId, Guid addressId, AddressRequest request, CancellationToken cancellationToken = default)
+    public async Task<Entities.Shopping.Address> UpdateAsync(Guid userId, Guid addressId, DTOs.Shopping.AddressInput request, CancellationToken cancellationToken = default)
     {
         var existing = await GetByIdAsync(userId, addressId, cancellationToken);
         request.Label = request.Label.Trim();
@@ -100,7 +101,7 @@ public sealed class AddressService(IAddressRepository addresses, IUnitOfWork uni
         }
     }
 
-    public async Task<Address> SetDefaultAsync(Guid userId, Guid addressId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Shopping.Address> SetDefaultAsync(Guid userId, Guid addressId, CancellationToken cancellationToken = default)
     {
         if (!await addresses.SetDefaultAsync(userId, addressId, cancellationToken))
             throw new NotFoundAppException();

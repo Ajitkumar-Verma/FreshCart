@@ -1,6 +1,6 @@
+using Entities = FreshCart.Common.Entities;
 using Dapper;
 using FreshCart.Common.Constants;
-using FreshCart.Common.Orders;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Orders;
 using System.Data;
@@ -8,33 +8,33 @@ using System.Data;
 namespace FreshCart.Repository.Orders;
 public sealed class RefundRepository(IUnitOfWork unitOfWork) : IRefundRepository
 {
-    public async Task<IReadOnlyList<RefundRecord>> GetByOrderAsync(Guid orderId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Orders.RefundRecord>> GetByOrderAsync(Guid orderId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.RefundsGetByOrder, parameters: new { OrderId = orderId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return (await connection.QueryAsync<RefundRecord>(command)).AsList();
+            return (await connection.QueryAsync<Entities.Orders.RefundRecord>(command)).AsList();
         }, cancellationToken);
     }
 
-    public async Task<RefundRecord?> GetByIdAsync(Guid refundId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.RefundRecord?> GetByIdAsync(Guid refundId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.RefundsGetById, parameters: new { RefundId = refundId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return connection.QuerySingleOrDefaultAsync<RefundRecord>(command);
+            return connection.QuerySingleOrDefaultAsync<Entities.Orders.RefundRecord>(command);
         }, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<RefundRecord>> GetPendingAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Orders.RefundRecord>> GetPendingAsync(CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.RefundsGetPending, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return (await connection.QueryAsync<RefundRecord>(command)).AsList();
+            return (await connection.QueryAsync<Entities.Orders.RefundRecord>(command)).AsList();
         }, cancellationToken);
     }
 
@@ -58,23 +58,23 @@ public sealed class RefundRepository(IUnitOfWork unitOfWork) : IRefundRepository
         }, cancellationToken);
     }
 
-    public async Task<RefundRecord> CreateAsync(RefundRecord refund, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.RefundRecord> CreateAsync(Entities.Orders.RefundRecord refund, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.RefundsCreate, parameters: new { refund.Id, refund.PaymentId, refund.Amount, refund.Reason, refund.SourceKind, refund.Status, PendingStatus = RefundStatuses.Pending, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return connection.QuerySingleAsync<RefundRecord>(command);
+            return connection.QuerySingleAsync<Entities.Orders.RefundRecord>(command);
         }, cancellationToken);
     }
 
-    public async Task<RefundRecord?> SettleAsync(Guid refundId, byte status, string? gatewayReference, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.RefundRecord?> SettleAsync(Guid refundId, byte status, string? gatewayReference, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.RefundsSettle, parameters: new { RefundId = refundId, Status = status, PendingStatus = RefundStatuses.Pending, GatewayReference = gatewayReference, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return connection.QuerySingleOrDefaultAsync<RefundRecord>(command);
+            return connection.QuerySingleOrDefaultAsync<Entities.Orders.RefundRecord>(command);
         }, cancellationToken);
     }
 }

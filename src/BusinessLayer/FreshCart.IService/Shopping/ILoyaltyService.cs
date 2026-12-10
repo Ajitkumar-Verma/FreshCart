@@ -1,5 +1,5 @@
-using FreshCart.Common.Shopping;
-
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 namespace FreshCart.IService.Shopping;
 public interface ILoyaltyService
 {
@@ -7,7 +7,7 @@ public interface ILoyaltyService
     /// <param name="userId">User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<LoyaltyWallet> GetWalletAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<Entities.Shopping.LoyaltyWallet> GetWalletAsync(Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>Reads currently spendable points, preserving the caller's transaction locks.</summary>
     /// <param name="userId">User Id.</param>
@@ -26,7 +26,7 @@ public interface ILoyaltyService
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<LoyaltyShopSettings> GetShopAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Shopping.LoyaltyShopSettings> GetShopAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Saves owner/manager-authorized shop participation with an audit entry.</summary>
     /// <param name="shopId">Shop Id.</param>
@@ -34,7 +34,7 @@ public interface ILoyaltyService
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task SetShopAsync(Guid shopId, LoyaltyParticipationRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task SetShopAsync(Guid shopId, DTOs.Shopping.LoyaltyParticipationInput request, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Records eligible new-order tracking and a checked debit inside the checkout transaction.</summary>
     /// <param name="userId">User Id.</param>

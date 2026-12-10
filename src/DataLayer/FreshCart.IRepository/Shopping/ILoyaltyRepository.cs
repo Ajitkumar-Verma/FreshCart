@@ -1,5 +1,4 @@
-using FreshCart.Common.Entities.Shopping;
-using FreshCart.Common.Shopping;
+using Entities = FreshCart.Common.Entities;
 
 namespace FreshCart.IRepository.Shopping;
 public interface ILoyaltyRepository
@@ -14,14 +13,14 @@ public interface ILoyaltyRepository
     /// <param name="userId">User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<LoyaltyLedgerEntity>> GetLedgerAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Shopping.LoyaltyLedger>> GetLedgerAsync(Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>Appends one immutable points movement with its source order.</summary>
     /// <param name="entry">Entry.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task AppendAsync(LoyaltyLedgerEntity entry, Guid? actorUserId, CancellationToken cancellationToken = default);
+    Task AppendAsync(Entities.Shopping.LoyaltyLedger entry, Guid? actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Registers a newly created order for reward reconciliation.</summary>
     /// <param name="id">Id.</param>
@@ -34,7 +33,7 @@ public interface ILoyaltyRepository
     /// <param name="orderId">Order Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<LoyaltyOrderState?> GetOrderStateAsync(Guid orderId, CancellationToken cancellationToken = default);
+    Task<Entities.Shopping.LoyaltyOrderState?> GetOrderStateAsync(Guid orderId, CancellationToken cancellationToken = default);
 
     /// <summary>Returns at most 100 due order references, optionally scoped to their owner.</summary>
     /// <param name="now">Now.</param>
@@ -54,7 +53,7 @@ public interface ILoyaltyRepository
     /// <param name="shopId">Shop Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<LoyaltyShopSettings?> GetShopAsync(Guid shopId, CancellationToken cancellationToken = default);
+    Task<Entities.Shopping.LoyaltyShopSettings?> GetShopAsync(Guid shopId, CancellationToken cancellationToken = default);
 
     /// <summary>Creates a shop's participation preference with its actor.</summary>
     /// <param name="id">Id.</param>

@@ -1,4 +1,4 @@
-using FreshCart.Common.Orders;
+using Entities = FreshCart.Common.Entities;
 
 namespace FreshCart.IService.Orders;
 public interface ICheckoutAttemptService
@@ -9,7 +9,7 @@ public interface ICheckoutAttemptService
     /// <param name="requestHash">Request Hash.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<CheckoutAttempt?> GetAsync(Guid userId, Guid requestId, string requestHash, CancellationToken cancellationToken = default);
+    Task<Entities.Orders.CheckoutAttempt?> GetAsync(Guid userId, Guid requestId, string requestHash, CancellationToken cancellationToken = default);
 
     /// <summary>Durably claims one owned checkout identity, preserving its original quote and provider receipt across retries.</summary>
     /// <param name="userId">User Id.</param>
@@ -20,13 +20,13 @@ public interface ICheckoutAttemptService
     /// <param name="method">Method.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<CheckoutAttempt> ClaimAsync(Guid userId, Guid requestId, string requestHash, string snapshotHash, CheckoutQuote quote, byte method, CancellationToken cancellationToken = default);
+    Task<Entities.Orders.CheckoutAttempt> ClaimAsync(Guid userId, Guid requestId, string requestHash, string snapshotHash, Entities.Orders.CheckoutQuote quote, byte method, CancellationToken cancellationToken = default);
 
     /// <summary>Locks and verifies lease ownership inside the caller's order transaction.</summary>
     /// <param name="attempt">Attempt.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task EnsureLeaseAsync(CheckoutAttempt attempt, CancellationToken cancellationToken = default);
+    Task EnsureLeaseAsync(Entities.Orders.CheckoutAttempt attempt, CancellationToken cancellationToken = default);
 
     /// <summary>Records the outcome for the matching lease in the caller's transaction or after rollback.</summary>
     /// <param name="attempt">Attempt.</param>
@@ -34,5 +34,5 @@ public interface ICheckoutAttemptService
     /// <param name="gatewayOrderId">Gateway Order Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task SetStateAsync(CheckoutAttempt attempt, byte state, string? gatewayOrderId, CancellationToken cancellationToken = default);
+    Task SetStateAsync(Entities.Orders.CheckoutAttempt attempt, byte state, string? gatewayOrderId, CancellationToken cancellationToken = default);
 }

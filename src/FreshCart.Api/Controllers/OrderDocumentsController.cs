@@ -1,8 +1,10 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
+using Responses = FreshCart.Common.Responses;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Localization;
-using FreshCart.Common.Orders;
 using FreshCart.IService.Orders;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,10 +15,11 @@ namespace FreshCart.Api.Controllers;
 /// <param name="documents">Documents.</param>
 /// <param name="localizer">Localizer.</param>
 /// <param name="logger">Logger.</param>
+/// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController]
 [Authorize]
 [Route(ApiRoutes.Orders)]
-public sealed class OrderDocumentsController(IOrderDocumentService documents, IErrorLocalizer localizer, ILogger<OrderDocumentsController> logger) : ApiControllerBase(localizer, logger)
+public sealed class OrderDocumentsController(IOrderDocumentService documents, IErrorLocalizer localizer, ILogger<OrderDocumentsController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Gets immutable checkout details and current payment and shipment status.</summary>
     /// <param name="orderId">Order identifier.</param>
@@ -27,7 +30,7 @@ public sealed class OrderDocumentsController(IOrderDocumentService documents, IE
     /// <response code="500">The document could not be loaded.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.OrderInvoice)]
-    [ProducesResponseType(typeof(ApiResponse<OrderDocument>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Orders.OrderDocumentResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
@@ -37,7 +40,7 @@ public sealed class OrderDocumentsController(IOrderDocumentService documents, IE
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(await documents.GetAsync(orderId, ActorId(), User.IsInRole(AppRoles.PlatformAdmin), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<DTOs.Orders.OrderDocument, Responses.Get.Orders.OrderDocumentResponse>(mapper.Map<Entities.Orders.OrderDocument, DTOs.Orders.OrderDocument>(await documents.GetAsync(orderId, ActorId(), User.IsInRole(AppRoles.PlatformAdmin), cancellationToken))));
         }
         catch (OperationCanceledException)
         {

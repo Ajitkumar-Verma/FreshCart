@@ -1,3 +1,4 @@
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Auth;
 
 namespace FreshCart.IService.Notifications;
@@ -7,11 +8,11 @@ public interface IAccountEmailService
     /// <param name="account">Account.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task SendWelcomeAsync(UserAccount account, CancellationToken cancellationToken = default);
+    Task SendWelcomeAsync(Entities.Auth.UserAccount account, CancellationToken cancellationToken = default);
 
     /// <summary>Attempts a security confirmation after a committed password reset or change without exposing credentials or undoing the update.</summary>
     /// <param name="account">Account.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task SendPasswordChangedAsync(UserAccount account, CancellationToken cancellationToken = default);
+    Task SendPasswordChangedAsync(Entities.Auth.UserAccount account, CancellationToken cancellationToken = default);
 }

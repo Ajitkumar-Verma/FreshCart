@@ -1,7 +1,7 @@
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Configuration;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
-using FreshCart.Common.Operations;
 using FreshCart.IRepository.Marketplace;
 using FreshCart.IRepository.Operations;
 using FreshCart.IService.Operations;
@@ -27,11 +27,11 @@ public sealed class ReadinessService(IReadinessRepository readiness, IShopReposi
         }
     }
 
-    public async Task<ReadinessReport> GetAsync(Guid? shopId, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default)
+    public async Task<Entities.Operations.ReadinessReport> GetAsync(Guid? shopId, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default)
     {
         if (!isPlatformAdmin && (!shopId.HasValue || !await shops.CanManageMembershipsAsync(shopId.Value, actorUserId, cancellationToken)))
             throw new ForbiddenAppException();
-        var checks = new List<ReadinessCheck>();
+        var checks = new List<Entities.Operations.ReadinessCheck>();
         var database = false;
         var schema = false;
         try
@@ -48,25 +48,25 @@ public sealed class ReadinessService(IReadinessRepository readiness, IShopReposi
         { /* Report unavailable infrastructure without disclosing connection details. */
         }
 
-        checks.Add(new ReadinessCheck { Key = ReadinessKeys.Database, Ready = database, Required = true });
-        checks.Add(new ReadinessCheck { Key = ReadinessKeys.Schema, Ready = schema, Required = true });
-        checks.Add(new ReadinessCheck { Key = ReadinessKeys.OnlinePayment, Ready = gateway.GetAvailability().RazorpayAvailable });
-        checks.Add(new ReadinessCheck { Key = ReadinessKeys.Webhook, Ready = !string.IsNullOrWhiteSpace(razorpay.Value.WebhookSecret) });
-        checks.Add(new ReadinessCheck { Key = ReadinessKeys.Email, Ready = !string.IsNullOrWhiteSpace(smtp.Value.Host) && !string.IsNullOrWhiteSpace(smtp.Value.FromAddress) });
-        checks.Add(new ReadinessCheck { Key = ReadinessKeys.PasswordRecovery, Ready = !string.IsNullOrWhiteSpace(recovery.Value.ResetUrl) });
-        checks.Add(new ReadinessCheck { Key = ReadinessKeys.KeyStorage, Ready = !string.IsNullOrWhiteSpace(keys.Value.KeyDirectory) });
-        checks.Add(new ReadinessCheck { Key = ReadinessKeys.EmailVerification, Ready = !string.IsNullOrWhiteSpace(verification.Value.VerifyUrl) });
+        checks.Add(new Entities.Operations.ReadinessCheck { Key = ReadinessKeys.Database, Ready = database, Required = true });
+        checks.Add(new Entities.Operations.ReadinessCheck { Key = ReadinessKeys.Schema, Ready = schema, Required = true });
+        checks.Add(new Entities.Operations.ReadinessCheck { Key = ReadinessKeys.OnlinePayment, Ready = gateway.GetAvailability().RazorpayAvailable });
+        checks.Add(new Entities.Operations.ReadinessCheck { Key = ReadinessKeys.Webhook, Ready = !string.IsNullOrWhiteSpace(razorpay.Value.WebhookSecret) });
+        checks.Add(new Entities.Operations.ReadinessCheck { Key = ReadinessKeys.Email, Ready = !string.IsNullOrWhiteSpace(smtp.Value.Host) && !string.IsNullOrWhiteSpace(smtp.Value.FromAddress) });
+        checks.Add(new Entities.Operations.ReadinessCheck { Key = ReadinessKeys.PasswordRecovery, Ready = !string.IsNullOrWhiteSpace(recovery.Value.ResetUrl) });
+        checks.Add(new Entities.Operations.ReadinessCheck { Key = ReadinessKeys.KeyStorage, Ready = !string.IsNullOrWhiteSpace(keys.Value.KeyDirectory) });
+        checks.Add(new Entities.Operations.ReadinessCheck { Key = ReadinessKeys.EmailVerification, Ready = !string.IsNullOrWhiteSpace(verification.Value.VerifyUrl) });
         if (isPlatformAdmin && database && schema)
-            checks.Add(new ReadinessCheck { Key = ReadinessKeys.IdentityIndexes, Ready = await readiness.AreIdentityIndexesReadyAsync(cancellationToken) });
+            checks.Add(new Entities.Operations.ReadinessCheck { Key = ReadinessKeys.IdentityIndexes, Ready = await readiness.AreIdentityIndexesReadyAsync(cancellationToken) });
         if (shopId.HasValue && database && schema)
         {
             if (!await shops.CanManageMembershipsAsync(shopId.Value, actorUserId, cancellationToken))
                 throw new ForbiddenAppException();
             var shop = await readiness.GetShopAsync(shopId.Value, cancellationToken);
-            checks.AddRange(new[] { new ReadinessCheck { Key = ReadinessKeys.ShopApproval, Ready = shop.Approved, Required = true }, new ReadinessCheck { Key = ReadinessKeys.Branch, Ready = shop.HasBranch, Required = true }, new ReadinessCheck { Key = ReadinessKeys.Catalog, Ready = shop.HasCatalog, Required = true }, new ReadinessCheck { Key = ReadinessKeys.Inventory, Ready = shop.HasStock, Required = true }, new ReadinessCheck { Key = ReadinessKeys.Delivery, Ready = shop.HasDelivery, Required = true }, new ReadinessCheck { Key = ReadinessKeys.Tax, Ready = shop.HasTaxSettings, Required = true } });
+            checks.AddRange(new[] { new Entities.Operations.ReadinessCheck { Key = ReadinessKeys.ShopApproval, Ready = shop.Approved, Required = true }, new Entities.Operations.ReadinessCheck { Key = ReadinessKeys.Branch, Ready = shop.HasBranch, Required = true }, new Entities.Operations.ReadinessCheck { Key = ReadinessKeys.Catalog, Ready = shop.HasCatalog, Required = true }, new Entities.Operations.ReadinessCheck { Key = ReadinessKeys.Inventory, Ready = shop.HasStock, Required = true }, new Entities.Operations.ReadinessCheck { Key = ReadinessKeys.Delivery, Ready = shop.HasDelivery, Required = true }, new Entities.Operations.ReadinessCheck { Key = ReadinessKeys.Tax, Ready = shop.HasTaxSettings, Required = true } });
         }
 
-        return new ReadinessReport
+        return new Entities.Operations.ReadinessReport
         {
             Ready = checks.Where(check => check.Required).All(check => check.Ready),
             RuntimeVersion = Environment.Version.ToString(),

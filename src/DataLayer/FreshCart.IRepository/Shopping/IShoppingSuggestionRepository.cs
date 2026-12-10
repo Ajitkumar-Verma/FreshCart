@@ -1,5 +1,4 @@
-using FreshCart.Common.Catalog;
-using FreshCart.Common.Shopping;
+using Entities = FreshCart.Common.Entities;
 
 namespace FreshCart.IRepository.Shopping;
 public interface IShoppingSuggestionRepository
@@ -8,7 +7,7 @@ public interface IShoppingSuggestionRepository
     /// <param name="userId">User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<ShoppingPreference?> GetAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<Entities.Shopping.ShoppingPreference?> GetAsync(Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>Creates one customer's explicit suggestion preference.</summary>
     /// <param name="userId">User Id.</param>
@@ -34,5 +33,5 @@ public interface IShoppingSuggestionRepository
     /// <param name="userId">User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<Product>> SuggestAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Catalog.Product>> SuggestAsync(Guid userId, CancellationToken cancellationToken = default);
 }

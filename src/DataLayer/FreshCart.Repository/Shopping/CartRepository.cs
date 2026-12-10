@@ -1,19 +1,19 @@
+using Entities = FreshCart.Common.Entities;
 using Dapper;
 using FreshCart.Common.Persistence;
-using FreshCart.Common.Shopping;
 using FreshCart.IRepository.Shopping;
 using System.Data;
 
 namespace FreshCart.Repository.Shopping;
 public sealed class CartRepository(IUnitOfWork unitOfWork) : ICartRepository
 {
-    public async Task<Cart?> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Shopping.Cart?> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.ShoppingCartGetByUser, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return connection.QuerySingleOrDefaultAsync<Cart>(command);
+            return connection.QuerySingleOrDefaultAsync<Entities.Shopping.Cart>(command);
         }, cancellationToken);
     }
 
@@ -26,23 +26,23 @@ public sealed class CartRepository(IUnitOfWork unitOfWork) : ICartRepository
         }, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<CartItem>> GetItemsAsync(Guid cartId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Shopping.CartItem>> GetItemsAsync(Guid cartId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.ShoppingCartItemGetAll, parameters: new { CartId = cartId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return (await connection.QueryAsync<CartItem>(command)).AsList();
+            return (await connection.QueryAsync<Entities.Shopping.CartItem>(command)).AsList();
         }, cancellationToken);
     }
 
-    public async Task<CartItem?> GetItemByVariantAsync(Guid cartId, Guid productVariantId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Shopping.CartItem?> GetItemByVariantAsync(Guid cartId, Guid productVariantId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.ShoppingCartItemGetByVariant, parameters: new { CartId = cartId, ProductVariantId = productVariantId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return connection.QuerySingleOrDefaultAsync<CartItem>(command);
+            return connection.QuerySingleOrDefaultAsync<Entities.Shopping.CartItem>(command);
         }, cancellationToken);
     }
 

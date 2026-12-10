@@ -1,4 +1,7 @@
-using FreshCart.Common.Catalog;
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
+using Responses = FreshCart.Common.Responses;
+using RequestModels = FreshCart.Common.Requests;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -13,9 +16,10 @@ namespace FreshCart.Api.Controllers;
 /// <param name="categories">Categories.</param>
 /// <param name="localizer">Localizer.</param>
 /// <param name="logger">Logger.</param>
+/// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController]
 [Route(ApiRoutes.Categories)]
-public sealed class CategoriesController(ICategoryService categories, IErrorLocalizer localizer, ILogger<CategoriesController> logger) : ApiControllerBase(localizer, logger)
+public sealed class CategoriesController(ICategoryService categories, IErrorLocalizer localizer, ILogger<CategoriesController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Returns active categories in display order.</summary>
     /// <param name="cancellationToken">Cancels the category query.</param>
@@ -24,13 +28,13 @@ public sealed class CategoriesController(ICategoryService categories, IErrorLoca
     /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Category>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Catalog.CategoryResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await categories.GetAllAsync(cancellationToken));
+            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Catalog.Category>, IReadOnlyList<Responses.Get.Catalog.CategoryResponse>>(mapper.Map<IReadOnlyList<Entities.Catalog.Category>, IReadOnlyList<DTOs.Catalog.Category>>(await categories.GetAllAsync(cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -51,12 +55,12 @@ public sealed class CategoriesController(ICategoryService categories, IErrorLoca
     /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.PlatformAdmin)]
     [HttpGet(ApiRoutes.CategoryManagement)]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Category>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Catalog.CategoryResponse>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAllForManagement(CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await categories.GetAllForManagementAsync(cancellationToken));
+            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Catalog.Category>, IReadOnlyList<Responses.Get.Catalog.CategoryResponse>>(mapper.Map<IReadOnlyList<Entities.Catalog.Category>, IReadOnlyList<DTOs.Catalog.Category>>(await categories.GetAllForManagementAsync(cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -81,14 +85,14 @@ public sealed class CategoriesController(ICategoryService categories, IErrorLoca
     /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpGet(ApiRoutes.CategoryById)]
-    [ProducesResponseType(typeof(ApiResponse<Category>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Catalog.CategoryResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetById([FromRoute] Guid categoryId, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await categories.GetByIdAsync(categoryId, cancellationToken));
+            return CreateSuccessResponse(mapper.Map<DTOs.Catalog.Category, Responses.Get.Catalog.CategoryResponse>(mapper.Map<Entities.Catalog.Category, DTOs.Catalog.Category>(await categories.GetByIdAsync(categoryId, cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -116,19 +120,21 @@ public sealed class CategoriesController(ICategoryService categories, IErrorLoca
     /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.PlatformAdmin)]
     [HttpPost]
-    [ProducesResponseType(typeof(ApiResponse<Category>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Catalog.CategoryResponse>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Create([FromBody] CategoryRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create([FromBody] RequestModels.Post.Catalog.CreateCategoryRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var created = await categories.CreateAsync(request, GetActorId(), cancellationToken);
+            var requestDto = mapper.Map<RequestModels.Post.Catalog.CreateCategoryRequest, DTOs.Catalog.CategoryInput>(request);
 
-            return CreatedAtAction(nameof(GetById), new { categoryId = created.Id }, CreateSuccessEnvelope(created, StatusCodes.Status201Created));
+            var created = await categories.CreateAsync(requestDto, GetActorId(), cancellationToken);
+
+            return CreatedAtAction(nameof(GetById), new { categoryId = created.Id }, CreateSuccessEnvelope(mapper.Map<DTOs.Catalog.Category, Responses.Get.Catalog.CategoryResponse>(mapper.Map<Entities.Catalog.Category, DTOs.Catalog.Category>(created)), StatusCodes.Status201Created));
         }
         catch (OperationCanceledException)
         {
@@ -158,18 +164,20 @@ public sealed class CategoriesController(ICategoryService categories, IErrorLoca
     /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.PlatformAdmin)]
     [HttpPut(ApiRoutes.CategoryById)]
-    [ProducesResponseType(typeof(ApiResponse<Category>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Catalog.CategoryResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Update([FromRoute] Guid categoryId, [FromBody] CategoryRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Update([FromRoute] Guid categoryId, [FromBody] RequestModels.Put.Catalog.UpdateCategoryRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await categories.UpdateAsync(categoryId, request, GetActorId(), cancellationToken));
+            var requestDto = mapper.Map<RequestModels.Put.Catalog.UpdateCategoryRequest, DTOs.Catalog.CategoryInput>(request);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Catalog.Category, Responses.Get.Catalog.CategoryResponse>(mapper.Map<Entities.Catalog.Category, DTOs.Catalog.Category>(await categories.UpdateAsync(categoryId, requestDto, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -192,15 +200,17 @@ public sealed class CategoriesController(ICategoryService categories, IErrorLoca
     /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.PlatformAdmin)]
     [HttpPut(ApiRoutes.CategoryActivation)]
-    [ProducesResponseType(typeof(ApiResponse<Category>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Catalog.CategoryResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> SetActivation([FromRoute] Guid categoryId, [FromBody] CategoryActivationRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> SetActivation([FromRoute] Guid categoryId, [FromBody] RequestModels.Put.Catalog.SetActivationCategoryActivationRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await categories.SetActivationAsync(categoryId, request.IsActive, GetActorId(), cancellationToken));
+            var requestDto = mapper.Map<RequestModels.Put.Catalog.SetActivationCategoryActivationRequest, DTOs.Catalog.CategoryActivationInput>(request);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Catalog.Category, Responses.Get.Catalog.CategoryResponse>(mapper.Map<Entities.Catalog.Category, DTOs.Catalog.Category>(await categories.SetActivationAsync(categoryId, requestDto.IsActive, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -222,7 +232,7 @@ public sealed class CategoriesController(ICategoryService categories, IErrorLoca
     /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.PlatformAdmin)]
     [HttpPut(ApiRoutes.CategoryRestore)]
-    [ProducesResponseType(typeof(ApiResponse<Category>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Catalog.CategoryResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
@@ -231,7 +241,7 @@ public sealed class CategoriesController(ICategoryService categories, IErrorLoca
     {
         try
         {
-            return CreateSuccessResponse(await categories.RestoreAsync(categoryId, GetActorId(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<DTOs.Catalog.Category, Responses.Get.Catalog.CategoryResponse>(mapper.Map<Entities.Catalog.Category, DTOs.Catalog.Category>(await categories.RestoreAsync(categoryId, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {

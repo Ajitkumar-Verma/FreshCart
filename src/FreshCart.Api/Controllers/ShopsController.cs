@@ -1,3 +1,7 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
+using Responses = FreshCart.Common.Responses;
+using RequestModels = FreshCart.Common.Requests;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -13,9 +17,10 @@ namespace FreshCart.Api.Controllers;
 /// <param name="shops">Shops.</param>
 /// <param name="localizer">Localizer.</param>
 /// <param name="logger">Logger.</param>
+/// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController]
 [Route(ApiRoutes.Shops)]
-public sealed class ShopsController(IShopService shops, IErrorLocalizer localizer, ILogger<ShopsController> logger) : ApiControllerBase(localizer, logger)
+public sealed class ShopsController(IShopService shops, IErrorLocalizer localizer, ILogger<ShopsController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists active approved shops.</summary>
     /// <param name="cancellationToken">Cancels the shop query.</param>
@@ -24,13 +29,13 @@ public sealed class ShopsController(IShopService shops, IErrorLocalizer localize
     /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Shop>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Marketplace.ShopResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetApproved(CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await shops.GetApprovedAsync(cancellationToken));
+            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Marketplace.Shop>, IReadOnlyList<Responses.Get.Marketplace.ShopResponse>>(mapper.Map<IReadOnlyList<Entities.Marketplace.Shop>, IReadOnlyList<DTOs.Marketplace.Shop>>(await shops.GetApprovedAsync(cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -54,7 +59,7 @@ public sealed class ShopsController(IShopService shops, IErrorLocalizer localize
     /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpGet(ApiRoutes.ShopsMine)]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Shop>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Marketplace.ShopResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
@@ -62,7 +67,7 @@ public sealed class ShopsController(IShopService shops, IErrorLocalizer localize
     {
         try
         {
-            return CreateSuccessResponse(await shops.GetManagedAsync(GetActorId(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Marketplace.Shop>, IReadOnlyList<Responses.Get.Marketplace.ShopResponse>>(mapper.Map<IReadOnlyList<Entities.Marketplace.Shop>, IReadOnlyList<DTOs.Marketplace.Shop>>(await shops.GetManagedAsync(GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -89,7 +94,7 @@ public sealed class ShopsController(IShopService shops, IErrorLocalizer localize
     /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpGet(ApiRoutes.ShopById)]
-    [ProducesResponseType(typeof(ApiResponse<Shop>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Marketplace.ShopResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
@@ -98,7 +103,7 @@ public sealed class ShopsController(IShopService shops, IErrorLocalizer localize
     {
         try
         {
-            return CreateSuccessResponse(await shops.GetManagedByIdAsync(shopId, GetActorId(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<DTOs.Marketplace.Shop, Responses.Get.Marketplace.ShopResponse>(mapper.Map<Entities.Marketplace.Shop, DTOs.Marketplace.Shop>(await shops.GetManagedByIdAsync(shopId, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -126,19 +131,21 @@ public sealed class ShopsController(IShopService shops, IErrorLocalizer localize
     /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.PlatformAdmin)]
     [HttpPost]
-    [ProducesResponseType(typeof(ApiResponse<Shop>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Marketplace.ShopResponse>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Create([FromBody] ShopRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create([FromBody] RequestModels.Post.Marketplace.CreateShopRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var created = await shops.CreateAsync(request, GetActorId(), cancellationToken);
+            var requestDto = mapper.Map<RequestModels.Post.Marketplace.CreateShopRequest, DTOs.Marketplace.ShopInput>(request);
 
-            return CreatedAtAction(nameof(GetById), new { shopId = created.Id }, CreateSuccessEnvelope(created, StatusCodes.Status201Created));
+            var created = await shops.CreateAsync(requestDto, GetActorId(), cancellationToken);
+
+            return CreatedAtAction(nameof(GetById), new { shopId = created.Id }, CreateSuccessEnvelope(mapper.Map<DTOs.Marketplace.Shop, Responses.Get.Marketplace.ShopResponse>(mapper.Map<Entities.Marketplace.Shop, DTOs.Marketplace.Shop>(created)), StatusCodes.Status201Created));
         }
         catch (OperationCanceledException)
         {
@@ -168,18 +175,20 @@ public sealed class ShopsController(IShopService shops, IErrorLocalizer localize
     /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpPut(ApiRoutes.ShopById)]
-    [ProducesResponseType(typeof(ApiResponse<Shop>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Marketplace.ShopResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Update([FromRoute] Guid shopId, [FromBody] ShopRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Update([FromRoute] Guid shopId, [FromBody] RequestModels.Put.Marketplace.UpdateShopRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await shops.UpdateAsync(shopId, request, GetActorId(), cancellationToken));
+            var requestDto = mapper.Map<RequestModels.Put.Marketplace.UpdateShopRequest, DTOs.Marketplace.ShopInput>(request);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Marketplace.Shop, Responses.Get.Marketplace.ShopResponse>(mapper.Map<Entities.Marketplace.Shop, DTOs.Marketplace.Shop>(await shops.UpdateAsync(shopId, requestDto, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -208,17 +217,19 @@ public sealed class ShopsController(IShopService shops, IErrorLocalizer localize
     /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.PlatformAdmin)]
     [HttpPut(ApiRoutes.ShopStatus)]
-    [ProducesResponseType(typeof(ApiResponse<Shop>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Marketplace.ShopResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> SetStatus([FromRoute] Guid shopId, [FromBody] ShopStatusRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> SetStatus([FromRoute] Guid shopId, [FromBody] RequestModels.Put.Marketplace.SetStatusShopStatusRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await shops.SetStatusAsync(shopId, request.Status, GetActorId(), cancellationToken));
+            var requestDto = mapper.Map<RequestModels.Put.Marketplace.SetStatusShopStatusRequest, DTOs.Marketplace.ShopStatusInput>(request);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Marketplace.Shop, Responses.Get.Marketplace.ShopResponse>(mapper.Map<Entities.Marketplace.Shop, DTOs.Marketplace.Shop>(await shops.SetStatusAsync(shopId, requestDto.Status, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -247,17 +258,19 @@ public sealed class ShopsController(IShopService shops, IErrorLocalizer localize
     /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.PlatformAdmin)]
     [HttpPut(ApiRoutes.ShopPlatformFee)]
-    [ProducesResponseType(typeof(ApiResponse<Shop>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Marketplace.ShopResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> SetPlatformFee([FromRoute] Guid shopId, [FromBody] PlatformFeeRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> SetPlatformFee([FromRoute] Guid shopId, [FromBody] RequestModels.Put.Marketplace.SetPlatformFeePlatformFeeRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await shops.SetPlatformFeeAsync(shopId, request.PlatformFeePercent, GetActorId(), cancellationToken));
+            var requestDto = mapper.Map<RequestModels.Put.Marketplace.SetPlatformFeePlatformFeeRequest, DTOs.Marketplace.PlatformFeeInput>(request);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Marketplace.Shop, Responses.Get.Marketplace.ShopResponse>(mapper.Map<Entities.Marketplace.Shop, DTOs.Marketplace.Shop>(await shops.SetPlatformFeeAsync(shopId, requestDto.PlatformFeePercent, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {

@@ -1,7 +1,7 @@
+using Entities = FreshCart.Common.Entities;
 using System.Data;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
-using FreshCart.Common.Orders;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Orders;
 using FreshCart.IService.Orders;
@@ -9,7 +9,7 @@ using FreshCart.IService.Orders;
 namespace FreshCart.Service.Orders;
 public sealed class CheckoutAttemptService(IPurchaseReliabilityRepository attempts, IUnitOfWork unitOfWork) : ICheckoutAttemptService
 {
-    public async Task<CheckoutAttempt?> GetAsync(Guid userId, Guid requestId, string requestHash, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.CheckoutAttempt?> GetAsync(Guid userId, Guid requestId, string requestHash, CancellationToken cancellationToken = default)
     {
         var attempt = await attempts.GetAttemptAsync(userId, requestId, cancellationToken);
         if (attempt is not null && attempt.RequestHash != requestHash)
@@ -18,7 +18,7 @@ public sealed class CheckoutAttemptService(IPurchaseReliabilityRepository attemp
         return attempt;
     }
 
-    public async Task<CheckoutAttempt> ClaimAsync(Guid userId, Guid requestId, string requestHash, string snapshotHash, CheckoutQuote quote, byte method, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.CheckoutAttempt> ClaimAsync(Guid userId, Guid requestId, string requestHash, string snapshotHash, Entities.Orders.CheckoutQuote quote, byte method, CancellationToken cancellationToken = default)
     {
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
@@ -37,7 +37,7 @@ public sealed class CheckoutAttemptService(IPurchaseReliabilityRepository attemp
                 throw new ConflictAppException(AppErrorCodes.CheckoutQuoteChanged);
             if (attempt is null)
             {
-                attempt = new CheckoutAttempt
+                attempt = new Entities.Orders.CheckoutAttempt
                 {
                     Id = unitOfWork.CreatePrimaryKey(),
                     UserId = userId,
@@ -74,14 +74,14 @@ public sealed class CheckoutAttemptService(IPurchaseReliabilityRepository attemp
         }
     }
 
-    public async Task EnsureLeaseAsync(CheckoutAttempt attempt, CancellationToken cancellationToken = default)
+    public async Task EnsureLeaseAsync(Entities.Orders.CheckoutAttempt attempt, CancellationToken cancellationToken = default)
     {
         var current = await attempts.GetAttemptAsync(attempt.UserId, attempt.RequestId, cancellationToken);
         if (current?.LeaseId != attempt.LeaseId || current.State != CheckoutReliability.Processing)
             throw new ConflictAppException(AppErrorCodes.CheckoutInProgress);
     }
 
-    public async Task SetStateAsync(CheckoutAttempt attempt, byte state, string? gatewayOrderId, CancellationToken cancellationToken = default)
+    public async Task SetStateAsync(Entities.Orders.CheckoutAttempt attempt, byte state, string? gatewayOrderId, CancellationToken cancellationToken = default)
     {
         if (await attempts.SetAttemptStateAsync(attempt.Id, attempt.LeaseId, state, gatewayOrderId, cancellationToken) == 0)
             throw new ConflictAppException(AppErrorCodes.CheckoutInProgress);

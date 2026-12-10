@@ -1,6 +1,7 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
-using FreshCart.Common.Orders;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Orders;
 using FreshCart.IService.Orders;
@@ -11,7 +12,7 @@ using FreshCart.IService.Notifications;
 namespace FreshCart.Service.Orders;
 public sealed class RefundService(IRefundRepository refunds, IOrderRepository orders, IUnitOfWork unitOfWork, IOrderNotificationService notifications, FreshCart.IService.Shopping.ILoyaltyService loyalty) : IRefundService
 {
-    public async Task<IReadOnlyList<RefundRecord>> GetMineAsync(Guid orderId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Orders.RefundRecord>> GetMineAsync(Guid orderId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         if (await orders.GetByIdAsync(orderId, actorUserId, cancellationToken)is null)
             throw new NotFoundAppException();
@@ -19,7 +20,7 @@ public sealed class RefundService(IRefundRepository refunds, IOrderRepository or
         return await refunds.GetByOrderAsync(orderId, cancellationToken);
     }
 
-    public async Task<RefundRecord> RequestAsync(Guid orderId, RefundRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.RefundRecord> RequestAsync(Guid orderId, DTOs.Orders.RefundInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         if (request.Amount <= 0 || string.IsNullOrWhiteSpace(request.Reason))
             throw new ValidationAppException();
@@ -33,10 +34,11 @@ public sealed class RefundService(IRefundRepository refunds, IOrderRepository or
             if (order.PaymentStatus is not PaymentStatuses.Paid and not PaymentStatuses.PartiallyRefunded)
                 throw new ConflictAppException(AppErrorCodes.RefundPaymentRequired);
             var payment = await orders.GetPaymentByOrderIdAsync(orderId, cancellationToken) ?? throw new NotFoundAppException();
+
             var reservedAmount = await refunds.GetReservedAmountAsync(payment.Id, cancellationToken);
             if (amount > payment.Amount - reservedAmount)
                 throw new ConflictAppException(AppErrorCodes.RefundAmountExceedsAvailable);
-            var refund = new RefundRecord
+            var refund = new Entities.Orders.RefundRecord
             {
                 Id = unitOfWork.CreatePrimaryKey(),
                 PaymentId = payment.Id,
@@ -57,12 +59,12 @@ public sealed class RefundService(IRefundRepository refunds, IOrderRepository or
         }
     }
 
-    public async Task<IReadOnlyList<RefundRecord>> GetPendingAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Orders.RefundRecord>> GetPendingAsync(CancellationToken cancellationToken = default)
     {
         return await refunds.GetPendingAsync(cancellationToken);
     }
 
-    public async Task<RefundRecord> SettleAsync(Guid refundId, RefundSettlementRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.RefundRecord> SettleAsync(Guid refundId, DTOs.Orders.RefundSettlementInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         if (request.Status is not RefundStatuses.Completed and not RefundStatuses.Rejected)
             throw new ValidationAppException();
@@ -73,6 +75,7 @@ public sealed class RefundService(IRefundRepository refunds, IOrderRepository or
         try
         {
             _ = await orders.GetByIdAsync(linkage.OrderId, null, cancellationToken) ?? throw new NotFoundAppException();
+
             var existing = await refunds.GetByIdAsync(refundId, cancellationToken) ?? throw new NotFoundAppException();
             if (existing.Status != RefundStatuses.Pending)
                 throw new ConflictAppException(AppErrorCodes.RefundNotPending);
@@ -80,6 +83,7 @@ public sealed class RefundService(IRefundRepository refunds, IOrderRepository or
             if (request.Status == RefundStatuses.Completed)
             {
                 var payment = await orders.GetPaymentByOrderIdAsync(existing.OrderId, cancellationToken) ?? throw new NotFoundAppException();
+
                 var refundedAmount = await refunds.GetCompletedAmountAsync(existing.PaymentId, cancellationToken);
                 var paymentStatus = refundedAmount >= payment.Amount ? PaymentStatuses.Refunded : PaymentStatuses.PartiallyRefunded;
                 if (!await orders.SetPaymentStatusAsync(existing.OrderId, paymentStatus, actorUserId, cancellationToken) || !await orders.SetOrderPaymentStatusAsync(existing.OrderId, paymentStatus, actorUserId, cancellationToken))

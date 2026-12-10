@@ -1,7 +1,7 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
-using FreshCart.Common.Orders;
-using FreshCart.Common.Shopping;
 using FreshCart.Common.Validation;
 using FreshCart.IRepository.Catalog;
 using FreshCart.IService.Orders;
@@ -9,7 +9,7 @@ using FreshCart.IService.Orders;
 namespace FreshCart.Service.Orders;
 public sealed class DirectPurchaseService(IProductRepository products) : IDirectPurchaseService
 {
-    public async Task<CartItem> GetItemAsync(DirectPurchaseRequest request, CancellationToken cancellationToken = default)
+    public async Task<Entities.Shopping.CartItem> GetItemAsync(DTOs.Orders.DirectPurchaseInput request, CancellationToken cancellationToken = default)
     {
         Guard.NotNull(request, nameof(request));
         Guard.NotEmpty(request.ProductVariantId, nameof(request.ProductVariantId));
@@ -20,7 +20,7 @@ public sealed class DirectPurchaseService(IProductRepository products) : IDirect
             throw new NotFoundAppException();
         var product = await products.GetByIdAsync(variant.ProductId, cancellationToken) ?? throw new NotFoundAppException();
 
-        return new CartItem
+        return new Entities.Shopping.CartItem
         {
             Id = variant.Id,
             ProductVariantId = variant.Id,

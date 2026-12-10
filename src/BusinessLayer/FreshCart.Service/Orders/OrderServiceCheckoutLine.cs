@@ -1,11 +1,11 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Constants;
-using FreshCart.Common.Orders;
 using FreshCart.Common.Persistence;
-using FreshCart.Common.Shopping;
 using FreshCart.Common.Validation;
 using FreshCart.IRepository.Marketplace;
 using FreshCart.IRepository.Orders;
@@ -23,9 +23,9 @@ internal sealed class OrderServiceCheckoutLine
 {
     public Guid ShopId { get; set; }
 
-    public ShopCheckoutSelection Selection { get; set; } = new();
+    public DTOs.Orders.ShopCheckoutSelectionInput Selection { get; set; } = new();
 
     public decimal DeliveryFee { get; set; }
 
-    public IReadOnlyList<CartItem> Items { get; set; } = Array.Empty<CartItem>();
+    public IReadOnlyList<Entities.Shopping.CartItem> Items { get; set; } = Array.Empty<Entities.Shopping.CartItem>();
 }

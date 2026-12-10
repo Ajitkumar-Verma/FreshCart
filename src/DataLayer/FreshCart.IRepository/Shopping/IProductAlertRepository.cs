@@ -1,5 +1,4 @@
-using FreshCart.Common.Shopping;
-
+using Entities = FreshCart.Common.Entities;
 namespace FreshCart.IRepository.Shopping;
 public interface IProductAlertRepository
 {
@@ -7,31 +6,31 @@ public interface IProductAlertRepository
     /// <param name="userId">User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<ProductAlert>> GetMineAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Shopping.ProductAlert>> GetMineAsync(Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>Reads the current public price and branch-stock state for a pack.</summary>
     /// <param name="variantId">Variant Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<ProductAlert?> GetStateAsync(Guid variantId, CancellationToken cancellationToken = default);
+    Task<Entities.Shopping.ProductAlert?> GetStateAsync(Guid variantId, CancellationToken cancellationToken = default);
 
     /// <summary>Locks one due subscription inside the caller's transaction.</summary>
     /// <param name="now">Now.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<ProductAlert?> GetDueAsync(DateTime now, CancellationToken cancellationToken = default);
+    Task<Entities.Shopping.ProductAlert?> GetDueAsync(DateTime now, CancellationToken cancellationToken = default);
 
     /// <summary>Creates an opt-in subscription with its observation baseline.</summary>
     /// <param name="alert">Alert.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task CreateAsync(ProductAlert alert, CancellationToken cancellationToken = default);
+    Task CreateAsync(Entities.Shopping.ProductAlert alert, CancellationToken cancellationToken = default);
 
     /// <summary>Changes an owned subscription and resets its observation baseline.</summary>
     /// <param name="alert">Alert.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task UpdateAsync(ProductAlert alert, CancellationToken cancellationToken = default);
+    Task UpdateAsync(Entities.Shopping.ProductAlert alert, CancellationToken cancellationToken = default);
 
     /// <summary>Deletes one owned pack subscription.</summary>
     /// <param name="userId">User Id.</param>
@@ -52,7 +51,7 @@ public interface IProductAlertRepository
     /// <param name="notifiedOn">Notified On.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task ObserveAsync(ProductAlert alert, DateTime nextCheckOn, DateTime? notifiedOn, CancellationToken cancellationToken = default);
+    Task ObserveAsync(Entities.Shopping.ProductAlert alert, DateTime nextCheckOn, DateTime? notifiedOn, CancellationToken cancellationToken = default);
 
     /// <summary>Creates one product-linked inbox alert in the caller's transaction.</summary>
     /// <param name="id">Id.</param>
@@ -61,5 +60,5 @@ public interface IProductAlertRepository
     /// <param name="message">Message.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task NotifyAsync(Guid id, ProductAlert alert, string title, string message, CancellationToken cancellationToken = default);
+    Task NotifyAsync(Guid id, Entities.Shopping.ProductAlert alert, string title, string message, CancellationToken cancellationToken = default);
 }

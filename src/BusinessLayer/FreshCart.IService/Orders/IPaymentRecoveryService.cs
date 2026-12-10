@@ -1,4 +1,5 @@
-using FreshCart.Common.Orders;
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 
 namespace FreshCart.IService.Orders;
 public interface IPaymentRecoveryService
@@ -8,7 +9,7 @@ public interface IPaymentRecoveryService
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<OrderSummary> ResumeAsync(Guid orderId, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Orders.OrderSummary> ResumeAsync(Guid orderId, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Verifies the signed checkout callback and authoritative captured payment before applying one financial transition.</summary>
     /// <param name="orderId">Order Id.</param>
@@ -16,7 +17,7 @@ public interface IPaymentRecoveryService
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<PaymentRecord> VerifyAsync(Guid orderId, RazorpayVerificationRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Orders.PaymentRecord> VerifyAsync(Guid orderId, DTOs.Orders.RazorpayVerificationInput request, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Validates raw provider events and records each supported signed event transactionally without regressing completed financial states.</summary>
     /// <param name="body">Body.</param>

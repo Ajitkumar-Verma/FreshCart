@@ -1,17 +1,18 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 using System.Data;
 using System.Globalization;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Localization;
 using FreshCart.Common.Persistence;
-using FreshCart.Common.Shopping;
 using FreshCart.IRepository.Shopping;
 using FreshCart.IService.Shopping;
 
 namespace FreshCart.Service.Shopping;
 public sealed class ProductAlertService(IProductAlertRepository alerts, IUnitOfWork unitOfWork, IErrorLocalizer localizer) : IProductAlertService
 {
-    public Task<IReadOnlyList<ProductAlert>> GetMineAsync(Guid userId, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<Entities.Shopping.ProductAlert>> GetMineAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         return alerts.GetMineAsync(userId, cancellationToken);
     }
@@ -26,7 +27,7 @@ public sealed class ProductAlertService(IProductAlertRepository alerts, IUnitOfW
         return alerts.DeleteAllAsync(userId, cancellationToken);
     }
 
-    public async Task SetAsync(Guid userId, Guid variantId, ProductAlertRequest request, CancellationToken cancellationToken = default)
+    public async Task SetAsync(Guid userId, Guid variantId, DTOs.Shopping.ProductAlertInput request, CancellationToken cancellationToken = default)
     {
         if (!request.StockAlert && !request.PriceAlert)
         {
@@ -41,6 +42,7 @@ public sealed class ProductAlertService(IProductAlertRepository alerts, IUnitOfW
         try
         {
             var existing = await alerts.GetMineAsync(userId, cancellationToken);
+
             var state = await alerts.GetStateAsync(variantId, cancellationToken) ?? throw new NotFoundAppException();
             if (!state.IsPublic)
                 throw new NotFoundAppException();

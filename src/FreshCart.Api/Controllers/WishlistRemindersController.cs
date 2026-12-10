@@ -1,9 +1,12 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
+using Responses = FreshCart.Common.Responses;
+using RequestModels = FreshCart.Common.Requests;
 using System.Security.Claims;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Localization;
-using FreshCart.Common.Shopping;
 using FreshCart.IService.Shopping;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,9 +16,10 @@ namespace FreshCart.Api.Controllers;
 /// <param name="wishlists">Wishlists.</param>
 /// <param name="localizer">Localizer.</param>
 /// <param name="logger">Logger.</param>
+/// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController, Authorize]
 [Route(ApiRoutes.WishlistReminder)]
-public sealed class WishlistRemindersController(IWishlistService wishlists, IErrorLocalizer localizer, ILogger<WishlistRemindersController> logger) : ApiControllerBase(localizer, logger)
+public sealed class WishlistRemindersController(IWishlistService wishlists, IErrorLocalizer localizer, ILogger<WishlistRemindersController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Sets or clears an owned wishlist reminder.</summary>
     /// <param name="wishlistId">Owned wishlist.</param>
@@ -23,16 +27,18 @@ public sealed class WishlistRemindersController(IWishlistService wishlists, IErr
     /// <param name="cancellationToken">Request cancellation.</param>
     /// <returns>The operation result.</returns>
     [HttpPut]
-    [ProducesResponseType(typeof(ApiResponse<Wishlist>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Shopping.WishlistResponse>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 404)]
     [ProducesResponseType(typeof(ApiResponse<object>), 500)]
-    public async Task<IActionResult> Set([FromRoute] Guid wishlistId, [FromBody] WishlistReminderRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Set([FromRoute] Guid wishlistId, [FromBody] RequestModels.Put.Shopping.SetWishlistReminderRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await wishlists.SetReminderAsync(Actor(), wishlistId, request, cancellationToken));
+            var requestDto = mapper.Map<RequestModels.Put.Shopping.SetWishlistReminderRequest, DTOs.Shopping.WishlistReminderInput>(request);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Shopping.Wishlist, Responses.Get.Shopping.WishlistResponse>(mapper.Map<Entities.Shopping.Wishlist, DTOs.Shopping.Wishlist>(await wishlists.SetReminderAsync(Actor(), wishlistId, requestDto, cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -54,16 +60,18 @@ public sealed class WishlistRemindersController(IWishlistService wishlists, IErr
     /// <param name="cancellationToken">Request cancellation.</param>
     /// <returns>The operation result.</returns>
     [HttpPost("complete")]
-    [ProducesResponseType(typeof(ApiResponse<Wishlist>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Shopping.WishlistResponse>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 404)]
     [ProducesResponseType(typeof(ApiResponse<object>), 500)]
-    public async Task<IActionResult> Complete([FromRoute] Guid wishlistId, [FromBody] WishlistReminderRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Complete([FromRoute] Guid wishlistId, [FromBody] RequestModels.Post.Shopping.CompleteWishlistReminderRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await wishlists.CompleteReminderAsync(Actor(), wishlistId, request, cancellationToken));
+            var requestDto = mapper.Map<RequestModels.Post.Shopping.CompleteWishlistReminderRequest, DTOs.Shopping.WishlistReminderInput>(request);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Shopping.Wishlist, Responses.Get.Shopping.WishlistResponse>(mapper.Map<Entities.Shopping.Wishlist, DTOs.Shopping.Wishlist>(await wishlists.CompleteReminderAsync(Actor(), wishlistId, requestDto, cancellationToken))));
         }
         catch (OperationCanceledException)
         {

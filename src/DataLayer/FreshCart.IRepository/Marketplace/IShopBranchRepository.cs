@@ -1,3 +1,4 @@
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Marketplace;
 
 namespace FreshCart.IRepository.Marketplace;
@@ -7,28 +8,28 @@ public interface IShopBranchRepository
     /// <param name="shopId">Shop Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<ShopBranch>> GetPublicAsync(Guid shopId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Marketplace.ShopBranch>> GetPublicAsync(Guid shopId, CancellationToken cancellationToken = default);
 
     /// <summary>Finds a non-deleted branch by shop and branch identifiers.</summary>
     /// <param name="shopId">Shop Id.</param>
     /// <param name="branchId">Branch Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<ShopBranch?> GetByIdAsync(Guid shopId, Guid branchId, CancellationToken cancellationToken = default);
+    Task<Entities.Marketplace.ShopBranch?> GetByIdAsync(Guid shopId, Guid branchId, CancellationToken cancellationToken = default);
 
     /// <summary>Inserts one shop branch row.</summary>
     /// <param name="branch">Branch.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<ShopBranch> CreateAsync(ShopBranch branch, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Marketplace.ShopBranch> CreateAsync(Entities.Marketplace.ShopBranch branch, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Updates branch details and returns the persisted branch.</summary>
     /// <param name="branch">Branch.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<ShopBranch?> UpdateAsync(ShopBranch branch, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Marketplace.ShopBranch?> UpdateAsync(Entities.Marketplace.ShopBranch branch, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Soft-deletes one branch.</summary>
     /// <param name="shopId">Shop Id.</param>

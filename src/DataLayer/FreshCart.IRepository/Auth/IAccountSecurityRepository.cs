@@ -1,3 +1,4 @@
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Auth;
 
 namespace FreshCart.IRepository.Auth;
@@ -16,7 +17,7 @@ public interface IAccountSecurityRepository
     /// <param name="userId">User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<AccountSession>> GetSessionsAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Auth.AccountSession>> GetSessionsAsync(Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>Checks whether the owned family has an unexpired, unrevoked refresh credential.</summary>
     /// <param name="userId">User Id.</param>

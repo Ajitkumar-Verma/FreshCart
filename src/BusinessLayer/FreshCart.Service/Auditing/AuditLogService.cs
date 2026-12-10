@@ -1,4 +1,4 @@
-using FreshCart.Common.Auditing;
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Exceptions;
 using FreshCart.IRepository.Auditing;
 using FreshCart.IService.Auditing;
@@ -6,7 +6,7 @@ using FreshCart.IService.Auditing;
 namespace FreshCart.Service.Auditing;
 public sealed class AuditLogService(IAuditLogRepository auditLogs) : IAuditLogService
 {
-    public Task<IReadOnlyList<AuditLogEntry>> GetAsync(Guid? actorUserId, string? entityName, string? action, DateTime? fromDate, DateTime? toDate, int take, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<Entities.Auditing.AuditLogEntry>> GetAsync(Guid? actorUserId, string? entityName, string? action, DateTime? fromDate, DateTime? toDate, int take, CancellationToken cancellationToken = default)
     {
         if (take is < 1 or > 200 || fromDate.HasValue && toDate.HasValue && fromDate > toDate)
             throw new ValidationAppException();

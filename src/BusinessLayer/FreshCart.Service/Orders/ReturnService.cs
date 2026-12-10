@@ -1,8 +1,9 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 using System.Data;
 using System.Text.Json;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
-using FreshCart.Common.Orders;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Catalog;
 using FreshCart.IRepository.Marketplace;
@@ -13,7 +14,7 @@ using FreshCart.IService.Orders;
 namespace FreshCart.Service.Orders;
 public sealed class ReturnService(IReturnRepository returns, IOrderRepository orders, IShopRepository shops, IProductRepository products, IOrderDocumentService documents, IRefundRepository refunds, IOrderNotificationService notifications, IUnitOfWork unitOfWork) : IReturnService
 {
-    public async Task<ReturnPolicy> GetPolicyAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.ReturnPolicy> GetPolicyAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureShopAsync(shopId, actorUserId, false, cancellationToken);
         var policy = await ReadPolicyAsync(shopId, cancellationToken);
@@ -22,7 +23,7 @@ public sealed class ReturnService(IReturnRepository returns, IOrderRepository or
         return policy;
     }
 
-    public async Task<ReturnPolicy> SetPolicyAsync(Guid shopId, ReturnPolicy request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.ReturnPolicy> SetPolicyAsync(Guid shopId, Entities.Orders.ReturnPolicy request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureShopAsync(shopId, actorUserId, true, cancellationToken);
         request.ShopId = shopId;
@@ -56,35 +57,37 @@ public sealed class ReturnService(IReturnRepository returns, IOrderRepository or
         }
     }
 
-    public async Task<ReturnOverview> GetMineAsync(Guid orderId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.ReturnOverview> GetMineAsync(Guid orderId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         _ = await orders.GetByIdAsync(orderId, actorUserId, cancellationToken) ?? throw new NotFoundAppException();
+
         var requests = await returns.GetByOrderAsync(orderId, cancellationToken);
         foreach (var record in requests)
             record.History = await returns.GetHistoryAsync(record.Id, cancellationToken);
-        var options = new List<ReturnOption>();
+        var options = new List<Entities.Orders.ReturnOption>();
         foreach (var item in await returns.GetItemsAsync(orderId, cancellationToken))
         {
             var policy = await ReadPolicyAsync(item.ShopId, cancellationToken);
             var available = item.Quantity - requests.Where(record => record.OrderItemId == item.OrderItemId && record.Status != ReturnStates.Rejected).Sum(record => record.Quantity);
             if (!Eligible(item, policy) || available <= 0)
                 continue;
-            options.Add(new ReturnOption { OrderItemId = item.OrderItemId, ShopId = item.ShopId, ShopName = item.ShopName, ProductName = item.ProductName, AvailableQuantity = available, WindowEndsAt = item.DeliveredAt!.Value.AddDays(policy.WindowDays), Instructions = policy.Instructions, Rules = policy.Rules });
+            options.Add(new Entities.Orders.ReturnOption { OrderItemId = item.OrderItemId, ShopId = item.ShopId, ShopName = item.ShopName, ProductName = item.ProductName, AvailableQuantity = available, WindowEndsAt = item.DeliveredAt!.Value.AddDays(policy.WindowDays), Instructions = policy.Instructions, Rules = policy.Rules });
         }
 
-        return new ReturnOverview
+        return new Entities.Orders.ReturnOverview
         {
             Requests = requests,
             EligibleItems = options
         };
     }
 
-    public async Task<ReturnRecord> RequestAsync(Guid orderId, ReturnCreateRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.ReturnRecord> RequestAsync(Guid orderId, DTOs.Orders.ReturnCreateInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
             _ = await orders.GetByIdAsync(orderId, actorUserId, cancellationToken) ?? throw new NotFoundAppException();
+
             var item = (await returns.GetItemsAsync(orderId, cancellationToken)).SingleOrDefault(item => item.OrderItemId == request.OrderItemId) ?? throw new NotFoundAppException();
             var policy = await ReadPolicyAsync(item.ShopId, cancellationToken);
             var existing = (await returns.GetByOrderAsync(orderId, cancellationToken)).Where(record => record.Status != ReturnStates.Rejected).ToArray();
@@ -101,7 +104,7 @@ public sealed class ReturnService(IReturnRepository returns, IOrderRepository or
             var remainingItemValue = Math.Max(0, net - sameItem.Sum(record => record.EstimatedRefund));
             var remainingShopValue = Math.Max(0, shipment.Subtotal - shipment.DiscountAmount.Value - existing.Where(record => record.ShopOrderId == item.ShopOrderId).Sum(record => record.EstimatedRefund));
             var estimate = Math.Min(remainingShopValue, Math.Min(remainingItemValue, request.Quantity == remaining ? remainingItemValue : Round(net * request.Quantity / item.Quantity)));
-            var result = new ReturnRecord
+            var result = new Entities.Orders.ReturnRecord
             {
                 Id = unitOfWork.CreatePrimaryKey(),
                 OrderId = orderId,
@@ -126,7 +129,7 @@ public sealed class ReturnService(IReturnRepository returns, IOrderRepository or
         }
     }
 
-    public async Task<IReadOnlyList<ReturnRecord>> GetShopAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Orders.ReturnRecord>> GetShopAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureShopAsync(shopId, actorUserId, false, cancellationToken);
         var items = await returns.GetByShopAsync(shopId, cancellationToken);
@@ -136,7 +139,7 @@ public sealed class ReturnService(IReturnRepository returns, IOrderRepository or
         return items;
     }
 
-    public async Task<ReturnRecord> UpdateAsync(Guid shopId, Guid returnId, ReturnUpdateRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.ReturnRecord> UpdateAsync(Guid shopId, Guid returnId, DTOs.Orders.ReturnUpdateInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureShopAsync(shopId, actorUserId, false, cancellationToken);
         var existing = await returns.GetAsync(returnId, cancellationToken) ?? throw new NotFoundAppException();
@@ -146,6 +149,7 @@ public sealed class ReturnService(IReturnRepository returns, IOrderRepository or
         try
         {
             _ = await orders.GetByIdAsync(existing.OrderId, null, cancellationToken) ?? throw new NotFoundAppException();
+
             existing = await returns.GetAsync(returnId, cancellationToken) ?? throw new NotFoundAppException();
             if (existing.Status == request.Status)
             {
@@ -180,12 +184,13 @@ public sealed class ReturnService(IReturnRepository returns, IOrderRepository or
         }
     }
 
-    public async Task<ReturnRecord> RequestRefundAsync(Guid orderId, Guid returnId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.ReturnRecord> RequestRefundAsync(Guid orderId, Guid returnId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
             _ = await orders.GetByIdAsync(orderId, actorUserId, cancellationToken) ?? throw new NotFoundAppException();
+
             var item = await returns.GetAsync(returnId, cancellationToken) ?? throw new NotFoundAppException();
             if (item.OrderId != orderId)
                 throw new NotFoundAppException();
@@ -215,7 +220,7 @@ public sealed class ReturnService(IReturnRepository returns, IOrderRepository or
         }
     }
 
-    private async Task LinkRefundAsync(ReturnRecord item, Guid actorUserId, CancellationToken cancellationToken)
+    private async Task LinkRefundAsync(Entities.Orders.ReturnRecord item, Guid actorUserId, CancellationToken cancellationToken)
     {
         var payment = await orders.GetPaymentByOrderIdAsync(item.OrderId, cancellationToken) ?? throw new NotFoundAppException();
         if (payment.Status is not (PaymentStatuses.Paid or PaymentStatuses.PartiallyRefunded) || item.EstimatedRefund <= 0)
@@ -224,21 +229,21 @@ public sealed class ReturnService(IReturnRepository returns, IOrderRepository or
         if (available <= 0)
             return;
         var reason = "Return " + item.Id.ToString("N") + ": " + item.Reason;
-        var refund = await refunds.CreateAsync(new RefundRecord { Id = unitOfWork.CreatePrimaryKey(), PaymentId = payment.Id, OrderId = item.OrderId, SourceKind = RefundSources.ReturnedGoods, Amount = Math.Min(available, item.EstimatedRefund), Reason = reason[..Math.Min(reason.Length, 500)] }, actorUserId, cancellationToken);
+        var refund = await refunds.CreateAsync(new Entities.Orders.RefundRecord { Id = unitOfWork.CreatePrimaryKey(), PaymentId = payment.Id, OrderId = item.OrderId, SourceKind = RefundSources.ReturnedGoods, Amount = Math.Min(available, item.EstimatedRefund), Reason = reason[..Math.Min(reason.Length, 500)] }, actorUserId, cancellationToken);
         item.RefundId = refund.Id;
         item.Status = ReturnStates.RefundRequested;
     }
 
-    private async Task<ReturnPolicy> ReadPolicyAsync(Guid shopId, CancellationToken cancellationToken)
+    private async Task<Entities.Orders.ReturnPolicy> ReadPolicyAsync(Guid shopId, CancellationToken cancellationToken)
     {
         var record = await returns.GetPolicyAsync(shopId, cancellationToken);
 
-        return record is null ? new ReturnPolicy
+        return record is null ? new Entities.Orders.ReturnPolicy
         {
             ShopId = shopId
         }
 
-        : JsonSerializer.Deserialize<ReturnPolicy>(record.PolicyJson) ?? throw new ConfigurationAppException();
+        : JsonSerializer.Deserialize<Entities.Orders.ReturnPolicy>(record.PolicyJson) ?? throw new ConfigurationAppException();
     }
 
     private async Task EnsureShopAsync(Guid shopId, Guid actorUserId, bool manager, CancellationToken cancellationToken)
@@ -248,17 +253,17 @@ public sealed class ReturnService(IReturnRepository returns, IOrderRepository or
             throw new ForbiddenAppException();
     }
 
-    private Task AppendHistoryAsync(ReturnRecord item, Guid actorUserId, CancellationToken cancellationToken)
+    private Task AppendHistoryAsync(Entities.Orders.ReturnRecord item, Guid actorUserId, CancellationToken cancellationToken)
     {
         return returns.CreateHistoryAsync(unitOfWork.CreatePrimaryKey(), item.Id, item.Status, item.Note, item.RefundId, actorUserId, cancellationToken);
     }
 
-    private Task NotifyAsync(ReturnRecord item, Guid actorUserId, CancellationToken cancellationToken)
+    private Task NotifyAsync(Entities.Orders.ReturnRecord item, Guid actorUserId, CancellationToken cancellationToken)
     {
         return notifications.QueueAsync(item.OrderId, OrderNotificationMessages.ReturnTitle, OrderNotificationMessages.ReturnBody, [item.OrderNumber, item.ProductName, new FreshCart.Common.Notifications.OrderNotificationStatus { ResourceKey = OrderNotificationMessages.ReturnStatusPrefix + item.Status }], actorUserId, cancellationToken);
     }
 
-    private static bool Eligible(ReturnItemContext item, ReturnPolicy policy)
+    private static bool Eligible(Entities.Orders.ReturnItemContext item, Entities.Orders.ReturnPolicy policy)
     {
         return policy.Enabled && policy.WindowDays > 0 && policy.ProductIds.Contains(item.ProductId) && item.Status == OrderStatuses.Delivered && item.DeliveredAt.HasValue && DateTime.UtcNow <= item.DeliveredAt.Value.AddDays(policy.WindowDays);
     }

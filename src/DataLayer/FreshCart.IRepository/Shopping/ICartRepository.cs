@@ -1,5 +1,4 @@
-using FreshCart.Common.Shopping;
-
+using Entities = FreshCart.Common.Entities;
 namespace FreshCart.IRepository.Shopping;
 public interface ICartRepository
 {
@@ -7,7 +6,7 @@ public interface ICartRepository
     /// <param name="userId">User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<Cart?> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<Entities.Shopping.Cart?> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>Inserts an empty cart row for a user.</summary>
     /// <param name="cartId">Cart Id.</param>
@@ -20,14 +19,14 @@ public interface ICartRepository
     /// <param name="cartId">Cart Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<CartItem>> GetItemsAsync(Guid cartId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Shopping.CartItem>> GetItemsAsync(Guid cartId, CancellationToken cancellationToken = default);
 
     /// <summary>Finds a cart item by cart and variant, including soft-deleted rows.</summary>
     /// <param name="cartId">Cart Id.</param>
     /// <param name="productVariantId">Product Variant Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<CartItem?> GetItemByVariantAsync(Guid cartId, Guid productVariantId, CancellationToken cancellationToken = default);
+    Task<Entities.Shopping.CartItem?> GetItemByVariantAsync(Guid cartId, Guid productVariantId, CancellationToken cancellationToken = default);
 
     /// <summary>Inserts one cart item row.</summary>
     /// <param name="itemId">Item Id.</param>

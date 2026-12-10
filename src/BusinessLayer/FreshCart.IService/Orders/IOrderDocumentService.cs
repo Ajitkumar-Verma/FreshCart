@@ -1,4 +1,5 @@
-using FreshCart.Common.Orders;
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 
 namespace FreshCart.IService.Orders;
 public interface IOrderDocumentService
@@ -10,7 +11,7 @@ public interface IOrderDocumentService
     /// <param name="isPlatformAdmin">Is Platform Admin.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<OrderPdf> GetVersionPdfAsync(Guid orderId, int revisionNumber, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default);
+    Task<DTOs.Orders.OrderPdf> GetVersionPdfAsync(Guid orderId, int revisionNumber, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default);
 
     /// <summary>Saves immutable checkout details inside the caller's transaction.</summary>
     /// <param name="orderId">Order Id.</param>
@@ -20,7 +21,7 @@ public interface IOrderDocumentService
     /// <param name="tax">Tax.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task CaptureAsync(Guid orderId, CheckoutRequest request, Guid? couponShopId, Guid actorUserId, FreshCart.Common.Tax.CheckoutTaxSummary tax, CancellationToken cancellationToken = default);
+    Task CaptureAsync(Guid orderId, DTOs.Orders.CheckoutInput request, Guid? couponShopId, Guid actorUserId, Entities.Tax.CheckoutTaxSummary tax, CancellationToken cancellationToken = default);
 
     /// <summary>Returns saved purchase details and current payment and fulfillment states to the owner or an administrator.</summary>
     /// <param name="orderId">Order Id.</param>
@@ -28,7 +29,7 @@ public interface IOrderDocumentService
     /// <param name="isPlatformAdmin">Is Platform Admin.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<OrderDocument> GetAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default);
+    Task<Entities.Orders.OrderDocument> GetAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default);
 
     /// <summary>Builds a printable PDF after verifying owner or administrator access.</summary>
     /// <param name="orderId">Order Id.</param>
@@ -36,5 +37,5 @@ public interface IOrderDocumentService
     /// <param name="isPlatformAdmin">Is Platform Admin.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<OrderPdf> GetPdfAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default);
+    Task<DTOs.Orders.OrderPdf> GetPdfAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default);
 }

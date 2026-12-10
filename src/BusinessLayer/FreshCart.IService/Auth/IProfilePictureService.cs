@@ -1,3 +1,4 @@
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Auth;
 
 namespace FreshCart.IService.Auth;
@@ -7,7 +8,7 @@ public interface IProfilePictureService
     /// <param name="userId">User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<ProfilePicture> GetAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<Entities.Auth.ProfilePicture> GetAsync(Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>Replaces the active account's picture with a validated JPEG or PNG of at most two megabytes.</summary>
     /// <param name="userId">User Id.</param>

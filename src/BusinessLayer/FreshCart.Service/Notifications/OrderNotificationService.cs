@@ -1,3 +1,4 @@
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Configuration;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
@@ -35,7 +36,7 @@ public sealed class OrderNotificationService(IOrderEmailRepository emails, IOrde
             message += Environment.NewLine + string.Format(culture, localizer.GetMessage(OrderNotificationMessages.OrderLink, settings.Language), orderLink);
         }
 
-        var email = new OrderEmail
+        var email = new Entities.Notifications.OrderEmail
         {
             Id = unitOfWork.CreatePrimaryKey(),
             OrderId = orderId,
@@ -45,6 +46,7 @@ public sealed class OrderNotificationService(IOrderEmailRepository emails, IOrde
             Message = message
         };
         await emails.CreateInboxAsync(email, actorUserId, cancellationToken);
+
         await emails.CreateAsync(email, actorUserId, cancellationToken);
     }
 
@@ -80,7 +82,7 @@ public sealed class OrderNotificationService(IOrderEmailRepository emails, IOrde
         return true;
     }
 
-    public async Task<IReadOnlyList<OrderEmail>> GetRecentAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Notifications.OrderEmail>> GetRecentAsync(CancellationToken cancellationToken = default)
     {
         return await emails.GetRecentAsync(OrderEmailPolicy.MaximumListSize, cancellationToken);
     }
@@ -93,7 +95,7 @@ public sealed class OrderNotificationService(IOrderEmailRepository emails, IOrde
             throw new ConflictAppException();
     }
 
-    private async Task<OrderEmail?> ClaimNextAsync(Guid leaseToken, CancellationToken cancellationToken)
+    private async Task<Entities.Notifications.OrderEmail?> ClaimNextAsync(Guid leaseToken, CancellationToken cancellationToken)
     {
         // Pooled SQL connections can retain the isolation level used by checkout.
         // READPAST requires an explicit read-committed claim transaction.

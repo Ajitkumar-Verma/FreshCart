@@ -1,11 +1,11 @@
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
-using FreshCart.Common.Shopping;
 
 namespace FreshCart.Service.Shopping;
 internal static class CartSelection
 {
-    internal static IReadOnlyList<CartItem> Apply(IReadOnlyList<CartItem> items, IReadOnlyList<Guid>? selectedIds)
+    internal static IReadOnlyList<Entities.Shopping.CartItem> Apply(IReadOnlyList<Entities.Shopping.CartItem> items, IReadOnlyList<Guid>? selectedIds)
     {
         if (selectedIds is null)
             return items;

@@ -1,6 +1,6 @@
+using Entities = FreshCart.Common.Entities;
 using System.Data;
 using Dapper;
-using FreshCart.Common.Operations;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Operations;
 
@@ -32,13 +32,13 @@ public sealed class ReadinessRepository(IUnitOfWork unitOfWork) : IReadinessRepo
         }, cancellationToken);
     }
 
-    public async Task<ShopReadiness> GetShopAsync(Guid shopId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Operations.ShopReadiness> GetShopAsync(Guid shopId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
             var command = new CommandDefinition(commandText: StoredProcedure.OperationsShopReadiness, parameters: new { ShopId = shopId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
 
-            return connection.QuerySingleAsync<ShopReadiness>(command);
+            return connection.QuerySingleAsync<Entities.Operations.ShopReadiness>(command);
         }, cancellationToken);
     }
 }

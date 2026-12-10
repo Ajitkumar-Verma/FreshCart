@@ -1,10 +1,10 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 using System.Data;
 using System.Text.RegularExpressions;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Persistence;
-using FreshCart.Common.Shopping;
-using FreshCart.Common.Tax;
 using FreshCart.IRepository.Catalog;
 using FreshCart.IRepository.Marketplace;
 using FreshCart.IRepository.Tax;
@@ -13,17 +13,17 @@ using FreshCart.IService.Tax;
 namespace FreshCart.Service.Tax;
 public sealed class TaxService(ITaxRepository taxes, IProductRepository products, IShopRepository shops, IShopBranchRepository branches, IUnitOfWork unitOfWork) : ITaxService
 {
-    public async Task<ProductTaxSettings> GetProductAsync(Guid productId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Tax.ProductTaxSettings> GetProductAsync(Guid productId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureProductAccessAsync(productId, actorUserId, cancellationToken);
 
-        return await taxes.GetProductAsync(productId, cancellationToken) ?? new ProductTaxSettings
+        return await taxes.GetProductAsync(productId, cancellationToken) ?? new Entities.Tax.ProductTaxSettings
         {
             ProductId = productId
         };
     }
 
-    public async Task<ProductTaxSettings> SetProductAsync(Guid productId, ProductTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Tax.ProductTaxSettings> SetProductAsync(Guid productId, Entities.Tax.ProductTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureProductAccessAsync(productId, actorUserId, cancellationToken);
         request.HsnCode = string.IsNullOrWhiteSpace(request.HsnCode) ? null : request.HsnCode.Trim();
@@ -55,17 +55,17 @@ public sealed class TaxService(ITaxRepository taxes, IProductRepository products
         }
     }
 
-    public async Task<BranchTaxSettings> GetBranchAsync(Guid shopId, Guid branchId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Tax.BranchTaxSettings> GetBranchAsync(Guid shopId, Guid branchId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureBranchAccessAsync(shopId, branchId, actorUserId, cancellationToken);
 
-        return await taxes.GetBranchAsync(branchId, cancellationToken) ?? new BranchTaxSettings
+        return await taxes.GetBranchAsync(branchId, cancellationToken) ?? new Entities.Tax.BranchTaxSettings
         {
             BranchId = branchId
         };
     }
 
-    public async Task<BranchTaxSettings> SetBranchAsync(Guid shopId, Guid branchId, BranchTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Tax.BranchTaxSettings> SetBranchAsync(Guid shopId, Guid branchId, Entities.Tax.BranchTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureBranchAccessAsync(shopId, branchId, actorUserId, cancellationToken);
         request.Gstin = string.IsNullOrWhiteSpace(request.Gstin) ? null : request.Gstin.Trim().ToUpperInvariant();
@@ -99,17 +99,17 @@ public sealed class TaxService(ITaxRepository taxes, IProductRepository products
         }
     }
 
-    public async Task<CheckoutTaxSummary> CalculateAsync(IReadOnlyList<TaxShipmentInput> shipments, Address address, decimal discount, Guid? couponShopId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Tax.CheckoutTaxSummary> CalculateAsync(IReadOnlyList<DTOs.Tax.TaxShipmentInput> shipments, Entities.Shopping.Address address, decimal discount, Guid? couponShopId, CancellationToken cancellationToken = default)
     {
         var eligible = shipments.Where(shipment => !couponShopId.HasValue || shipment.ShopId == couponShopId.Value).SelectMany(shipment => shipment.Items).ToArray();
         var eligibleSubtotal = eligible.Sum(item => Round(item.UnitPrice * item.Quantity));
         var remainingDiscount = discount;
         var remainingSubtotal = eligibleSubtotal;
-        var result = new List<ShipmentTaxSummary>();
+        var result = new List<Entities.Tax.ShipmentTaxSummary>();
         foreach (var shipment in shipments)
         {
             var branch = await taxes.GetBranchAsync(shipment.BranchId, cancellationToken);
-            var summary = new ShipmentTaxSummary
+            var summary = new Entities.Tax.ShipmentTaxSummary
             {
                 ShopId = shipment.ShopId,
                 BranchId = shipment.BranchId,
@@ -119,7 +119,7 @@ public sealed class TaxService(ITaxRepository taxes, IProductRepository products
                 SellerStateName = GstStateNames.GetName(branch?.Gstin?[..2]),
                 SupplyStateName = GstStateNames.GetName(address.StateCode)
             };
-            var lines = new List<OrderTaxLine>();
+            var lines = new List<Entities.Tax.OrderTaxLine>();
             foreach (var item in shipment.Items)
             {
                 var settings = await taxes.GetProductByVariantAsync(item.ProductVariantId, cancellationToken);
@@ -152,7 +152,7 @@ public sealed class TaxService(ITaxRepository taxes, IProductRepository products
             result.Add(summary);
         }
 
-        var total = new CheckoutTaxSummary
+        var total = new Entities.Tax.CheckoutTaxSummary
         {
             Shipments = result,
             IsConfigured = result.All(item => item.IsConfigured)
@@ -162,7 +162,7 @@ public sealed class TaxService(ITaxRepository taxes, IProductRepository products
         return total;
     }
 
-    private static OrderTaxLine CalculateLine(decimal amount, decimal discount, decimal rate, BranchTaxSettings? branch, string? stateCode, string currency)
+    private static Entities.Tax.OrderTaxLine CalculateLine(decimal amount, decimal discount, decimal rate, Entities.Tax.BranchTaxSettings? branch, string? stateCode, string currency)
     {
         var gross = Round(amount - discount);
         if (rate > 0)
@@ -174,7 +174,7 @@ public sealed class TaxService(ITaxRepository taxes, IProductRepository products
         }
 
         var tax = rate > 0 ? Round(gross * rate / (GstPolicy.MaximumRate + rate)) : 0;
-        var line = new OrderTaxLine
+        var line = new Entities.Tax.OrderTaxLine
         {
             GstRate = rate,
             GrossAmount = gross,
@@ -196,7 +196,7 @@ public sealed class TaxService(ITaxRepository taxes, IProductRepository products
         return line;
     }
 
-    private static void Sum(TaxAmounts target, IEnumerable<TaxAmounts> items)
+    private static void Sum(Entities.Tax.TaxAmounts target, IEnumerable<Entities.Tax.TaxAmounts> items)
     {
         foreach (var item in items)
         {

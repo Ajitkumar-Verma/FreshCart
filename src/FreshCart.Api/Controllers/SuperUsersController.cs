@@ -1,3 +1,6 @@
+using Responses = FreshCart.Common.Responses;
+using DTOs = FreshCart.Common.Dto;
+using RequestModels = FreshCart.Common.Requests;
 using FreshCart.Common.Auth;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
@@ -12,9 +15,10 @@ namespace FreshCart.Api.Controllers;
 /// <param name="authService">Auth Service.</param>
 /// <param name="localizer">Localizer.</param>
 /// <param name="logger">Logger.</param>
+/// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController]
 [Route(ApiRoutes.SuperUsers)]
-public sealed class SuperUsersController(IAuthService authService, IErrorLocalizer localizer, ILogger<SuperUsersController> logger) : ApiControllerBase(localizer, logger)
+public sealed class SuperUsersController(IAuthService authService, IErrorLocalizer localizer, ILogger<SuperUsersController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Creates another platform administrator account.</summary>
     /// <param name="request">The email, password, and display name for the new administrator.</param>
@@ -28,17 +32,19 @@ public sealed class SuperUsersController(IAuthService authService, IErrorLocaliz
     /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.PlatformAdmin)]
     [HttpPost]
-    [ProducesResponseType(typeof(ApiResponse<AuthResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Auth.AuthResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Create([FromBody] CreateSuperUserRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create([FromBody] RequestModels.Post.Auth.CreateCreateSuperUserRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await authService.CreatePlatformAdminAsync(request, cancellationToken));
+            var requestDto = mapper.Map<RequestModels.Post.Auth.CreateCreateSuperUserRequest, DTOs.Auth.CreateSuperUserInput>(request);
+
+            return CreateSuccessResponse(await authService.CreatePlatformAdminAsync(requestDto, cancellationToken));
         }
         catch (OperationCanceledException)
         {
@@ -66,16 +72,18 @@ public sealed class SuperUsersController(IAuthService authService, IErrorLocaliz
     /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpPost(ApiRoutes.BootstrapSuperUser)]
-    [ProducesResponseType(typeof(ApiResponse<AuthResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Auth.AuthResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Bootstrap([FromBody] CreateSuperUserRequest request, [FromHeader(Name = HttpHeaderNames.BootstrapKey)] string? bootstrapKey, CancellationToken cancellationToken)
+    public async Task<IActionResult> Bootstrap([FromBody] RequestModels.Post.Auth.BootstrapCreateSuperUserRequest request, [FromHeader(Name = HttpHeaderNames.BootstrapKey)] string? bootstrapKey, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await authService.BootstrapPlatformAdminAsync(request, bootstrapKey, cancellationToken));
+            var requestDto = mapper.Map<RequestModels.Post.Auth.BootstrapCreateSuperUserRequest, DTOs.Auth.CreateSuperUserInput>(request);
+
+            return CreateSuccessResponse(await authService.BootstrapPlatformAdminAsync(requestDto, bootstrapKey, cancellationToken));
         }
         catch (OperationCanceledException)
         {

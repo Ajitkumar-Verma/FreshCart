@@ -1,4 +1,7 @@
-using FreshCart.Common.Catalog;
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
+using Responses = FreshCart.Common.Responses;
+using RequestModels = FreshCart.Common.Requests;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -13,9 +16,10 @@ namespace FreshCart.Api.Controllers;
 /// <param name="products">Products.</param>
 /// <param name="localizer">Localizer.</param>
 /// <param name="logger">Logger.</param>
+/// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController]
 [Route(ApiRoutes.ProductVariants)]
-public sealed class ProductVariantsController(IProductService products, IErrorLocalizer localizer, ILogger<ProductVariantsController> logger) : ApiControllerBase(localizer, logger)
+public sealed class ProductVariantsController(IProductService products, IErrorLocalizer localizer, ILogger<ProductVariantsController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists active variants for an approved product.</summary>
     /// <param name="productId">GUID of the product.</param>
@@ -26,14 +30,14 @@ public sealed class ProductVariantsController(IProductService products, IErrorLo
     /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ProductVariant>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Catalog.ProductVariantResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetAll([FromRoute] Guid productId, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await products.GetVariantsAsync(productId, cancellationToken));
+            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Catalog.ProductVariant>, IReadOnlyList<Responses.Get.Catalog.ProductVariantResponse>>(mapper.Map<IReadOnlyList<Entities.Catalog.ProductVariant>, IReadOnlyList<DTOs.Catalog.ProductVariant>>(await products.GetVariantsAsync(productId, cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -62,19 +66,21 @@ public sealed class ProductVariantsController(IProductService products, IErrorLo
     /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpPost]
-    [ProducesResponseType(typeof(ApiResponse<ProductVariant>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Catalog.ProductVariantResponse>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Create([FromRoute] Guid productId, [FromBody] ProductVariantRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create([FromRoute] Guid productId, [FromBody] RequestModels.Post.Catalog.CreateProductVariantRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var created = await products.CreateVariantAsync(productId, request, GetActorId(), cancellationToken);
+            var requestDto = mapper.Map<RequestModels.Post.Catalog.CreateProductVariantRequest, DTOs.Catalog.ProductVariantInput>(request);
 
-            return CreatedAtAction(nameof(GetById), new { productId, variantId = created.Id }, CreateSuccessEnvelope(created, StatusCodes.Status201Created));
+            var created = await products.CreateVariantAsync(productId, requestDto, GetActorId(), cancellationToken);
+
+            return CreatedAtAction(nameof(GetById), new { productId, variantId = created.Id }, CreateSuccessEnvelope(mapper.Map<DTOs.Catalog.ProductVariant, Responses.Get.Catalog.ProductVariantResponse>(mapper.Map<Entities.Catalog.ProductVariant, DTOs.Catalog.ProductVariant>(created)), StatusCodes.Status201Created));
         }
         catch (OperationCanceledException)
         {
@@ -102,7 +108,7 @@ public sealed class ProductVariantsController(IProductService products, IErrorLo
     /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpGet(ApiRoutes.ProductVariantById)]
-    [ProducesResponseType(typeof(ApiResponse<ProductVariant>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Catalog.ProductVariantResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
@@ -115,7 +121,7 @@ public sealed class ProductVariantsController(IProductService products, IErrorLo
             if (variant.ProductId != productId)
                 throw new NotFoundAppException();
 
-            return CreateSuccessResponse(variant);
+            return CreateSuccessResponse(mapper.Map<DTOs.Catalog.ProductVariant, Responses.Get.Catalog.ProductVariantResponse>(mapper.Map<Entities.Catalog.ProductVariant, DTOs.Catalog.ProductVariant>(variant)));
         }
         catch (OperationCanceledException)
         {
@@ -146,22 +152,24 @@ public sealed class ProductVariantsController(IProductService products, IErrorLo
     /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpPut(ApiRoutes.ProductVariantById)]
-    [ProducesResponseType(typeof(ApiResponse<ProductVariant>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Catalog.ProductVariantResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Update([FromRoute] Guid productId, [FromRoute] Guid variantId, [FromBody] ProductVariantRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Update([FromRoute] Guid productId, [FromRoute] Guid variantId, [FromBody] RequestModels.Put.Catalog.UpdateProductVariantRequest request, CancellationToken cancellationToken)
     {
         try
         {
+            var requestDto = mapper.Map<RequestModels.Put.Catalog.UpdateProductVariantRequest, DTOs.Catalog.ProductVariantInput>(request);
+
             var existing = await products.GetVariantForManagementAsync(variantId, GetActorId(), cancellationToken);
             if (existing.ProductId != productId)
                 throw new NotFoundAppException();
 
-            return CreateSuccessResponse(await products.UpdateVariantAsync(variantId, request, GetActorId(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<DTOs.Catalog.ProductVariant, Responses.Get.Catalog.ProductVariantResponse>(mapper.Map<Entities.Catalog.ProductVariant, DTOs.Catalog.ProductVariant>(await products.UpdateVariantAsync(variantId, requestDto, GetActorId(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {

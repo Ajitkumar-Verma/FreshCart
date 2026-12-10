@@ -1,3 +1,7 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
+using Responses = FreshCart.Common.Responses;
+using RequestModels = FreshCart.Common.Requests;
 using System.Security.Claims;
 using FreshCart.Common.Auth;
 using FreshCart.Common.Constants;
@@ -14,9 +18,10 @@ namespace FreshCart.Api.Controllers;
 /// <param name="accounts">Accounts.</param>
 /// <param name="localizer">Localizer.</param>
 /// <param name="logger">Logger.</param>
+/// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController]
 [Authorize]
-public sealed class AccountSecurityController(IAccountSecurityService accounts, IErrorLocalizer localizer, ILogger<AccountSecurityController> logger) : ApiControllerBase(localizer, logger)
+public sealed class AccountSecurityController(IAccountSecurityService accounts, IErrorLocalizer localizer, ILogger<AccountSecurityController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Reads current email verification status.</summary>
     /// <param name="cancellationToken">Request cancellation token.</param>
@@ -29,7 +34,7 @@ public sealed class AccountSecurityController(IAccountSecurityService accounts, 
     /// <response code="503">The input, session, configuration or service could not complete this operation.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.EmailVerification)]
-    [ProducesResponseType(typeof(ApiResponse<EmailVerificationStatus>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Auth.EmailVerificationStatusResponse>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 404)]
@@ -42,7 +47,7 @@ public sealed class AccountSecurityController(IAccountSecurityService accounts, 
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(await accounts.GetVerificationAsync(Actor(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<DTOs.Auth.EmailVerificationStatus, Responses.Get.Auth.EmailVerificationStatusResponse>(mapper.Map<Entities.Auth.EmailVerificationStatus, DTOs.Auth.EmailVerificationStatus>(await accounts.GetVerificationAsync(Actor(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -70,7 +75,7 @@ public sealed class AccountSecurityController(IAccountSecurityService accounts, 
     /// <returns>The operation result.</returns>
     [EnableRateLimiting(PasswordPolicy.RateLimitPolicy)]
     [HttpPost(ApiRoutes.EmailVerificationSend)]
-    [ProducesResponseType(typeof(ApiResponse<VerificationSendResult>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Auth.VerificationSendResultResponse>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 404)]
@@ -84,7 +89,7 @@ public sealed class AccountSecurityController(IAccountSecurityService accounts, 
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
             await accounts.SendVerificationAsync(Actor(), cancellationToken);
 
-            return CreateSuccessResponse(new VerificationSendResult { Sent = true });
+            return CreateSuccessResponse(mapper.Map<DTOs.Auth.VerificationSendResult, Responses.Get.Auth.VerificationSendResultResponse>(mapper.Map<Entities.Auth.VerificationSendResult, DTOs.Auth.VerificationSendResult>(new Entities.Auth.VerificationSendResult { Sent = true })));
         }
         catch (OperationCanceledException)
         {
@@ -114,21 +119,23 @@ public sealed class AccountSecurityController(IAccountSecurityService accounts, 
     [AllowAnonymous]
     [EnableRateLimiting(PasswordPolicy.RateLimitPolicy)]
     [HttpPost(ApiRoutes.EmailVerify)]
-    [ProducesResponseType(typeof(ApiResponse<VerificationResult>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Auth.VerificationResultResponse>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 404)]
     [ProducesResponseType(typeof(ApiResponse<object>), 429)]
     [ProducesResponseType(typeof(ApiResponse<object>), 500)]
     [ProducesResponseType(typeof(ApiResponse<object>), 503)]
-    public async Task<IActionResult> VerifyEmail([FromBody] VerifyEmailRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> VerifyEmail([FromBody] RequestModels.Post.Auth.VerifyEmailVerifyEmailRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
-            await accounts.VerifyEmailAsync(request, cancellationToken);
+            var requestDto = mapper.Map<RequestModels.Post.Auth.VerifyEmailVerifyEmailRequest, DTOs.Auth.VerifyEmailInput>(request);
 
-            return CreateSuccessResponse(new VerificationResult { Verified = true });
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+            await accounts.VerifyEmailAsync(requestDto, cancellationToken);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Auth.VerificationResult, Responses.Get.Auth.VerificationResultResponse>(mapper.Map<Entities.Auth.VerificationResult, DTOs.Auth.VerificationResult>(new Entities.Auth.VerificationResult { Verified = true })));
         }
         catch (OperationCanceledException)
         {
@@ -155,7 +162,7 @@ public sealed class AccountSecurityController(IAccountSecurityService accounts, 
     /// <response code="503">The input, session, configuration or service could not complete this operation.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.AccountSessions)]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<AccountSession>>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Auth.AccountSessionResponse>>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 404)]
@@ -168,7 +175,7 @@ public sealed class AccountSecurityController(IAccountSecurityService accounts, 
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(await accounts.GetSessionsAsync(Actor(), CurrentSession(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Auth.AccountSession>, IReadOnlyList<Responses.Get.Auth.AccountSessionResponse>>(mapper.Map<IReadOnlyList<Entities.Auth.AccountSession>, IReadOnlyList<DTOs.Auth.AccountSession>>(await accounts.GetSessionsAsync(Actor(), CurrentSession(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -196,7 +203,7 @@ public sealed class AccountSecurityController(IAccountSecurityService accounts, 
     /// <response code="503">The input, session, configuration or service could not complete this operation.</response>
     /// <returns>The operation result.</returns>
     [HttpDelete(ApiRoutes.AccountSession)]
-    [ProducesResponseType(typeof(ApiResponse<SessionRevocationResult>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Auth.SessionRevocationResultResponse>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 404)]
@@ -210,7 +217,7 @@ public sealed class AccountSecurityController(IAccountSecurityService accounts, 
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
             await accounts.RevokeSessionsAsync(Actor(), CurrentSession(), sessionId, cancellationToken);
 
-            return CreateSuccessResponse(new SessionRevocationResult { Revoked = true });
+            return CreateSuccessResponse(mapper.Map<DTOs.Auth.SessionRevocationResult, Responses.Get.Auth.SessionRevocationResultResponse>(mapper.Map<Entities.Auth.SessionRevocationResult, DTOs.Auth.SessionRevocationResult>(new Entities.Auth.SessionRevocationResult { Revoked = true })));
         }
         catch (OperationCanceledException)
         {
@@ -237,7 +244,7 @@ public sealed class AccountSecurityController(IAccountSecurityService accounts, 
     /// <response code="503">The input, session, configuration or service could not complete this operation.</response>
     /// <returns>The operation result.</returns>
     [HttpDelete(ApiRoutes.AccountOtherSessions)]
-    [ProducesResponseType(typeof(ApiResponse<SessionRevocationResult>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Auth.SessionRevocationResultResponse>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 404)]
@@ -251,7 +258,7 @@ public sealed class AccountSecurityController(IAccountSecurityService accounts, 
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
             await accounts.RevokeSessionsAsync(Actor(), CurrentSession(), null, cancellationToken);
 
-            return CreateSuccessResponse(new SessionRevocationResult { Revoked = true });
+            return CreateSuccessResponse(mapper.Map<DTOs.Auth.SessionRevocationResult, Responses.Get.Auth.SessionRevocationResultResponse>(mapper.Map<Entities.Auth.SessionRevocationResult, DTOs.Auth.SessionRevocationResult>(new Entities.Auth.SessionRevocationResult { Revoked = true })));
         }
         catch (OperationCanceledException)
         {

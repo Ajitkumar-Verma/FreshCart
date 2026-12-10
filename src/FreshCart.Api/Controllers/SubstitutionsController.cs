@@ -1,8 +1,11 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
+using Responses = FreshCart.Common.Responses;
+using RequestModels = FreshCart.Common.Requests;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Localization;
-using FreshCart.Common.Orders;
 using FreshCart.IService.Orders;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,15 +13,16 @@ using System.Security.Claims;
 
 namespace FreshCart.Api.Controllers;
 [ApiController, Authorize]
-[Route("api/shipments/{shopOrderId:guid}/substitutions")]
-public sealed class SubstitutionsController(IOrderService orders, IErrorLocalizer localizer, ILogger<SubstitutionsController> logger) : ApiControllerBase(localizer, logger)
+[Route(ApiRoutes.Substitutions)]
+public sealed class SubstitutionsController(IOrderService orders, IErrorLocalizer localizer, ILogger<SubstitutionsController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     [HttpGet]
-    public async Task<IActionResult> Get(Guid shopOrderId, CancellationToken cancellationToken)
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Orders.SubstitutionProposalResponse>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> Get([FromRoute] Guid shopOrderId, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await orders.GetSubstitutionsAsync(shopOrderId, Actor(), cancellationToken));
+            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Orders.SubstitutionProposal>, IReadOnlyList<Responses.Get.Orders.SubstitutionProposalResponse>>(mapper.Map<IReadOnlyList<Entities.Orders.SubstitutionProposal>, IReadOnlyList<DTOs.Orders.SubstitutionProposal>>(await orders.GetSubstitutionsAsync(shopOrderId, Actor(), cancellationToken))));
         }
         catch (OperationCanceledException)
         {
@@ -35,11 +39,12 @@ public sealed class SubstitutionsController(IOrderService orders, IErrorLocalize
     }
 
     [HttpPost]
-    public async Task<IActionResult> Propose(Guid shopOrderId, SubstitutionProposalRequest request, CancellationToken cancellationToken)
+    [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> Propose([FromRoute] Guid shopOrderId, [FromBody] RequestModels.Post.Orders.ProposeSubstitutionRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            await orders.ProposeSubstitutionAsync(shopOrderId, request, Actor(), cancellationToken);
+            await orders.ProposeSubstitutionAsync(shopOrderId, mapper.Map<RequestModels.Post.Orders.ProposeSubstitutionRequest, DTOs.Orders.SubstitutionProposalInput>(request), Actor(), cancellationToken);
 
             return CreateSuccessResponse(true);
         }
@@ -57,12 +62,13 @@ public sealed class SubstitutionsController(IOrderService orders, IErrorLocalize
         }
     }
 
-    [HttpPut("{proposalId:guid}/decision")]
-    public async Task<IActionResult> Decide(Guid shopOrderId, Guid proposalId, SubstitutionDecisionRequest request, CancellationToken cancellationToken)
+    [HttpPut(ApiRoutes.SubstitutionDecision)]
+    [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> Decide([FromRoute] Guid shopOrderId, [FromRoute] Guid proposalId, [FromBody] RequestModels.Put.Orders.DecideSubstitutionRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            await orders.DecideSubstitutionAsync(shopOrderId, proposalId, request.Approve, Actor(), cancellationToken);
+            await orders.DecideSubstitutionAsync(shopOrderId, proposalId, mapper.Map<RequestModels.Put.Orders.DecideSubstitutionRequest, DTOs.Orders.SubstitutionDecisionInput>(request).Approve, Actor(), cancellationToken);
 
             return CreateSuccessResponse(true);
         }

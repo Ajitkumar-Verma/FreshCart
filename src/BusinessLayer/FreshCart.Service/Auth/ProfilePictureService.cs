@@ -1,3 +1,4 @@
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Auth;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
@@ -7,7 +8,7 @@ using FreshCart.IService.Auth;
 namespace FreshCart.Service.Auth;
 public sealed class ProfilePictureService(IUserRepository users) : IProfilePictureService
 {
-    public async Task<ProfilePicture> GetAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Auth.ProfilePicture> GetAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         return await users.GetProfilePictureAsync(userId, cancellationToken) ?? throw new NotFoundAppException();
     }

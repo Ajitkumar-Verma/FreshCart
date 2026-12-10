@@ -1,6 +1,7 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
-using FreshCart.Common.Orders;
 using FreshCart.Common.Persistence;
 using FreshCart.Common.Localization;
 using FreshCart.IRepository.Marketplace;
@@ -12,24 +13,26 @@ using System.Text.Json;
 namespace FreshCart.Service.Orders;
 public sealed class OrderDocumentService(IOrderRepository orders, IShipmentTrackingRepository tracking, IOrderDocumentRepository documents, IRefundRepository refunds, IAddressRepository addresses, IShopRepository shops, IShopBranchRepository branches, IDeliveryConfigurationRepository delivery, IUnitOfWork unitOfWork, IErrorLocalizer localizer) : IOrderDocumentService
 {
-    public async Task<OrderPdf> GetVersionPdfAsync(Guid orderId, int revisionNumber, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default)
+    public async Task<DTOs.Orders.OrderPdf> GetVersionPdfAsync(Guid orderId, int revisionNumber, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default)
     {
         if (revisionNumber < 0)
             throw new ValidationAppException();
         _ = await orders.GetByIdAsync(orderId, isPlatformAdmin ? null : actorUserId, cancellationToken) ?? throw new NotFoundAppException();
-        var json = await documents.GetVersionAsync(orderId, revisionNumber, cancellationToken) ?? throw new NotFoundAppException();
-        var document = JsonSerializer.Deserialize<OrderDocument>(json) ?? throw new InvalidOperationException("Invalid invoice version.");
 
-        return new OrderPdf
+        var json = await documents.GetVersionAsync(orderId, revisionNumber, cancellationToken) ?? throw new NotFoundAppException();
+        var document = JsonSerializer.Deserialize<Entities.Orders.OrderDocument>(json) ?? throw new InvalidOperationException("Invalid invoice version.");
+
+        return new DTOs.Orders.OrderPdf
         {
             FileName = document.DocumentNumber + ".pdf",
             Content = OrderPdfRenderer.Render(document, localizer)
         };
     }
 
-    public async Task CaptureAsync(Guid orderId, CheckoutRequest request, Guid? couponShopId, Guid actorUserId, FreshCart.Common.Tax.CheckoutTaxSummary tax, CancellationToken cancellationToken = default)
+    public async Task CaptureAsync(Guid orderId, DTOs.Orders.CheckoutInput request, Guid? couponShopId, Guid actorUserId, Entities.Tax.CheckoutTaxSummary tax, CancellationToken cancellationToken = default)
     {
         var order = await orders.GetByIdAsync(orderId, actorUserId, cancellationToken) ?? throw new NotFoundAppException();
+
         var purchaser = await documents.GetRecipientAsync(orderId, cancellationToken) ?? throw new NotFoundAppException();
         var document = await BuildLegacyAsync(order, cancellationToken);
         document.CustomerName = purchaser.DisplayName;
@@ -41,7 +44,9 @@ public sealed class OrderDocumentService(IOrderRepository orders, IShipmentTrack
         {
             var selection = request.Shops.Single(item => item.ShopId == shipment.ShopId);
             var shop = await shops.GetByIdAsync(shipment.ShopId, cancellationToken) ?? throw new NotFoundAppException();
+
             var branch = await branches.GetByIdAsync(shipment.ShopId, selection.BranchId, cancellationToken) ?? throw new NotFoundAppException();
+
             var slot = await delivery.GetSlotByIdAsync(selection.BranchId, selection.DeliverySlotId, cancellationToken) ?? throw new NotFoundAppException();
             shipment.ShopName = shop.Name;
             shipment.BranchName = branch.Name;
@@ -62,11 +67,12 @@ public sealed class OrderDocumentService(IOrderRepository orders, IShipmentTrack
         await documents.CreateSnapshotAsync(unitOfWork.CreatePrimaryKey(), orderId, JsonSerializer.Serialize(document), actorUserId, cancellationToken);
     }
 
-    public async Task<OrderDocument> GetAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.OrderDocument> GetAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default)
     {
         var order = await orders.GetByIdAsync(orderId, isPlatformAdmin ? null : actorUserId, cancellationToken) ?? throw new NotFoundAppException();
+
         var snapshot = await documents.GetSnapshotAsync(orderId, cancellationToken);
-        var document = snapshot is null ? await BuildLegacyAsync(order, cancellationToken) : JsonSerializer.Deserialize<OrderDocument>(snapshot) ?? throw new InvalidOperationException("Invalid saved order document.");
+        var document = snapshot is null ? await BuildLegacyAsync(order, cancellationToken) : JsonSerializer.Deserialize<Entities.Orders.OrderDocument>(snapshot) ?? throw new InvalidOperationException("Invalid saved order document.");
         document.Totals = order;
         var shopOrders = await orders.GetShopOrdersByOrderIdAsync(orderId, cancellationToken);
         foreach (var shipment in document.Shipments)
@@ -91,28 +97,28 @@ public sealed class OrderDocumentService(IOrderRepository orders, IShipmentTrack
         return document;
     }
 
-    public async Task<OrderPdf> GetPdfAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default)
+    public async Task<DTOs.Orders.OrderPdf> GetPdfAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default)
     {
         var document = await GetAsync(orderId, actorUserId, isPlatformAdmin, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
-        return new OrderPdf
+        return new DTOs.Orders.OrderPdf
         {
             FileName = $"{document.DocumentNumber}.pdf",
             Content = OrderPdfRenderer.Render(document, localizer)
         };
     }
 
-    private async Task<OrderDocument> BuildLegacyAsync(OrderSummary order, CancellationToken cancellationToken)
+    private async Task<Entities.Orders.OrderDocument> BuildLegacyAsync(Entities.Orders.OrderSummary order, CancellationToken cancellationToken)
     {
-        var shipments = new List<OrderShipmentDocument>();
+        var shipments = new List<Entities.Orders.OrderShipmentDocument>();
         foreach (var shopOrder in await orders.GetShopOrdersByOrderIdAsync(order.Id, cancellationToken))
         {
             var items = await orders.GetItemsByShopOrderIdAsync(shopOrder.Id, cancellationToken);
-            shipments.Add(new OrderShipmentDocument { ShopOrderId = shopOrder.Id, ShopId = shopOrder.ShopId, DeliveryDate = shopOrder.DeliveryDate, Status = shopOrder.Status, Subtotal = items.Sum(item => item.LineTotal), DeliveryFee = shopOrder.DeliveryFee, Items = items });
+            shipments.Add(new Entities.Orders.OrderShipmentDocument { ShopOrderId = shopOrder.Id, ShopId = shopOrder.ShopId, DeliveryDate = shopOrder.DeliveryDate, Status = shopOrder.Status, Subtotal = items.Sum(item => item.LineTotal), DeliveryFee = shopOrder.DeliveryFee, Items = items });
         }
 
-        return new OrderDocument
+        return new Entities.Orders.OrderDocument
         {
             OrderId = order.Id,
             DocumentNumber = $"FC-{order.Id:N}",
@@ -122,7 +128,7 @@ public sealed class OrderDocumentService(IOrderRepository orders, IShipmentTrack
         };
     }
 
-    private static void AllocateDiscount(OrderDocument document, Guid? couponShopId)
+    private static void AllocateDiscount(Entities.Orders.OrderDocument document, Guid? couponShopId)
     {
         var eligible = document.Shipments.Where(item => !couponShopId.HasValue || item.ShopId == couponShopId.Value).OrderBy(item => item.ShopId).ToList();
         var eligibleSubtotal = eligible.Sum(item => item.Subtotal);

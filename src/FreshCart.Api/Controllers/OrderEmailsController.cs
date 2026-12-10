@@ -1,3 +1,6 @@
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
+using Responses = FreshCart.Common.Responses;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -13,10 +16,11 @@ namespace FreshCart.Api.Controllers;
 /// <param name="notifications">Notifications.</param>
 /// <param name="localizer">Localizer.</param>
 /// <param name="logger">Logger.</param>
+/// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController]
 [Authorize(Roles = AppRoles.PlatformAdmin)]
 [Route(ApiRoutes.OrderEmails)]
-public sealed class OrderEmailsController(IOrderNotificationService notifications, IErrorLocalizer localizer, ILogger<OrderEmailsController> logger) : ApiControllerBase(localizer, logger)
+public sealed class OrderEmailsController(IOrderNotificationService notifications, IErrorLocalizer localizer, ILogger<OrderEmailsController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists the latest 200 email delivery records.</summary>
     /// <param name="cancellationToken">Request cancellation token.</param>
@@ -26,7 +30,7 @@ public sealed class OrderEmailsController(IOrderNotificationService notification
     /// <response code="500">Delivery records could not be retrieved.</response>
     /// <returns>The operation result.</returns>
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<OrderEmail>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Notifications.OrderEmailResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
@@ -34,7 +38,7 @@ public sealed class OrderEmailsController(IOrderNotificationService notification
     {
         try
         {
-            return CreateSuccessResponse(await notifications.GetRecentAsync(cancellationToken));
+            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Notifications.OrderEmail>, IReadOnlyList<Responses.Get.Notifications.OrderEmailResponse>>(mapper.Map<IReadOnlyList<Entities.Notifications.OrderEmail>, IReadOnlyList<DTOs.Notifications.OrderEmail>>(await notifications.GetRecentAsync(cancellationToken))));
         }
         catch (OperationCanceledException)
         {

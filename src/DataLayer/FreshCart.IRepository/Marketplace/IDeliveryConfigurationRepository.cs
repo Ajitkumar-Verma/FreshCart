@@ -1,3 +1,4 @@
+using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Marketplace;
 
 namespace FreshCart.IRepository.Marketplace;
@@ -7,34 +8,34 @@ public interface IDeliveryConfigurationRepository
     /// <param name="postalCode">Postal Code.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<DeliveryZone>> GetZonesByPostalCodeAsync(string postalCode, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Marketplace.DeliveryZone>> GetZonesByPostalCodeAsync(string postalCode, CancellationToken cancellationToken = default);
 
     /// <summary>Returns zones for a branch.</summary>
     /// <param name="branchId">Branch Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<DeliveryZone>> GetZonesByBranchAsync(Guid branchId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Marketplace.DeliveryZone>> GetZonesByBranchAsync(Guid branchId, CancellationToken cancellationToken = default);
 
     /// <summary>Finds one zone for a branch.</summary>
     /// <param name="branchId">Branch Id.</param>
     /// <param name="zoneId">Zone Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<DeliveryZone?> GetZoneByIdAsync(Guid branchId, Guid zoneId, CancellationToken cancellationToken = default);
+    Task<Entities.Marketplace.DeliveryZone?> GetZoneByIdAsync(Guid branchId, Guid zoneId, CancellationToken cancellationToken = default);
 
     /// <summary>Inserts one delivery zone row.</summary>
     /// <param name="zone">Zone.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<DeliveryZone> CreateZoneAsync(DeliveryZone zone, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Marketplace.DeliveryZone> CreateZoneAsync(Entities.Marketplace.DeliveryZone zone, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Updates one delivery zone row.</summary>
     /// <param name="zone">Zone.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<DeliveryZone?> UpdateZoneAsync(DeliveryZone zone, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Marketplace.DeliveryZone?> UpdateZoneAsync(Entities.Marketplace.DeliveryZone zone, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Soft-deletes one delivery zone row.</summary>
     /// <param name="branchId">Branch Id.</param>
@@ -48,35 +49,35 @@ public interface IDeliveryConfigurationRepository
     /// <param name="branchId">Branch Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<DeliverySlot>> GetSlotsByBranchAsync(Guid branchId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Marketplace.DeliverySlot>> GetSlotsByBranchAsync(Guid branchId, CancellationToken cancellationToken = default);
 
     /// <summary>Reads delivery windows and remaining capacity for the requested branch and date.</summary>
     /// <param name="branchId">Branch Id.</param>
     /// <param name="deliveryDate">Delivery Date.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<DeliverySlotAvailability>> GetAvailableSlotsAsync(Guid branchId, DateOnly deliveryDate, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Marketplace.DeliverySlotAvailability>> GetAvailableSlotsAsync(Guid branchId, DateOnly deliveryDate, CancellationToken cancellationToken = default);
 
     /// <summary>Finds one slot template for a branch.</summary>
     /// <param name="branchId">Branch Id.</param>
     /// <param name="slotId">Slot Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<DeliverySlot?> GetSlotByIdAsync(Guid branchId, Guid slotId, CancellationToken cancellationToken = default);
+    Task<Entities.Marketplace.DeliverySlot?> GetSlotByIdAsync(Guid branchId, Guid slotId, CancellationToken cancellationToken = default);
 
     /// <summary>Inserts one slot template row.</summary>
     /// <param name="slot">Slot.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<DeliverySlot> CreateSlotAsync(DeliverySlot slot, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Marketplace.DeliverySlot> CreateSlotAsync(Entities.Marketplace.DeliverySlot slot, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Updates one slot template row.</summary>
     /// <param name="slot">Slot.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<DeliverySlot?> UpdateSlotAsync(DeliverySlot slot, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Marketplace.DeliverySlot?> UpdateSlotAsync(Entities.Marketplace.DeliverySlot slot, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Soft-deletes one slot template row.</summary>
     /// <param name="branchId">Branch Id.</param>

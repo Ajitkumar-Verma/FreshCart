@@ -1,5 +1,4 @@
-using FreshCart.Common.Catalog;
-using FreshCart.Common.Shopping;
+using Entities = FreshCart.Common.Entities;
 
 namespace FreshCart.IService.Shopping;
 public interface IShoppingSuggestionService
@@ -8,14 +7,14 @@ public interface IShoppingSuggestionService
     /// <param name="userId">User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<ShoppingPreference> GetAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<Entities.Shopping.ShoppingPreference> GetAsync(Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>Saves an explicit opt-in or opt-out for category-based suggestions.</summary>
     /// <param name="userId">User Id.</param>
     /// <param name="request">Request.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task SetAsync(Guid userId, ShoppingPreference request, CancellationToken cancellationToken = default);
+    Task SetAsync(Guid userId, Entities.Shopping.ShoppingPreference request, CancellationToken cancellationToken = default);
 
     /// <summary>Deletes the stored recommendation preference and disables future suggestions.</summary>
     /// <param name="userId">User Id.</param>
@@ -27,5 +26,5 @@ public interface IShoppingSuggestionService
     /// <param name="userId">User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<IReadOnlyList<Product>> SuggestAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Entities.Catalog.Product>> SuggestAsync(Guid userId, CancellationToken cancellationToken = default);
 }
