@@ -65,6 +65,8 @@
     <Folder Include="Tables\" />
     <Folder Include="Properties\PublishProfiles\" />
     <Folder Include="Views\" />
+    <Folder Include="Scripts\IdentityIndexLimits\" />
+    <Folder Include="Scripts\TenantRemoval\" />
   </ItemGroup>
   <ItemGroup>
     <Build Include="Stored Procedures\Report_GetOperations.sql" />
