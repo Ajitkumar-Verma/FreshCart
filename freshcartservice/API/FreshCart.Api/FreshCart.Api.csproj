@@ -12,9 +12,9 @@
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.34" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\FreshCart.Common\FreshCart.Common.csproj" />
-    <ProjectReference Include="..\BusinessLayer\FreshCart.Service\FreshCart.Service.csproj" />
-    <ProjectReference Include="..\DataLayer\FreshCart.Repository\FreshCart.Repository.csproj" />
+    <ProjectReference Include="..\..\Model\FreshCart.Common\FreshCart.Common.csproj" />
+    <ProjectReference Include="..\..\BusinessLayer\FreshCart.Service\FreshCart.Service.csproj" />
+    <ProjectReference Include="..\..\DataLayer\FreshCart.Repository\FreshCart.Repository.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Content Update="appsettings.Local.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />

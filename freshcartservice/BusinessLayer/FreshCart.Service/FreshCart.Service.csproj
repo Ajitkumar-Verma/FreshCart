@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <ProjectReference Include="..\..\FreshCart.Common\FreshCart.Common.csproj" />
+    <ProjectReference Include="..\..\Model\FreshCart.Common\FreshCart.Common.csproj" />
     <ProjectReference Include="..\FreshCart.IService\FreshCart.IService.csproj" />
     <ProjectReference Include="..\..\DataLayer\FreshCart.IRepository\FreshCart.IRepository.csproj" />
   </ItemGroup>

@@ -4,7 +4,7 @@
 ## Get latest from https://github.com/github/gitignore/blob/master/VisualStudio.gitignore
 
 # Local development secrets; never commit these files.
-/src/FreshCart.Api/appsettings.Local.json
+/freshcartservice/API/FreshCart.Api/appsettings.Local.json
 
 # User-specific files
 *.rsuser
@@ -184,7 +184,6 @@ publish/
 
 # Publish Web Output
 *.[Pp]ublish.xml
-!src/DataLayer/FreshCart.Database/Properties/PublishProfiles/FreshCart.TenantRemoval.publish.xml
 *.azurePubxml
 # Note: Comment the next line if you want to checkin your web deploy settings,
 # but database connection strings (with potential passwords) will be unencrypted

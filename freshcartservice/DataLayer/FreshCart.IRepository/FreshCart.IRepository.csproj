@@ -4,5 +4,5 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
-  <ItemGroup><ProjectReference Include="..\..\FreshCart.Common\FreshCart.Common.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="..\..\Model\FreshCart.Common\FreshCart.Common.csproj" /></ItemGroup>
 </Project>
