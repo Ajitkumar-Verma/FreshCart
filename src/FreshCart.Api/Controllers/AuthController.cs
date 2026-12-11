@@ -1,6 +1,7 @@
-using Responses = FreshCart.Common.Responses;
+using AutoMapper;
+using ResponseDTOs = FreshCart.Common.Responses;
 using DTOs = FreshCart.Common.Dto;
-using RequestModels = FreshCart.Common.Requests;
+using PostDTOs = FreshCart.Common.Requests.Post;
 using FreshCart.Common.Auth;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
@@ -21,7 +22,7 @@ namespace FreshCart.Api.Controllers;
 /// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController]
 [Route(ApiRoutes.Auth)]
-public sealed class AuthController(IAuthService authService, IPasswordService passwords, IErrorLocalizer localizer, ILogger<AuthController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
+public sealed class AuthController(IAuthService authService, IPasswordService passwords, IErrorLocalizer localizer, ILogger<AuthController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     private readonly IErrorLocalizer passwordLocalizer = localizer;
 
@@ -40,11 +41,11 @@ public sealed class AuthController(IAuthService authService, IPasswordService pa
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ForgotPassword([FromBody] RequestModels.Post.Auth.ForgotPasswordForgotPasswordRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> ForgotPassword([FromBody] PostDTOs.Auth.ForgotPasswordRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Post.Auth.ForgotPasswordForgotPasswordRequest, DTOs.Auth.ForgotPasswordInput>(request);
+            var requestDto = mapper.Map<PostDTOs.Auth.ForgotPasswordRequest, DTOs.Auth.ForgotPasswordInput>(request);
 
             await passwords.ForgotAsync(requestDto, cancellationToken);
 
@@ -79,11 +80,11 @@ public sealed class AuthController(IAuthService authService, IPasswordService pa
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ResetPassword([FromBody] RequestModels.Post.Auth.ResetPasswordResetPasswordRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> ResetPassword([FromBody] PostDTOs.Auth.ResetPasswordRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Post.Auth.ResetPasswordResetPasswordRequest, DTOs.Auth.ResetPasswordInput>(request);
+            var requestDto = mapper.Map<PostDTOs.Auth.ResetPasswordRequest, DTOs.Auth.ResetPasswordInput>(request);
 
             await passwords.ResetAsync(requestDto, cancellationToken);
 
@@ -120,11 +121,11 @@ public sealed class AuthController(IAuthService authService, IPasswordService pa
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ChangePassword([FromBody] RequestModels.Post.Auth.ChangePasswordChangePasswordRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> ChangePassword([FromBody] PostDTOs.Auth.ChangePasswordRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Post.Auth.ChangePasswordChangePasswordRequest, DTOs.Auth.ChangePasswordInput>(request);
+            var requestDto = mapper.Map<PostDTOs.Auth.ChangePasswordRequest, DTOs.Auth.ChangePasswordInput>(request);
 
             if (!Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var userId))
                 throw new UnauthorizedAppException();
@@ -163,17 +164,19 @@ public sealed class AuthController(IAuthService authService, IPasswordService pa
     /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpPost(ApiRoutes.AuthRegister)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Auth.AuthResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Auth.AuthResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Register([FromBody] RequestModels.Post.Auth.RegisterRegisterRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Register([FromBody] PostDTOs.Auth.RegisterRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Post.Auth.RegisterRegisterRequest, DTOs.Auth.RegisterInput>(request);
+            var requestDto = mapper.Map<PostDTOs.Auth.RegisterRequest, DTOs.Auth.RegisterInput>(request);
 
-            return CreateSuccessResponse(await authService.RegisterAsync(requestDto, cancellationToken));
+            var authentication = await authService.RegisterAsync(requestDto, cancellationToken);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Auth.Authentication, ResponseDTOs.Get.Auth.AuthResponse>(authentication));
         }
         catch (OperationCanceledException)
         {
@@ -199,17 +202,19 @@ public sealed class AuthController(IAuthService authService, IPasswordService pa
     /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpPost(ApiRoutes.AuthLogin)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Auth.AuthResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Auth.AuthResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Login([FromBody] RequestModels.Post.Auth.LoginLoginRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Login([FromBody] PostDTOs.Auth.LoginRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Post.Auth.LoginLoginRequest, DTOs.Auth.LoginInput>(request);
+            var requestDto = mapper.Map<PostDTOs.Auth.LoginRequest, DTOs.Auth.LoginInput>(request);
 
-            return CreateSuccessResponse(await authService.LoginAsync(requestDto, cancellationToken));
+            var authentication = await authService.LoginAsync(requestDto, cancellationToken);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Auth.Authentication, ResponseDTOs.Get.Auth.AuthResponse>(authentication));
         }
         catch (OperationCanceledException)
         {
@@ -235,17 +240,19 @@ public sealed class AuthController(IAuthService authService, IPasswordService pa
     /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpPost(ApiRoutes.AuthRefresh)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Auth.AuthResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Auth.AuthResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Refresh([FromBody] RequestModels.Post.Auth.RefreshRefreshTokenRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Refresh([FromBody] PostDTOs.Auth.RefreshTokenRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Post.Auth.RefreshRefreshTokenRequest, DTOs.Auth.RefreshTokenInput>(request);
+            var requestDto = mapper.Map<PostDTOs.Auth.RefreshTokenRequest, DTOs.Auth.RefreshTokenInput>(request);
 
-            return CreateSuccessResponse(await authService.RefreshAsync(requestDto, cancellationToken));
+            var authentication = await authService.RefreshAsync(requestDto, cancellationToken);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Auth.Authentication, ResponseDTOs.Get.Auth.AuthResponse>(authentication));
         }
         catch (OperationCanceledException)
         {

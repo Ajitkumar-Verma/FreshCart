@@ -1,7 +1,8 @@
+using AutoMapper;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
-using Responses = FreshCart.Common.Responses;
-using RequestModels = FreshCart.Common.Requests;
+using ResponseDTOs = FreshCart.Common.Responses;
+using PutDTOs = FreshCart.Common.Requests.Put;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -20,7 +21,7 @@ namespace FreshCart.Api.Controllers;
 [ApiController]
 [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
 [Route(ApiRoutes.ShopOrders)]
-public sealed class ShopOrdersController(IOrderService orders, IErrorLocalizer localizer, ILogger<ShopOrdersController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
+public sealed class ShopOrdersController(IOrderService orders, IErrorLocalizer localizer, ILogger<ShopOrdersController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists the orders assigned to the selected shop.</summary>
     /// <param name="shopId">Shop GUID.</param>
@@ -31,7 +32,7 @@ public sealed class ShopOrdersController(IOrderService orders, IErrorLocalizer l
     /// <response code="500">Shop orders could not be retrieved.</response>
     /// <returns>The operation result.</returns>
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Orders.ShopOrderSummaryResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ResponseDTOs.Get.Orders.ShopOrderSummaryResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
@@ -39,7 +40,11 @@ public sealed class ShopOrdersController(IOrderService orders, IErrorLocalizer l
     {
         try
         {
-            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Orders.ShopOrderSummary>, IReadOnlyList<Responses.Get.Orders.ShopOrderSummaryResponse>>(mapper.Map<IReadOnlyList<Entities.Orders.ShopOrderSummary>, IReadOnlyList<DTOs.Orders.ShopOrderSummary>>(await orders.GetShopOrdersAsync(shopId, GetActorId(), cancellationToken))));
+            var serviceResult = await orders.GetShopOrdersAsync(shopId, GetActorId(), cancellationToken);
+            var details = mapper.Map<IReadOnlyList<Entities.Orders.ShopOrderSummary>, IReadOnlyList<DTOs.Orders.ShopOrderSummary>>(serviceResult);
+            var response = mapper.Map<IReadOnlyList<DTOs.Orders.ShopOrderSummary>, IReadOnlyList<ResponseDTOs.Get.Orders.ShopOrderSummaryResponse>>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -69,20 +74,24 @@ public sealed class ShopOrdersController(IOrderService orders, IErrorLocalizer l
     /// <response code="500">The status could not be changed.</response>
     /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.ShopOrderStatus)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Orders.ShopOrderSummaryResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Orders.ShopOrderSummaryResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> UpdateStatus([FromRoute] Guid shopId, [FromRoute] Guid shopOrderId, [FromBody] RequestModels.Put.Orders.UpdateStatusOrderStatusRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateStatus([FromRoute] Guid shopId, [FromRoute] Guid shopOrderId, [FromBody] PutDTOs.Orders.UpdateOrderStatusRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Put.Orders.UpdateStatusOrderStatusRequest, DTOs.Orders.OrderStatusInput>(request);
+            var requestDto = mapper.Map<PutDTOs.Orders.UpdateOrderStatusRequest, DTOs.Orders.OrderStatusInput>(request);
 
-            return CreateSuccessResponse(mapper.Map<DTOs.Orders.ShopOrderSummary, Responses.Get.Orders.ShopOrderSummaryResponse>(mapper.Map<Entities.Orders.ShopOrderSummary, DTOs.Orders.ShopOrderSummary>(await orders.UpdateShopOrderStatusAsync(shopId, shopOrderId, requestDto, GetActorId(), cancellationToken))));
+            var serviceResult = await orders.UpdateShopOrderStatusAsync(shopId, shopOrderId, requestDto, GetActorId(), cancellationToken);
+            var details = mapper.Map<Entities.Orders.ShopOrderSummary, DTOs.Orders.ShopOrderSummary>(serviceResult);
+            var response = mapper.Map<DTOs.Orders.ShopOrderSummary, ResponseDTOs.Get.Orders.ShopOrderSummaryResponse>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {

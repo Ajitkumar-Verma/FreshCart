@@ -1,6 +1,8 @@
+using AutoMapper;
+using PostDTOs = FreshCart.Common.Requests.Post;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
-using Responses = FreshCart.Common.Responses;
+using ResponseDTOs = FreshCart.Common.Responses;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -20,7 +22,7 @@ namespace FreshCart.Api.Controllers;
 [ApiController]
 [Authorize(Roles = AppRoles.PlatformAdmin)]
 [Route(ApiRoutes.OrderEmails)]
-public sealed class OrderEmailsController(IOrderNotificationService notifications, IErrorLocalizer localizer, ILogger<OrderEmailsController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
+public sealed class OrderEmailsController(IOrderNotificationService notifications, IErrorLocalizer localizer, ILogger<OrderEmailsController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists the latest 200 email delivery records.</summary>
     /// <param name="cancellationToken">Request cancellation token.</param>
@@ -30,7 +32,7 @@ public sealed class OrderEmailsController(IOrderNotificationService notification
     /// <response code="500">Delivery records could not be retrieved.</response>
     /// <returns>The operation result.</returns>
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Notifications.OrderEmailResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ResponseDTOs.Get.Notifications.OrderEmailResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
@@ -38,7 +40,11 @@ public sealed class OrderEmailsController(IOrderNotificationService notification
     {
         try
         {
-            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Notifications.OrderEmail>, IReadOnlyList<Responses.Get.Notifications.OrderEmailResponse>>(mapper.Map<IReadOnlyList<Entities.Notifications.OrderEmail>, IReadOnlyList<DTOs.Notifications.OrderEmail>>(await notifications.GetRecentAsync(cancellationToken))));
+            var serviceResult = await notifications.GetRecentAsync(cancellationToken);
+            var details = mapper.Map<IReadOnlyList<Entities.Notifications.OrderEmail>, IReadOnlyList<DTOs.Notifications.OrderEmail>>(serviceResult);
+            var response = mapper.Map<IReadOnlyList<DTOs.Notifications.OrderEmail>, IReadOnlyList<ResponseDTOs.Get.Notifications.OrderEmailResponse>>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -55,7 +61,7 @@ public sealed class OrderEmailsController(IOrderNotificationService notification
     }
 
     /// <summary>Requeues one failed order email without changing its notification or order state.</summary>
-    /// <param name="emailId">Email Id.</param>
+    /// <param name="request">Identifiers bound from the existing route.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
     [HttpPost("{emailId:guid}/retry")]
@@ -63,16 +69,18 @@ public sealed class OrderEmailsController(IOrderNotificationService notification
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Retry([FromRoute] Guid emailId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Retry([FromRoute] PostDTOs.Notifications.OrderEmailsRetryRequest request, CancellationToken cancellationToken)
     {
         try
         {
+            var routeInput = mapper.Map<PostDTOs.Notifications.OrderEmailsRetryRequest, DTOs.Notifications.OrderEmailsRetryInput>(request);
+
             var subject = User.FindFirstValue(TokenClaimNames.Subject);
             if (!Guid.TryParse(subject, out var actorUserId))
                 throw new UnauthorizedAppException();
-            await notifications.RetryFailedAsync(emailId, actorUserId, cancellationToken);
+            await notifications.RetryFailedAsync(routeInput.EmailId, actorUserId, cancellationToken);
 
-            return CreateSuccessResponse(new { emailId, queued = true });
+            return CreateSuccessResponse(new { routeInput.EmailId, queued = true });
         }
         catch (OperationCanceledException)
         {

@@ -1,7 +1,11 @@
+using AutoMapper;
+using DeleteDTOs = FreshCart.Common.Requests.Delete;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
-using Responses = FreshCart.Common.Responses;
-using RequestModels = FreshCart.Common.Requests;
+using ResponseDTOs = FreshCart.Common.Responses;
+using GetDTOs = FreshCart.Common.Requests.Get;
+using PostDTOs = FreshCart.Common.Requests.Post;
+using PutDTOs = FreshCart.Common.Requests.Put;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -19,7 +23,7 @@ namespace FreshCart.Api.Controllers;
 /// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController]
 [Route(ApiRoutes.Coupons)]
-public sealed class CouponsController(ICouponService coupons, IErrorLocalizer localizer, ILogger<CouponsController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
+public sealed class CouponsController(ICouponService coupons, IErrorLocalizer localizer, ILogger<CouponsController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists eligible offers for a selected direct-purchase variant without using the customer's cart.</summary>
     /// <param name="request">Selected product variant and quantity.</param>
@@ -32,20 +36,24 @@ public sealed class CouponsController(ICouponService coupons, IErrorLocalizer lo
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.CouponDirect)]
     [Authorize]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Shopping.CouponOfferResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ResponseDTOs.Get.Shopping.CouponOfferResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> GetDirectOffers([FromQuery] RequestModels.Get.Orders.GetDirectOffersDirectPurchaseRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetDirectOffers([FromQuery] GetDTOs.Orders.GetDirectOffersRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Get.Orders.GetDirectOffersDirectPurchaseRequest, DTOs.Orders.DirectPurchaseInput>(request);
+            var requestDto = mapper.Map<GetDTOs.Orders.GetDirectOffersRequest, DTOs.Orders.DirectPurchaseInput>(request);
 
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Shopping.CouponOffer>, IReadOnlyList<Responses.Get.Shopping.CouponOfferResponse>>(mapper.Map<IReadOnlyList<Entities.Shopping.CouponOffer>, IReadOnlyList<DTOs.Shopping.CouponOffer>>(await coupons.GetDirectAvailableAsync(requestDto, cancellationToken))));
+            var serviceResult = await coupons.GetDirectAvailableAsync(requestDto, cancellationToken);
+            var details = mapper.Map<IReadOnlyList<Entities.Shopping.CouponOffer>, IReadOnlyList<DTOs.Shopping.CouponOffer>>(serviceResult);
+            var response = mapper.Map<IReadOnlyList<DTOs.Shopping.CouponOffer>, IReadOnlyList<ResponseDTOs.Get.Shopping.CouponOfferResponse>>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -70,7 +78,7 @@ public sealed class CouponsController(ICouponService coupons, IErrorLocalizer lo
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.CouponManaged)]
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.PlatformAdmin)]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Shopping.CouponResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ResponseDTOs.Get.Shopping.CouponResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
@@ -80,7 +88,11 @@ public sealed class CouponsController(ICouponService coupons, IErrorLocalizer lo
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Shopping.Coupon>, IReadOnlyList<Responses.Get.Shopping.CouponResponse>>(mapper.Map<IReadOnlyList<Entities.Shopping.Coupon>, IReadOnlyList<DTOs.Shopping.Coupon>>(await coupons.GetManagedAsync(GetActorId(), cancellationToken))));
+            var serviceResult = await coupons.GetManagedAsync(GetActorId(), cancellationToken);
+            var details = mapper.Map<IReadOnlyList<Entities.Shopping.Coupon>, IReadOnlyList<DTOs.Shopping.Coupon>>(serviceResult);
+            var response = mapper.Map<IReadOnlyList<DTOs.Shopping.Coupon>, IReadOnlyList<ResponseDTOs.Get.Shopping.CouponResponse>>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -107,7 +119,7 @@ public sealed class CouponsController(ICouponService coupons, IErrorLocalizer lo
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.CouponAvailable)]
     [Authorize]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Shopping.CouponOfferResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ResponseDTOs.Get.Shopping.CouponOfferResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
@@ -118,7 +130,11 @@ public sealed class CouponsController(ICouponService coupons, IErrorLocalizer lo
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Shopping.CouponOffer>, IReadOnlyList<Responses.Get.Shopping.CouponOfferResponse>>(mapper.Map<IReadOnlyList<Entities.Shopping.CouponOffer>, IReadOnlyList<DTOs.Shopping.CouponOffer>>(await coupons.GetAvailableAsync(GetActorId(), cancellationToken, Request.Query.ContainsKey("selectedProductVariantIds") ? selectedProductVariantIds ?? Array.Empty<Guid>() : null))));
+            var serviceResult = await coupons.GetAvailableAsync(GetActorId(), cancellationToken, Request.Query.ContainsKey("selectedProductVariantIds") ? selectedProductVariantIds ?? Array.Empty<Guid>() : null);
+            var details = mapper.Map<IReadOnlyList<Entities.Shopping.CouponOffer>, IReadOnlyList<DTOs.Shopping.CouponOffer>>(serviceResult);
+            var response = mapper.Map<IReadOnlyList<DTOs.Shopping.CouponOffer>, IReadOnlyList<ResponseDTOs.Get.Shopping.CouponOfferResponse>>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -143,7 +159,7 @@ public sealed class CouponsController(ICouponService coupons, IErrorLocalizer lo
     /// <returns>The operation result.</returns>
     [HttpGet]
     [Authorize(Roles = AppRoles.PlatformAdmin)]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Shopping.CouponResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ResponseDTOs.Get.Shopping.CouponResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
@@ -151,7 +167,11 @@ public sealed class CouponsController(ICouponService coupons, IErrorLocalizer lo
     {
         try
         {
-            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Shopping.Coupon>, IReadOnlyList<Responses.Get.Shopping.CouponResponse>>(mapper.Map<IReadOnlyList<Entities.Shopping.Coupon>, IReadOnlyList<DTOs.Shopping.Coupon>>(await coupons.GetAllAsync(cancellationToken))));
+            var serviceResult = await coupons.GetAllAsync(cancellationToken);
+            var details = mapper.Map<IReadOnlyList<Entities.Shopping.Coupon>, IReadOnlyList<DTOs.Shopping.Coupon>>(serviceResult);
+            var response = mapper.Map<IReadOnlyList<DTOs.Shopping.Coupon>, IReadOnlyList<ResponseDTOs.Get.Shopping.CouponResponse>>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -180,7 +200,7 @@ public sealed class CouponsController(ICouponService coupons, IErrorLocalizer lo
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.CouponValidate)]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Shopping.CouponResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Shopping.CouponResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
@@ -189,7 +209,11 @@ public sealed class CouponsController(ICouponService coupons, IErrorLocalizer lo
     {
         try
         {
-            return CreateSuccessResponse(mapper.Map<DTOs.Shopping.Coupon, Responses.Get.Shopping.CouponResponse>(mapper.Map<Entities.Shopping.Coupon, DTOs.Shopping.Coupon>(await coupons.ValidateAsync(code, subtotal, shopId, cancellationToken))));
+            var serviceResult = await coupons.ValidateAsync(code, subtotal, shopId, cancellationToken);
+            var details = mapper.Map<Entities.Shopping.Coupon, DTOs.Shopping.Coupon>(serviceResult);
+            var response = mapper.Map<DTOs.Shopping.Coupon, ResponseDTOs.Get.Shopping.CouponResponse>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -217,21 +241,21 @@ public sealed class CouponsController(ICouponService coupons, IErrorLocalizer lo
     /// <returns>The operation result.</returns>
     [HttpPost]
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.PlatformAdmin)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Shopping.CouponResponse>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Shopping.CouponResponse>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Create([FromBody] RequestModels.Post.Shopping.CreateCouponRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create([FromBody] PostDTOs.Shopping.CreateCouponRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Post.Shopping.CreateCouponRequest, DTOs.Shopping.CouponInput>(request);
+            var requestDto = mapper.Map<PostDTOs.Shopping.CreateCouponRequest, DTOs.Shopping.CouponInput>(request);
 
             var created = await coupons.CreateAsync(requestDto, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), cancellationToken);
 
-            return StatusCode(StatusCodes.Status201Created, CreateSuccessEnvelope(mapper.Map<DTOs.Shopping.Coupon, Responses.Get.Shopping.CouponResponse>(mapper.Map<Entities.Shopping.Coupon, DTOs.Shopping.Coupon>(created)), StatusCodes.Status201Created));
+            return StatusCode(StatusCodes.Status201Created, CreateSuccessEnvelope(mapper.Map<DTOs.Shopping.Coupon, ResponseDTOs.Get.Shopping.CouponResponse>(mapper.Map<Entities.Shopping.Coupon, DTOs.Shopping.Coupon>(created)), StatusCodes.Status201Created));
         }
         catch (OperationCanceledException)
         {
@@ -261,20 +285,24 @@ public sealed class CouponsController(ICouponService coupons, IErrorLocalizer lo
     /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.CouponById)]
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.PlatformAdmin)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Shopping.CouponResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Shopping.CouponResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Update([FromRoute] Guid couponId, [FromBody] RequestModels.Put.Shopping.UpdateCouponRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Update([FromRoute] Guid couponId, [FromBody] PutDTOs.Shopping.UpdateCouponRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Put.Shopping.UpdateCouponRequest, DTOs.Shopping.CouponInput>(request);
+            var requestDto = mapper.Map<PutDTOs.Shopping.UpdateCouponRequest, DTOs.Shopping.CouponInput>(request);
 
-            return CreateSuccessResponse(mapper.Map<DTOs.Shopping.Coupon, Responses.Get.Shopping.CouponResponse>(mapper.Map<Entities.Shopping.Coupon, DTOs.Shopping.Coupon>(await coupons.UpdateAsync(couponId, requestDto, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), cancellationToken))));
+            var serviceResult = await coupons.UpdateAsync(couponId, requestDto, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), cancellationToken);
+            var details = mapper.Map<Entities.Shopping.Coupon, DTOs.Shopping.Coupon>(serviceResult);
+            var response = mapper.Map<DTOs.Shopping.Coupon, ResponseDTOs.Get.Shopping.CouponResponse>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -291,7 +319,7 @@ public sealed class CouponsController(ICouponService coupons, IErrorLocalizer lo
     }
 
     /// <summary>Soft-deletes a coupon.</summary>
-    /// <param name="couponId">Coupon GUID.</param>
+    /// <param name="request">Identifiers bound from the existing route.</param>
     /// <param name="cancellationToken">Request cancellation token.</param>
     /// <response code="200">Coupon deleted.</response>
     /// <response code="401">Authentication is required.</response>
@@ -306,11 +334,13 @@ public sealed class CouponsController(ICouponService coupons, IErrorLocalizer lo
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Delete([FromRoute] Guid couponId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete([FromRoute] DeleteDTOs.Shopping.DeleteCouponsRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            await coupons.DeleteAsync(couponId, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), cancellationToken);
+            var routeInput = mapper.Map<DeleteDTOs.Shopping.DeleteCouponsRequest, DTOs.Shopping.DeleteCouponsInput>(request);
+
+            await coupons.DeleteAsync(routeInput.CouponId, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), cancellationToken);
 
             return CreateSuccessResponse(true);
         }

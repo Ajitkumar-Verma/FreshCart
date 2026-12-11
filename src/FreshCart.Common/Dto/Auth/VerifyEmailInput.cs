@@ -3,9 +3,9 @@ using System.ComponentModel.DataAnnotations;
 namespace FreshCart.Common.Dto.Auth;
 public sealed class VerifyEmailInput
 {
-    [Required, EmailAddress, MaxLength(256)]
+    [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Required), EmailAddress(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.EmailAddress), MaxLength(ValidationLimits.AuthVerifyEmailEmailMaximumLength, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.MaxLength)]
     public string Email { get; set; } = string.Empty;
 
-    [Required, MaxLength(8000)]
+    [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Required), MaxLength(ValidationLimits.AuthVerifyEmailTokenMaximumLength, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.MaxLength)]
     public string Token { get; set; } = string.Empty;
 }

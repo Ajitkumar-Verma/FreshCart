@@ -1,7 +1,6 @@
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
-using Responses = FreshCart.Common.Responses;
-using MapsterMapper;
+using AutoMapper;
 using System.Data;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
@@ -26,7 +25,7 @@ public sealed class LoyaltyService(ILoyaltyRepository ledger, IOrderRepository o
         return (await ledger.GetShopAsync(shopId, cancellationToken))?.Enabled == true;
     }
 
-    public async Task<Entities.Shopping.LoyaltyWallet> GetWalletAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<DTOs.Shopping.LoyaltyWallet> GetWalletAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         foreach (var orderId in await ledger.GetDueAsync(DateTime.UtcNow, userId, cancellationToken))
             await ReconcileAsync(orderId, cancellationToken);
@@ -36,23 +35,23 @@ public sealed class LoyaltyService(ILoyaltyRepository ledger, IOrderRepository o
             var balance = await ledger.GetBalanceAsync(userId, cancellationToken);
 
             var entries = await ledger.GetLedgerAsync(userId, cancellationToken);
-            var responses = new List<Responses.Get.Shopping.LoyaltyEntryResponse>();
+            var walletEntries = new List<DTOs.Shopping.LoyaltyEntry>();
             foreach (var entry in entries)
             {
                 var dto = mapper.Map<DTOs.Shopping.LoyaltyEntry>(entry);
                 dto.Description = localizer.GetMessage(entry.NoteCode);
-                responses.Add(mapper.Map<Responses.Get.Shopping.LoyaltyEntryResponse>(dto));
+                walletEntries.Add(dto);
             }
             await unitOfWork.CommitAsync(cancellationToken);
 
-            return new Entities.Shopping.LoyaltyWallet
+            return new DTOs.Shopping.LoyaltyWallet
             {
                 Balance = balance,
                 AvailablePoints = (int)Math.Clamp(balance, 0L, int.MaxValue),
                 SpendPerPoint = LoyaltyPolicy.SpendPerPoint,
                 RedemptionPercent = LoyaltyPolicy.RedemptionPercent,
                 PointsExpire = false,
-                Entries = responses
+                Entries = walletEntries
             };
         }
         catch

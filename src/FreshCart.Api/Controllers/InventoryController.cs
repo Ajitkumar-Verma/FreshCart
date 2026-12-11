@@ -1,7 +1,9 @@
+using AutoMapper;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
-using Responses = FreshCart.Common.Responses;
-using RequestModels = FreshCart.Common.Requests;
+using ResponseDTOs = FreshCart.Common.Responses;
+using PostDTOs = FreshCart.Common.Requests.Post;
+using PutDTOs = FreshCart.Common.Requests.Put;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -20,7 +22,7 @@ namespace FreshCart.Api.Controllers;
 [ApiController]
 [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
 [Route(ApiRoutes.ShopInventory)]
-public sealed class InventoryController(IInventoryService inventory, IErrorLocalizer localizer, ILogger<InventoryController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
+public sealed class InventoryController(IInventoryService inventory, IErrorLocalizer localizer, ILogger<InventoryController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Sets the selected stock row threshold for active low-stock alerts.</summary>
     /// <param name="shopId">Authorized shop.</param>
@@ -35,19 +37,23 @@ public sealed class InventoryController(IInventoryService inventory, IErrorLocal
     /// <response code="500">Request invalid, unavailable, unauthorized or could not be processed.</response>
     /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.InventoryReorderLevel)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Inventory.InventoryItemResponse>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Inventory.InventoryItemResponse>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 403)]
     [ProducesResponseType(typeof(ApiResponse<object>), 404)]
     [ProducesResponseType(typeof(ApiResponse<object>), 500)]
-    public async Task<IActionResult> SetReorderLevel([FromRoute] Guid shopId, [FromRoute] Guid inventoryId, [FromBody] RequestModels.Put.Inventory.SetReorderLevelReorderLevelRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> SetReorderLevel([FromRoute] Guid shopId, [FromRoute] Guid inventoryId, [FromBody] PutDTOs.Inventory.SetReorderLevelRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Put.Inventory.SetReorderLevelReorderLevelRequest, DTOs.Inventory.ReorderLevelInput>(request);
+            var requestDto = mapper.Map<PutDTOs.Inventory.SetReorderLevelRequest, DTOs.Inventory.ReorderLevelInput>(request);
 
-            return CreateSuccessResponse(mapper.Map<DTOs.Inventory.InventoryItem, Responses.Get.Inventory.InventoryItemResponse>(mapper.Map<Entities.Inventory.InventoryItem, DTOs.Inventory.InventoryItem>(await inventory.SetReorderLevelAsync(shopId, inventoryId, requestDto, GetActorId(), cancellationToken))));
+            var serviceResult = await inventory.SetReorderLevelAsync(shopId, inventoryId, requestDto, GetActorId(), cancellationToken);
+            var details = mapper.Map<Entities.Inventory.InventoryItem, DTOs.Inventory.InventoryItem>(serviceResult);
+            var response = mapper.Map<DTOs.Inventory.InventoryItem, ResponseDTOs.Get.Inventory.InventoryItemResponse>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -72,7 +78,7 @@ public sealed class InventoryController(IInventoryService inventory, IErrorLocal
     /// <response code="500">The inventory could not be read.</response>
     /// <returns>The operation result.</returns>
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Inventory.InventoryItemResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ResponseDTOs.Get.Inventory.InventoryItemResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
@@ -80,7 +86,11 @@ public sealed class InventoryController(IInventoryService inventory, IErrorLocal
     {
         try
         {
-            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Inventory.InventoryItem>, IReadOnlyList<Responses.Get.Inventory.InventoryItemResponse>>(mapper.Map<IReadOnlyList<Entities.Inventory.InventoryItem>, IReadOnlyList<DTOs.Inventory.InventoryItem>>(await inventory.GetByShopAsync(shopId, GetActorId(), cancellationToken))));
+            var serviceResult = await inventory.GetByShopAsync(shopId, GetActorId(), cancellationToken);
+            var details = mapper.Map<IReadOnlyList<Entities.Inventory.InventoryItem>, IReadOnlyList<DTOs.Inventory.InventoryItem>>(serviceResult);
+            var response = mapper.Map<IReadOnlyList<DTOs.Inventory.InventoryItem>, IReadOnlyList<ResponseDTOs.Get.Inventory.InventoryItemResponse>>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -105,7 +115,7 @@ public sealed class InventoryController(IInventoryService inventory, IErrorLocal
     /// <response code="500">The low-stock list could not be retrieved.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.ShopInventoryLowStock)]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Inventory.InventoryItemResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ResponseDTOs.Get.Inventory.InventoryItemResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
@@ -113,7 +123,11 @@ public sealed class InventoryController(IInventoryService inventory, IErrorLocal
     {
         try
         {
-            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Inventory.InventoryItem>, IReadOnlyList<Responses.Get.Inventory.InventoryItemResponse>>(mapper.Map<IReadOnlyList<Entities.Inventory.InventoryItem>, IReadOnlyList<DTOs.Inventory.InventoryItem>>(await inventory.GetLowStockAsync(shopId, GetActorId(), cancellationToken))));
+            var serviceResult = await inventory.GetLowStockAsync(shopId, GetActorId(), cancellationToken);
+            var details = mapper.Map<IReadOnlyList<Entities.Inventory.InventoryItem>, IReadOnlyList<DTOs.Inventory.InventoryItem>>(serviceResult);
+            var response = mapper.Map<IReadOnlyList<DTOs.Inventory.InventoryItem>, IReadOnlyList<ResponseDTOs.Get.Inventory.InventoryItemResponse>>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -130,9 +144,7 @@ public sealed class InventoryController(IInventoryService inventory, IErrorLocal
     }
 
     /// <summary>Creates an empty stock row for a branch and product variant.</summary>
-    /// <param name="shopId">Owning shop GUID.</param>
-    /// <param name="branchId">Branch GUID.</param>
-    /// <param name="productVariantId">Variant GUID.</param>
+    /// <param name="request">Identifiers bound from the existing route.</param>
     /// <param name="cancellationToken">Request cancellation token.</param>
     /// <response code="201">Inventory row created.</response>
     /// <response code="401">Authentication is required.</response>
@@ -142,19 +154,21 @@ public sealed class InventoryController(IInventoryService inventory, IErrorLocal
     /// <response code="500">The inventory row could not be created.</response>
     /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.InventoryCreateForVariant)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Inventory.InventoryItemResponse>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Inventory.InventoryItemResponse>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Create([FromRoute] Guid shopId, [FromRoute] Guid branchId, [FromRoute] Guid productVariantId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create([FromRoute] PostDTOs.Inventory.InventoryCreateRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var created = await inventory.CreateAsync(shopId, branchId, productVariantId, GetActorId(), cancellationToken);
+            var routeInput = mapper.Map<PostDTOs.Inventory.InventoryCreateRequest, DTOs.Inventory.InventoryCreateInput>(request);
 
-            return StatusCode(StatusCodes.Status201Created, CreateSuccessEnvelope(mapper.Map<DTOs.Inventory.InventoryItem, Responses.Get.Inventory.InventoryItemResponse>(mapper.Map<Entities.Inventory.InventoryItem, DTOs.Inventory.InventoryItem>(created)), StatusCodes.Status201Created));
+            var created = await inventory.CreateAsync(routeInput.ShopId, routeInput.BranchId, routeInput.ProductVariantId, GetActorId(), cancellationToken);
+
+            return StatusCode(StatusCodes.Status201Created, CreateSuccessEnvelope(mapper.Map<DTOs.Inventory.InventoryItem, ResponseDTOs.Get.Inventory.InventoryItemResponse>(mapper.Map<Entities.Inventory.InventoryItem, DTOs.Inventory.InventoryItem>(created)), StatusCodes.Status201Created));
         }
         catch (OperationCanceledException)
         {
@@ -184,20 +198,24 @@ public sealed class InventoryController(IInventoryService inventory, IErrorLocal
     /// <response code="500">The stock could not be adjusted.</response>
     /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.ShopInventoryAdjust)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Inventory.InventoryItemResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Inventory.InventoryItemResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Adjust([FromRoute] Guid shopId, [FromRoute] Guid inventoryId, [FromBody] RequestModels.Post.Inventory.AdjustInventoryAdjustmentRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Adjust([FromRoute] Guid shopId, [FromRoute] Guid inventoryId, [FromBody] PostDTOs.Inventory.AdjustInventoryRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Post.Inventory.AdjustInventoryAdjustmentRequest, DTOs.Inventory.InventoryAdjustmentInput>(request);
+            var requestDto = mapper.Map<PostDTOs.Inventory.AdjustInventoryRequest, DTOs.Inventory.InventoryAdjustmentInput>(request);
 
-            return CreateSuccessResponse(mapper.Map<DTOs.Inventory.InventoryItem, Responses.Get.Inventory.InventoryItemResponse>(mapper.Map<Entities.Inventory.InventoryItem, DTOs.Inventory.InventoryItem>(await inventory.AdjustAsync(shopId, inventoryId, requestDto, GetActorId(), cancellationToken))));
+            var serviceResult = await inventory.AdjustAsync(shopId, inventoryId, requestDto, GetActorId(), cancellationToken);
+            var details = mapper.Map<Entities.Inventory.InventoryItem, DTOs.Inventory.InventoryItem>(serviceResult);
+            var response = mapper.Map<DTOs.Inventory.InventoryItem, ResponseDTOs.Get.Inventory.InventoryItemResponse>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {

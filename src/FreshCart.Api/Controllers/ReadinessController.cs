@@ -1,6 +1,7 @@
+using AutoMapper;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
-using Responses = FreshCart.Common.Responses;
+using ResponseDTOs = FreshCart.Common.Responses;
 using System.Security.Claims;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
@@ -17,7 +18,7 @@ namespace FreshCart.Api.Controllers;
 /// <param name="logger">Logger.</param>
 /// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController]
-public sealed class ReadinessController(IReadinessService readiness, IErrorLocalizer localizer, ILogger<ReadinessController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
+public sealed class ReadinessController(IReadinessService readiness, IErrorLocalizer localizer, ILogger<ReadinessController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Reads setup checks for an administrator or the selected shop manager.</summary>
     /// <param name="shopId">Optional authorized shop; omission is restricted to platform administrators.</param>
@@ -30,7 +31,7 @@ public sealed class ReadinessController(IReadinessService readiness, IErrorLocal
     /// <returns>The operation result.</returns>
     [Authorize]
     [HttpGet(ApiRoutes.Readiness)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Operations.ReadinessReportResponse>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Operations.ReadinessReportResponse>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 403)]
@@ -44,7 +45,11 @@ public sealed class ReadinessController(IReadinessService readiness, IErrorLocal
                 throw new ValidationAppException();
             var actor = Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var id) ? id : throw new UnauthorizedAppException();
 
-            return CreateSuccessResponse(mapper.Map<DTOs.Operations.ReadinessReport, Responses.Get.Operations.ReadinessReportResponse>(mapper.Map<Entities.Operations.ReadinessReport, DTOs.Operations.ReadinessReport>(await readiness.GetAsync(shopId, actor, User.IsInRole(AppRoles.PlatformAdmin), cancellationToken))));
+            var serviceResult = await readiness.GetAsync(shopId, actor, User.IsInRole(AppRoles.PlatformAdmin), cancellationToken);
+            var details = mapper.Map<Entities.Operations.ReadinessReport, DTOs.Operations.ReadinessReport>(serviceResult);
+            var response = mapper.Map<DTOs.Operations.ReadinessReport, ResponseDTOs.Get.Operations.ReadinessReportResponse>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -66,7 +71,7 @@ public sealed class ReadinessController(IReadinessService readiness, IErrorLocal
     /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpGet(ApiRoutes.HealthLive)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Operations.HealthStatusResponse>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Operations.HealthStatusResponse>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 500)]
     public IActionResult Live()
     {
@@ -74,7 +79,7 @@ public sealed class ReadinessController(IReadinessService readiness, IErrorLocal
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(mapper.Map<DTOs.Operations.HealthStatus, Responses.Get.Operations.HealthStatusResponse>(mapper.Map<Entities.Operations.HealthStatus, DTOs.Operations.HealthStatus>(new Entities.Operations.HealthStatus { Ready = true })));
+            return CreateSuccessResponse(mapper.Map<DTOs.Operations.HealthStatus, ResponseDTOs.Get.Operations.HealthStatusResponse>(mapper.Map<Entities.Operations.HealthStatus, DTOs.Operations.HealthStatus>(new Entities.Operations.HealthStatus { Ready = true })));
         }
         catch (OperationCanceledException)
         {
@@ -98,7 +103,7 @@ public sealed class ReadinessController(IReadinessService readiness, IErrorLocal
     /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpGet(ApiRoutes.HealthReady)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Operations.HealthStatusResponse>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Operations.HealthStatusResponse>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 503)]
     [ProducesResponseType(typeof(ApiResponse<object>), 500)]
     public async Task<IActionResult> Ready(CancellationToken cancellationToken)
@@ -109,7 +114,7 @@ public sealed class ReadinessController(IReadinessService readiness, IErrorLocal
             if (!await readiness.IsReadyAsync(cancellationToken))
                 return CreateErrorResponse(new ServiceUnavailableAppException());
 
-            return CreateSuccessResponse(mapper.Map<DTOs.Operations.HealthStatus, Responses.Get.Operations.HealthStatusResponse>(mapper.Map<Entities.Operations.HealthStatus, DTOs.Operations.HealthStatus>(new Entities.Operations.HealthStatus { Ready = true })));
+            return CreateSuccessResponse(mapper.Map<DTOs.Operations.HealthStatus, ResponseDTOs.Get.Operations.HealthStatusResponse>(mapper.Map<Entities.Operations.HealthStatus, DTOs.Operations.HealthStatus>(new Entities.Operations.HealthStatus { Ready = true })));
         }
         catch (OperationCanceledException)
         {

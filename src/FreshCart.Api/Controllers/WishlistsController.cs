@@ -1,7 +1,10 @@
+using AutoMapper;
+using DeleteDTOs = FreshCart.Common.Requests.Delete;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
-using Responses = FreshCart.Common.Responses;
-using RequestModels = FreshCart.Common.Requests;
+using ResponseDTOs = FreshCart.Common.Responses;
+using PostDTOs = FreshCart.Common.Requests.Post;
+using PutDTOs = FreshCart.Common.Requests.Put;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -20,7 +23,7 @@ namespace FreshCart.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route(ApiRoutes.Wishlists)]
-public sealed class WishlistsController(IWishlistService wishlists, IErrorLocalizer localizer, ILogger<WishlistsController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
+public sealed class WishlistsController(IWishlistService wishlists, IErrorLocalizer localizer, ILogger<WishlistsController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists wishlists owned by the authenticated user.</summary>
     /// <param name="cancellationToken">Cancels the wishlist query.</param>
@@ -29,14 +32,18 @@ public sealed class WishlistsController(IWishlistService wishlists, IErrorLocali
     /// <response code="500">The server could not retrieve wishlists.</response>
     /// <returns>The operation result.</returns>
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Shopping.WishlistResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ResponseDTOs.Get.Shopping.WishlistResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Shopping.Wishlist>, IReadOnlyList<Responses.Get.Shopping.WishlistResponse>>(mapper.Map<IReadOnlyList<Entities.Shopping.Wishlist>, IReadOnlyList<DTOs.Shopping.Wishlist>>(await wishlists.GetAllAsync(GetActorId(), cancellationToken))));
+            var serviceResult = await wishlists.GetAllAsync(GetActorId(), cancellationToken);
+            var details = mapper.Map<IReadOnlyList<Entities.Shopping.Wishlist>, IReadOnlyList<DTOs.Shopping.Wishlist>>(serviceResult);
+            var response = mapper.Map<IReadOnlyList<DTOs.Shopping.Wishlist>, IReadOnlyList<ResponseDTOs.Get.Shopping.WishlistResponse>>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -62,20 +69,20 @@ public sealed class WishlistsController(IWishlistService wishlists, IErrorLocali
     /// <response code="500">The server could not create the wishlist.</response>
     /// <returns>The operation result.</returns>
     [HttpPost]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Shopping.WishlistResponse>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Shopping.WishlistResponse>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Create([FromBody] RequestModels.Post.Shopping.CreateWishlistRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create([FromBody] PostDTOs.Shopping.CreateWishlistRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Post.Shopping.CreateWishlistRequest, DTOs.Shopping.WishlistInput>(request);
+            var requestDto = mapper.Map<PostDTOs.Shopping.CreateWishlistRequest, DTOs.Shopping.WishlistInput>(request);
 
             var created = await wishlists.CreateAsync(GetActorId(), requestDto, cancellationToken);
 
-            return CreatedAtAction(nameof(GetById), new { wishlistId = created.Id }, CreateSuccessEnvelope(mapper.Map<DTOs.Shopping.Wishlist, Responses.Get.Shopping.WishlistResponse>(mapper.Map<Entities.Shopping.Wishlist, DTOs.Shopping.Wishlist>(created)), StatusCodes.Status201Created));
+            return CreatedAtAction(nameof(GetById), new { wishlistId = created.Id }, CreateSuccessEnvelope(mapper.Map<DTOs.Shopping.Wishlist, ResponseDTOs.Get.Shopping.WishlistResponse>(mapper.Map<Entities.Shopping.Wishlist, DTOs.Shopping.Wishlist>(created)), StatusCodes.Status201Created));
         }
         catch (OperationCanceledException)
         {
@@ -100,7 +107,7 @@ public sealed class WishlistsController(IWishlistService wishlists, IErrorLocali
     /// <response code="500">The server could not retrieve the wishlist.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.WishlistById)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Shopping.WishlistResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Shopping.WishlistResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
@@ -108,7 +115,11 @@ public sealed class WishlistsController(IWishlistService wishlists, IErrorLocali
     {
         try
         {
-            return CreateSuccessResponse(mapper.Map<DTOs.Shopping.Wishlist, Responses.Get.Shopping.WishlistResponse>(mapper.Map<Entities.Shopping.Wishlist, DTOs.Shopping.Wishlist>(await wishlists.GetByIdAsync(GetActorId(), wishlistId, cancellationToken))));
+            var serviceResult = await wishlists.GetByIdAsync(GetActorId(), wishlistId, cancellationToken);
+            var details = mapper.Map<Entities.Shopping.Wishlist, DTOs.Shopping.Wishlist>(serviceResult);
+            var response = mapper.Map<DTOs.Shopping.Wishlist, ResponseDTOs.Get.Shopping.WishlistResponse>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -136,19 +147,23 @@ public sealed class WishlistsController(IWishlistService wishlists, IErrorLocali
     /// <response code="500">The server could not update the wishlist.</response>
     /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.WishlistById)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Shopping.WishlistResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Shopping.WishlistResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Update([FromRoute] Guid wishlistId, [FromBody] RequestModels.Put.Shopping.UpdateWishlistRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Update([FromRoute] Guid wishlistId, [FromBody] PutDTOs.Shopping.UpdateWishlistRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Put.Shopping.UpdateWishlistRequest, DTOs.Shopping.WishlistInput>(request);
+            var requestDto = mapper.Map<PutDTOs.Shopping.UpdateWishlistRequest, DTOs.Shopping.WishlistInput>(request);
 
-            return CreateSuccessResponse(mapper.Map<DTOs.Shopping.Wishlist, Responses.Get.Shopping.WishlistResponse>(mapper.Map<Entities.Shopping.Wishlist, DTOs.Shopping.Wishlist>(await wishlists.UpdateAsync(GetActorId(), wishlistId, requestDto, cancellationToken))));
+            var serviceResult = await wishlists.UpdateAsync(GetActorId(), wishlistId, requestDto, cancellationToken);
+            var details = mapper.Map<Entities.Shopping.Wishlist, DTOs.Shopping.Wishlist>(serviceResult);
+            var response = mapper.Map<DTOs.Shopping.Wishlist, ResponseDTOs.Get.Shopping.WishlistResponse>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -165,7 +180,7 @@ public sealed class WishlistsController(IWishlistService wishlists, IErrorLocali
     }
 
     /// <summary>Soft-deletes a wishlist owned by the authenticated user.</summary>
-    /// <param name="wishlistId">GUID of the wishlist to deactivate.</param>
+    /// <param name="request">Identifiers bound from the existing route.</param>
     /// <param name="cancellationToken">Cancels deletion.</param>
     /// <response code="200">The wishlist was soft-deleted.</response>
     /// <response code="401">Authentication is required.</response>
@@ -177,11 +192,13 @@ public sealed class WishlistsController(IWishlistService wishlists, IErrorLocali
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Delete([FromRoute] Guid wishlistId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete([FromRoute] DeleteDTOs.Shopping.DeleteWishlistRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            await wishlists.DeleteAsync(GetActorId(), wishlistId, cancellationToken);
+            var routeInput = mapper.Map<DeleteDTOs.Shopping.DeleteWishlistRequest, DTOs.Shopping.DeleteWishlistInput>(request);
+
+            await wishlists.DeleteAsync(GetActorId(), routeInput.WishlistId, cancellationToken);
 
             return CreateSuccessResponse(true);
         }
@@ -208,7 +225,7 @@ public sealed class WishlistsController(IWishlistService wishlists, IErrorLocali
     /// <response code="500">The server could not retrieve wishlist items.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.WishlistItems)]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Shopping.WishlistItemResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ResponseDTOs.Get.Shopping.WishlistItemResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
@@ -216,7 +233,11 @@ public sealed class WishlistsController(IWishlistService wishlists, IErrorLocali
     {
         try
         {
-            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Shopping.WishlistItem>, IReadOnlyList<Responses.Get.Shopping.WishlistItemResponse>>(mapper.Map<IReadOnlyList<Entities.Shopping.WishlistItem>, IReadOnlyList<DTOs.Shopping.WishlistItem>>(await wishlists.GetItemsAsync(GetActorId(), wishlistId, cancellationToken))));
+            var serviceResult = await wishlists.GetItemsAsync(GetActorId(), wishlistId, cancellationToken);
+            var details = mapper.Map<IReadOnlyList<Entities.Shopping.WishlistItem>, IReadOnlyList<DTOs.Shopping.WishlistItem>>(serviceResult);
+            var response = mapper.Map<IReadOnlyList<DTOs.Shopping.WishlistItem>, IReadOnlyList<ResponseDTOs.Get.Shopping.WishlistItemResponse>>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -233,8 +254,7 @@ public sealed class WishlistsController(IWishlistService wishlists, IErrorLocali
     }
 
     /// <summary>Adds a currently visible product to a user's wishlist.</summary>
-    /// <param name="wishlistId">GUID of the wishlist.</param>
-    /// <param name="productId">GUID of the product to save.</param>
+    /// <param name="request">Identifiers bound from the existing route.</param>
     /// <param name="cancellationToken">Cancels the wishlist update.</param>
     /// <response code="200">The wishlist item was saved.</response>
     /// <response code="401">Authentication is required.</response>
@@ -246,11 +266,13 @@ public sealed class WishlistsController(IWishlistService wishlists, IErrorLocali
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> AddItem([FromRoute] Guid wishlistId, [FromRoute] Guid productId, CancellationToken cancellationToken)
+    public async Task<IActionResult> AddItem([FromRoute] PostDTOs.Shopping.WishlistAddItemRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            await wishlists.AddItemAsync(GetActorId(), wishlistId, productId, cancellationToken);
+            var routeInput = mapper.Map<PostDTOs.Shopping.WishlistAddItemRequest, DTOs.Shopping.WishlistAddItemInput>(request);
+
+            await wishlists.AddItemAsync(GetActorId(), routeInput.WishlistId, routeInput.ProductId, cancellationToken);
 
             return CreateSuccessResponse(true);
         }
@@ -279,11 +301,11 @@ public sealed class WishlistsController(IWishlistService wishlists, IErrorLocali
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> UpdateItemQuantity([FromRoute] Guid wishlistId, [FromRoute] Guid productId, [FromBody] RequestModels.Put.Shopping.UpdateItemQuantityWishlistItemRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateItemQuantity([FromRoute] Guid wishlistId, [FromRoute] Guid productId, [FromBody] PutDTOs.Shopping.UpdateWishlistItemQuantityRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Put.Shopping.UpdateItemQuantityWishlistItemRequest, DTOs.Shopping.WishlistItemInput>(request);
+            var requestDto = mapper.Map<PutDTOs.Shopping.UpdateWishlistItemQuantityRequest, DTOs.Shopping.WishlistItemInput>(request);
 
             await wishlists.UpdateItemQuantityAsync(GetActorId(), wishlistId, productId, requestDto, cancellationToken);
 
@@ -304,8 +326,7 @@ public sealed class WishlistsController(IWishlistService wishlists, IErrorLocali
     }
 
     /// <summary>Soft-deletes a product entry from a wishlist.</summary>
-    /// <param name="wishlistId">GUID of the wishlist.</param>
-    /// <param name="productId">GUID of the product to remove.</param>
+    /// <param name="request">Identifiers bound from the existing route.</param>
     /// <param name="cancellationToken">Cancels the wishlist update.</param>
     /// <response code="200">The product was removed from the wishlist.</response>
     /// <response code="401">Authentication is required.</response>
@@ -317,11 +338,13 @@ public sealed class WishlistsController(IWishlistService wishlists, IErrorLocali
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> RemoveItem([FromRoute] Guid wishlistId, [FromRoute] Guid productId, CancellationToken cancellationToken)
+    public async Task<IActionResult> RemoveItem([FromRoute] DeleteDTOs.Shopping.WishlistRemoveItemRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            await wishlists.RemoveItemAsync(GetActorId(), wishlistId, productId, cancellationToken);
+            var routeInput = mapper.Map<DeleteDTOs.Shopping.WishlistRemoveItemRequest, DTOs.Shopping.WishlistRemoveItemInput>(request);
+
+            await wishlists.RemoveItemAsync(GetActorId(), routeInput.WishlistId, routeInput.ProductId, cancellationToken);
 
             return CreateSuccessResponse(true);
         }

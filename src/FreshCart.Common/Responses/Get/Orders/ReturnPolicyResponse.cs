@@ -11,13 +11,13 @@ public sealed class ReturnPolicyResponse
 
     public bool Enabled { get; set; }
 
-    [Range(0, 365, ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Range)]
+    [Range(ValidationLimits.OrdersReturnPolicyWindowDaysMinimum, ValidationLimits.OrdersReturnPolicyWindowDaysMaximum, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Range)]
     public int WindowDays { get; set; }
 
-    [MaxLength(1000, ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.MaxLength)]
+    [MaxLength(ValidationLimits.OrdersReturnPolicyInstructionsMaximumLength, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.MaxLength)]
     public string Instructions { get; set; } = string.Empty;
 
-    [MaxLength(1000, ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.MaxLength)]
+    [MaxLength(ValidationLimits.OrdersReturnPolicyRulesMaximumLength, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.MaxLength)]
     public string Rules { get; set; } = string.Empty;
 
     public IReadOnlyList<Guid> ProductIds { get; set; } = Array.Empty<Guid>();

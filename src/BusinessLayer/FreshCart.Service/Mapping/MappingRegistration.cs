@@ -1,6 +1,6 @@
-using Mapster;
-using MapsterMapper;
+using AutoMapper;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace FreshCart.Service.Mapping;
 
@@ -12,16 +12,16 @@ public static class MappingRegistration
     /// <returns>The supplied service collection.</returns>
     public static IServiceCollection AddFreshCartMappings(this IServiceCollection services)
     {
-        var config = new TypeAdapterConfig
+        services.AddSingleton<IConfigurationProvider>(provider =>
         {
-            RequireExplicitMapping = true,
-            RequireDestinationMemberSource = true
-        };
+            var loggerFactory = provider.GetRequiredService<ILoggerFactory>();
+            var configuration = new MapperConfiguration(options => options.AddProfile<ProfileMapper>(), loggerFactory);
+            configuration.AssertConfigurationIsValid();
+            configuration.CompileMappings();
 
-        config.Scan(typeof(MappingRegistration).Assembly);
-        config.Compile();
-        services.AddSingleton(config);
-        services.AddScoped<IMapper, Mapper>();
+            return configuration;
+        });
+        services.AddScoped<IMapper>(provider => new Mapper(provider.GetRequiredService<IConfigurationProvider>(), provider.GetService));
 
         return services;
     }

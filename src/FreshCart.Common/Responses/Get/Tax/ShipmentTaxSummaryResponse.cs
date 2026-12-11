@@ -1,4 +1,4 @@
-using Responses = FreshCart.Common.Responses;
+using ResponseDTOs = FreshCart.Common.Responses;
 namespace FreshCart.Common.Responses.Get.Tax;
 
 /// <summary>Dedicated response contract for ShipmentTaxSummary.</summary>
@@ -36,7 +36,7 @@ public sealed class ShipmentTaxSummaryResponse
 
     public bool IsConfigured { get; set; }
 
-    public IReadOnlyList<Responses.Get.Tax.OrderTaxLineResponse> Items { get; set; } = Array.Empty<Responses.Get.Tax.OrderTaxLineResponse>();
+    public IReadOnlyList<ResponseDTOs.Get.Tax.OrderTaxLineResponse> Items { get; set; } = Array.Empty<ResponseDTOs.Get.Tax.OrderTaxLineResponse>();
 
-    public Responses.Get.Tax.OrderTaxLineResponse Delivery { get; set; } = new();
+    public ResponseDTOs.Get.Tax.OrderTaxLineResponse Delivery { get; set; } = new();
 }

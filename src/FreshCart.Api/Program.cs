@@ -1,3 +1,4 @@
+using MappingConfiguration = AutoMapper.IConfigurationProvider;
 using FreshCart.Common.Configuration;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Localization;
@@ -83,6 +84,7 @@ builder.Services.AddCors(options =>
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
+    options.DescribeAllParametersInCamelCase();
     var xmlFileName = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
     options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, xmlFileName));
     options.AddSecurityDefinition(SwaggerConstants.BearerSecurityScheme, new Microsoft.OpenApi.Models.OpenApiSecurityScheme { Name = SwaggerConstants.AuthorizationHeader, In = Microsoft.OpenApi.Models.ParameterLocation.Header, Type = Microsoft.OpenApi.Models.SecuritySchemeType.Http, Scheme = SwaggerConstants.HttpAuthorizationScheme, BearerFormat = SwaggerConstants.JwtTokenFormat, Description = "Enter a JWT access token. Swagger adds the Bearer prefix to requests." });
@@ -150,6 +152,7 @@ builder.Services.AddAuthorization(options =>
     options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
 });
 var app = builder.Build();
+app.Services.GetRequiredService<MappingConfiguration>().AssertConfigurationIsValid();
 _ = app.Services.GetRequiredService<IErrorLocalizer>();
 app.UseRequestLocalization();
 app.UseMiddleware<ApiExceptionMiddleware>();

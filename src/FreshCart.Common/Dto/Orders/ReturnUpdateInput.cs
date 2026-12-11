@@ -5,6 +5,6 @@ public sealed class ReturnUpdateInput
 {
     public byte Status { get; set; }
 
-    [MaxLength(500, ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.MaxLength)]
+    [MaxLength(ValidationLimits.OrdersReturnUpdateNoteMaximumLength, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.MaxLength)]
     public string? Note { get; set; }
 }

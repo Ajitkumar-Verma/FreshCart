@@ -1,3 +1,4 @@
+using AutoMapper;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Exceptions;
@@ -8,7 +9,7 @@ using FreshCart.IRepository.Marketplace;
 using FreshCart.IService.Marketplace;
 
 namespace FreshCart.Service.Marketplace;
-public sealed class DeliveryConfigurationService(IDeliveryConfigurationRepository delivery, IShopBranchRepository branches, IShopRepository shops, IUnitOfWork unitOfWork) : IDeliveryConfigurationService
+public sealed class DeliveryConfigurationService(IDeliveryConfigurationRepository delivery, IShopBranchRepository branches, IShopRepository shops, IUnitOfWork unitOfWork, IMapper mapper) : IDeliveryConfigurationService
 {
     public Task<IReadOnlyList<Entities.Marketplace.DeliveryZone>> GetZonesByPostalCodeAsync(string postalCode, CancellationToken cancellationToken = default)
     {
@@ -30,7 +31,7 @@ public sealed class DeliveryConfigurationService(IDeliveryConfigurationRepositor
         await EnsureBranchAccessAsync(shopId, branchId, actorUserId, cancellationToken);
         ValidateZone(request);
 
-        return await delivery.CreateZoneAsync(MapZone(request, unitOfWork.CreatePrimaryKey(), branchId), actorUserId, cancellationToken);
+        return await delivery.CreateZoneAsync(BuildDeliveryZone(request, unitOfWork.CreatePrimaryKey(), branchId), actorUserId, cancellationToken);
     }
 
     public async Task<Entities.Marketplace.DeliveryZone> UpdateZoneAsync(Guid shopId, Guid branchId, Guid zoneId, DTOs.Marketplace.DeliveryZoneInput request, Guid actorUserId, CancellationToken cancellationToken = default)
@@ -38,7 +39,7 @@ public sealed class DeliveryConfigurationService(IDeliveryConfigurationRepositor
         await EnsureBranchAccessAsync(shopId, branchId, actorUserId, cancellationToken);
         ValidateZone(request);
 
-        return await delivery.UpdateZoneAsync(MapZone(request, zoneId, branchId), actorUserId, cancellationToken) ?? throw new NotFoundAppException();
+        return await delivery.UpdateZoneAsync(BuildDeliveryZone(request, zoneId, branchId), actorUserId, cancellationToken) ?? throw new NotFoundAppException();
     }
 
     public async Task DeleteZoneAsync(Guid shopId, Guid branchId, Guid zoneId, Guid actorUserId, CancellationToken cancellationToken = default)
@@ -69,7 +70,7 @@ public sealed class DeliveryConfigurationService(IDeliveryConfigurationRepositor
         await EnsureBranchAccessAsync(shopId, branchId, actorUserId, cancellationToken);
         ValidateSlot(request);
 
-        return await delivery.CreateSlotAsync(MapSlot(request, unitOfWork.CreatePrimaryKey(), branchId), actorUserId, cancellationToken);
+        return await delivery.CreateSlotAsync(BuildDeliverySlot(request, unitOfWork.CreatePrimaryKey(), branchId), actorUserId, cancellationToken);
     }
 
     public async Task<Entities.Marketplace.DeliverySlot> UpdateSlotAsync(Guid shopId, Guid branchId, Guid slotId, DTOs.Marketplace.DeliverySlotInput request, Guid actorUserId, CancellationToken cancellationToken = default)
@@ -77,7 +78,7 @@ public sealed class DeliveryConfigurationService(IDeliveryConfigurationRepositor
         await EnsureBranchAccessAsync(shopId, branchId, actorUserId, cancellationToken);
         ValidateSlot(request);
 
-        return await delivery.UpdateSlotAsync(MapSlot(request, slotId, branchId), actorUserId, cancellationToken) ?? throw new NotFoundAppException();
+        return await delivery.UpdateSlotAsync(BuildDeliverySlot(request, slotId, branchId), actorUserId, cancellationToken) ?? throw new NotFoundAppException();
     }
 
     public async Task DeleteSlotAsync(Guid shopId, Guid branchId, Guid slotId, Guid actorUserId, CancellationToken cancellationToken = default)
@@ -107,30 +108,21 @@ public sealed class DeliveryConfigurationService(IDeliveryConfigurationRepositor
             throw new ValidationAppException();
     }
 
-    private static Entities.Marketplace.DeliveryZone MapZone(DTOs.Marketplace.DeliveryZoneInput request, Guid id, Guid branchId)
+    private Entities.Marketplace.DeliveryZone BuildDeliveryZone(DTOs.Marketplace.DeliveryZoneInput request, Guid id, Guid branchId)
     {
-        return new()
-        {
-            Id = id,
-            ShopBranchId = branchId,
-            Name = request.Name.Trim(),
-            PostalCode = request.PostalCode.Trim(),
-            DeliveryFee = request.DeliveryFee,
-            MinimumOrder = request.MinimumOrder,
-            IsActive = request.IsActive
-        };
+        var entity = mapper.Map<DTOs.Marketplace.DeliveryZoneInput, Entities.Marketplace.DeliveryZone>(request);
+        entity.Id = id;
+        entity.ShopBranchId = branchId;
+
+        return entity;
     }
 
-    private static Entities.Marketplace.DeliverySlot MapSlot(DTOs.Marketplace.DeliverySlotInput request, Guid id, Guid branchId)
+    private Entities.Marketplace.DeliverySlot BuildDeliverySlot(DTOs.Marketplace.DeliverySlotInput request, Guid id, Guid branchId)
     {
-        return new()
-        {
-            Id = id,
-            ShopBranchId = branchId,
-            StartsAt = request.StartsAt,
-            EndsAt = request.EndsAt,
-            Capacity = request.Capacity,
-            IsActive = request.IsActive
-        };
+        var entity = mapper.Map<DTOs.Marketplace.DeliverySlotInput, Entities.Marketplace.DeliverySlot>(request);
+        entity.Id = id;
+        entity.ShopBranchId = branchId;
+
+        return entity;
     }
 }

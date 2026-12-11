@@ -5,12 +5,12 @@ namespace FreshCart.Common.Requests.Post.Marketplace;
 /// <summary>Dedicated input contract for ShopRequest.</summary>
 public sealed class CreateShopRequest
 {
-    [Required, MaxLength(160)]
+    [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Required), MaxLength(ValidationLimits.MarketplaceShopNameMaximumLength, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.MaxLength)]
     public string Name { get; set; } = string.Empty;
 
-    [Required, RegularExpression("^[a-z0-9]+(?:-[a-z0-9]+)*$"), MaxLength(180)]
+    [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Required), RegularExpression(ValidationPatterns.MarketplaceShopSlugPattern, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.RegularExpression), MaxLength(ValidationLimits.MarketplaceShopSlugMaximumLength, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.MaxLength)]
     public string Slug { get; set; } = string.Empty;
 
-    [MaxLength(1000, ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.MaxLength)]
+    [MaxLength(ValidationLimits.MarketplaceShopDescriptionMaximumLength, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.MaxLength)]
     public string? Description { get; set; }
 }

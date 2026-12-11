@@ -1,3 +1,4 @@
+using AutoMapper;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Constants;
@@ -10,7 +11,7 @@ using FreshCart.IService.Catalog;
 using System.Data;
 
 namespace FreshCart.Service.Catalog;
-public sealed class ProductService(IProductRepository products, ICategoryRepository categories, IShopRepository shops, IUnitOfWork unitOfWork) : IProductService
+public sealed class ProductService(IProductRepository products, ICategoryRepository categories, IShopRepository shops, IUnitOfWork unitOfWork, IMapper mapper) : IProductService
 {
     public Task<IReadOnlyList<Entities.Catalog.Product>> GetAvailableAsync(Guid? shopId = null, Guid? categoryId = null, string? search = null, decimal? minimumPrice = null, decimal? maximumPrice = null, bool availableOnly = false, CancellationToken cancellationToken = default)
     {
@@ -70,7 +71,7 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
         var unitName = request.UnitName.Trim();
         var currencyCode = request.CurrencyCode.Trim().ToUpperInvariant();
         var description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
-        var freshness = ToFreshnessDetails(request);
+        var freshness = BuildProductFreshnessDetails(request);
         ValidateFreshnessDetails(freshness);
         var variant = new Entities.Catalog.ProductVariant
         {
@@ -133,44 +134,25 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
             throw new ForbiddenAppException();
         if (!await categories.ExistsAsync(request.CategoryId, cancellationToken))
             throw new ValidationAppException(AppErrorCodes.CategoryIdInvalid);
-        var freshness = ToFreshnessDetails(request);
+        var freshness = BuildProductFreshnessDetails(request);
         ValidateFreshnessDetails(freshness);
         await products.UpdateAsync(productId, request.CategoryId, request.Name.Trim(), string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(), freshness, request.IsActive, actorUserId, cancellationToken);
 
         return await products.GetForManagementAsync(productId, cancellationToken) ?? throw new NotFoundAppException();
     }
 
-    private static Entities.Catalog.ProductFreshnessDetails ToFreshnessDetails(DTOs.Catalog.ProductCreateInput request)
+    private Entities.Catalog.ProductFreshnessDetails BuildProductFreshnessDetails(DTOs.Catalog.ProductCreateInput request)
     {
-        return new()
-        {
-            Origin = NormalizeOptional(request.Origin),
-            Season = NormalizeOptional(request.Season),
-            Grade = NormalizeOptional(request.Grade),
-            PackedOn = request.PackedOn?.Date,
-            StorageInstructions = NormalizeOptional(request.StorageInstructions),
-            CertificationName = NormalizeOptional(request.CertificationName),
-            CertificationReference = NormalizeOptional(request.CertificationReference)
-        };
+        var entity = mapper.Map<DTOs.Catalog.ProductCreateInput, Entities.Catalog.ProductFreshnessDetails>(request);
+
+        return entity;
     }
 
-    private static Entities.Catalog.ProductFreshnessDetails ToFreshnessDetails(DTOs.Catalog.ProductUpdateInput request)
+    private Entities.Catalog.ProductFreshnessDetails BuildProductFreshnessDetails(DTOs.Catalog.ProductUpdateInput request)
     {
-        return new()
-        {
-            Origin = NormalizeOptional(request.Origin),
-            Season = NormalizeOptional(request.Season),
-            Grade = NormalizeOptional(request.Grade),
-            PackedOn = request.PackedOn?.Date,
-            StorageInstructions = NormalizeOptional(request.StorageInstructions),
-            CertificationName = NormalizeOptional(request.CertificationName),
-            CertificationReference = NormalizeOptional(request.CertificationReference)
-        };
-    }
+        var entity = mapper.Map<DTOs.Catalog.ProductUpdateInput, Entities.Catalog.ProductFreshnessDetails>(request);
 
-    private static string? NormalizeOptional(string? value)
-    {
-        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        return entity;
     }
 
     private static void ValidateFreshnessDetails(Entities.Catalog.ProductFreshnessDetails details)
@@ -234,7 +216,7 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
             throw new ForbiddenAppException();
         if (await products.VariantSkuExistsAsync(request.SKU.Trim().ToUpperInvariant(), cancellationToken: cancellationToken))
             throw new ConflictAppException(AppErrorCodes.ProductVariantSkuExists);
-        var variant = MapVariant(request, productId, unitOfWork.CreatePrimaryKey());
+        var variant = BuildProductVariant(request, productId, unitOfWork.CreatePrimaryKey());
         var priceHistoryId = unitOfWork.CreatePrimaryKey();
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
@@ -264,7 +246,7 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
             throw new ConflictAppException(AppErrorCodes.DefaultVariantRequired);
         if (await products.VariantSkuExistsAsync(request.SKU.Trim().ToUpperInvariant(), variantId, cancellationToken))
             throw new ConflictAppException(AppErrorCodes.ProductVariantSkuExists);
-        var updated = MapVariant(request, existing.ProductId, variantId);
+        var updated = BuildProductVariant(request, existing.ProductId, variantId);
         updated.IsActive = request.IsActive;
         var priceHistoryId = unitOfWork.CreatePrimaryKey();
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
@@ -295,19 +277,12 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
             throw new NotFoundAppException();
     }
 
-    private static Entities.Catalog.ProductVariant MapVariant(DTOs.Catalog.ProductVariantInput request, Guid productId, Guid id)
+    private Entities.Catalog.ProductVariant BuildProductVariant(DTOs.Catalog.ProductVariantInput request, Guid productId, Guid id)
     {
-        return new()
-        {
-            Id = id,
-            ProductId = productId,
-            SKU = request.SKU.Trim().ToUpperInvariant(),
-            UnitName = request.UnitName.Trim(),
-            UnitQuantity = request.UnitQuantity,
-            UnitPrice = request.UnitPrice,
-            CurrencyCode = request.CurrencyCode.Trim().ToUpperInvariant(),
-            IsDefault = request.IsDefault,
-            IsActive = request.IsActive
-        };
+        var entity = mapper.Map<DTOs.Catalog.ProductVariantInput, Entities.Catalog.ProductVariant>(request);
+        entity.Id = id;
+        entity.ProductId = productId;
+
+        return entity;
     }
 }

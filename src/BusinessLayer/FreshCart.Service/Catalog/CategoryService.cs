@@ -1,3 +1,4 @@
+using AutoMapper;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Constants;
@@ -7,7 +8,7 @@ using FreshCart.IRepository.Catalog;
 using FreshCart.IService.Catalog;
 
 namespace FreshCart.Service.Catalog;
-public sealed class CategoryService(ICategoryRepository categories, IUnitOfWork unitOfWork) : ICategoryService
+public sealed class CategoryService(ICategoryRepository categories, IUnitOfWork unitOfWork, IMapper mapper) : ICategoryService
 {
     public async Task<IReadOnlyList<Entities.Catalog.Category>> GetAllAsync(CancellationToken cancellationToken = default)
     {
@@ -26,7 +27,7 @@ public sealed class CategoryService(ICategoryRepository categories, IUnitOfWork 
 
     public async Task<Entities.Catalog.Category> CreateAsync(DTOs.Catalog.CategoryInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        var category = Map(request, unitOfWork.CreatePrimaryKey());
+        var category = BuildCategory(request, unitOfWork.CreatePrimaryKey());
         var existing = await categories.GetBySlugAsync(category.Slug, cancellationToken);
         if (existing is not null)
         {
@@ -50,7 +51,7 @@ public sealed class CategoryService(ICategoryRepository categories, IUnitOfWork 
     public async Task<Entities.Catalog.Category> UpdateAsync(Guid categoryId, DTOs.Catalog.CategoryInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         _ = await GetByIdAsync(categoryId, cancellationToken);
-        var category = Map(request, categoryId);
+        var category = BuildCategory(request, categoryId);
         await ValidateAsync(category, categoryId, cancellationToken);
 
         return await categories.UpdateAsync(category, actorUserId, cancellationToken) ?? throw new NotFoundAppException();
@@ -88,16 +89,11 @@ public sealed class CategoryService(ICategoryRepository categories, IUnitOfWork 
             throw new ConflictAppException(AppErrorCodes.CategoryAlreadyExists);
     }
 
-    private static Entities.Catalog.Category Map(DTOs.Catalog.CategoryInput request, Guid id)
+    private Entities.Catalog.Category BuildCategory(DTOs.Catalog.CategoryInput request, Guid id)
     {
-        return new()
-        {
-            Id = id,
-            Name = request.Name.Trim(),
-            Slug = request.Slug.Trim().ToLowerInvariant(),
-            ParentCategoryId = request.ParentCategoryId,
-            IsActive = request.IsActive,
-            SortOrder = request.SortOrder
-        };
+        var entity = mapper.Map<DTOs.Catalog.CategoryInput, Entities.Catalog.Category>(request);
+        entity.Id = id;
+
+        return entity;
     }
 }

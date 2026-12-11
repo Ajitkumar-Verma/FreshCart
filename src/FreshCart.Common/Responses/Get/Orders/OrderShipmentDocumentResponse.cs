@@ -1,12 +1,12 @@
-using Responses = FreshCart.Common.Responses;
+using ResponseDTOs = FreshCart.Common.Responses;
 namespace FreshCart.Common.Responses.Get.Orders;
 
 /// <summary>Dedicated response contract for OrderShipmentDocument.</summary>
 public sealed class OrderShipmentDocumentResponse
 {
-    public Responses.Get.Orders.ShipmentTrackingResponse? Tracking { get; set; }
+    public ResponseDTOs.Get.Orders.ShipmentTrackingResponse? Tracking { get; set; }
 
-    public Responses.Get.Tax.ShipmentTaxSummaryResponse? Tax { get; set; }
+    public ResponseDTOs.Get.Tax.ShipmentTaxSummaryResponse? Tax { get; set; }
 
     public Guid ShopOrderId { get; set; }
 
@@ -34,5 +34,5 @@ public sealed class OrderShipmentDocumentResponse
 
     public decimal? GrandTotal { get; set; }
 
-    public IReadOnlyList<Responses.Get.Orders.OrderItemSummaryResponse> Items { get; set; } = Array.Empty<Responses.Get.Orders.OrderItemSummaryResponse>();
+    public IReadOnlyList<ResponseDTOs.Get.Orders.OrderItemSummaryResponse> Items { get; set; } = Array.Empty<ResponseDTOs.Get.Orders.OrderItemSummaryResponse>();
 }

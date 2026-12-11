@@ -1,3 +1,4 @@
+using AutoMapper;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
 using System.Security.Cryptography;
@@ -19,7 +20,7 @@ using System.Data;
 using FreshCart.Common.Notifications;
 
 namespace FreshCart.Service.Orders;
-public sealed class OrderService(IOrderRepository orders, IShopRepository shops, ICartRepository carts, IAddressRepository addresses, IInventoryRepository inventory, IShopBranchRepository branches, IDeliveryConfigurationRepository delivery, ICouponService coupons, ICartService customerCarts, IUnitOfWork unitOfWork, IRazorpayGateway razorpay, IPaymentRecoveryService payments, ICheckoutAttemptService checkoutAttempts, IPurchaseReliabilityRepository reliability, IShipmentTrackingRepository tracking, IOrderDocumentService documents, IOrderNotificationService notifications, IDirectPurchaseService directPurchases, FreshCart.IService.Tax.ITaxService taxes, FreshCart.IService.Catalog.IProductService products, FreshCart.IRepository.Tax.ITaxRepository productTaxes, IOrderDocumentRepository invoiceRecords, IRefundRepository revisionRefunds, ILoyaltyService loyalty) : IOrderService
+public sealed class OrderService(IOrderRepository orders, IShopRepository shops, ICartRepository carts, IAddressRepository addresses, IInventoryRepository inventory, IShopBranchRepository branches, IDeliveryConfigurationRepository delivery, ICouponService coupons, ICartService customerCarts, IUnitOfWork unitOfWork, IRazorpayGateway razorpay, IPaymentRecoveryService payments, ICheckoutAttemptService checkoutAttempts, IPurchaseReliabilityRepository reliability, IShipmentTrackingRepository tracking, IOrderDocumentService documents, IOrderNotificationService notifications, IDirectPurchaseService directPurchases, FreshCart.IService.Tax.ITaxService taxes, FreshCart.IService.Catalog.IProductService products, FreshCart.IRepository.Tax.ITaxRepository productTaxes, IOrderDocumentRepository invoiceRecords, IRefundRepository revisionRefunds, ILoyaltyService loyalty, IMapper mapper) : IOrderService
 {
     public async Task<Entities.Orders.OrderDocument> ConfirmRevisionBalanceAsync(Guid orderId, DTOs.Orders.RevisionBalanceInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
@@ -870,7 +871,14 @@ public sealed class OrderService(IOrderRepository orders, IShopRepository shops,
         if (request.RewardPoints > maximumRewardPoints)
             throw new ConflictAppException(rewardsEligible ? AppErrorCodes.LoyaltyBalanceChanged : AppErrorCodes.LoyaltyNotEligible);
         discount += request.RewardPoints;
-        var tax = await taxes.CalculateAsync(checkoutLines.Select(line => new DTOs.Tax.TaxShipmentInput { ShopId = line.ShopId, BranchId = line.Selection.BranchId, DeliveryFee = line.DeliveryFee, Items = line.Items }).ToArray(), address, discount, appliedCoupon?.ShopId, cancellationToken);
+        var taxShipments = checkoutLines.Select(line => new DTOs.Tax.TaxShipmentInput
+        {
+            ShopId = line.ShopId,
+            BranchId = line.Selection.BranchId,
+            DeliveryFee = line.DeliveryFee,
+            Items = mapper.Map<IReadOnlyList<Entities.Shopping.CartItem>, IReadOnlyList<DTOs.Shopping.CartItem>>(line.Items)
+        }).ToArray();
+        var tax = await taxes.CalculateAsync(taxShipments, address, discount, appliedCoupon?.ShopId, cancellationToken);
         var grandTotal = RoundMoney(subtotal + deliveryFee - discount);
         if (request.PaymentMethod == PaymentMethods.Razorpay && grandTotal <= 0)
             throw new ValidationAppException();

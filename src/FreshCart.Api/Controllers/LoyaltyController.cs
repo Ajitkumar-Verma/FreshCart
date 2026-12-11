@@ -1,7 +1,8 @@
+using AutoMapper;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
-using Responses = FreshCart.Common.Responses;
-using RequestModels = FreshCart.Common.Requests;
+using ResponseDTOs = FreshCart.Common.Responses;
+using PutDTOs = FreshCart.Common.Requests.Put;
 using System.Security.Claims;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
@@ -24,20 +25,22 @@ namespace FreshCart.Api.Controllers;
 [ProducesResponseType(typeof(ApiResponse<object>), 404)]
 [ProducesResponseType(typeof(ApiResponse<object>), 409)]
 [ProducesResponseType(typeof(ApiResponse<object>), 500)]
-public sealed class LoyaltyController(ILoyaltyService loyalty, IErrorLocalizer localizer, ILogger<LoyaltyController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
+public sealed class LoyaltyController(ILoyaltyService loyalty, IErrorLocalizer localizer, ILogger<LoyaltyController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Reads the signed-in customer's balance and latest 200 ledger entries.</summary>
     /// <param name="cancellationToken">Request cancellation.</param>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.LoyaltyWallet)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Shopping.LoyaltyWalletResponse>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Shopping.LoyaltyWalletResponse>), 200)]
     public async Task<IActionResult> Wallet(CancellationToken cancellationToken)
     {
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(mapper.Map<DTOs.Shopping.LoyaltyWallet, Responses.Get.Shopping.LoyaltyWalletResponse>(mapper.Map<Entities.Shopping.LoyaltyWallet, DTOs.Shopping.LoyaltyWallet>(await loyalty.GetWalletAsync(Actor(), cancellationToken))));
+            var wallet = await loyalty.GetWalletAsync(Actor(), cancellationToken);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Shopping.LoyaltyWallet, ResponseDTOs.Get.Shopping.LoyaltyWalletResponse>(wallet));
         }
         catch (OperationCanceledException)
         {
@@ -58,14 +61,18 @@ public sealed class LoyaltyController(ILoyaltyService loyalty, IErrorLocalizer l
     /// <param name="cancellationToken">Request cancellation.</param>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.ShopLoyalty)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Shopping.LoyaltyShopSettingsResponse>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Shopping.LoyaltyShopSettingsResponse>), 200)]
     public async Task<IActionResult> Shop([FromRoute] Guid shopId, CancellationToken cancellationToken)
     {
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(mapper.Map<DTOs.Shopping.LoyaltyShopSettings, Responses.Get.Shopping.LoyaltyShopSettingsResponse>(mapper.Map<Entities.Shopping.LoyaltyShopSettings, DTOs.Shopping.LoyaltyShopSettings>(await loyalty.GetShopAsync(shopId, Actor(), cancellationToken))));
+            var serviceResult = await loyalty.GetShopAsync(shopId, Actor(), cancellationToken);
+            var details = mapper.Map<Entities.Shopping.LoyaltyShopSettings, DTOs.Shopping.LoyaltyShopSettings>(serviceResult);
+            var response = mapper.Map<DTOs.Shopping.LoyaltyShopSettings, ResponseDTOs.Get.Shopping.LoyaltyShopSettingsResponse>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -88,11 +95,11 @@ public sealed class LoyaltyController(ILoyaltyService loyalty, IErrorLocalizer l
     /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.ShopLoyalty)]
     [ProducesResponseType(typeof(ApiResponse<bool>), 200)]
-    public async Task<IActionResult> SetShop([FromRoute] Guid shopId, [FromBody] RequestModels.Put.Shopping.SetShopLoyaltyParticipationRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> SetShop([FromRoute] Guid shopId, [FromBody] PutDTOs.Shopping.SetShopLoyaltyParticipationRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Put.Shopping.SetShopLoyaltyParticipationRequest, DTOs.Shopping.LoyaltyParticipationInput>(request);
+            var requestDto = mapper.Map<PutDTOs.Shopping.SetShopLoyaltyParticipationRequest, DTOs.Shopping.LoyaltyParticipationInput>(request);
 
             await loyalty.SetShopAsync(shopId, requestDto, Actor(), cancellationToken);
 

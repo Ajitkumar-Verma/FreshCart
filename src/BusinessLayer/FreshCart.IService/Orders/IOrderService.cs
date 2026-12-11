@@ -11,8 +11,28 @@ public interface IOrderService
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
     Task<Entities.Orders.OrderDocument> ConfirmRevisionBalanceAsync(Guid orderId, DTOs.Orders.RevisionBalanceInput request, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <summary>Returns replacement proposals after verifying the caller's order access.</summary>
+    /// <param name="shopOrderId">Shop order containing the proposals.</param>
+    /// <param name="actorUserId">Account requesting access to the order.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The visible proposals, or an empty collection when none exist.</returns>
     Task<IReadOnlyList<Entities.Orders.SubstitutionProposal>> GetSubstitutionsAsync(Guid shopOrderId, Guid actorUserId, CancellationToken cancellationToken = default);
+
+    /// <summary>Validates shop permissions and creates a priced replacement proposal.</summary>
+    /// <param name="shopOrderId">Shop order containing the item to replace.</param>
+    /// <param name="request">Replacement item, quantity and explanation.</param>
+    /// <param name="actorUserId">Shop account proposing the replacement.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>Completion of the validated proposal workflow.</returns>
     Task ProposeSubstitutionAsync(Guid shopOrderId, DTOs.Orders.SubstitutionProposalInput request, Guid actorUserId, CancellationToken cancellationToken = default);
+
+    /// <summary>Applies the purchaser's decision with authorized stock, price and invoice changes.</summary>
+    /// <param name="shopOrderId">Shop order containing the proposal.</param>
+    /// <param name="proposalId">Pending proposal being decided.</param>
+    /// <param name="approve">True to approve; false to decline.</param>
+    /// <param name="actorUserId">Purchaser making the decision.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>Completion of the decision and its related order changes.</returns>
     Task DecideSubstitutionAsync(Guid shopOrderId, Guid proposalId, bool approve, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Returns the owned durable checkout request status without placing or charging an order.</summary>

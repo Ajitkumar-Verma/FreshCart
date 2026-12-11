@@ -1,6 +1,7 @@
+using AutoMapper;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
-using Responses = FreshCart.Common.Responses;
+using ResponseDTOs = FreshCart.Common.Responses;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -13,7 +14,7 @@ namespace FreshCart.Api.Controllers;
 [ApiController]
 [Route(ApiRoutes.PlatformReports)]
 [Authorize(Roles = AppRoles.PlatformAdmin)]
-public sealed class PlatformReportsController(IReportService reports, IErrorLocalizer localizer, ILogger<PlatformReportsController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
+public sealed class PlatformReportsController(IReportService reports, IErrorLocalizer localizer, ILogger<PlatformReportsController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Returns platform sales totals over an inclusive date range.</summary>
     /// <param name="fromDate">Start date in UTC.</param>
@@ -26,7 +27,7 @@ public sealed class PlatformReportsController(IReportService reports, IErrorLoca
     /// <response code="500">The report could not be generated.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.PlatformSalesReport)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Reports.SalesSummaryResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Reports.SalesSummaryResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
@@ -35,7 +36,11 @@ public sealed class PlatformReportsController(IReportService reports, IErrorLoca
     {
         try
         {
-            return CreateSuccessResponse(mapper.Map<DTOs.Reports.SalesSummary, Responses.Get.Reports.SalesSummaryResponse>(mapper.Map<Entities.Reports.SalesSummary, DTOs.Reports.SalesSummary>(await reports.GetPlatformSalesAsync(fromDate, toDate, cancellationToken))));
+            var serviceResult = await reports.GetPlatformSalesAsync(fromDate, toDate, cancellationToken);
+            var details = mapper.Map<Entities.Reports.SalesSummary, DTOs.Reports.SalesSummary>(serviceResult);
+            var response = mapper.Map<DTOs.Reports.SalesSummary, ResponseDTOs.Get.Reports.SalesSummaryResponse>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -57,7 +62,7 @@ public sealed class PlatformReportsController(IReportService reports, IErrorLoca
     /// <param name="cancellationToken">Request cancellation.</param>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.OperationalReport)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Reports.OperationsReportResponse>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Reports.OperationsReportResponse>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 403)]
@@ -68,7 +73,11 @@ public sealed class PlatformReportsController(IReportService reports, IErrorLoca
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(mapper.Map<DTOs.Reports.OperationsReport, Responses.Get.Reports.OperationsReportResponse>(mapper.Map<Entities.Reports.OperationsReport, DTOs.Reports.OperationsReport>(await reports.GetOperationsAsync(null, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), fromDate, toDate, cancellationToken))));
+            var serviceResult = await reports.GetOperationsAsync(null, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), fromDate, toDate, cancellationToken);
+            var details = mapper.Map<Entities.Reports.OperationsReport, DTOs.Reports.OperationsReport>(serviceResult);
+            var response = mapper.Map<DTOs.Reports.OperationsReport, ResponseDTOs.Get.Reports.OperationsReportResponse>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {

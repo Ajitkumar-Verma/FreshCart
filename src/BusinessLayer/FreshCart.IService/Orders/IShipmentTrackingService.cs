@@ -18,5 +18,5 @@ public interface IShipmentTrackingService
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<Entities.Orders.ShipmentTracking> SetAsync(Guid shopId, Guid shopOrderId, Entities.Orders.ShipmentTrackingRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Orders.ShipmentTracking> SetAsync(Guid shopId, Guid shopOrderId, Entities.Orders.ShipmentTrackingDetails request, Guid actorUserId, CancellationToken cancellationToken = default);
 }

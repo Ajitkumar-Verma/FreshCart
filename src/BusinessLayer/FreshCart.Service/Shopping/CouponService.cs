@@ -1,3 +1,4 @@
+using AutoMapper;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Exceptions;
@@ -9,7 +10,7 @@ using FreshCart.IRepository.Shopping;
 using FreshCart.IService.Shopping;
 
 namespace FreshCart.Service.Shopping;
-public sealed class CouponService(ICouponRepository coupons, IShopRepository shops, IUnitOfWork unitOfWork, ICartRepository carts, IDirectPurchaseService directPurchases) : ICouponService
+public sealed class CouponService(ICouponRepository coupons, IShopRepository shops, IUnitOfWork unitOfWork, ICartRepository carts, IDirectPurchaseService directPurchases, IMapper mapper) : ICouponService
 {
     public async Task<IReadOnlyList<Entities.Shopping.Coupon>> GetManagedAsync(Guid actorUserId, CancellationToken cancellationToken = default)
     {
@@ -83,7 +84,7 @@ public sealed class CouponService(ICouponRepository coupons, IShopRepository sho
         if (await coupons.GetByCodeAsync(code, cancellationToken)is not null)
             throw new ConflictAppException(AppErrorCodes.CouponCodeExists);
 
-        return await coupons.CreateAsync(Map(request, unitOfWork.CreatePrimaryKey(), code), actorUserId, cancellationToken);
+        return await coupons.CreateAsync(BuildCoupon(request, unitOfWork.CreatePrimaryKey(), code), actorUserId, cancellationToken);
     }
 
     public async Task<Entities.Shopping.Coupon> UpdateAsync(Guid couponId, DTOs.Shopping.CouponInput request, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default)
@@ -97,7 +98,7 @@ public sealed class CouponService(ICouponRepository coupons, IShopRepository sho
         if (existing is not null && existing.Id != couponId)
             throw new ConflictAppException(AppErrorCodes.CouponCodeExists);
 
-        return await coupons.UpdateAsync(Map(request, couponId, code), actorUserId, cancellationToken) ?? throw new NotFoundAppException();
+        return await coupons.UpdateAsync(BuildCoupon(request, couponId, code), actorUserId, cancellationToken) ?? throw new NotFoundAppException();
     }
 
     public async Task DeleteAsync(Guid couponId, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default)
@@ -122,20 +123,12 @@ public sealed class CouponService(ICouponRepository coupons, IShopRepository sho
             throw new ValidationAppException();
     }
 
-    private static Entities.Shopping.Coupon Map(DTOs.Shopping.CouponInput request, Guid id, string code)
+    private Entities.Shopping.Coupon BuildCoupon(DTOs.Shopping.CouponInput request, Guid id, string code)
     {
-        return new()
-        {
-            Id = id,
-            ShopId = request.ShopId,
-            Code = code,
-            DiscountType = request.DiscountType,
-            DiscountValue = request.DiscountValue,
-            MinimumOrder = request.MinimumOrder,
-            StartsAt = request.StartsAt,
-            EndsAt = request.EndsAt,
-            UsageLimit = request.UsageLimit,
-            IsActive = request.IsActive
-        };
+        var entity = mapper.Map<DTOs.Shopping.CouponInput, Entities.Shopping.Coupon>(request);
+        entity.Id = id;
+        entity.Code = code;
+
+        return entity;
     }
 }

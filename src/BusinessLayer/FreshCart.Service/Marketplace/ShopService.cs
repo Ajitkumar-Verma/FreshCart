@@ -1,3 +1,4 @@
+using AutoMapper;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Exceptions;
@@ -8,7 +9,7 @@ using FreshCart.IRepository.Marketplace;
 using FreshCart.IService.Marketplace;
 
 namespace FreshCart.Service.Marketplace;
-public sealed class ShopService(IShopRepository shops, IUnitOfWork unitOfWork) : IShopService
+public sealed class ShopService(IShopRepository shops, IUnitOfWork unitOfWork, IMapper mapper) : IShopService
 {
     public async Task<IReadOnlyList<Entities.Marketplace.Shop>> GetApprovedAsync(CancellationToken cancellationToken = default)
     {
@@ -30,7 +31,7 @@ public sealed class ShopService(IShopRepository shops, IUnitOfWork unitOfWork) :
 
     public async Task<Entities.Marketplace.Shop> CreateAsync(DTOs.Marketplace.ShopInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        var shop = Map(request, unitOfWork.CreatePrimaryKey());
+        var shop = BuildShop(request, unitOfWork.CreatePrimaryKey());
         if (await shops.GetBySlugAsync(shop.Slug, cancellationToken)is not null)
             throw new ConflictAppException(AppErrorCodes.ShopSlugExists);
         shop.OwnerUserId = actorUserId;
@@ -43,7 +44,7 @@ public sealed class ShopService(IShopRepository shops, IUnitOfWork unitOfWork) :
     {
         var existing = await shops.GetByIdAsync(shopId, cancellationToken) ?? throw new NotFoundAppException();
         await EnsureCanManageAsync(shopId, actorUserId, cancellationToken);
-        var shop = Map(request, shopId);
+        var shop = BuildShop(request, shopId);
         var slugOwner = await shops.GetBySlugAsync(shop.Slug, cancellationToken);
         if (slugOwner is not null && slugOwner.Id != shopId)
             throw new ConflictAppException(AppErrorCodes.ShopSlugExists);
@@ -83,14 +84,11 @@ public sealed class ShopService(IShopRepository shops, IUnitOfWork unitOfWork) :
             throw new ForbiddenAppException();
     }
 
-    private static Entities.Marketplace.Shop Map(DTOs.Marketplace.ShopInput request, Guid id)
+    private Entities.Marketplace.Shop BuildShop(DTOs.Marketplace.ShopInput request, Guid id)
     {
-        return new()
-        {
-            Id = id,
-            Name = request.Name.Trim(),
-            Slug = request.Slug.Trim().ToLowerInvariant(),
-            Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim()
-        };
+        var entity = mapper.Map<DTOs.Marketplace.ShopInput, Entities.Marketplace.Shop>(request);
+        entity.Id = id;
+
+        return entity;
     }
 }

@@ -1,4 +1,4 @@
-using Responses = FreshCart.Common.Responses;
+using ResponseDTOs = FreshCart.Common.Responses;
 namespace FreshCart.Common.Responses.Get.Orders;
 
 /// <summary>Dedicated response contract for OrderDetail.</summary>
@@ -40,7 +40,7 @@ public sealed class OrderDetailResponse
 
     public bool IsShopScoped { get; set; }
 
-    public Responses.Get.Orders.OrderDocumentResponse? Document { get; set; }
+    public ResponseDTOs.Get.Orders.OrderDocumentResponse? Document { get; set; }
 
-    public IReadOnlyList<Responses.Get.Orders.ShopOrderDetailResponse> ShopOrders { get; set; } = Array.Empty<Responses.Get.Orders.ShopOrderDetailResponse>();
+    public IReadOnlyList<ResponseDTOs.Get.Orders.ShopOrderDetailResponse> ShopOrders { get; set; } = Array.Empty<ResponseDTOs.Get.Orders.ShopOrderDetailResponse>();
 }

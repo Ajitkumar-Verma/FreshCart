@@ -16,7 +16,7 @@ public interface IShipmentTrackingRepository
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<Entities.Orders.ShipmentTracking> CreateAsync(Guid id, Guid shopOrderId, Entities.Orders.ShipmentTrackingRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Orders.ShipmentTracking> CreateAsync(Guid id, Guid shopOrderId, Entities.Orders.ShipmentTrackingDetails request, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Updates one manual tracking metadata row.</summary>
     /// <param name="shopOrderId">Shop Order Id.</param>
@@ -24,5 +24,5 @@ public interface IShipmentTrackingRepository
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<Entities.Orders.ShipmentTracking> UpdateAsync(Guid shopOrderId, Entities.Orders.ShipmentTrackingRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Orders.ShipmentTracking> UpdateAsync(Guid shopOrderId, Entities.Orders.ShipmentTrackingDetails request, Guid actorUserId, CancellationToken cancellationToken = default);
 }

@@ -1,7 +1,10 @@
+using AutoMapper;
+using DeleteDTOs = FreshCart.Common.Requests.Delete;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
-using Responses = FreshCart.Common.Responses;
-using RequestModels = FreshCart.Common.Requests;
+using ResponseDTOs = FreshCart.Common.Responses;
+using PostDTOs = FreshCart.Common.Requests.Post;
+using PutDTOs = FreshCart.Common.Requests.Put;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -21,7 +24,7 @@ namespace FreshCart.Api.Controllers;
 [ApiController]
 [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
 [Route(ApiRoutes.ShopBranchRoute)]
-public sealed class DeliveryConfigurationController(IDeliveryConfigurationService delivery, IErrorLocalizer localizer, ILogger<DeliveryConfigurationController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
+public sealed class DeliveryConfigurationController(IDeliveryConfigurationService delivery, IErrorLocalizer localizer, ILogger<DeliveryConfigurationController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists delivery zones configured for a managed branch.</summary>
     /// <param name="shopId">Shop GUID.</param>
@@ -33,12 +36,16 @@ public sealed class DeliveryConfigurationController(IDeliveryConfigurationServic
     /// <response code="404">Branch not found.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.BranchDeliveryZones)]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Marketplace.DeliveryZoneResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ResponseDTOs.Get.Marketplace.DeliveryZoneResponse>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetZones(Guid shopId, Guid branchId, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Marketplace.DeliveryZone>, IReadOnlyList<Responses.Get.Marketplace.DeliveryZoneResponse>>(mapper.Map<IReadOnlyList<Entities.Marketplace.DeliveryZone>, IReadOnlyList<DTOs.Marketplace.DeliveryZone>>(await delivery.GetZonesForManagementAsync(shopId, branchId, GetActorId(), cancellationToken))));
+            var serviceResult = await delivery.GetZonesForManagementAsync(shopId, branchId, GetActorId(), cancellationToken);
+            var details = mapper.Map<IReadOnlyList<Entities.Marketplace.DeliveryZone>, IReadOnlyList<DTOs.Marketplace.DeliveryZone>>(serviceResult);
+            var response = mapper.Map<IReadOnlyList<DTOs.Marketplace.DeliveryZone>, IReadOnlyList<ResponseDTOs.Get.Marketplace.DeliveryZoneResponse>>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -66,16 +73,16 @@ public sealed class DeliveryConfigurationController(IDeliveryConfigurationServic
     /// <response code="404">Branch not found.</response>
     /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.BranchDeliveryZones)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Marketplace.DeliveryZoneResponse>), StatusCodes.Status201Created)]
-    public async Task<IActionResult> CreateZone(Guid shopId, Guid branchId, [FromBody] RequestModels.Post.Marketplace.CreateZoneDeliveryZoneRequest request, CancellationToken cancellationToken)
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Marketplace.DeliveryZoneResponse>), StatusCodes.Status201Created)]
+    public async Task<IActionResult> CreateZone(Guid shopId, Guid branchId, [FromBody] PostDTOs.Marketplace.CreateDeliveryZoneRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Post.Marketplace.CreateZoneDeliveryZoneRequest, DTOs.Marketplace.DeliveryZoneInput>(request);
+            var requestDto = mapper.Map<PostDTOs.Marketplace.CreateDeliveryZoneRequest, DTOs.Marketplace.DeliveryZoneInput>(request);
 
             var created = await delivery.CreateZoneAsync(shopId, branchId, requestDto, GetActorId(), cancellationToken);
 
-            return StatusCode(StatusCodes.Status201Created, CreateSuccessEnvelope(mapper.Map<DTOs.Marketplace.DeliveryZone, Responses.Get.Marketplace.DeliveryZoneResponse>(mapper.Map<Entities.Marketplace.DeliveryZone, DTOs.Marketplace.DeliveryZone>(created)), StatusCodes.Status201Created));
+            return StatusCode(StatusCodes.Status201Created, CreateSuccessEnvelope(mapper.Map<DTOs.Marketplace.DeliveryZone, ResponseDTOs.Get.Marketplace.DeliveryZoneResponse>(mapper.Map<Entities.Marketplace.DeliveryZone, DTOs.Marketplace.DeliveryZone>(created)), StatusCodes.Status201Created));
         }
         catch (OperationCanceledException)
         {
@@ -104,14 +111,18 @@ public sealed class DeliveryConfigurationController(IDeliveryConfigurationServic
     /// <response code="404">Zone not found.</response>
     /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.BranchDeliveryZoneById)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Marketplace.DeliveryZoneResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> UpdateZone(Guid shopId, Guid branchId, Guid zoneId, [FromBody] RequestModels.Put.Marketplace.UpdateZoneDeliveryZoneRequest request, CancellationToken cancellationToken)
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Marketplace.DeliveryZoneResponse>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> UpdateZone(Guid shopId, Guid branchId, Guid zoneId, [FromBody] PutDTOs.Marketplace.UpdateDeliveryZoneRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Put.Marketplace.UpdateZoneDeliveryZoneRequest, DTOs.Marketplace.DeliveryZoneInput>(request);
+            var requestDto = mapper.Map<PutDTOs.Marketplace.UpdateDeliveryZoneRequest, DTOs.Marketplace.DeliveryZoneInput>(request);
 
-            return CreateSuccessResponse(mapper.Map<DTOs.Marketplace.DeliveryZone, Responses.Get.Marketplace.DeliveryZoneResponse>(mapper.Map<Entities.Marketplace.DeliveryZone, DTOs.Marketplace.DeliveryZone>(await delivery.UpdateZoneAsync(shopId, branchId, zoneId, requestDto, GetActorId(), cancellationToken))));
+            var serviceResult = await delivery.UpdateZoneAsync(shopId, branchId, zoneId, requestDto, GetActorId(), cancellationToken);
+            var details = mapper.Map<Entities.Marketplace.DeliveryZone, DTOs.Marketplace.DeliveryZone>(serviceResult);
+            var response = mapper.Map<DTOs.Marketplace.DeliveryZone, ResponseDTOs.Get.Marketplace.DeliveryZoneResponse>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -128,9 +139,7 @@ public sealed class DeliveryConfigurationController(IDeliveryConfigurationServic
     }
 
     /// <summary>Soft-deletes a delivery zone.</summary>
-    /// <param name="shopId">Shop GUID.</param>
-    /// <param name="branchId">Branch GUID.</param>
-    /// <param name="zoneId">Zone GUID.</param>
+    /// <param name="request">Identifiers bound from the existing route.</param>
     /// <param name="cancellationToken">Request cancellation token.</param>
     /// <response code="200">Zone deleted.</response>
     /// <response code="401">Authentication required.</response>
@@ -139,11 +148,13 @@ public sealed class DeliveryConfigurationController(IDeliveryConfigurationServic
     /// <returns>The operation result.</returns>
     [HttpDelete(ApiRoutes.BranchDeliveryZoneById)]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> DeleteZone(Guid shopId, Guid branchId, Guid zoneId, CancellationToken cancellationToken)
+    public async Task<IActionResult> DeleteZone([FromRoute] DeleteDTOs.Marketplace.DeleteDeliveryZoneRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            await delivery.DeleteZoneAsync(shopId, branchId, zoneId, GetActorId(), cancellationToken);
+            var routeInput = mapper.Map<DeleteDTOs.Marketplace.DeleteDeliveryZoneRequest, DTOs.Marketplace.DeleteDeliveryZoneInput>(request);
+
+            await delivery.DeleteZoneAsync(routeInput.ShopId, routeInput.BranchId, routeInput.ZoneId, GetActorId(), cancellationToken);
 
             return CreateSuccessResponse(true);
         }
@@ -171,12 +182,16 @@ public sealed class DeliveryConfigurationController(IDeliveryConfigurationServic
     /// <response code="404">Branch not found.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.BranchDeliverySlots)]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Marketplace.DeliverySlotResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ResponseDTOs.Get.Marketplace.DeliverySlotResponse>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetSlots(Guid shopId, Guid branchId, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Marketplace.DeliverySlot>, IReadOnlyList<Responses.Get.Marketplace.DeliverySlotResponse>>(mapper.Map<IReadOnlyList<Entities.Marketplace.DeliverySlot>, IReadOnlyList<DTOs.Marketplace.DeliverySlot>>(await delivery.GetSlotsAsync(shopId, branchId, GetActorId(), cancellationToken))));
+            var serviceResult = await delivery.GetSlotsAsync(shopId, branchId, GetActorId(), cancellationToken);
+            var details = mapper.Map<IReadOnlyList<Entities.Marketplace.DeliverySlot>, IReadOnlyList<DTOs.Marketplace.DeliverySlot>>(serviceResult);
+            var response = mapper.Map<IReadOnlyList<DTOs.Marketplace.DeliverySlot>, IReadOnlyList<ResponseDTOs.Get.Marketplace.DeliverySlotResponse>>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -204,16 +219,16 @@ public sealed class DeliveryConfigurationController(IDeliveryConfigurationServic
     /// <response code="404">Branch not found.</response>
     /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.BranchDeliverySlots)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Marketplace.DeliverySlotResponse>), StatusCodes.Status201Created)]
-    public async Task<IActionResult> CreateSlot(Guid shopId, Guid branchId, [FromBody] RequestModels.Post.Marketplace.CreateSlotDeliverySlotRequest request, CancellationToken cancellationToken)
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Marketplace.DeliverySlotResponse>), StatusCodes.Status201Created)]
+    public async Task<IActionResult> CreateSlot(Guid shopId, Guid branchId, [FromBody] PostDTOs.Marketplace.CreateDeliverySlotRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Post.Marketplace.CreateSlotDeliverySlotRequest, DTOs.Marketplace.DeliverySlotInput>(request);
+            var requestDto = mapper.Map<PostDTOs.Marketplace.CreateDeliverySlotRequest, DTOs.Marketplace.DeliverySlotInput>(request);
 
             var created = await delivery.CreateSlotAsync(shopId, branchId, requestDto, GetActorId(), cancellationToken);
 
-            return StatusCode(StatusCodes.Status201Created, CreateSuccessEnvelope(mapper.Map<DTOs.Marketplace.DeliverySlot, Responses.Get.Marketplace.DeliverySlotResponse>(mapper.Map<Entities.Marketplace.DeliverySlot, DTOs.Marketplace.DeliverySlot>(created)), StatusCodes.Status201Created));
+            return StatusCode(StatusCodes.Status201Created, CreateSuccessEnvelope(mapper.Map<DTOs.Marketplace.DeliverySlot, ResponseDTOs.Get.Marketplace.DeliverySlotResponse>(mapper.Map<Entities.Marketplace.DeliverySlot, DTOs.Marketplace.DeliverySlot>(created)), StatusCodes.Status201Created));
         }
         catch (OperationCanceledException)
         {
@@ -242,14 +257,18 @@ public sealed class DeliveryConfigurationController(IDeliveryConfigurationServic
     /// <response code="404">Slot not found.</response>
     /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.BranchDeliverySlotById)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Marketplace.DeliverySlotResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> UpdateSlot(Guid shopId, Guid branchId, Guid slotId, [FromBody] RequestModels.Put.Marketplace.UpdateSlotDeliverySlotRequest request, CancellationToken cancellationToken)
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Marketplace.DeliverySlotResponse>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> UpdateSlot(Guid shopId, Guid branchId, Guid slotId, [FromBody] PutDTOs.Marketplace.UpdateDeliverySlotRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Put.Marketplace.UpdateSlotDeliverySlotRequest, DTOs.Marketplace.DeliverySlotInput>(request);
+            var requestDto = mapper.Map<PutDTOs.Marketplace.UpdateDeliverySlotRequest, DTOs.Marketplace.DeliverySlotInput>(request);
 
-            return CreateSuccessResponse(mapper.Map<DTOs.Marketplace.DeliverySlot, Responses.Get.Marketplace.DeliverySlotResponse>(mapper.Map<Entities.Marketplace.DeliverySlot, DTOs.Marketplace.DeliverySlot>(await delivery.UpdateSlotAsync(shopId, branchId, slotId, requestDto, GetActorId(), cancellationToken))));
+            var serviceResult = await delivery.UpdateSlotAsync(shopId, branchId, slotId, requestDto, GetActorId(), cancellationToken);
+            var details = mapper.Map<Entities.Marketplace.DeliverySlot, DTOs.Marketplace.DeliverySlot>(serviceResult);
+            var response = mapper.Map<DTOs.Marketplace.DeliverySlot, ResponseDTOs.Get.Marketplace.DeliverySlotResponse>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -266,9 +285,7 @@ public sealed class DeliveryConfigurationController(IDeliveryConfigurationServic
     }
 
     /// <summary>Soft-deletes a recurring delivery slot template.</summary>
-    /// <param name="shopId">Shop GUID.</param>
-    /// <param name="branchId">Branch GUID.</param>
-    /// <param name="slotId">Delivery slot GUID.</param>
+    /// <param name="request">Identifiers bound from the existing route.</param>
     /// <param name="cancellationToken">Request cancellation token.</param>
     /// <response code="200">Slot deleted.</response>
     /// <response code="401">Authentication required.</response>
@@ -277,11 +294,13 @@ public sealed class DeliveryConfigurationController(IDeliveryConfigurationServic
     /// <returns>The operation result.</returns>
     [HttpDelete(ApiRoutes.BranchDeliverySlotById)]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> DeleteSlot(Guid shopId, Guid branchId, Guid slotId, CancellationToken cancellationToken)
+    public async Task<IActionResult> DeleteSlot([FromRoute] DeleteDTOs.Marketplace.DeleteDeliverySlotRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            await delivery.DeleteSlotAsync(shopId, branchId, slotId, GetActorId(), cancellationToken);
+            var routeInput = mapper.Map<DeleteDTOs.Marketplace.DeleteDeliverySlotRequest, DTOs.Marketplace.DeleteDeliverySlotInput>(request);
+
+            await delivery.DeleteSlotAsync(routeInput.ShopId, routeInput.BranchId, routeInput.SlotId, GetActorId(), cancellationToken);
 
             return CreateSuccessResponse(true);
         }

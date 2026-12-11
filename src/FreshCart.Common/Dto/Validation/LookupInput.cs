@@ -4,6 +4,6 @@ using System.ComponentModel.DataAnnotations;
 namespace FreshCart.Common.Dto.Validation;
 public sealed class LookupInput
 {
-    [StringLength(LookupPolicy.MaximumQueryLength, ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.StringLength)]
+    [StringLength(LookupPolicy.MaximumQueryLength, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.StringLength)]
     public string? Query { get; set; } = string.Empty;
 }

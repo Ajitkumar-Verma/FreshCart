@@ -6,13 +6,13 @@ namespace FreshCart.Common.Responses.Get.Tax;
 /// <summary>Dedicated response contract for BranchTaxSettings.</summary>
 public sealed class BranchTaxSettingsResponse
 {
-    [RegularExpression(GstPolicy.GstinPattern, ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.RegularExpression)]
+    [RegularExpression(GstPolicy.GstinPattern, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.RegularExpression)]
     public string? Gstin { get; set; }
 
-    [Range(typeof(decimal), "0", "100", ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Range)]
+    [Range(typeof(decimal), ValidationLimits.TaxBranchTaxSettingsDeliveryGstRateMinimum, ValidationLimits.TaxBranchTaxSettingsDeliveryGstRateMaximum, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Range, ParseLimitsInInvariantCulture = true)]
     public decimal DeliveryGstRate { get; set; }
 
-    [RegularExpression(GstPolicy.SacPattern, ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.RegularExpression)]
+    [RegularExpression(GstPolicy.SacPattern, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.RegularExpression)]
     public string? DeliverySacCode { get; set; }
 
     public bool UseUtgst { get; set; }

@@ -1,7 +1,10 @@
+using AutoMapper;
+using DeleteDTOs = FreshCart.Common.Requests.Delete;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
-using Responses = FreshCart.Common.Responses;
-using RequestModels = FreshCart.Common.Requests;
+using ResponseDTOs = FreshCart.Common.Responses;
+using PostDTOs = FreshCart.Common.Requests.Post;
+using PutDTOs = FreshCart.Common.Requests.Put;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -20,7 +23,7 @@ namespace FreshCart.Api.Controllers;
 /// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController]
 [Route(ApiRoutes.ShopBranches)]
-public sealed class ShopBranchesController(IShopBranchService branches, IErrorLocalizer localizer, ILogger<ShopBranchesController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
+public sealed class ShopBranchesController(IShopBranchService branches, IErrorLocalizer localizer, ILogger<ShopBranchesController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists active branches for an approved shop.</summary>
     /// <param name="shopId">GUID of the shop.</param>
@@ -30,13 +33,17 @@ public sealed class ShopBranchesController(IShopBranchService branches, IErrorLo
     /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Marketplace.ShopBranchResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ResponseDTOs.Get.Marketplace.ShopBranchResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetPublic([FromRoute] Guid shopId, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Marketplace.ShopBranch>, IReadOnlyList<Responses.Get.Marketplace.ShopBranchResponse>>(mapper.Map<IReadOnlyList<Entities.Marketplace.ShopBranch>, IReadOnlyList<DTOs.Marketplace.ShopBranch>>(await branches.GetPublicAsync(shopId, cancellationToken))));
+            var serviceResult = await branches.GetPublicAsync(shopId, cancellationToken);
+            var details = mapper.Map<IReadOnlyList<Entities.Marketplace.ShopBranch>, IReadOnlyList<DTOs.Marketplace.ShopBranch>>(serviceResult);
+            var response = mapper.Map<IReadOnlyList<DTOs.Marketplace.ShopBranch>, IReadOnlyList<ResponseDTOs.Get.Marketplace.ShopBranchResponse>>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -64,7 +71,7 @@ public sealed class ShopBranchesController(IShopBranchService branches, IErrorLo
     /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpGet(ApiRoutes.ShopBranchById)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Marketplace.ShopBranchResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Marketplace.ShopBranchResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
@@ -73,7 +80,11 @@ public sealed class ShopBranchesController(IShopBranchService branches, IErrorLo
     {
         try
         {
-            return CreateSuccessResponse(mapper.Map<DTOs.Marketplace.ShopBranch, Responses.Get.Marketplace.ShopBranchResponse>(mapper.Map<Entities.Marketplace.ShopBranch, DTOs.Marketplace.ShopBranch>(await branches.GetByIdAsync(shopId, branchId, GetActorId(), cancellationToken))));
+            var serviceResult = await branches.GetByIdAsync(shopId, branchId, GetActorId(), cancellationToken);
+            var details = mapper.Map<Entities.Marketplace.ShopBranch, DTOs.Marketplace.ShopBranch>(serviceResult);
+            var response = mapper.Map<DTOs.Marketplace.ShopBranch, ResponseDTOs.Get.Marketplace.ShopBranchResponse>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -101,20 +112,20 @@ public sealed class ShopBranchesController(IShopBranchService branches, IErrorLo
     /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpPost]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Marketplace.ShopBranchResponse>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Marketplace.ShopBranchResponse>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Create([FromRoute] Guid shopId, [FromBody] RequestModels.Post.Marketplace.CreateShopBranchRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create([FromRoute] Guid shopId, [FromBody] PostDTOs.Marketplace.CreateShopBranchRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Post.Marketplace.CreateShopBranchRequest, DTOs.Marketplace.ShopBranchInput>(request);
+            var requestDto = mapper.Map<PostDTOs.Marketplace.CreateShopBranchRequest, DTOs.Marketplace.ShopBranchInput>(request);
 
             var created = await branches.CreateAsync(shopId, requestDto, GetActorId(), cancellationToken);
 
-            return CreatedAtAction(nameof(GetById), new { shopId, branchId = created.Id }, CreateSuccessEnvelope(mapper.Map<DTOs.Marketplace.ShopBranch, Responses.Get.Marketplace.ShopBranchResponse>(mapper.Map<Entities.Marketplace.ShopBranch, DTOs.Marketplace.ShopBranch>(created)), StatusCodes.Status201Created));
+            return CreatedAtAction(nameof(GetById), new { shopId, branchId = created.Id }, CreateSuccessEnvelope(mapper.Map<DTOs.Marketplace.ShopBranch, ResponseDTOs.Get.Marketplace.ShopBranchResponse>(mapper.Map<Entities.Marketplace.ShopBranch, DTOs.Marketplace.ShopBranch>(created)), StatusCodes.Status201Created));
         }
         catch (OperationCanceledException)
         {
@@ -144,19 +155,23 @@ public sealed class ShopBranchesController(IShopBranchService branches, IErrorLo
     /// <returns>The operation result.</returns>
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
     [HttpPut(ApiRoutes.ShopBranchById)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Marketplace.ShopBranchResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Marketplace.ShopBranchResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Update([FromRoute] Guid shopId, [FromRoute] Guid branchId, [FromBody] RequestModels.Put.Marketplace.UpdateShopBranchRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Update([FromRoute] Guid shopId, [FromRoute] Guid branchId, [FromBody] PutDTOs.Marketplace.UpdateShopBranchRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Put.Marketplace.UpdateShopBranchRequest, DTOs.Marketplace.ShopBranchInput>(request);
+            var requestDto = mapper.Map<PutDTOs.Marketplace.UpdateShopBranchRequest, DTOs.Marketplace.ShopBranchInput>(request);
 
-            return CreateSuccessResponse(mapper.Map<DTOs.Marketplace.ShopBranch, Responses.Get.Marketplace.ShopBranchResponse>(mapper.Map<Entities.Marketplace.ShopBranch, DTOs.Marketplace.ShopBranch>(await branches.UpdateAsync(shopId, branchId, requestDto, GetActorId(), cancellationToken))));
+            var serviceResult = await branches.UpdateAsync(shopId, branchId, requestDto, GetActorId(), cancellationToken);
+            var details = mapper.Map<Entities.Marketplace.ShopBranch, DTOs.Marketplace.ShopBranch>(serviceResult);
+            var response = mapper.Map<DTOs.Marketplace.ShopBranch, ResponseDTOs.Get.Marketplace.ShopBranchResponse>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -173,8 +188,7 @@ public sealed class ShopBranchesController(IShopBranchService branches, IErrorLo
     }
 
     /// <summary>Soft-deletes a branch to preserve inventory and order history.</summary>
-    /// <param name="shopId">GUID of the shop.</param>
-    /// <param name="branchId">GUID of the branch to deactivate.</param>
+    /// <param name="request">Identifiers bound from the existing route.</param>
     /// <param name="cancellationToken">Cancels deletion.</param>
     /// <response code="200">The branch was soft-deleted.</response>
     /// <response code="401">Authentication is required.</response>
@@ -189,11 +203,13 @@ public sealed class ShopBranchesController(IShopBranchService branches, IErrorLo
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Delete([FromRoute] Guid shopId, [FromRoute] Guid branchId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete([FromRoute] DeleteDTOs.Marketplace.DeleteShopBranchRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            await branches.DeleteAsync(shopId, branchId, GetActorId(), cancellationToken);
+            var routeInput = mapper.Map<DeleteDTOs.Marketplace.DeleteShopBranchRequest, DTOs.Marketplace.DeleteShopBranchInput>(request);
+
+            await branches.DeleteAsync(routeInput.ShopId, routeInput.BranchId, GetActorId(), cancellationToken);
 
             return CreateSuccessResponse(true);
         }

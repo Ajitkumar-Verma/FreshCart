@@ -3,12 +3,12 @@ using System.ComponentModel.DataAnnotations;
 namespace FreshCart.Common.Dto.Inventory;
 public sealed class InventoryAdjustmentInput
 {
-    [Range(typeof(decimal), "-999999999", "999999999", ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Range)]
+    [Range(typeof(decimal), ValidationLimits.InventoryInventoryAdjustmentQuantityMinimum, ValidationLimits.InventoryInventoryAdjustmentQuantityMaximum, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Range, ParseLimitsInInvariantCulture = true)]
     public decimal Quantity { get; set; }
 
-    [Required, MaxLength(40)]
+    [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Required), MaxLength(ValidationLimits.InventoryInventoryAdjustmentReasonMaximumLength, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.MaxLength)]
     public string Reason { get; set; } = string.Empty;
 
-    [MaxLength(500, ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.MaxLength)]
+    [MaxLength(ValidationLimits.InventoryInventoryAdjustmentNotesMaximumLength, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.MaxLength)]
     public string? Notes { get; set; }
 }

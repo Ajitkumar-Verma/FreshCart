@@ -1,308 +1,402 @@
 # Domain mapping coverage
 
-Migrated 99 entity/read-model declarations, 64 input DTO shapes, 77 DTO/response pairs and 91 operation-specific HTTP request classes across 168 controller actions.
+All 300 registered mappings are defined in the single [ProfileMapper](../BusinessLayer/FreshCart.Service/Mapping/ProfileMapper.cs). The profile uses AutoMapper CreateMap/ForMember syntax and the project namespace aliases. There are no compatibility type aliases, Dto/Entity class suffixes or per-domain profile classes.
 
-All mapping configuration is in ProfileMapper. Services retain domain calculations, ownership checks and transaction handling. HTTP request conversion and DTO/response projection are explicit presentation-boundary mappings; repository rows are not serialized directly. Compatibility aliases keep internal business code source-compatible while resolving to separated entity/input DTO classes.
+HTTP request → input DTO → authorized application workflow → entity/read model → application DTO → public response. Route-only writes keep their existing URLs and bind operation-specific request classes. Services own IDs, permissions, pricing and transactions. DTOs and persistence models do not contain response-layer property types.
+
+The source inventory contains 99 persistence/read-model classes, 183 application/input DTO classes, 79 public response classes and 123 operation request classes. Thirty writes gained route request/input contracts. Empty-body operations do not need artificial input classes. Technical gateway payloads, binary documents and multipart file binding retain the transport types their protocol requires.
+
+| Domain | Explicit mappings |
+| --- | ---: |
+| Auditing | 2 |
+| Auth | 28 |
+| Catalog | 30 |
+| Inventory | 5 |
+| Marketplace | 37 |
+| Notifications | 7 |
+| Operations | 6 |
+| Orders | 88 |
+| Reports | 12 |
+| Reviews | 8 |
+| Shopping | 47 |
+| Support | 12 |
+| Tax | 16 |
+| Validation | 2 |
+
+Use DTOs, Entities, GetDTOs, PostDTOs, PutDTOs, DeleteDTOs and ResponseDTOs aliases only when needed by a file. See [coding standards](CODING_STANDARDS.md) for validation constants, Windows line endings, property spacing and XML documentation rules.
+
+## Verification
+
+The API build passed with zero warnings/errors. All 300 AutoMapper registrations validated, compiled and executed; 285 request/read/response projections were compared. ASP.NET bound all 30 route request classes and preserved their identifiers. OpenAPI generated 207 operations with matching camel-case path parameter names. A source audit of 814 C# files found no class/file, property-spacing, method-body, XML documentation or line-ending issues. In-memory checks execute each map with populated values, compare request/read/response fields including nested collections and paging, verify normalization and trusted IDs, reject an unregistered account reverse mapping, check public response fields and validate English/French resource messages and decimal bounds. No test files, API workers, live database changes or emails are part of these checks. Frontend and database projects are unchanged by this contract refactor.
+
+AutoMapper 16.3.0 targets .NET 8. Configure its required license outside source control through AUTOMAPPER_LICENSE_KEY. [Official licensing guidance](https://docs.automapper.io/en/stable/License-configuration.html).
 
 ## Auditing
 
-- AuditLogEntry → global::FreshCart.Common.Dto.Auditing.AuditLogEntryDto
-- global::FreshCart.Common.Dto.Auditing.AuditLogEntryDto → global::FreshCart.Common.Responses.Get.Auditing.AuditLogEntryResponse
+| Source | Destination |
+| --- | --- |
+| Entities.Auditing.AuditLogEntry | DTOs.Auditing.AuditLogEntry |
+| DTOs.Auditing.AuditLogEntry | ResponseDTOs.Get.Auditing.AuditLogEntryResponse |
 
 ## Auth
 
-- EmailVerificationStatus → global::FreshCart.Common.Dto.Auth.EmailVerificationStatusDto
-- global::FreshCart.Common.Dto.Auth.EmailVerificationStatusDto → global::FreshCart.Common.Responses.Get.Auth.EmailVerificationStatusResponse
-- VerificationSendResult → global::FreshCart.Common.Dto.Auth.VerificationSendResultDto
-- global::FreshCart.Common.Dto.Auth.VerificationSendResultDto → global::FreshCart.Common.Responses.Get.Auth.VerificationSendResultResponse
-- VerificationResult → global::FreshCart.Common.Dto.Auth.VerificationResultDto
-- global::FreshCart.Common.Dto.Auth.VerificationResultDto → global::FreshCart.Common.Responses.Get.Auth.VerificationResultResponse
-- AccountSession → global::FreshCart.Common.Dto.Auth.AccountSessionDto
-- global::FreshCart.Common.Dto.Auth.AccountSessionDto → global::FreshCart.Common.Responses.Get.Auth.AccountSessionResponse
-- SessionRevocationResult → global::FreshCart.Common.Dto.Auth.SessionRevocationResultDto
-- global::FreshCart.Common.Dto.Auth.SessionRevocationResultDto → global::FreshCart.Common.Responses.Get.Auth.SessionRevocationResultResponse
-- global::FreshCart.Common.Requests.Put.Auth.UpdateProfileUserProfileRequest → global::FreshCart.Common.Dto.Auth.UserProfileInputDto
-- global::FreshCart.Common.Requests.Post.Auth.VerifyEmailVerifyEmailRequest → global::FreshCart.Common.Dto.Auth.VerifyEmailInputDto
-- global::FreshCart.Common.Requests.Post.Auth.ForgotPasswordForgotPasswordRequest → global::FreshCart.Common.Dto.Auth.ForgotPasswordInputDto
-- global::FreshCart.Common.Requests.Post.Auth.ResetPasswordResetPasswordRequest → global::FreshCart.Common.Dto.Auth.ResetPasswordInputDto
-- global::FreshCart.Common.Requests.Post.Auth.ChangePasswordChangePasswordRequest → global::FreshCart.Common.Dto.Auth.ChangePasswordInputDto
-- global::FreshCart.Common.Requests.Post.Auth.RegisterRegisterRequest → global::FreshCart.Common.Dto.Auth.RegisterInputDto
-- global::FreshCart.Common.Requests.Post.Auth.LoginLoginRequest → global::FreshCart.Common.Dto.Auth.LoginInputDto
-- global::FreshCart.Common.Requests.Post.Auth.RefreshRefreshTokenRequest → global::FreshCart.Common.Dto.Auth.RefreshTokenInputDto
-- global::FreshCart.Common.Requests.Post.Auth.CreateCreateSuperUserRequest → global::FreshCart.Common.Dto.Auth.CreateSuperUserInputDto
-- global::FreshCart.Common.Requests.Post.Auth.BootstrapCreateSuperUserRequest → global::FreshCart.Common.Dto.Auth.CreateSuperUserInputDto
-- global::FreshCart.Common.Requests.Post.Auth.CreateCreateManagedUserRequest → global::FreshCart.Common.Dto.Auth.CreateManagedUserInputDto
-- global::FreshCart.Common.Requests.Put.Auth.UpdateUpdateManagedUserRequest → global::FreshCart.Common.Dto.Auth.UpdateManagedUserInputDto
+| Source | Destination |
+| --- | --- |
+| DTOs.Auth.Authentication | ResponseDTOs.Get.Auth.AuthResponse |
+| Entities.Auth.ManagedUserRecord | DTOs.Auth.ManagedUser |
+| DTOs.Auth.ManagedUser | ResponseDTOs.Get.Auth.ManagedUserResponse |
+| Entities.Auth.EmailVerificationStatus | DTOs.Auth.EmailVerificationStatus |
+| DTOs.Auth.EmailVerificationStatus | ResponseDTOs.Get.Auth.EmailVerificationStatusResponse |
+| Entities.Auth.VerificationSendResult | DTOs.Auth.VerificationSendResult |
+| DTOs.Auth.VerificationSendResult | ResponseDTOs.Get.Auth.VerificationSendResultResponse |
+| Entities.Auth.VerificationResult | DTOs.Auth.VerificationResult |
+| DTOs.Auth.VerificationResult | ResponseDTOs.Get.Auth.VerificationResultResponse |
+| Entities.Auth.AccountSession | DTOs.Auth.AccountSession |
+| DTOs.Auth.AccountSession | ResponseDTOs.Get.Auth.AccountSessionResponse |
+| Entities.Auth.SessionRevocationResult | DTOs.Auth.SessionRevocationResult |
+| DTOs.Auth.SessionRevocationResult | ResponseDTOs.Get.Auth.SessionRevocationResultResponse |
+| PutDTOs.Auth.UpdateProfileRequest | DTOs.Auth.UserProfileInput |
+| PostDTOs.Auth.VerifyEmailRequest | DTOs.Auth.VerifyEmailInput |
+| PostDTOs.Auth.ForgotPasswordRequest | DTOs.Auth.ForgotPasswordInput |
+| PostDTOs.Auth.ResetPasswordRequest | DTOs.Auth.ResetPasswordInput |
+| PostDTOs.Auth.ChangePasswordRequest | DTOs.Auth.ChangePasswordInput |
+| PostDTOs.Auth.RegisterRequest | DTOs.Auth.RegisterInput |
+| PostDTOs.Auth.LoginRequest | DTOs.Auth.LoginInput |
+| PostDTOs.Auth.RefreshTokenRequest | DTOs.Auth.RefreshTokenInput |
+| PostDTOs.Auth.CreateSuperUserRequest | DTOs.Auth.CreateSuperUserInput |
+| PostDTOs.Auth.BootstrapSuperUserRequest | DTOs.Auth.CreateSuperUserInput |
+| PostDTOs.Auth.CreateManagedUserRequest | DTOs.Auth.CreateManagedUserInput |
+| PutDTOs.Auth.UpdateManagedUserRequest | DTOs.Auth.UpdateManagedUserInput |
+| DeleteDTOs.Auth.AccountRevokeSessionRequest | DTOs.Auth.AccountRevokeSessionInput |
+| PutDTOs.Auth.UserEnableShopDeskRequest | DTOs.Auth.UserEnableShopDeskInput |
+| DeleteDTOs.Auth.DeleteUserRequest | DTOs.Auth.DeleteUserInput |
 
 ## Catalog
 
-- Product → global::FreshCart.Common.Dto.Catalog.ProductDto
-- global::FreshCart.Common.Dto.Catalog.ProductDto → global::FreshCart.Common.Responses.Get.Catalog.ProductResponse
-- Category → global::FreshCart.Common.Dto.Catalog.CategoryDto
-- global::FreshCart.Common.Dto.Catalog.CategoryDto → global::FreshCart.Common.Responses.Get.Catalog.CategoryResponse
-- ProductImage → global::FreshCart.Common.Dto.Catalog.ProductImageDto
-- global::FreshCart.Common.Dto.Catalog.ProductImageDto → global::FreshCart.Common.Responses.Get.Catalog.ProductImageResponse
-- ProductVariant → global::FreshCart.Common.Dto.Catalog.ProductVariantDto
-- global::FreshCart.Common.Dto.Catalog.ProductVariantDto → global::FreshCart.Common.Responses.Get.Catalog.ProductVariantResponse
-- global::FreshCart.Common.Requests.Get.Catalog.ProductsProductPageRequest → global::FreshCart.Common.Dto.Catalog.ProductPageInputDto
-- global::FreshCart.Common.Requests.Post.Catalog.CreateCategoryRequest → global::FreshCart.Common.Dto.Catalog.CategoryInputDto
-- global::FreshCart.Common.Requests.Put.Catalog.UpdateCategoryRequest → global::FreshCart.Common.Dto.Catalog.CategoryInputDto
-- global::FreshCart.Common.Requests.Put.Catalog.SetActivationCategoryActivationRequest → global::FreshCart.Common.Dto.Catalog.CategoryActivationInputDto
-- global::FreshCart.Common.Requests.Post.Catalog.CreateProductImageRequest → global::FreshCart.Common.Dto.Catalog.ProductImageInputDto
-- global::FreshCart.Common.Requests.Put.Catalog.UpdateProductImageRequest → global::FreshCart.Common.Dto.Catalog.ProductImageInputDto
-- global::FreshCart.Common.Requests.Post.Catalog.CreateProductCreateRequest → global::FreshCart.Common.Dto.Catalog.ProductCreateInputDto
-- global::FreshCart.Common.Requests.Put.Catalog.UpdateProductUpdateRequest → global::FreshCart.Common.Dto.Catalog.ProductUpdateInputDto
-- global::FreshCart.Common.Requests.Post.Catalog.CreateProductVariantRequest → global::FreshCart.Common.Dto.Catalog.ProductVariantInputDto
-- global::FreshCart.Common.Requests.Put.Catalog.UpdateProductVariantRequest → global::FreshCart.Common.Dto.Catalog.ProductVariantInputDto
+| Source | Destination |
+| --- | --- |
+| Entities.Catalog.Product | DTOs.Catalog.Product |
+| DTOs.Catalog.Product | ResponseDTOs.Get.Catalog.ProductResponse |
+| Entities.Catalog.Category | DTOs.Catalog.Category |
+| DTOs.Catalog.Category | ResponseDTOs.Get.Catalog.CategoryResponse |
+| Entities.Catalog.ProductImage | DTOs.Catalog.ProductImage |
+| DTOs.Catalog.ProductImage | ResponseDTOs.Get.Catalog.ProductImageResponse |
+| Entities.Catalog.ProductVariant | DTOs.Catalog.ProductVariant |
+| DTOs.Catalog.ProductVariant | ResponseDTOs.Get.Catalog.ProductVariantResponse |
+| GetDTOs.Catalog.SearchProductsRequest | DTOs.Catalog.ProductPageInput |
+| PageResult&lt;Entities.Catalog.Product&gt; | PageResult&lt;DTOs.Catalog.Product&gt; |
+| PageResult&lt;DTOs.Catalog.Product&gt; | PageResult&lt;ResponseDTOs.Get.Catalog.ProductResponse&gt; |
+| PostDTOs.Catalog.CreateCategoryRequest | DTOs.Catalog.CategoryInput |
+| PutDTOs.Catalog.UpdateCategoryRequest | DTOs.Catalog.CategoryInput |
+| PutDTOs.Catalog.SetCategoryActivationRequest | DTOs.Catalog.CategoryActivationInput |
+| PostDTOs.Catalog.CreateProductImageRequest | DTOs.Catalog.ProductImageInput |
+| PutDTOs.Catalog.UpdateProductImageRequest | DTOs.Catalog.ProductImageInput |
+| PostDTOs.Catalog.CreateProductRequest | DTOs.Catalog.ProductCreateInput |
+| PutDTOs.Catalog.UpdateProductRequest | DTOs.Catalog.ProductUpdateInput |
+| PostDTOs.Catalog.CreateProductVariantRequest | DTOs.Catalog.ProductVariantInput |
+| PutDTOs.Catalog.UpdateProductVariantRequest | DTOs.Catalog.ProductVariantInput |
+| DTOs.Catalog.ProductCreateInput | Entities.Catalog.ProductFreshnessDetails |
+| DTOs.Catalog.ProductUpdateInput | Entities.Catalog.ProductFreshnessDetails |
+| DTOs.Catalog.ProductVariantInput | Entities.Catalog.ProductVariant |
+| DTOs.Catalog.ProductImageInput | Entities.Catalog.ProductImage |
+| DTOs.Catalog.CategoryInput | Entities.Catalog.Category |
+| DeleteDTOs.Catalog.DeleteProductVariantRequest | DTOs.Catalog.DeleteProductVariantInput |
+| DeleteDTOs.Catalog.DeleteProductRequest | DTOs.Catalog.DeleteProductInput |
+| DeleteDTOs.Catalog.DeleteProductImageRequest | DTOs.Catalog.DeleteProductImageInput |
+| PutDTOs.Catalog.RestoreCategoryRequest | DTOs.Catalog.RestoreCategoryInput |
+| DeleteDTOs.Catalog.DeleteCategoryRequest | DTOs.Catalog.DeleteCategoryInput |
 
 ## Inventory
 
-- InventoryItem → global::FreshCart.Common.Dto.Inventory.InventoryItemDto
-- global::FreshCart.Common.Dto.Inventory.InventoryItemDto → global::FreshCart.Common.Responses.Get.Inventory.InventoryItemResponse
-- global::FreshCart.Common.Requests.Put.Inventory.SetReorderLevelReorderLevelRequest → global::FreshCart.Common.Dto.Inventory.ReorderLevelInputDto
-- global::FreshCart.Common.Requests.Post.Inventory.AdjustInventoryAdjustmentRequest → global::FreshCart.Common.Dto.Inventory.InventoryAdjustmentInputDto
+| Source | Destination |
+| --- | --- |
+| Entities.Inventory.InventoryItem | DTOs.Inventory.InventoryItem |
+| DTOs.Inventory.InventoryItem | ResponseDTOs.Get.Inventory.InventoryItemResponse |
+| PutDTOs.Inventory.SetReorderLevelRequest | DTOs.Inventory.ReorderLevelInput |
+| PostDTOs.Inventory.AdjustInventoryRequest | DTOs.Inventory.InventoryAdjustmentInput |
+| PostDTOs.Inventory.InventoryCreateRequest | DTOs.Inventory.InventoryCreateInput |
 
 ## Marketplace
 
-- ShopMemberCandidate → global::FreshCart.Common.Dto.Marketplace.ShopMemberCandidateDto
-- global::FreshCart.Common.Dto.Marketplace.ShopMemberCandidateDto → global::FreshCart.Common.Responses.Get.Marketplace.ShopMemberCandidateResponse
-- DeliveryZone → global::FreshCart.Common.Dto.Marketplace.DeliveryZoneDto
-- global::FreshCart.Common.Dto.Marketplace.DeliveryZoneDto → global::FreshCart.Common.Responses.Get.Marketplace.DeliveryZoneResponse
-- DeliverySlot → global::FreshCart.Common.Dto.Marketplace.DeliverySlotDto
-- global::FreshCart.Common.Dto.Marketplace.DeliverySlotDto → global::FreshCart.Common.Responses.Get.Marketplace.DeliverySlotResponse
-- DeliverySlotAvailability → global::FreshCart.Common.Dto.Marketplace.DeliverySlotAvailabilityDto
-- global::FreshCart.Common.Dto.Marketplace.DeliverySlotAvailabilityDto → global::FreshCart.Common.Responses.Get.Marketplace.DeliverySlotAvailabilityResponse
-- ShopBranch → global::FreshCart.Common.Dto.Marketplace.ShopBranchDto
-- global::FreshCart.Common.Dto.Marketplace.ShopBranchDto → global::FreshCart.Common.Responses.Get.Marketplace.ShopBranchResponse
-- ShopMembership → global::FreshCart.Common.Dto.Marketplace.ShopMembershipDto
-- global::FreshCart.Common.Dto.Marketplace.ShopMembershipDto → global::FreshCart.Common.Responses.Get.Marketplace.ShopMembershipResponse
-- Shop → global::FreshCart.Common.Dto.Marketplace.ShopDto
-- global::FreshCart.Common.Dto.Marketplace.ShopDto → global::FreshCart.Common.Responses.Get.Marketplace.ShopResponse
-- global::FreshCart.Common.Requests.Post.Marketplace.CreateZoneDeliveryZoneRequest → global::FreshCart.Common.Dto.Marketplace.DeliveryZoneInputDto
-- global::FreshCart.Common.Requests.Put.Marketplace.UpdateZoneDeliveryZoneRequest → global::FreshCart.Common.Dto.Marketplace.DeliveryZoneInputDto
-- global::FreshCart.Common.Requests.Post.Marketplace.CreateSlotDeliverySlotRequest → global::FreshCart.Common.Dto.Marketplace.DeliverySlotInputDto
-- global::FreshCart.Common.Requests.Put.Marketplace.UpdateSlotDeliverySlotRequest → global::FreshCart.Common.Dto.Marketplace.DeliverySlotInputDto
-- global::FreshCart.Common.Requests.Post.Marketplace.CreateShopBranchRequest → global::FreshCart.Common.Dto.Marketplace.ShopBranchInputDto
-- global::FreshCart.Common.Requests.Put.Marketplace.UpdateShopBranchRequest → global::FreshCart.Common.Dto.Marketplace.ShopBranchInputDto
-- global::FreshCart.Common.Requests.Post.Marketplace.AddShopMembershipRequest → global::FreshCart.Common.Dto.Marketplace.ShopMembershipInputDto
-- global::FreshCart.Common.Requests.Put.Marketplace.UpdateShopMembershipRequest → global::FreshCart.Common.Dto.Marketplace.ShopMembershipInputDto
-- global::FreshCart.Common.Requests.Post.Marketplace.CreateShopRequest → global::FreshCart.Common.Dto.Marketplace.ShopInputDto
-- global::FreshCart.Common.Requests.Put.Marketplace.UpdateShopRequest → global::FreshCart.Common.Dto.Marketplace.ShopInputDto
-- global::FreshCart.Common.Requests.Put.Marketplace.SetStatusShopStatusRequest → global::FreshCart.Common.Dto.Marketplace.ShopStatusInputDto
-- global::FreshCart.Common.Requests.Put.Marketplace.SetPlatformFeePlatformFeeRequest → global::FreshCart.Common.Dto.Marketplace.PlatformFeeInputDto
+| Source | Destination |
+| --- | --- |
+| Entities.Marketplace.ShopMemberCandidate | DTOs.Marketplace.ShopMemberCandidate |
+| DTOs.Marketplace.ShopMemberCandidate | ResponseDTOs.Get.Marketplace.ShopMemberCandidateResponse |
+| Entities.Marketplace.DeliveryZone | DTOs.Marketplace.DeliveryZone |
+| DTOs.Marketplace.DeliveryZone | ResponseDTOs.Get.Marketplace.DeliveryZoneResponse |
+| Entities.Marketplace.DeliverySlot | DTOs.Marketplace.DeliverySlot |
+| DTOs.Marketplace.DeliverySlot | ResponseDTOs.Get.Marketplace.DeliverySlotResponse |
+| Entities.Marketplace.DeliverySlotAvailability | DTOs.Marketplace.DeliverySlotAvailability |
+| DTOs.Marketplace.DeliverySlotAvailability | ResponseDTOs.Get.Marketplace.DeliverySlotAvailabilityResponse |
+| Entities.Marketplace.ShopBranch | DTOs.Marketplace.ShopBranch |
+| DTOs.Marketplace.ShopBranch | ResponseDTOs.Get.Marketplace.ShopBranchResponse |
+| Entities.Marketplace.ShopMembership | DTOs.Marketplace.ShopMembership |
+| DTOs.Marketplace.ShopMembership | ResponseDTOs.Get.Marketplace.ShopMembershipResponse |
+| Entities.Marketplace.Shop | DTOs.Marketplace.Shop |
+| DTOs.Marketplace.Shop | ResponseDTOs.Get.Marketplace.ShopResponse |
+| PageResult&lt;Entities.Marketplace.ShopMemberCandidate&gt; | PageResult&lt;DTOs.Marketplace.ShopMemberCandidate&gt; |
+| PageResult&lt;DTOs.Marketplace.ShopMemberCandidate&gt; | PageResult&lt;ResponseDTOs.Get.Marketplace.ShopMemberCandidateResponse&gt; |
+| PostDTOs.Marketplace.CreateDeliveryZoneRequest | DTOs.Marketplace.DeliveryZoneInput |
+| PutDTOs.Marketplace.UpdateDeliveryZoneRequest | DTOs.Marketplace.DeliveryZoneInput |
+| PostDTOs.Marketplace.CreateDeliverySlotRequest | DTOs.Marketplace.DeliverySlotInput |
+| PutDTOs.Marketplace.UpdateDeliverySlotRequest | DTOs.Marketplace.DeliverySlotInput |
+| PostDTOs.Marketplace.CreateShopBranchRequest | DTOs.Marketplace.ShopBranchInput |
+| PutDTOs.Marketplace.UpdateShopBranchRequest | DTOs.Marketplace.ShopBranchInput |
+| PostDTOs.Marketplace.AddShopMembershipRequest | DTOs.Marketplace.ShopMembershipInput |
+| PutDTOs.Marketplace.UpdateShopMembershipRequest | DTOs.Marketplace.ShopMembershipInput |
+| PostDTOs.Marketplace.CreateShopRequest | DTOs.Marketplace.ShopInput |
+| PutDTOs.Marketplace.UpdateShopRequest | DTOs.Marketplace.ShopInput |
+| PutDTOs.Marketplace.SetShopStatusRequest | DTOs.Marketplace.ShopStatusInput |
+| PutDTOs.Marketplace.SetPlatformFeeRequest | DTOs.Marketplace.PlatformFeeInput |
+| DTOs.Marketplace.ShopBranchInput | Entities.Marketplace.ShopBranch |
+| DTOs.Marketplace.DeliveryZoneInput | Entities.Marketplace.DeliveryZone |
+| DTOs.Marketplace.DeliverySlotInput | Entities.Marketplace.DeliverySlot |
+| DTOs.Marketplace.ShopInput | Entities.Marketplace.Shop |
+| DeleteDTOs.Marketplace.DeleteShopRequest | DTOs.Marketplace.DeleteShopInput |
+| DeleteDTOs.Marketplace.DeleteShopMembershipRequest | DTOs.Marketplace.DeleteShopMembershipInput |
+| DeleteDTOs.Marketplace.DeleteShopBranchRequest | DTOs.Marketplace.DeleteShopBranchInput |
+| DeleteDTOs.Marketplace.DeleteDeliveryZoneRequest | DTOs.Marketplace.DeleteDeliveryZoneInput |
+| DeleteDTOs.Marketplace.DeleteDeliverySlotRequest | DTOs.Marketplace.DeleteDeliverySlotInput |
 
 ## Notifications
 
-- UserNotification → global::FreshCart.Common.Dto.Notifications.UserNotificationDto
-- global::FreshCart.Common.Dto.Notifications.UserNotificationDto → global::FreshCart.Common.Responses.Get.Notifications.UserNotificationResponse
-- OrderEmail → global::FreshCart.Common.Dto.Notifications.OrderEmailDto
-- global::FreshCart.Common.Dto.Notifications.OrderEmailDto → global::FreshCart.Common.Responses.Get.Notifications.OrderEmailResponse
+| Source | Destination |
+| --- | --- |
+| Entities.Notifications.UserNotification | DTOs.Notifications.UserNotification |
+| DTOs.Notifications.UserNotification | ResponseDTOs.Get.Notifications.UserNotificationResponse |
+| Entities.Notifications.OrderEmail | DTOs.Notifications.OrderEmail |
+| DTOs.Notifications.OrderEmail | ResponseDTOs.Get.Notifications.OrderEmailResponse |
+| PostDTOs.Notifications.OrderEmailsRetryRequest | DTOs.Notifications.OrderEmailsRetryInput |
+| PutDTOs.Notifications.NotificationMarkReadRequest | DTOs.Notifications.NotificationMarkReadInput |
+| DeleteDTOs.Notifications.DeleteNotificationRequest | DTOs.Notifications.DeleteNotificationInput |
 
 ## Operations
 
-- ReadinessReport → global::FreshCart.Common.Dto.Operations.ReadinessReportDto
-- global::FreshCart.Common.Dto.Operations.ReadinessReportDto → global::FreshCart.Common.Responses.Get.Operations.ReadinessReportResponse
-- ReadinessCheck → global::FreshCart.Common.Dto.Operations.ReadinessCheckDto
-- global::FreshCart.Common.Dto.Operations.ReadinessCheckDto → global::FreshCart.Common.Responses.Get.Operations.ReadinessCheckResponse
-- HealthStatus → global::FreshCart.Common.Dto.Operations.HealthStatusDto
-- global::FreshCart.Common.Dto.Operations.HealthStatusDto → global::FreshCart.Common.Responses.Get.Operations.HealthStatusResponse
+| Source | Destination |
+| --- | --- |
+| Entities.Operations.ReadinessReport | DTOs.Operations.ReadinessReport |
+| DTOs.Operations.ReadinessReport | ResponseDTOs.Get.Operations.ReadinessReportResponse |
+| Entities.Operations.ReadinessCheck | DTOs.Operations.ReadinessCheck |
+| DTOs.Operations.ReadinessCheck | ResponseDTOs.Get.Operations.ReadinessCheckResponse |
+| Entities.Operations.HealthStatus | DTOs.Operations.HealthStatus |
+| DTOs.Operations.HealthStatus | ResponseDTOs.Get.Operations.HealthStatusResponse |
 
 ## Orders
 
-- OrderSummary → global::FreshCart.Common.Dto.Orders.OrderSummaryDto
-- global::FreshCart.Common.Dto.Orders.OrderSummaryDto → global::FreshCart.Common.Responses.Get.Orders.OrderSummaryResponse
-- OrderLookupResult → global::FreshCart.Common.Dto.Orders.OrderLookupResultDto
-- global::FreshCart.Common.Dto.Orders.OrderLookupResultDto → global::FreshCart.Common.Responses.Get.Orders.OrderLookupResultResponse
-- OrderDispute → global::FreshCart.Common.Dto.Orders.OrderDisputeDto
-- global::FreshCart.Common.Dto.Orders.OrderDisputeDto → global::FreshCart.Common.Responses.Get.Orders.OrderDisputeResponse
-- OrderDocument → global::FreshCart.Common.Dto.Orders.OrderDocumentDto
-- global::FreshCart.Common.Dto.Orders.OrderDocumentDto → global::FreshCart.Common.Responses.Get.Orders.OrderDocumentResponse
-- OrderShipmentDocument → global::FreshCart.Common.Dto.Orders.OrderShipmentDocumentDto
-- global::FreshCart.Common.Dto.Orders.OrderShipmentDocumentDto → global::FreshCart.Common.Responses.Get.Orders.OrderShipmentDocumentResponse
-- ShipmentTracking → global::FreshCart.Common.Dto.Orders.ShipmentTrackingDto
-- global::FreshCart.Common.Dto.Orders.ShipmentTrackingDto → global::FreshCart.Common.Responses.Get.Orders.ShipmentTrackingResponse
-- ShipmentTrackingRequest → global::FreshCart.Common.Dto.Orders.ShipmentTrackingRequestDto
-- global::FreshCart.Common.Dto.Orders.ShipmentTrackingRequestDto → global::FreshCart.Common.Responses.Get.Orders.ShipmentTrackingRequestResponse
-- OrderItemSummary → global::FreshCart.Common.Dto.Orders.OrderItemSummaryDto
-- global::FreshCart.Common.Dto.Orders.OrderItemSummaryDto → global::FreshCart.Common.Responses.Get.Orders.OrderItemSummaryResponse
-- PaymentRecord → global::FreshCart.Common.Dto.Orders.PaymentRecordDto
-- global::FreshCart.Common.Dto.Orders.PaymentRecordDto → global::FreshCart.Common.Responses.Get.Orders.PaymentRecordResponse
-- OrderTimelineEntry → global::FreshCart.Common.Dto.Orders.OrderTimelineEntryDto
-- global::FreshCart.Common.Dto.Orders.OrderTimelineEntryDto → global::FreshCart.Common.Responses.Get.Orders.OrderTimelineEntryResponse
-- OrderDetail → global::FreshCart.Common.Dto.Orders.OrderDetailDto
-- global::FreshCart.Common.Dto.Orders.OrderDetailDto → global::FreshCart.Common.Responses.Get.Orders.OrderDetailResponse
-- ShopOrderDetail → global::FreshCart.Common.Dto.Orders.ShopOrderDetailDto
-- global::FreshCart.Common.Dto.Orders.ShopOrderDetailDto → global::FreshCart.Common.Responses.Get.Orders.ShopOrderDetailResponse
-- ShopOrderSummary → global::FreshCart.Common.Dto.Orders.ShopOrderSummaryDto
-- global::FreshCart.Common.Dto.Orders.ShopOrderSummaryDto → global::FreshCart.Common.Responses.Get.Orders.ShopOrderSummaryResponse
-- ReorderResult → global::FreshCart.Common.Dto.Orders.ReorderResultDto
-- global::FreshCart.Common.Dto.Orders.ReorderResultDto → global::FreshCart.Common.Responses.Get.Orders.ReorderResultResponse
-- CheckoutQuote → global::FreshCart.Common.Dto.Orders.CheckoutQuoteDto
-- global::FreshCart.Common.Dto.Orders.CheckoutQuoteDto → global::FreshCart.Common.Responses.Get.Orders.CheckoutQuoteResponse
-- PaymentAvailability → global::FreshCart.Common.Dto.Orders.PaymentAvailabilityDto
-- global::FreshCart.Common.Dto.Orders.PaymentAvailabilityDto → global::FreshCart.Common.Responses.Get.Orders.PaymentAvailabilityResponse
-- CheckoutRequestStatus → global::FreshCart.Common.Dto.Orders.CheckoutRequestStatusDto
-- global::FreshCart.Common.Dto.Orders.CheckoutRequestStatusDto → global::FreshCart.Common.Responses.Get.Orders.CheckoutRequestStatusResponse
-- RefundRecord → global::FreshCart.Common.Dto.Orders.RefundRecordDto
-- global::FreshCart.Common.Dto.Orders.RefundRecordDto → global::FreshCart.Common.Responses.Get.Orders.RefundRecordResponse
-- ReturnPolicy → global::FreshCart.Common.Dto.Orders.ReturnPolicyDto
-- global::FreshCart.Common.Dto.Orders.ReturnPolicyDto → global::FreshCart.Common.Responses.Get.Orders.ReturnPolicyResponse
-- ReturnOverview → global::FreshCart.Common.Dto.Orders.ReturnOverviewDto
-- global::FreshCart.Common.Dto.Orders.ReturnOverviewDto → global::FreshCart.Common.Responses.Get.Orders.ReturnOverviewResponse
-- ReturnRecord → global::FreshCart.Common.Dto.Orders.ReturnRecordDto
-- global::FreshCart.Common.Dto.Orders.ReturnRecordDto → global::FreshCart.Common.Responses.Get.Orders.ReturnRecordResponse
-- ReturnEvent → global::FreshCart.Common.Dto.Orders.ReturnEventDto
-- global::FreshCart.Common.Dto.Orders.ReturnEventDto → global::FreshCart.Common.Responses.Get.Orders.ReturnEventResponse
-- ReturnOption → global::FreshCart.Common.Dto.Orders.ReturnOptionDto
-- global::FreshCart.Common.Dto.Orders.ReturnOptionDto → global::FreshCart.Common.Responses.Get.Orders.ReturnOptionResponse
-- global::FreshCart.Common.Dto.Orders.ReturnPolicyInputDto → ReturnPolicy
-- global::FreshCart.Common.Dto.Orders.ShipmentTrackingInputDto → ShipmentTrackingRequest
-- global::FreshCart.Common.Requests.Get.Orders.MineOrderPageRequest → global::FreshCart.Common.Dto.Orders.OrderPageInputDto
-- global::FreshCart.Common.Requests.Get.Orders.OrdersOrderPageRequest → global::FreshCart.Common.Dto.Orders.OrderPageInputDto
-- global::FreshCart.Common.Requests.Get.Orders.GetDirectOffersDirectPurchaseRequest → global::FreshCart.Common.Dto.Orders.DirectPurchaseInputDto
-- global::FreshCart.Common.Requests.Post.Orders.CreateDisputeRequest → global::FreshCart.Common.Dto.Orders.DisputeInputDto
-- global::FreshCart.Common.Requests.Put.Orders.ResolveDisputeResolutionRequest → global::FreshCart.Common.Dto.Orders.DisputeResolutionInputDto
-- global::FreshCart.Common.Requests.Post.Orders.ConfirmRevisionBalanceRequest → global::FreshCart.Common.Dto.Orders.RevisionBalanceInputDto
-- global::FreshCart.Common.Requests.Post.Orders.ConfirmCashPaymentCashPaymentConfirmationRequest → global::FreshCart.Common.Dto.Orders.CashPaymentConfirmationInputDto
-- global::FreshCart.Common.Requests.Post.Orders.VerifyRazorpayPaymentRazorpayVerificationRequest → global::FreshCart.Common.Dto.Orders.RazorpayVerificationInputDto
-- global::FreshCart.Common.Requests.Post.Orders.CheckoutCheckoutRequest → global::FreshCart.Common.Dto.Orders.CheckoutInputDto
-- global::FreshCart.Common.Requests.Post.Orders.CheckoutCheckoutShopCheckoutSelectionRequest → global::FreshCart.Common.Dto.Orders.ShopCheckoutSelectionInputDto
-- global::FreshCart.Common.Requests.Post.Orders.CheckoutCheckoutCheckoutItemSubstitutionPreferenceRequest → global::FreshCart.Common.Dto.Orders.CheckoutItemSubstitutionPreferenceInputDto
-- global::FreshCart.Common.Requests.Post.Orders.PreviewCheckoutRequest → global::FreshCart.Common.Dto.Orders.CheckoutInputDto
-- global::FreshCart.Common.Requests.Post.Orders.PreviewCheckoutShopCheckoutSelectionRequest → global::FreshCart.Common.Dto.Orders.ShopCheckoutSelectionInputDto
-- global::FreshCart.Common.Requests.Post.Orders.PreviewCheckoutCheckoutItemSubstitutionPreferenceRequest → global::FreshCart.Common.Dto.Orders.CheckoutItemSubstitutionPreferenceInputDto
-- global::FreshCart.Common.Requests.Get.Orders.GetDirectItemDirectPurchaseRequest → global::FreshCart.Common.Dto.Orders.DirectPurchaseInputDto
-- global::FreshCart.Common.Requests.Post.Orders.PreviewDirectDirectCheckoutRequest → global::FreshCart.Common.Dto.Orders.DirectCheckoutInputDto
-- global::FreshCart.Common.Requests.Post.Orders.PreviewDirectDirectCheckoutShopCheckoutSelectionRequest → global::FreshCart.Common.Dto.Orders.ShopCheckoutSelectionInputDto
-- global::FreshCart.Common.Requests.Post.Orders.PreviewDirectDirectCheckoutCheckoutItemSubstitutionPreferenceRequest → global::FreshCart.Common.Dto.Orders.CheckoutItemSubstitutionPreferenceInputDto
-- global::FreshCart.Common.Requests.Post.Orders.PreviewDirectDirectCheckoutDirectPurchaseRequest → global::FreshCart.Common.Dto.Orders.DirectPurchaseInputDto
-- global::FreshCart.Common.Requests.Post.Orders.CheckoutDirectDirectCheckoutRequest → global::FreshCart.Common.Dto.Orders.DirectCheckoutInputDto
-- global::FreshCart.Common.Requests.Post.Orders.CheckoutDirectDirectCheckoutShopCheckoutSelectionRequest → global::FreshCart.Common.Dto.Orders.ShopCheckoutSelectionInputDto
-- global::FreshCart.Common.Requests.Post.Orders.CheckoutDirectDirectCheckoutCheckoutItemSubstitutionPreferenceRequest → global::FreshCart.Common.Dto.Orders.CheckoutItemSubstitutionPreferenceInputDto
-- global::FreshCart.Common.Requests.Post.Orders.CheckoutDirectDirectCheckoutDirectPurchaseRequest → global::FreshCart.Common.Dto.Orders.DirectPurchaseInputDto
-- global::FreshCart.Common.Requests.Post.Orders.CreateRequestRefundRequest → global::FreshCart.Common.Dto.Orders.RefundInputDto
-- global::FreshCart.Common.Requests.Put.Orders.SettleRefundSettlementRequest → global::FreshCart.Common.Dto.Orders.RefundSettlementInputDto
-- global::FreshCart.Common.Requests.Put.Orders.SavePolicyReturnPolicyRequest → global::FreshCart.Common.Dto.Orders.ReturnPolicyInputDto
-- global::FreshCart.Common.Requests.Post.Orders.CreateRequestReturnCreateRequest → global::FreshCart.Common.Dto.Orders.ReturnCreateInputDto
-- global::FreshCart.Common.Requests.Put.Orders.UpdateReturnUpdateRequest → global::FreshCart.Common.Dto.Orders.ReturnUpdateInputDto
-- global::FreshCart.Common.Requests.Put.Orders.SetShipmentTrackingRequest → global::FreshCart.Common.Dto.Orders.ShipmentTrackingInputDto
-- global::FreshCart.Common.Requests.Put.Orders.UpdateStatusOrderStatusRequest → global::FreshCart.Common.Dto.Orders.OrderStatusInputDto
-
-## Paging
-
-- PageResult<Product> → PageResult<global::FreshCart.Common.Dto.Catalog.ProductDto>
-- PageResult<global::FreshCart.Common.Dto.Catalog.ProductDto> → PageResult<global::FreshCart.Common.Responses.Get.Catalog.ProductResponse>
-- PageResult<OrderSummary> → PageResult<global::FreshCart.Common.Dto.Orders.OrderSummaryDto>
-- PageResult<global::FreshCart.Common.Dto.Orders.OrderSummaryDto> → PageResult<global::FreshCart.Common.Responses.Get.Orders.OrderSummaryResponse>
-- PageResult<OrderLookupResult> → PageResult<global::FreshCart.Common.Dto.Orders.OrderLookupResultDto>
-- PageResult<global::FreshCart.Common.Dto.Orders.OrderLookupResultDto> → PageResult<global::FreshCart.Common.Responses.Get.Orders.OrderLookupResultResponse>
-- PageResult<ShopMemberCandidate> → PageResult<global::FreshCart.Common.Dto.Marketplace.ShopMemberCandidateDto>
-- PageResult<global::FreshCart.Common.Dto.Marketplace.ShopMemberCandidateDto> → PageResult<global::FreshCart.Common.Responses.Get.Marketplace.ShopMemberCandidateResponse>
+| Source | Destination |
+| --- | --- |
+| Entities.Orders.OrderSummary | DTOs.Orders.OrderSummary |
+| DTOs.Orders.OrderSummary | ResponseDTOs.Get.Orders.OrderSummaryResponse |
+| Entities.Orders.OrderLookupResult | DTOs.Orders.OrderLookupResult |
+| DTOs.Orders.OrderLookupResult | ResponseDTOs.Get.Orders.OrderLookupResultResponse |
+| Entities.Orders.OrderDispute | DTOs.Orders.OrderDispute |
+| DTOs.Orders.OrderDispute | ResponseDTOs.Get.Orders.OrderDisputeResponse |
+| Entities.Orders.OrderDocument | DTOs.Orders.OrderDocument |
+| DTOs.Orders.OrderDocument | ResponseDTOs.Get.Orders.OrderDocumentResponse |
+| Entities.Orders.OrderShipmentDocument | DTOs.Orders.OrderShipmentDocument |
+| DTOs.Orders.OrderShipmentDocument | ResponseDTOs.Get.Orders.OrderShipmentDocumentResponse |
+| Entities.Orders.ShipmentTracking | DTOs.Orders.ShipmentTracking |
+| DTOs.Orders.ShipmentTracking | ResponseDTOs.Get.Orders.ShipmentTrackingResponse |
+| Entities.Orders.OrderItemSummary | DTOs.Orders.OrderItemSummary |
+| DTOs.Orders.OrderItemSummary | ResponseDTOs.Get.Orders.OrderItemSummaryResponse |
+| Entities.Orders.PaymentRecord | DTOs.Orders.PaymentRecord |
+| DTOs.Orders.PaymentRecord | ResponseDTOs.Get.Orders.PaymentRecordResponse |
+| Entities.Orders.OrderTimelineEntry | DTOs.Orders.OrderTimelineEntry |
+| DTOs.Orders.OrderTimelineEntry | ResponseDTOs.Get.Orders.OrderTimelineEntryResponse |
+| Entities.Orders.OrderDetail | DTOs.Orders.OrderDetail |
+| DTOs.Orders.OrderDetail | ResponseDTOs.Get.Orders.OrderDetailResponse |
+| Entities.Orders.ShopOrderDetail | DTOs.Orders.ShopOrderDetail |
+| DTOs.Orders.ShopOrderDetail | ResponseDTOs.Get.Orders.ShopOrderDetailResponse |
+| Entities.Orders.ShopOrderSummary | DTOs.Orders.ShopOrderSummary |
+| DTOs.Orders.ShopOrderSummary | ResponseDTOs.Get.Orders.ShopOrderSummaryResponse |
+| Entities.Orders.ReorderResult | DTOs.Orders.ReorderResult |
+| DTOs.Orders.ReorderResult | ResponseDTOs.Get.Orders.ReorderResultResponse |
+| Entities.Orders.CheckoutQuote | DTOs.Orders.CheckoutQuote |
+| DTOs.Orders.CheckoutQuote | ResponseDTOs.Get.Orders.CheckoutQuoteResponse |
+| Entities.Orders.PaymentAvailability | DTOs.Orders.PaymentAvailability |
+| DTOs.Orders.PaymentAvailability | ResponseDTOs.Get.Orders.PaymentAvailabilityResponse |
+| Entities.Orders.CheckoutRequestStatus | DTOs.Orders.CheckoutRequestStatus |
+| DTOs.Orders.CheckoutRequestStatus | ResponseDTOs.Get.Orders.CheckoutRequestStatusResponse |
+| Entities.Orders.RefundRecord | DTOs.Orders.RefundRecord |
+| DTOs.Orders.RefundRecord | ResponseDTOs.Get.Orders.RefundRecordResponse |
+| Entities.Orders.ReturnPolicy | DTOs.Orders.ReturnPolicy |
+| DTOs.Orders.ReturnPolicy | ResponseDTOs.Get.Orders.ReturnPolicyResponse |
+| Entities.Orders.ReturnOverview | DTOs.Orders.ReturnOverview |
+| DTOs.Orders.ReturnOverview | ResponseDTOs.Get.Orders.ReturnOverviewResponse |
+| Entities.Orders.ReturnRecord | DTOs.Orders.ReturnRecord |
+| DTOs.Orders.ReturnRecord | ResponseDTOs.Get.Orders.ReturnRecordResponse |
+| Entities.Orders.ReturnEvent | DTOs.Orders.ReturnEvent |
+| DTOs.Orders.ReturnEvent | ResponseDTOs.Get.Orders.ReturnEventResponse |
+| Entities.Orders.ReturnOption | DTOs.Orders.ReturnOption |
+| DTOs.Orders.ReturnOption | ResponseDTOs.Get.Orders.ReturnOptionResponse |
+| DTOs.Orders.ReturnPolicyInput | Entities.Orders.ReturnPolicy |
+| DTOs.Orders.ShipmentTrackingInput | Entities.Orders.ShipmentTrackingDetails |
+| GetDTOs.Orders.SearchMyOrdersRequest | DTOs.Orders.OrderPageInput |
+| PageResult&lt;Entities.Orders.OrderSummary&gt; | PageResult&lt;DTOs.Orders.OrderSummary&gt; |
+| PageResult&lt;DTOs.Orders.OrderSummary&gt; | PageResult&lt;ResponseDTOs.Get.Orders.OrderSummaryResponse&gt; |
+| GetDTOs.Orders.SearchOrdersRequest | DTOs.Orders.OrderPageInput |
+| PageResult&lt;Entities.Orders.OrderLookupResult&gt; | PageResult&lt;DTOs.Orders.OrderLookupResult&gt; |
+| PageResult&lt;DTOs.Orders.OrderLookupResult&gt; | PageResult&lt;ResponseDTOs.Get.Orders.OrderLookupResultResponse&gt; |
+| GetDTOs.Orders.GetDirectOffersRequest | DTOs.Orders.DirectPurchaseInput |
+| PostDTOs.Orders.CreateDisputeRequest | DTOs.Orders.DisputeInput |
+| PutDTOs.Orders.ResolveDisputeRequest | DTOs.Orders.DisputeResolutionInput |
+| PostDTOs.Orders.ConfirmRevisionBalanceRequest | DTOs.Orders.RevisionBalanceInput |
+| PostDTOs.Orders.ConfirmCashPaymentRequest | DTOs.Orders.CashPaymentConfirmationInput |
+| PostDTOs.Orders.VerifyRazorpayPaymentRequest | DTOs.Orders.RazorpayVerificationInput |
+| PostDTOs.Orders.CheckoutRequest | DTOs.Orders.CheckoutInput |
+| PostDTOs.Orders.CheckoutShopRequest | DTOs.Orders.ShopCheckoutSelectionInput |
+| PostDTOs.Orders.CheckoutSubstitutionPreferenceRequest | DTOs.Orders.CheckoutItemSubstitutionPreferenceInput |
+| PostDTOs.Orders.PreviewCheckoutRequest | DTOs.Orders.CheckoutInput |
+| PostDTOs.Orders.PreviewCheckoutShopRequest | DTOs.Orders.ShopCheckoutSelectionInput |
+| PostDTOs.Orders.PreviewSubstitutionPreferenceRequest | DTOs.Orders.CheckoutItemSubstitutionPreferenceInput |
+| GetDTOs.Orders.GetDirectItemRequest | DTOs.Orders.DirectPurchaseInput |
+| PostDTOs.Orders.PreviewDirectCheckoutRequest | DTOs.Orders.DirectCheckoutInput |
+| PostDTOs.Orders.PreviewDirectCheckoutShopRequest | DTOs.Orders.ShopCheckoutSelectionInput |
+| PostDTOs.Orders.PreviewDirectSubstitutionPreferenceRequest | DTOs.Orders.CheckoutItemSubstitutionPreferenceInput |
+| PostDTOs.Orders.PreviewDirectCheckoutItemRequest | DTOs.Orders.DirectPurchaseInput |
+| PostDTOs.Orders.DirectCheckoutRequest | DTOs.Orders.DirectCheckoutInput |
+| PostDTOs.Orders.DirectCheckoutShopRequest | DTOs.Orders.ShopCheckoutSelectionInput |
+| PostDTOs.Orders.DirectCheckoutSubstitutionPreferenceRequest | DTOs.Orders.CheckoutItemSubstitutionPreferenceInput |
+| PostDTOs.Orders.DirectCheckoutItemRequest | DTOs.Orders.DirectPurchaseInput |
+| PostDTOs.Orders.CreateRefundRequest | DTOs.Orders.RefundInput |
+| PutDTOs.Orders.SettleRefundRequest | DTOs.Orders.RefundSettlementInput |
+| PutDTOs.Orders.SaveReturnPolicyRequest | DTOs.Orders.ReturnPolicyInput |
+| PostDTOs.Orders.CreateReturnRequest | DTOs.Orders.ReturnCreateInput |
+| PutDTOs.Orders.UpdateReturnRequest | DTOs.Orders.ReturnUpdateInput |
+| PutDTOs.Orders.SetShipmentTrackingRequest | DTOs.Orders.ShipmentTrackingInput |
+| PutDTOs.Orders.UpdateOrderStatusRequest | DTOs.Orders.OrderStatusInput |
+| Entities.Orders.SubstitutionProposal | DTOs.Orders.SubstitutionProposal |
+| DTOs.Orders.SubstitutionProposal | ResponseDTOs.Get.Orders.SubstitutionProposalResponse |
+| PostDTOs.Orders.ProposeSubstitutionRequest | DTOs.Orders.SubstitutionProposalInput |
+| PutDTOs.Orders.DecideSubstitutionRequest | DTOs.Orders.SubstitutionDecisionInput |
+| PostDTOs.Orders.ReturnsRefundRequest | DTOs.Orders.ReturnsRefundInput |
+| PostDTOs.Orders.PaymentRecoveryResumeRequest | DTOs.Orders.PaymentRecoveryResumeInput |
+| PostDTOs.Orders.OrderReorderRequest | DTOs.Orders.OrderReorderInput |
+| PostDTOs.Orders.CancelOrderRequest | DTOs.Orders.CancelOrderInput |
 
 ## Reports
 
-- SalesSummary → global::FreshCart.Common.Dto.Reports.SalesSummaryDto
-- global::FreshCart.Common.Dto.Reports.SalesSummaryDto → global::FreshCart.Common.Responses.Get.Reports.SalesSummaryResponse
-- OperationsReport → global::FreshCart.Common.Dto.Reports.OperationsReportDto
-- global::FreshCart.Common.Dto.Reports.OperationsReportDto → global::FreshCart.Common.Responses.Get.Reports.OperationsReportResponse
-- OperationalMetrics → global::FreshCart.Common.Dto.Reports.OperationalMetricsDto
-- global::FreshCart.Common.Dto.Reports.OperationalMetricsDto → global::FreshCart.Common.Responses.Get.Reports.OperationalMetricsResponse
-- OperationalMoney → global::FreshCart.Common.Dto.Reports.OperationalMoneyDto
-- global::FreshCart.Common.Dto.Reports.OperationalMoneyDto → global::FreshCart.Common.Responses.Get.Reports.OperationalMoneyResponse
-- SlotUtilization → global::FreshCart.Common.Dto.Reports.SlotUtilizationDto
-- global::FreshCart.Common.Dto.Reports.SlotUtilizationDto → global::FreshCart.Common.Responses.Get.Reports.SlotUtilizationResponse
-- PopularProductReportItem → global::FreshCart.Common.Dto.Reports.PopularProductReportItemDto
-- global::FreshCart.Common.Dto.Reports.PopularProductReportItemDto → global::FreshCart.Common.Responses.Get.Reports.PopularProductReportItemResponse
+| Source | Destination |
+| --- | --- |
+| Entities.Reports.SalesSummary | DTOs.Reports.SalesSummary |
+| DTOs.Reports.SalesSummary | ResponseDTOs.Get.Reports.SalesSummaryResponse |
+| Entities.Reports.OperationsReport | DTOs.Reports.OperationsReport |
+| DTOs.Reports.OperationsReport | ResponseDTOs.Get.Reports.OperationsReportResponse |
+| Entities.Reports.OperationalMetrics | DTOs.Reports.OperationalMetrics |
+| DTOs.Reports.OperationalMetrics | ResponseDTOs.Get.Reports.OperationalMetricsResponse |
+| Entities.Reports.OperationalMoney | DTOs.Reports.OperationalMoney |
+| DTOs.Reports.OperationalMoney | ResponseDTOs.Get.Reports.OperationalMoneyResponse |
+| Entities.Reports.SlotUtilization | DTOs.Reports.SlotUtilization |
+| DTOs.Reports.SlotUtilization | ResponseDTOs.Get.Reports.SlotUtilizationResponse |
+| Entities.Reports.PopularProductReportItem | DTOs.Reports.PopularProductReportItem |
+| DTOs.Reports.PopularProductReportItem | ResponseDTOs.Get.Reports.PopularProductReportItemResponse |
 
 ## Reviews
 
-- ProductReviewReport → global::FreshCart.Common.Dto.Reviews.ProductReviewReportDto
-- global::FreshCart.Common.Dto.Reviews.ProductReviewReportDto → global::FreshCart.Common.Responses.Get.Reviews.ProductReviewReportResponse
-- ProductReview → global::FreshCart.Common.Dto.Reviews.ProductReviewDto
-- global::FreshCart.Common.Dto.Reviews.ProductReviewDto → global::FreshCart.Common.Responses.Get.Reviews.ProductReviewResponse
-- global::FreshCart.Common.Requests.Put.Reviews.ResolveReviewReportResolutionRequest → global::FreshCart.Common.Dto.Reviews.ReviewReportResolutionInputDto
-- global::FreshCart.Common.Requests.Put.Reviews.SubmitProductReviewRequest → global::FreshCart.Common.Dto.Reviews.ProductReviewInputDto
-- global::FreshCart.Common.Requests.Post.Reviews.ReportReviewReportRequest → global::FreshCart.Common.Dto.Reviews.ReviewReportInputDto
+| Source | Destination |
+| --- | --- |
+| Entities.Reviews.ProductReviewReport | DTOs.Reviews.ProductReviewReport |
+| DTOs.Reviews.ProductReviewReport | ResponseDTOs.Get.Reviews.ProductReviewReportResponse |
+| Entities.Reviews.ProductReview | DTOs.Reviews.ProductReview |
+| DTOs.Reviews.ProductReview | ResponseDTOs.Get.Reviews.ProductReviewResponse |
+| PutDTOs.Reviews.ResolveReviewReportRequest | DTOs.Reviews.ReviewReportResolutionInput |
+| PutDTOs.Reviews.SubmitReviewRequest | DTOs.Reviews.ProductReviewInput |
+| PostDTOs.Reviews.ReportReviewRequest | DTOs.Reviews.ReviewReportInput |
+| DeleteDTOs.Reviews.DeleteReviewsMineRequest | DTOs.Reviews.DeleteReviewsMineInput |
 
 ## Shopping
 
-- Address → global::FreshCart.Common.Dto.Shopping.AddressDto
-- global::FreshCart.Common.Dto.Shopping.AddressDto → global::FreshCart.Common.Responses.Get.Shopping.AddressResponse
-- Cart → global::FreshCart.Common.Dto.Shopping.CartDto
-- global::FreshCart.Common.Dto.Shopping.CartDto → global::FreshCart.Common.Responses.Get.Shopping.CartResponse
-- CartItem → global::FreshCart.Common.Dto.Shopping.CartItemDto
-- global::FreshCart.Common.Dto.Shopping.CartItemDto → global::FreshCart.Common.Responses.Get.Shopping.CartItemResponse
-- CouponOffer → global::FreshCart.Common.Dto.Shopping.CouponOfferDto
-- global::FreshCart.Common.Dto.Shopping.CouponOfferDto → global::FreshCart.Common.Responses.Get.Shopping.CouponOfferResponse
-- Coupon → global::FreshCart.Common.Dto.Shopping.CouponDto
-- global::FreshCart.Common.Dto.Shopping.CouponDto → global::FreshCart.Common.Responses.Get.Shopping.CouponResponse
-- LoyaltyWallet → global::FreshCart.Common.Dto.Shopping.LoyaltyWalletDto
-- global::FreshCart.Common.Dto.Shopping.LoyaltyWalletDto → global::FreshCart.Common.Responses.Get.Shopping.LoyaltyWalletResponse
-- LoyaltyShopSettings → global::FreshCart.Common.Dto.Shopping.LoyaltyShopSettingsDto
-- global::FreshCart.Common.Dto.Shopping.LoyaltyShopSettingsDto → global::FreshCart.Common.Responses.Get.Shopping.LoyaltyShopSettingsResponse
-- ProductAlert → global::FreshCart.Common.Dto.Shopping.ProductAlertDto
-- global::FreshCart.Common.Dto.Shopping.ProductAlertDto → global::FreshCart.Common.Responses.Get.Shopping.ProductAlertResponse
-- ShoppingPreference → global::FreshCart.Common.Dto.Shopping.ShoppingPreferenceDto
-- global::FreshCart.Common.Dto.Shopping.ShoppingPreferenceDto → global::FreshCart.Common.Responses.Get.Shopping.ShoppingPreferenceResponse
-- Wishlist → global::FreshCart.Common.Dto.Shopping.WishlistDto
-- global::FreshCart.Common.Dto.Shopping.WishlistDto → global::FreshCart.Common.Responses.Get.Shopping.WishlistResponse
-- WishlistItem → global::FreshCart.Common.Dto.Shopping.WishlistItemDto
-- global::FreshCart.Common.Dto.Shopping.WishlistItemDto → global::FreshCart.Common.Responses.Get.Shopping.WishlistItemResponse
-- global::FreshCart.Common.Dto.Shopping.ShoppingPreferenceInputDto → ShoppingPreference
-- global::FreshCart.Common.Requests.Post.Shopping.CreateAddressRequest → global::FreshCart.Common.Dto.Shopping.AddressInputDto
-- global::FreshCart.Common.Requests.Put.Shopping.UpdateAddressRequest → global::FreshCart.Common.Dto.Shopping.AddressInputDto
-- global::FreshCart.Common.Requests.Post.Shopping.AddItemCartItemRequest → global::FreshCart.Common.Dto.Shopping.CartItemInputDto
-- global::FreshCart.Common.Requests.Put.Shopping.UpdateItemCartItemRequest → global::FreshCart.Common.Dto.Shopping.CartItemInputDto
-- global::FreshCart.Common.Requests.Post.Shopping.CreateCouponRequest → global::FreshCart.Common.Dto.Shopping.CouponInputDto
-- global::FreshCart.Common.Requests.Put.Shopping.UpdateCouponRequest → global::FreshCart.Common.Dto.Shopping.CouponInputDto
-- global::FreshCart.Common.Requests.Put.Shopping.SetShopLoyaltyParticipationRequest → global::FreshCart.Common.Dto.Shopping.LoyaltyParticipationInputDto
-- global::FreshCart.Common.Requests.Put.Shopping.SetProductAlertRequest → global::FreshCart.Common.Dto.Shopping.ProductAlertInputDto
-- global::FreshCart.Common.Requests.Put.Shopping.SetShoppingPreferenceRequest → global::FreshCart.Common.Dto.Shopping.ShoppingPreferenceInputDto
-- global::FreshCart.Common.Requests.Put.Shopping.SetWishlistReminderRequest → global::FreshCart.Common.Dto.Shopping.WishlistReminderInputDto
-- global::FreshCart.Common.Requests.Post.Shopping.CompleteWishlistReminderRequest → global::FreshCart.Common.Dto.Shopping.WishlistReminderInputDto
-- global::FreshCart.Common.Requests.Post.Shopping.CreateWishlistRequest → global::FreshCart.Common.Dto.Shopping.WishlistInputDto
-- global::FreshCart.Common.Requests.Put.Shopping.UpdateWishlistRequest → global::FreshCart.Common.Dto.Shopping.WishlistInputDto
-- global::FreshCart.Common.Requests.Put.Shopping.UpdateItemQuantityWishlistItemRequest → global::FreshCart.Common.Dto.Shopping.WishlistItemInputDto
+| Source | Destination |
+| --- | --- |
+| Entities.Shopping.LoyaltyLedger | DTOs.Shopping.LoyaltyEntry |
+| DTOs.Shopping.LoyaltyEntry | ResponseDTOs.Get.Shopping.LoyaltyEntryResponse |
+| Entities.Shopping.Address | DTOs.Shopping.Address |
+| DTOs.Shopping.Address | ResponseDTOs.Get.Shopping.AddressResponse |
+| Entities.Shopping.Cart | DTOs.Shopping.Cart |
+| DTOs.Shopping.Cart | ResponseDTOs.Get.Shopping.CartResponse |
+| Entities.Shopping.CartItem | DTOs.Shopping.CartItem |
+| DTOs.Shopping.CartItem | ResponseDTOs.Get.Shopping.CartItemResponse |
+| Entities.Shopping.CouponOffer | DTOs.Shopping.CouponOffer |
+| DTOs.Shopping.CouponOffer | ResponseDTOs.Get.Shopping.CouponOfferResponse |
+| Entities.Shopping.Coupon | DTOs.Shopping.Coupon |
+| DTOs.Shopping.Coupon | ResponseDTOs.Get.Shopping.CouponResponse |
+| DTOs.Shopping.LoyaltyWallet | ResponseDTOs.Get.Shopping.LoyaltyWalletResponse |
+| Entities.Shopping.LoyaltyShopSettings | DTOs.Shopping.LoyaltyShopSettings |
+| DTOs.Shopping.LoyaltyShopSettings | ResponseDTOs.Get.Shopping.LoyaltyShopSettingsResponse |
+| Entities.Shopping.ProductAlert | DTOs.Shopping.ProductAlert |
+| DTOs.Shopping.ProductAlert | ResponseDTOs.Get.Shopping.ProductAlertResponse |
+| Entities.Shopping.ShoppingPreference | DTOs.Shopping.ShoppingPreference |
+| DTOs.Shopping.ShoppingPreference | ResponseDTOs.Get.Shopping.ShoppingPreferenceResponse |
+| Entities.Shopping.Wishlist | DTOs.Shopping.Wishlist |
+| DTOs.Shopping.Wishlist | ResponseDTOs.Get.Shopping.WishlistResponse |
+| Entities.Shopping.WishlistItem | DTOs.Shopping.WishlistItem |
+| DTOs.Shopping.WishlistItem | ResponseDTOs.Get.Shopping.WishlistItemResponse |
+| DTOs.Shopping.ShoppingPreferenceInput | Entities.Shopping.ShoppingPreference |
+| PostDTOs.Shopping.CreateAddressRequest | DTOs.Shopping.AddressInput |
+| PutDTOs.Shopping.UpdateAddressRequest | DTOs.Shopping.AddressInput |
+| PostDTOs.Shopping.AddCartItemRequest | DTOs.Shopping.CartItemInput |
+| PutDTOs.Shopping.UpdateCartItemRequest | DTOs.Shopping.CartItemInput |
+| PostDTOs.Shopping.CreateCouponRequest | DTOs.Shopping.CouponInput |
+| PutDTOs.Shopping.UpdateCouponRequest | DTOs.Shopping.CouponInput |
+| PutDTOs.Shopping.SetShopLoyaltyParticipationRequest | DTOs.Shopping.LoyaltyParticipationInput |
+| PutDTOs.Shopping.SetProductAlertRequest | DTOs.Shopping.ProductAlertInput |
+| PutDTOs.Shopping.SetShoppingPreferenceRequest | DTOs.Shopping.ShoppingPreferenceInput |
+| PutDTOs.Shopping.SetWishlistReminderRequest | DTOs.Shopping.WishlistReminderInput |
+| PostDTOs.Shopping.CompleteWishlistReminderRequest | DTOs.Shopping.WishlistReminderInput |
+| PostDTOs.Shopping.CreateWishlistRequest | DTOs.Shopping.WishlistInput |
+| PutDTOs.Shopping.UpdateWishlistRequest | DTOs.Shopping.WishlistInput |
+| PutDTOs.Shopping.UpdateWishlistItemQuantityRequest | DTOs.Shopping.WishlistItemInput |
+| DTOs.Shopping.CouponInput | Entities.Shopping.Coupon |
+| PutDTOs.Shopping.SetDefaultAddressRequest | DTOs.Shopping.SetDefaultAddressInput |
+| DeleteDTOs.Shopping.DeleteAddressRequest | DTOs.Shopping.DeleteAddressInput |
+| DeleteDTOs.Shopping.DeleteWishlistRequest | DTOs.Shopping.DeleteWishlistInput |
+| PostDTOs.Shopping.WishlistAddItemRequest | DTOs.Shopping.WishlistAddItemInput |
+| DeleteDTOs.Shopping.WishlistRemoveItemRequest | DTOs.Shopping.WishlistRemoveItemInput |
+| DeleteDTOs.Shopping.DeleteProductAlertRequest | DTOs.Shopping.DeleteProductAlertInput |
+| DeleteDTOs.Shopping.DeleteCouponsRequest | DTOs.Shopping.DeleteCouponsInput |
+| DeleteDTOs.Shopping.CartRemoveItemRequest | DTOs.Shopping.CartRemoveItemInput |
 
 ## Support
 
-- SupportCaseDetail → global::FreshCart.Common.Dto.Support.SupportCaseDetailDto
-- global::FreshCart.Common.Dto.Support.SupportCaseDetailDto → global::FreshCart.Common.Responses.Get.Support.SupportCaseDetailResponse
-- SupportCase → global::FreshCart.Common.Dto.Support.SupportCaseDto
-- global::FreshCart.Common.Dto.Support.SupportCaseDto → global::FreshCart.Common.Responses.Get.Support.SupportCaseResponse
-- SupportMessage → global::FreshCart.Common.Dto.Support.SupportMessageDto
-- global::FreshCart.Common.Dto.Support.SupportMessageDto → global::FreshCart.Common.Responses.Get.Support.SupportMessageResponse
-- SupportAttachment → global::FreshCart.Common.Dto.Support.SupportAttachmentDto
-- global::FreshCart.Common.Dto.Support.SupportAttachmentDto → global::FreshCart.Common.Responses.Get.Support.SupportAttachmentResponse
-- global::FreshCart.Common.Requests.Put.Support.ResolveQualityResolutionRequest → global::FreshCart.Common.Dto.Support.QualityResolutionInputDto
-- global::FreshCart.Common.Requests.Post.Support.CreateSupportCreateRequest → global::FreshCart.Common.Dto.Support.SupportCreateInputDto
-- global::FreshCart.Common.Requests.Post.Support.ReplySupportMessageRequest → global::FreshCart.Common.Dto.Support.SupportMessageInputDto
-- global::FreshCart.Common.Requests.Put.Support.SetStatusSupportStatusRequest → global::FreshCart.Common.Dto.Support.SupportStatusInputDto
+| Source | Destination |
+| --- | --- |
+| Entities.Support.SupportCaseDetail | DTOs.Support.SupportCaseDetail |
+| DTOs.Support.SupportCaseDetail | ResponseDTOs.Get.Support.SupportCaseDetailResponse |
+| Entities.Support.SupportCase | DTOs.Support.SupportCase |
+| DTOs.Support.SupportCase | ResponseDTOs.Get.Support.SupportCaseResponse |
+| Entities.Support.SupportMessage | DTOs.Support.SupportMessage |
+| DTOs.Support.SupportMessage | ResponseDTOs.Get.Support.SupportMessageResponse |
+| Entities.Support.SupportAttachment | DTOs.Support.SupportAttachment |
+| DTOs.Support.SupportAttachment | ResponseDTOs.Get.Support.SupportAttachmentResponse |
+| PutDTOs.Support.ResolveQualityIssueRequest | DTOs.Support.QualityResolutionInput |
+| PostDTOs.Support.CreateSupportRequest | DTOs.Support.SupportCreateInput |
+| PostDTOs.Support.ReplySupportRequest | DTOs.Support.SupportMessageInput |
+| PutDTOs.Support.SetSupportStatusRequest | DTOs.Support.SupportStatusInput |
 
 ## Tax
 
-- BranchTaxSettings → global::FreshCart.Common.Dto.Tax.BranchTaxSettingsDto
-- global::FreshCart.Common.Dto.Tax.BranchTaxSettingsDto → global::FreshCart.Common.Responses.Get.Tax.BranchTaxSettingsResponse
-- BranchTaxRequest → global::FreshCart.Common.Dto.Tax.BranchTaxRequestDto
-- global::FreshCart.Common.Dto.Tax.BranchTaxRequestDto → global::FreshCart.Common.Responses.Get.Tax.BranchTaxRequestResponse
-- CheckoutTaxSummary → global::FreshCart.Common.Dto.Tax.CheckoutTaxSummaryDto
-- global::FreshCart.Common.Dto.Tax.CheckoutTaxSummaryDto → global::FreshCart.Common.Responses.Get.Tax.CheckoutTaxSummaryResponse
-- ShipmentTaxSummary → global::FreshCart.Common.Dto.Tax.ShipmentTaxSummaryDto
-- global::FreshCart.Common.Dto.Tax.ShipmentTaxSummaryDto → global::FreshCart.Common.Responses.Get.Tax.ShipmentTaxSummaryResponse
-- OrderTaxLine → global::FreshCart.Common.Dto.Tax.OrderTaxLineDto
-- global::FreshCart.Common.Dto.Tax.OrderTaxLineDto → global::FreshCart.Common.Responses.Get.Tax.OrderTaxLineResponse
-- TaxAmounts → global::FreshCart.Common.Dto.Tax.TaxAmountsDto
-- global::FreshCart.Common.Dto.Tax.TaxAmountsDto → global::FreshCart.Common.Responses.Get.Tax.TaxAmountsResponse
-- ProductTaxSettings → global::FreshCart.Common.Dto.Tax.ProductTaxSettingsDto
-- global::FreshCart.Common.Dto.Tax.ProductTaxSettingsDto → global::FreshCart.Common.Responses.Get.Tax.ProductTaxSettingsResponse
-- ProductTaxRequest → global::FreshCart.Common.Dto.Tax.ProductTaxRequestDto
-- global::FreshCart.Common.Dto.Tax.ProductTaxRequestDto → global::FreshCart.Common.Responses.Get.Tax.ProductTaxRequestResponse
-- global::FreshCart.Common.Dto.Tax.BranchTaxInputDto → BranchTaxRequest
-- global::FreshCart.Common.Dto.Tax.ProductTaxInputDto → ProductTaxRequest
-- global::FreshCart.Common.Requests.Put.Tax.SetBranchTaxRequest → global::FreshCart.Common.Dto.Tax.BranchTaxInputDto
-- global::FreshCart.Common.Requests.Put.Tax.SetProductTaxRequest → global::FreshCart.Common.Dto.Tax.ProductTaxInputDto
+| Source | Destination |
+| --- | --- |
+| Entities.Tax.BranchTaxSettings | DTOs.Tax.BranchTaxSettings |
+| DTOs.Tax.BranchTaxSettings | ResponseDTOs.Get.Tax.BranchTaxSettingsResponse |
+| Entities.Tax.CheckoutTaxSummary | DTOs.Tax.CheckoutTaxSummary |
+| DTOs.Tax.CheckoutTaxSummary | ResponseDTOs.Get.Tax.CheckoutTaxSummaryResponse |
+| Entities.Tax.ShipmentTaxSummary | DTOs.Tax.ShipmentTaxSummary |
+| DTOs.Tax.ShipmentTaxSummary | ResponseDTOs.Get.Tax.ShipmentTaxSummaryResponse |
+| Entities.Tax.OrderTaxLine | DTOs.Tax.OrderTaxLine |
+| DTOs.Tax.OrderTaxLine | ResponseDTOs.Get.Tax.OrderTaxLineResponse |
+| Entities.Tax.TaxAmounts | DTOs.Tax.TaxAmounts |
+| DTOs.Tax.TaxAmounts | ResponseDTOs.Get.Tax.TaxAmountsResponse |
+| Entities.Tax.ProductTaxSettings | DTOs.Tax.ProductTaxSettings |
+| DTOs.Tax.ProductTaxSettings | ResponseDTOs.Get.Tax.ProductTaxSettingsResponse |
+| DTOs.Tax.BranchTaxInput | Entities.Tax.BranchTaxConfiguration |
+| DTOs.Tax.ProductTaxInput | Entities.Tax.ProductTaxConfiguration |
+| PutDTOs.Tax.SetBranchTaxRequest | DTOs.Tax.BranchTaxInput |
+| PutDTOs.Tax.SetProductTaxRequest | DTOs.Tax.ProductTaxInput |
 
 ## Validation
 
-- global::FreshCart.Common.Requests.Get.Validation.SearchLookupRequest → global::FreshCart.Common.Dto.Validation.LookupInputDto
-- global::FreshCart.Common.Requests.Get.Validation.SearchCandidatesLookupRequest → global::FreshCart.Common.Dto.Validation.LookupInputDto
+| Source | Destination |
+| --- | --- |
+| GetDTOs.Validation.SearchRequest | DTOs.Validation.LookupInput |
+| GetDTOs.Validation.SearchCandidatesRequest | DTOs.Validation.LookupInput |

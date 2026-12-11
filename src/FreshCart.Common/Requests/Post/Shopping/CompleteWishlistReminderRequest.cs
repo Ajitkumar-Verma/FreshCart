@@ -7,6 +7,6 @@ public sealed class CompleteWishlistReminderRequest
 {
     public DateOnly? ReminderOn { get; set; }
 
-    [Range(1, 365, ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Range)]
+    [Range(ValidationLimits.ShoppingWishlistReminderRepeatDaysMinimum, ValidationLimits.ShoppingWishlistReminderRepeatDaysMaximum, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Range)]
     public int? RepeatDays { get; set; }
 }

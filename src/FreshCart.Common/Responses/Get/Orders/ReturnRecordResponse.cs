@@ -1,4 +1,4 @@
-using Responses = FreshCart.Common.Responses;
+using ResponseDTOs = FreshCart.Common.Responses;
 namespace FreshCart.Common.Responses.Get.Orders;
 
 /// <summary>Dedicated response contract for ReturnRecord.</summary>
@@ -6,7 +6,7 @@ public sealed class ReturnRecordResponse
 {
     public string CurrencyCode { get; set; } = string.Empty;
 
-    public IReadOnlyList<Responses.Get.Orders.ReturnEventResponse> History { get; set; } = Array.Empty<Responses.Get.Orders.ReturnEventResponse>();
+    public IReadOnlyList<ResponseDTOs.Get.Orders.ReturnEventResponse> History { get; set; } = Array.Empty<ResponseDTOs.Get.Orders.ReturnEventResponse>();
 
     public Guid Id { get; set; }
 

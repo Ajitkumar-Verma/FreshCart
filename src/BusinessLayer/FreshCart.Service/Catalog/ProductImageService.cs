@@ -1,3 +1,4 @@
+using AutoMapper;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Exceptions;
@@ -7,7 +8,7 @@ using FreshCart.IRepository.Marketplace;
 using FreshCart.IService.Catalog;
 
 namespace FreshCart.Service.Catalog;
-public sealed class ProductImageService(IProductImageRepository images, IProductRepository products, IShopRepository shops, IUnitOfWork unitOfWork) : IProductImageService
+public sealed class ProductImageService(IProductImageRepository images, IProductRepository products, IShopRepository shops, IUnitOfWork unitOfWork, IMapper mapper) : IProductImageService
 {
     public async Task<IReadOnlyList<Entities.Catalog.ProductImage>> GetByProductAsync(Guid productId, CancellationToken cancellationToken = default)
     {
@@ -21,7 +22,7 @@ public sealed class ProductImageService(IProductImageRepository images, IProduct
     {
         await EnsureProductAccessAsync(productId, actorUserId, cancellationToken);
         Validate(request);
-        var image = Map(request, unitOfWork.CreatePrimaryKey(), productId);
+        var image = BuildProductImage(request, unitOfWork.CreatePrimaryKey(), productId);
 
         return await images.CreateAsync(image, actorUserId, cancellationToken);
     }
@@ -31,7 +32,7 @@ public sealed class ProductImageService(IProductImageRepository images, IProduct
         await EnsureProductAccessAsync(productId, actorUserId, cancellationToken);
         Validate(request);
 
-        return await images.UpdateAsync(Map(request, imageId, productId), actorUserId, cancellationToken) ?? throw new NotFoundAppException();
+        return await images.UpdateAsync(BuildProductImage(request, imageId, productId), actorUserId, cancellationToken) ?? throw new NotFoundAppException();
     }
 
     public async Task DeleteAsync(Guid productId, Guid imageId, Guid actorUserId, CancellationToken cancellationToken = default)
@@ -54,15 +55,12 @@ public sealed class ProductImageService(IProductImageRepository images, IProduct
             throw new ValidationAppException();
     }
 
-    private static Entities.Catalog.ProductImage Map(DTOs.Catalog.ProductImageInput request, Guid id, Guid productId)
+    private Entities.Catalog.ProductImage BuildProductImage(DTOs.Catalog.ProductImageInput request, Guid id, Guid productId)
     {
-        return new()
-        {
-            Id = id,
-            ProductId = productId,
-            ImageUrl = request.ImageUrl.Trim(),
-            AltText = request.AltText?.Trim(),
-            SortOrder = request.SortOrder
-        };
+        var entity = mapper.Map<DTOs.Catalog.ProductImageInput, Entities.Catalog.ProductImage>(request);
+        entity.Id = id;
+        entity.ProductId = productId;
+
+        return entity;
     }
 }

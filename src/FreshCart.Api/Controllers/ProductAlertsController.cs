@@ -1,7 +1,9 @@
+using AutoMapper;
+using DeleteDTOs = FreshCart.Common.Requests.Delete;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
-using Responses = FreshCart.Common.Responses;
-using RequestModels = FreshCart.Common.Requests;
+using ResponseDTOs = FreshCart.Common.Responses;
+using PutDTOs = FreshCart.Common.Requests.Put;
 using System.Security.Claims;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
@@ -24,20 +26,24 @@ namespace FreshCart.Api.Controllers;
 [ProducesResponseType(typeof(ApiResponse<object>), 404)]
 [ProducesResponseType(typeof(ApiResponse<object>), 409)]
 [ProducesResponseType(typeof(ApiResponse<object>), 500)]
-public sealed class ProductAlertsController(IProductAlertService alerts, IErrorLocalizer localizer, ILogger<ProductAlertsController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
+public sealed class ProductAlertsController(IProductAlertService alerts, IErrorLocalizer localizer, ILogger<ProductAlertsController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists the customer's subscriptions and current public product state.</summary>
     /// <param name="cancellationToken">Request cancellation.</param>
     /// <returns>The operation result.</returns>
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Shopping.ProductAlertResponse>>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ResponseDTOs.Get.Shopping.ProductAlertResponse>>), 200)]
     public async Task<IActionResult> Get(CancellationToken cancellationToken)
     {
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Shopping.ProductAlert>, IReadOnlyList<Responses.Get.Shopping.ProductAlertResponse>>(mapper.Map<IReadOnlyList<Entities.Shopping.ProductAlert>, IReadOnlyList<DTOs.Shopping.ProductAlert>>(await alerts.GetMineAsync(Actor(), cancellationToken))));
+            var serviceResult = await alerts.GetMineAsync(Actor(), cancellationToken);
+            var details = mapper.Map<IReadOnlyList<Entities.Shopping.ProductAlert>, IReadOnlyList<DTOs.Shopping.ProductAlert>>(serviceResult);
+            var response = mapper.Map<IReadOnlyList<DTOs.Shopping.ProductAlert>, IReadOnlyList<ResponseDTOs.Get.Shopping.ProductAlertResponse>>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -60,11 +66,11 @@ public sealed class ProductAlertsController(IProductAlertService alerts, IErrorL
     /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.ProductAlertVariant)]
     [ProducesResponseType(typeof(ApiResponse<bool>), 200)]
-    public async Task<IActionResult> Set([FromRoute] Guid variantId, [FromBody] RequestModels.Put.Shopping.SetProductAlertRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Set([FromRoute] Guid variantId, [FromBody] PutDTOs.Shopping.SetProductAlertRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Put.Shopping.SetProductAlertRequest, DTOs.Shopping.ProductAlertInput>(request);
+            var requestDto = mapper.Map<PutDTOs.Shopping.SetProductAlertRequest, DTOs.Shopping.ProductAlertInput>(request);
 
             await alerts.SetAsync(Actor(), variantId, requestDto, cancellationToken);
 
@@ -85,16 +91,18 @@ public sealed class ProductAlertsController(IProductAlertService alerts, IErrorL
     }
 
     /// <summary>Removes one owned subscription even if its product is no longer listed.</summary>
-    /// <param name="variantId">Subscribed pack.</param>
+    /// <param name="request">Identifiers bound from the existing route.</param>
     /// <param name="cancellationToken">Request cancellation.</param>
     /// <returns>The operation result.</returns>
     [HttpDelete(ApiRoutes.ProductAlertVariant)]
     [ProducesResponseType(typeof(ApiResponse<bool>), 200)]
-    public async Task<IActionResult> Delete([FromRoute] Guid variantId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete([FromRoute] DeleteDTOs.Shopping.DeleteProductAlertRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            await alerts.DeleteAsync(Actor(), variantId, cancellationToken);
+            var routeInput = mapper.Map<DeleteDTOs.Shopping.DeleteProductAlertRequest, DTOs.Shopping.DeleteProductAlertInput>(request);
+
+            await alerts.DeleteAsync(Actor(), routeInput.VariantId, cancellationToken);
 
             return CreateSuccessResponse(true);
         }

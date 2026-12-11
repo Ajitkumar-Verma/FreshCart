@@ -1,7 +1,8 @@
+using AutoMapper;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
-using Responses = FreshCart.Common.Responses;
-using RequestModels = FreshCart.Common.Requests;
+using ResponseDTOs = FreshCart.Common.Responses;
+using PutDTOs = FreshCart.Common.Requests.Put;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -20,7 +21,7 @@ namespace FreshCart.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route(ApiRoutes.BranchTax)]
-public sealed class BranchTaxController(ITaxService taxes, IErrorLocalizer localizer, ILogger<BranchTaxController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
+public sealed class BranchTaxController(ITaxService taxes, IErrorLocalizer localizer, ILogger<BranchTaxController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Reads branch GST settings for an authorized shop owner, manager or administrator.</summary>
     /// <param name="shopId">Selected shop.</param>
@@ -34,7 +35,7 @@ public sealed class BranchTaxController(ITaxService taxes, IErrorLocalizer local
     /// <response code="500">Tax settings could not be processed.</response>
     /// <returns>The operation result.</returns>
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Tax.BranchTaxSettingsResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Tax.BranchTaxSettingsResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 403)]
@@ -46,7 +47,11 @@ public sealed class BranchTaxController(ITaxService taxes, IErrorLocalizer local
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(mapper.Map<DTOs.Tax.BranchTaxSettings, Responses.Get.Tax.BranchTaxSettingsResponse>(mapper.Map<Entities.Tax.BranchTaxSettings, DTOs.Tax.BranchTaxSettings>(await taxes.GetBranchAsync(shopId, branchId, GetActorId(), cancellationToken))));
+            var serviceResult = await taxes.GetBranchAsync(shopId, branchId, GetActorId(), cancellationToken);
+            var details = mapper.Map<Entities.Tax.BranchTaxSettings, DTOs.Tax.BranchTaxSettings>(serviceResult);
+            var response = mapper.Map<DTOs.Tax.BranchTaxSettings, ResponseDTOs.Get.Tax.BranchTaxSettingsResponse>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -75,22 +80,26 @@ public sealed class BranchTaxController(ITaxService taxes, IErrorLocalizer local
     /// <response code="500">Tax settings could not be processed.</response>
     /// <returns>The operation result.</returns>
     [HttpPut]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Tax.BranchTaxSettingsResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Tax.BranchTaxSettingsResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 403)]
     [ProducesResponseType(typeof(ApiResponse<object>), 404)]
     [ProducesResponseType(typeof(ApiResponse<object>), 500)]
-    public async Task<IActionResult> Set([FromRoute] Guid shopId, [FromRoute] Guid branchId, [FromBody] RequestModels.Put.Tax.SetBranchTaxRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Set([FromRoute] Guid shopId, [FromRoute] Guid branchId, [FromBody] PutDTOs.Tax.SetBranchTaxRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Put.Tax.SetBranchTaxRequest, DTOs.Tax.BranchTaxInput>(request);
-            var requestValue = mapper.Map<DTOs.Tax.BranchTaxInput, Entities.Tax.BranchTaxRequest>(requestDto);
+            var requestDto = mapper.Map<PutDTOs.Tax.SetBranchTaxRequest, DTOs.Tax.BranchTaxInput>(request);
+            var requestValue = mapper.Map<DTOs.Tax.BranchTaxInput, Entities.Tax.BranchTaxConfiguration>(requestDto);
 
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(mapper.Map<DTOs.Tax.BranchTaxSettings, Responses.Get.Tax.BranchTaxSettingsResponse>(mapper.Map<Entities.Tax.BranchTaxSettings, DTOs.Tax.BranchTaxSettings>(await taxes.SetBranchAsync(shopId, branchId, requestValue, GetActorId(), cancellationToken))));
+            var serviceResult = await taxes.SetBranchAsync(shopId, branchId, requestValue, GetActorId(), cancellationToken);
+            var details = mapper.Map<Entities.Tax.BranchTaxSettings, DTOs.Tax.BranchTaxSettings>(serviceResult);
+            var response = mapper.Map<DTOs.Tax.BranchTaxSettings, ResponseDTOs.Get.Tax.BranchTaxSettingsResponse>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {

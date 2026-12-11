@@ -27,7 +27,7 @@ public interface ITaxRepository
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task CreateProductAsync(Guid productId, Entities.Tax.ProductTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task CreateProductAsync(Guid productId, Entities.Tax.ProductTaxConfiguration request, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Updates one product tax configuration.</summary>
     /// <param name="productId">Product Id.</param>
@@ -35,7 +35,7 @@ public interface ITaxRepository
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task UpdateProductAsync(Guid productId, Entities.Tax.ProductTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task UpdateProductAsync(Guid productId, Entities.Tax.ProductTaxConfiguration request, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Creates one branch tax configuration.</summary>
     /// <param name="branchId">Branch Id.</param>
@@ -43,7 +43,7 @@ public interface ITaxRepository
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task CreateBranchAsync(Guid branchId, Entities.Tax.BranchTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task CreateBranchAsync(Guid branchId, Entities.Tax.BranchTaxConfiguration request, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Updates one branch tax configuration.</summary>
     /// <param name="branchId">Branch Id.</param>
@@ -51,5 +51,5 @@ public interface ITaxRepository
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task UpdateBranchAsync(Guid branchId, Entities.Tax.BranchTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task UpdateBranchAsync(Guid branchId, Entities.Tax.BranchTaxConfiguration request, Guid actorUserId, CancellationToken cancellationToken = default);
 }

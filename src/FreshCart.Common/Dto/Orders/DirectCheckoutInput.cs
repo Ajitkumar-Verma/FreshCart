@@ -4,6 +4,6 @@ using System.ComponentModel.DataAnnotations;
 namespace FreshCart.Common.Dto.Orders;
 public sealed class DirectCheckoutInput : DTOs.Orders.CheckoutInput
 {
-    [Required(ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Required)]
+    [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Required)]
     public DTOs.Orders.DirectPurchaseInput Item { get; set; } = new();
 }

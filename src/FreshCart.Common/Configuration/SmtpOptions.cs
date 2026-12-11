@@ -4,7 +4,7 @@ public sealed class SmtpOptions
     public const string SectionName = "Smtp";
     public string Host { get; set; } = string.Empty;
 
-    public int Port { get; set; } = 587;
+    public int Port { get; set; } = ConfigurationDefaults.SmtpStartTlsPort;
 
     public bool EnableSsl { get; set; } = true;
 
@@ -14,5 +14,5 @@ public sealed class SmtpOptions
 
     public string FromAddress { get; set; } = string.Empty;
 
-    public string FromName { get; set; } = "FreshCart";
+    public string FromName { get; set; } = ConfigurationDefaults.SenderName;
 }

@@ -17,7 +17,7 @@ public sealed class ShipmentTrackingRepository(IUnitOfWork unitOfWork) : IShipme
         }, cancellationToken);
     }
 
-    public async Task<Entities.Orders.ShipmentTracking> CreateAsync(Guid id, Guid shopOrderId, Entities.Orders.ShipmentTrackingRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.ShipmentTracking> CreateAsync(Guid id, Guid shopOrderId, Entities.Orders.ShipmentTrackingDetails request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
@@ -27,7 +27,7 @@ public sealed class ShipmentTrackingRepository(IUnitOfWork unitOfWork) : IShipme
         }, cancellationToken);
     }
 
-    public async Task<Entities.Orders.ShipmentTracking> UpdateAsync(Guid shopOrderId, Entities.Orders.ShipmentTrackingRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.ShipmentTracking> UpdateAsync(Guid shopOrderId, Entities.Orders.ShipmentTrackingDetails request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         return await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {

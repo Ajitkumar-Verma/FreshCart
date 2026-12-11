@@ -1,3 +1,4 @@
+using AutoMapper;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Exceptions;
@@ -7,7 +8,7 @@ using FreshCart.IRepository.Marketplace;
 using FreshCart.IService.Marketplace;
 
 namespace FreshCart.Service.Marketplace;
-public sealed class ShopBranchService(IShopBranchRepository branches, IShopRepository shops, IUnitOfWork unitOfWork) : IShopBranchService
+public sealed class ShopBranchService(IShopBranchRepository branches, IShopRepository shops, IUnitOfWork unitOfWork, IMapper mapper) : IShopBranchService
 {
     public async Task<IReadOnlyList<Entities.Marketplace.ShopBranch>> GetPublicAsync(Guid shopId, CancellationToken cancellationToken = default)
     {
@@ -24,7 +25,7 @@ public sealed class ShopBranchService(IShopBranchRepository branches, IShopRepos
     public async Task<Entities.Marketplace.ShopBranch> CreateAsync(Guid shopId, DTOs.Marketplace.ShopBranchInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureCanManageAsync(shopId, actorUserId, cancellationToken);
-        var branch = Map(request, unitOfWork.CreatePrimaryKey(), shopId);
+        var branch = BuildShopBranch(request, unitOfWork.CreatePrimaryKey(), shopId);
 
         return await branches.CreateAsync(branch, actorUserId, cancellationToken);
     }
@@ -34,7 +35,7 @@ public sealed class ShopBranchService(IShopBranchRepository branches, IShopRepos
         await EnsureCanManageAsync(shopId, actorUserId, cancellationToken);
         _ = await branches.GetByIdAsync(shopId, branchId, cancellationToken) ?? throw new NotFoundAppException();
 
-        return await branches.UpdateAsync(Map(request, branchId, shopId), actorUserId, cancellationToken) ?? throw new NotFoundAppException();
+        return await branches.UpdateAsync(BuildShopBranch(request, branchId, shopId), actorUserId, cancellationToken) ?? throw new NotFoundAppException();
     }
 
     public async Task DeleteAsync(Guid shopId, Guid branchId, Guid actorUserId, CancellationToken cancellationToken = default)
@@ -52,19 +53,12 @@ public sealed class ShopBranchService(IShopBranchRepository branches, IShopRepos
             throw new ForbiddenAppException();
     }
 
-    private static Entities.Marketplace.ShopBranch Map(DTOs.Marketplace.ShopBranchInput request, Guid id, Guid shopId)
+    private Entities.Marketplace.ShopBranch BuildShopBranch(DTOs.Marketplace.ShopBranchInput request, Guid id, Guid shopId)
     {
-        return new()
-        {
-            Id = id,
-            ShopId = shopId,
-            Name = request.Name.Trim(),
-            AddressLine = request.AddressLine.Trim(),
-            City = request.City.Trim(),
-            PostalCode = request.PostalCode.Trim(),
-            Latitude = request.Latitude,
-            Longitude = request.Longitude,
-            IsActive = request.IsActive
-        };
+        var entity = mapper.Map<DTOs.Marketplace.ShopBranchInput, Entities.Marketplace.ShopBranch>(request);
+        entity.Id = id;
+        entity.ShopId = shopId;
+
+        return entity;
     }
 }

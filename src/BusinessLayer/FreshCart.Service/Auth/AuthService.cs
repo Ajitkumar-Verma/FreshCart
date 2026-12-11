@@ -1,4 +1,3 @@
-using Responses = FreshCart.Common.Responses;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Auth;
@@ -18,14 +17,14 @@ using System.Text;
 namespace FreshCart.Service.Auth;
 public sealed class AuthService(IUserRepository users, IPasswordHasher<Entities.Auth.UserAccount> passwordHasher, IJwtTokenService tokenService, IRefreshTokenRepository refreshTokens, IOptions<BootstrapOptions> bootstrapOptions, IOptions<JwtOptions> jwtOptions, IAccountEmailService accountEmails, FreshCart.Common.Persistence.IUnitOfWork unitOfWork) : IAuthService
 {
-    public async Task<Responses.Get.Auth.AuthResponse> RegisterAsync(DTOs.Auth.RegisterInput request, CancellationToken cancellationToken = default)
+    public async Task<DTOs.Auth.Authentication> RegisterAsync(DTOs.Auth.RegisterInput request, CancellationToken cancellationToken = default)
     {
         var user = MakeUser(request.Email, request.DisplayName, request.PhoneNumber, request.Password);
 
         return await CreateAccountAsync(user, AppRoles.Customer, false, cancellationToken);
     }
 
-    public async Task<Responses.Get.Auth.AuthResponse> LoginAsync(DTOs.Auth.LoginInput request, CancellationToken cancellationToken = default)
+    public async Task<DTOs.Auth.Authentication> LoginAsync(DTOs.Auth.LoginInput request, CancellationToken cancellationToken = default)
     {
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
@@ -46,7 +45,7 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher<Entities.
         }
     }
 
-    public async Task<Responses.Get.Auth.AuthResponse> RefreshAsync(DTOs.Auth.RefreshTokenInput request, CancellationToken cancellationToken = default)
+    public async Task<DTOs.Auth.Authentication> RefreshAsync(DTOs.Auth.RefreshTokenInput request, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(request.RefreshToken))
             throw new ValidationAppException();
@@ -73,14 +72,14 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher<Entities.
         }
     }
 
-    public async Task<Responses.Get.Auth.AuthResponse> CreatePlatformAdminAsync(DTOs.Auth.CreateSuperUserInput request, CancellationToken cancellationToken = default)
+    public async Task<DTOs.Auth.Authentication> CreatePlatformAdminAsync(DTOs.Auth.CreateSuperUserInput request, CancellationToken cancellationToken = default)
     {
         var user = MakeUser(request.Email, request.DisplayName, null, request.Password);
 
         return await CreateAccountAsync(user, AppRoles.PlatformAdmin, false, cancellationToken);
     }
 
-    public async Task<Responses.Get.Auth.AuthResponse> BootstrapPlatformAdminAsync(DTOs.Auth.CreateSuperUserInput request, string? suppliedKey, CancellationToken cancellationToken = default)
+    public async Task<DTOs.Auth.Authentication> BootstrapPlatformAdminAsync(DTOs.Auth.CreateSuperUserInput request, string? suppliedKey, CancellationToken cancellationToken = default)
     {
         var expectedKey = bootstrapOptions.Value.SuperUserKey;
         if (string.IsNullOrWhiteSpace(expectedKey) || string.IsNullOrWhiteSpace(suppliedKey) || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(expectedKey), Encoding.UTF8.GetBytes(suppliedKey)))
@@ -90,9 +89,9 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher<Entities.
         return await CreateAccountAsync(user, AppRoles.PlatformAdmin, true, cancellationToken);
     }
 
-    private async Task<Responses.Get.Auth.AuthResponse> CreateAccountAsync(Entities.Auth.UserAccount user, string roleName, bool requireFirstRoleAssignment, CancellationToken cancellationToken)
+    private async Task<DTOs.Auth.Authentication> CreateAccountAsync(Entities.Auth.UserAccount user, string roleName, bool requireFirstRoleAssignment, CancellationToken cancellationToken)
     {
-        Responses.Get.Auth.AuthResponse response;
+        DTOs.Auth.Authentication response;
         await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
@@ -156,7 +155,7 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher<Entities.
         return email.Trim().ToUpperInvariant();
     }
 
-    private async Task<Responses.Get.Auth.AuthResponse> IssueTokenPairAsync(Entities.Auth.UserAccount user, IReadOnlyList<string> roles, CancellationToken cancellationToken, Guid? tokenFamilyId = null)
+    private async Task<DTOs.Auth.Authentication> IssueTokenPairAsync(Entities.Auth.UserAccount user, IReadOnlyList<string> roles, CancellationToken cancellationToken, Guid? tokenFamilyId = null)
     {
         var familyId = tokenFamilyId ?? unitOfWork.CreatePrimaryKey();
         var response = tokenService.CreateToken(user, roles, familyId);

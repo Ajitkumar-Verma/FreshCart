@@ -1,6 +1,9 @@
+using AutoMapper;
+using DeleteDTOs = FreshCart.Common.Requests.Delete;
+using PutDTOs = FreshCart.Common.Requests.Put;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
-using Responses = FreshCart.Common.Responses;
+using ResponseDTOs = FreshCart.Common.Responses;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -20,7 +23,7 @@ namespace FreshCart.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route(ApiRoutes.Notifications)]
-public sealed class NotificationsController(INotificationService notifications, IErrorLocalizer localizer, ILogger<NotificationsController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
+public sealed class NotificationsController(INotificationService notifications, IErrorLocalizer localizer, ILogger<NotificationsController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists notifications owned by the current user.</summary>
     /// <param name="cancellationToken">Request cancellation token.</param>
@@ -29,14 +32,18 @@ public sealed class NotificationsController(INotificationService notifications, 
     /// <response code="500">Notifications could not be retrieved.</response>
     /// <returns>The operation result.</returns>
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Notifications.UserNotificationResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ResponseDTOs.Get.Notifications.UserNotificationResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetMine(CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Notifications.UserNotification>, IReadOnlyList<Responses.Get.Notifications.UserNotificationResponse>>(mapper.Map<IReadOnlyList<Entities.Notifications.UserNotification>, IReadOnlyList<DTOs.Notifications.UserNotification>>(await notifications.GetMineAsync(GetActorId(), cancellationToken))));
+            var serviceResult = await notifications.GetMineAsync(GetActorId(), cancellationToken);
+            var details = mapper.Map<IReadOnlyList<Entities.Notifications.UserNotification>, IReadOnlyList<DTOs.Notifications.UserNotification>>(serviceResult);
+            var response = mapper.Map<IReadOnlyList<DTOs.Notifications.UserNotification>, IReadOnlyList<ResponseDTOs.Get.Notifications.UserNotificationResponse>>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -53,7 +60,7 @@ public sealed class NotificationsController(INotificationService notifications, 
     }
 
     /// <summary>Marks an owned notification as read.</summary>
-    /// <param name="notificationId">Notification GUID.</param>
+    /// <param name="request">Identifiers bound from the existing route.</param>
     /// <param name="cancellationToken">Request cancellation token.</param>
     /// <response code="200">Notification marked as read.</response>
     /// <response code="401">Authentication is required.</response>
@@ -61,15 +68,21 @@ public sealed class NotificationsController(INotificationService notifications, 
     /// <response code="500">Notification could not be updated.</response>
     /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.NotificationRead)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Notifications.UserNotificationResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Notifications.UserNotificationResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> MarkRead([FromRoute] Guid notificationId, CancellationToken cancellationToken)
+    public async Task<IActionResult> MarkRead([FromRoute] PutDTOs.Notifications.NotificationMarkReadRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(mapper.Map<DTOs.Notifications.UserNotification, Responses.Get.Notifications.UserNotificationResponse>(mapper.Map<Entities.Notifications.UserNotification, DTOs.Notifications.UserNotification>(await notifications.MarkReadAsync(notificationId, GetActorId(), cancellationToken))));
+            var routeInput = mapper.Map<PutDTOs.Notifications.NotificationMarkReadRequest, DTOs.Notifications.NotificationMarkReadInput>(request);
+
+            var serviceResult = await notifications.MarkReadAsync(routeInput.NotificationId, GetActorId(), cancellationToken);
+            var details = mapper.Map<Entities.Notifications.UserNotification, DTOs.Notifications.UserNotification>(serviceResult);
+            var response = mapper.Map<DTOs.Notifications.UserNotification, ResponseDTOs.Get.Notifications.UserNotificationResponse>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -86,7 +99,7 @@ public sealed class NotificationsController(INotificationService notifications, 
     }
 
     /// <summary>Soft-deletes an owned notification.</summary>
-    /// <param name="notificationId">Notification GUID.</param>
+    /// <param name="request">Identifiers bound from the existing route.</param>
     /// <param name="cancellationToken">Request cancellation token.</param>
     /// <response code="200">Notification deleted.</response>
     /// <response code="401">Authentication is required.</response>
@@ -98,11 +111,13 @@ public sealed class NotificationsController(INotificationService notifications, 
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Delete([FromRoute] Guid notificationId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete([FromRoute] DeleteDTOs.Notifications.DeleteNotificationRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            await notifications.DeleteAsync(notificationId, GetActorId(), cancellationToken);
+            var routeInput = mapper.Map<DeleteDTOs.Notifications.DeleteNotificationRequest, DTOs.Notifications.DeleteNotificationInput>(request);
+
+            await notifications.DeleteAsync(routeInput.NotificationId, GetActorId(), cancellationToken);
 
             return CreateSuccessResponse(true);
         }

@@ -1,4 +1,4 @@
-using Entities = FreshCart.Common.Entities;
+using DTOs = FreshCart.Common.Dto;
 namespace FreshCart.Common.Dto.Tax;
 public class TaxShipmentInput
 {
@@ -8,5 +8,5 @@ public class TaxShipmentInput
 
     public decimal DeliveryFee { get; set; }
 
-    public IReadOnlyList<Entities.Shopping.CartItem> Items { get; set; } = Array.Empty<Entities.Shopping.CartItem>();
+    public IReadOnlyList<DTOs.Shopping.CartItem> Items { get; set; } = Array.Empty<DTOs.Shopping.CartItem>();
 }

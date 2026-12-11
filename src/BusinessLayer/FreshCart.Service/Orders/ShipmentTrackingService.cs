@@ -22,7 +22,7 @@ public sealed class ShipmentTrackingService(IShipmentTrackingRepository tracking
         };
     }
 
-    public async Task<Entities.Orders.ShipmentTracking> SetAsync(Guid shopId, Guid shopOrderId, Entities.Orders.ShipmentTrackingRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Orders.ShipmentTracking> SetAsync(Guid shopId, Guid shopOrderId, Entities.Orders.ShipmentTrackingDetails request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         var shipment = await EnsureAccessAsync(shopId, shopOrderId, actorUserId, cancellationToken);
         request.CarrierName = Clean(request.CarrierName);
@@ -41,7 +41,7 @@ public sealed class ShipmentTrackingService(IShipmentTrackingRepository tracking
             if (shipment.Status == OrderStatuses.Cancelled || request.DeliveryConfirmation is not null && shipment.Status != OrderStatuses.Delivered)
                 throw new ConflictAppException(AppErrorCodes.ShipmentTrackingInvalid);
             var existing = await tracking.GetAsync(shopOrderId, cancellationToken);
-            if (existing is not null && JsonSerializer.Serialize<Entities.Orders.ShipmentTrackingRequest>(existing) == JsonSerializer.Serialize(request))
+            if (existing is not null && JsonSerializer.Serialize<Entities.Orders.ShipmentTrackingDetails>(existing) == JsonSerializer.Serialize(request))
             {
                 await unitOfWork.CommitAsync(cancellationToken);
 

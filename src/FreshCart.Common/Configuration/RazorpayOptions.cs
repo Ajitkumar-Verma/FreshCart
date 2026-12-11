@@ -8,5 +8,5 @@ public sealed class RazorpayOptions
 
     public string WebhookSecret { get; set; } = string.Empty;
 
-    public string ApiBaseUrl { get; set; } = "https://api.razorpay.com/v1/";
+    public string ApiBaseUrl { get; set; } = ConfigurationDefaults.RazorpayApiBaseUrl;
 }

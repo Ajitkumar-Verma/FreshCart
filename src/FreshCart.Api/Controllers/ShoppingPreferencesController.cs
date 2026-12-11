@@ -1,7 +1,8 @@
+using AutoMapper;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
-using Responses = FreshCart.Common.Responses;
-using RequestModels = FreshCart.Common.Requests;
+using ResponseDTOs = FreshCart.Common.Responses;
+using PutDTOs = FreshCart.Common.Requests.Put;
 using System.Security.Claims;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
@@ -22,20 +23,24 @@ namespace FreshCart.Api.Controllers;
 [ProducesResponseType(typeof(ApiResponse<object>), 400)]
 [ProducesResponseType(typeof(ApiResponse<object>), 401)]
 [ProducesResponseType(typeof(ApiResponse<object>), 500)]
-public sealed class ShoppingPreferencesController(IShoppingSuggestionService suggestions, IErrorLocalizer localizer, ILogger<ShoppingPreferencesController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
+public sealed class ShoppingPreferencesController(IShoppingSuggestionService suggestions, IErrorLocalizer localizer, ILogger<ShoppingPreferencesController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Reads the customer's explicit recommendation preference, defaulting to disabled.</summary>
     /// <param name="cancellationToken">Request cancellation.</param>
     /// <returns>The operation result.</returns>
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Shopping.ShoppingPreferenceResponse>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Shopping.ShoppingPreferenceResponse>), 200)]
     public async Task<IActionResult> Get(CancellationToken cancellationToken)
     {
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(mapper.Map<DTOs.Shopping.ShoppingPreference, Responses.Get.Shopping.ShoppingPreferenceResponse>(mapper.Map<Entities.Shopping.ShoppingPreference, DTOs.Shopping.ShoppingPreference>(await suggestions.GetAsync(Actor(), cancellationToken))));
+            var serviceResult = await suggestions.GetAsync(Actor(), cancellationToken);
+            var details = mapper.Map<Entities.Shopping.ShoppingPreference, DTOs.Shopping.ShoppingPreference>(serviceResult);
+            var response = mapper.Map<DTOs.Shopping.ShoppingPreference, ResponseDTOs.Get.Shopping.ShoppingPreferenceResponse>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -57,11 +62,11 @@ public sealed class ShoppingPreferencesController(IShoppingSuggestionService sug
     /// <returns>The operation result.</returns>
     [HttpPut]
     [ProducesResponseType(typeof(ApiResponse<bool>), 200)]
-    public async Task<IActionResult> Set([FromBody] RequestModels.Put.Shopping.SetShoppingPreferenceRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Set([FromBody] PutDTOs.Shopping.SetShoppingPreferenceRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Put.Shopping.SetShoppingPreferenceRequest, DTOs.Shopping.ShoppingPreferenceInput>(request);
+            var requestDto = mapper.Map<PutDTOs.Shopping.SetShoppingPreferenceRequest, DTOs.Shopping.ShoppingPreferenceInput>(request);
             var requestValue = mapper.Map<DTOs.Shopping.ShoppingPreferenceInput, Entities.Shopping.ShoppingPreference>(requestDto);
 
             await suggestions.SetAsync(Actor(), requestValue, cancellationToken);
@@ -113,14 +118,18 @@ public sealed class ShoppingPreferencesController(IShoppingSuggestionService sug
     /// <param name="cancellationToken">Request cancellation.</param>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.ShoppingSuggestions)]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Catalog.ProductResponse>>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ResponseDTOs.Get.Catalog.ProductResponse>>), 200)]
     public async Task<IActionResult> Suggested(CancellationToken cancellationToken)
     {
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Catalog.Product>, IReadOnlyList<Responses.Get.Catalog.ProductResponse>>(mapper.Map<IReadOnlyList<Entities.Catalog.Product>, IReadOnlyList<DTOs.Catalog.Product>>(await suggestions.SuggestAsync(Actor(), cancellationToken))));
+            var serviceResult = await suggestions.SuggestAsync(Actor(), cancellationToken);
+            var details = mapper.Map<IReadOnlyList<Entities.Catalog.Product>, IReadOnlyList<DTOs.Catalog.Product>>(serviceResult);
+            var response = mapper.Map<IReadOnlyList<DTOs.Catalog.Product>, IReadOnlyList<ResponseDTOs.Get.Catalog.ProductResponse>>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {

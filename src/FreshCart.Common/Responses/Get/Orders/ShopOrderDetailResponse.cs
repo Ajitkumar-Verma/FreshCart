@@ -1,4 +1,4 @@
-using Responses = FreshCart.Common.Responses;
+using ResponseDTOs = FreshCart.Common.Responses;
 namespace FreshCart.Common.Responses.Get.Orders;
 
 /// <summary>Dedicated response contract for ShopOrderDetail.</summary>
@@ -26,7 +26,7 @@ public sealed class ShopOrderDetailResponse
 
     public DateOnly? DeliveryDate { get; set; }
 
-    public Responses.Get.Orders.ShipmentTrackingResponse? Tracking { get; set; }
+    public ResponseDTOs.Get.Orders.ShipmentTrackingResponse? Tracking { get; set; }
 
-    public IReadOnlyList<Responses.Get.Orders.OrderItemSummaryResponse> Items { get; set; } = Array.Empty<Responses.Get.Orders.OrderItemSummaryResponse>();
+    public IReadOnlyList<ResponseDTOs.Get.Orders.OrderItemSummaryResponse> Items { get; set; } = Array.Empty<ResponseDTOs.Get.Orders.OrderItemSummaryResponse>();
 }

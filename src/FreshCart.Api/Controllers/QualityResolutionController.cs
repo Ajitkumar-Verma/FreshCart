@@ -1,7 +1,8 @@
+using AutoMapper;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
-using Responses = FreshCart.Common.Responses;
-using RequestModels = FreshCart.Common.Requests;
+using ResponseDTOs = FreshCart.Common.Responses;
+using PutDTOs = FreshCart.Common.Requests.Put;
 using System.Security.Claims;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
@@ -19,7 +20,7 @@ namespace FreshCart.Api.Controllers;
 /// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController, Authorize]
 [Route(ApiRoutes.QualityResolution)]
-public sealed class QualityResolutionController(ISupportService support, IErrorLocalizer localizer, ILogger<QualityResolutionController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
+public sealed class QualityResolutionController(ISupportService support, IErrorLocalizer localizer, ILogger<QualityResolutionController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Records a quality outcome and explanation while retaining private evidence.</summary>
     /// <param name="caseId">Quality support case.</param>
@@ -27,24 +28,28 @@ public sealed class QualityResolutionController(ISupportService support, IErrorL
     /// <param name="cancellationToken">Request cancellation.</param>
     /// <returns>The operation result.</returns>
     [HttpPut]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Support.SupportCaseDetailResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Support.SupportCaseDetailResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Resolve([FromRoute] Guid caseId, [FromBody] RequestModels.Put.Support.ResolveQualityResolutionRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Resolve([FromRoute] Guid caseId, [FromBody] PutDTOs.Support.ResolveQualityIssueRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Put.Support.ResolveQualityResolutionRequest, DTOs.Support.QualityResolutionInput>(request);
+            var requestDto = mapper.Map<PutDTOs.Support.ResolveQualityIssueRequest, DTOs.Support.QualityResolutionInput>(request);
 
             if (!Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var actor))
                 throw new UnauthorizedAppException();
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(mapper.Map<DTOs.Support.SupportCaseDetail, Responses.Get.Support.SupportCaseDetailResponse>(mapper.Map<Entities.Support.SupportCaseDetail, DTOs.Support.SupportCaseDetail>(await support.ResolveQualityAsync(caseId, requestDto, actor, User.IsInRole(AppRoles.PlatformAdmin), cancellationToken))));
+            var serviceResult = await support.ResolveQualityAsync(caseId, requestDto, actor, User.IsInRole(AppRoles.PlatformAdmin), cancellationToken);
+            var details = mapper.Map<Entities.Support.SupportCaseDetail, DTOs.Support.SupportCaseDetail>(serviceResult);
+            var response = mapper.Map<DTOs.Support.SupportCaseDetail, ResponseDTOs.Get.Support.SupportCaseDetailResponse>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {

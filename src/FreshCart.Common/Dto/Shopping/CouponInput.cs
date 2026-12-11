@@ -5,23 +5,23 @@ public sealed class CouponInput
 {
     public Guid? ShopId { get; set; }
 
-    [Required, MaxLength(40)]
+    [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Required), MaxLength(ValidationLimits.ShoppingCouponCodeMaximumLength, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.MaxLength)]
     public string Code { get; set; } = string.Empty;
 
-    [Range(0, 1, ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Range)]
+    [Range(ValidationLimits.ShoppingCouponDiscountTypeMinimum, ValidationLimits.ShoppingCouponDiscountTypeMaximum, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Range)]
     public byte DiscountType { get; set; }
 
-    [Range(typeof(decimal), "0.01", "999999999", ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Range)]
+    [Range(typeof(decimal), ValidationLimits.ShoppingCouponDiscountValueMinimum, ValidationLimits.ShoppingCouponDiscountValueMaximum, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Range, ParseLimitsInInvariantCulture = true)]
     public decimal DiscountValue { get; set; }
 
-    [Range(typeof(decimal), "0", "999999999", ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Range)]
+    [Range(typeof(decimal), ValidationLimits.ShoppingCouponMinimumOrderMinimum, ValidationLimits.ShoppingCouponMinimumOrderMaximum, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Range, ParseLimitsInInvariantCulture = true)]
     public decimal MinimumOrder { get; set; }
 
     public DateTime StartsAt { get; set; }
 
     public DateTime EndsAt { get; set; }
 
-    [Range(1, int.MaxValue, ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Range)]
+    [Range(ValidationLimits.ShoppingCouponUsageLimitMinimum, int.MaxValue, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Range)]
     public int? UsageLimit { get; set; }
 
     public bool IsActive { get; set; } = true;

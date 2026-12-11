@@ -1,4 +1,4 @@
-using Responses = FreshCart.Common.Responses;
+using ResponseDTOs = FreshCart.Common.Responses;
 namespace FreshCart.Common.Responses.Get.Orders;
 
 /// <summary>Dedicated response contract for CheckoutQuote.</summary>
@@ -14,7 +14,7 @@ public sealed class CheckoutQuoteResponse
 
     public int EstimatedPointsEarned { get; set; }
 
-    public Responses.Get.Tax.CheckoutTaxSummaryResponse? Tax { get; set; }
+    public ResponseDTOs.Get.Tax.CheckoutTaxSummaryResponse? Tax { get; set; }
 
     public decimal Subtotal { get; set; }
 

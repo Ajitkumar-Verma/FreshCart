@@ -37,7 +37,7 @@ public sealed class TaxRepository(IUnitOfWork unitOfWork) : ITaxRepository
         }, cancellationToken);
     }
 
-    public async Task CreateProductAsync(Guid productId, Entities.Tax.ProductTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task CreateProductAsync(Guid productId, Entities.Tax.ProductTaxConfiguration request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
@@ -47,7 +47,7 @@ public sealed class TaxRepository(IUnitOfWork unitOfWork) : ITaxRepository
         }, cancellationToken);
     }
 
-    public async Task UpdateProductAsync(Guid productId, Entities.Tax.ProductTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task UpdateProductAsync(Guid productId, Entities.Tax.ProductTaxConfiguration request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
@@ -57,7 +57,7 @@ public sealed class TaxRepository(IUnitOfWork unitOfWork) : ITaxRepository
         }, cancellationToken);
     }
 
-    public async Task CreateBranchAsync(Guid branchId, Entities.Tax.BranchTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task CreateBranchAsync(Guid branchId, Entities.Tax.BranchTaxConfiguration request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {
@@ -67,7 +67,7 @@ public sealed class TaxRepository(IUnitOfWork unitOfWork) : ITaxRepository
         }, cancellationToken);
     }
 
-    public async Task UpdateBranchAsync(Guid branchId, Entities.Tax.BranchTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task UpdateBranchAsync(Guid branchId, Entities.Tax.BranchTaxConfiguration request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await unitOfWork.WithConnectionAsync((connection, transaction) =>
         {

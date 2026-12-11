@@ -10,7 +10,7 @@ public sealed class DeliverySlotInput
     [JsonConverter(typeof(FlexibleTimeSpanJsonConverter))]
     public TimeSpan EndsAt { get; set; }
 
-    [Range(1, int.MaxValue, ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Range)]
+    [Range(ValidationLimits.MarketplaceDeliverySlotCapacityMinimum, int.MaxValue, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Range)]
     public int Capacity { get; set; }
 
     public bool IsActive { get; set; } = true;

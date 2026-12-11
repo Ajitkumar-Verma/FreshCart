@@ -11,7 +11,7 @@ public sealed class WishlistItemResponse
 
     public Guid? ProductVariantId { get; set; }
 
-    public decimal Quantity { get; set; } = 1;
+    public decimal Quantity { get; set; } = ContractDefaults.InitialItemQuantity;
 
     public string ProductName { get; set; } = string.Empty;
 

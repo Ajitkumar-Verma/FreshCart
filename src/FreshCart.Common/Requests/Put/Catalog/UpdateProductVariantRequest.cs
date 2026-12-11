@@ -5,20 +5,20 @@ namespace FreshCart.Common.Requests.Put.Catalog;
 /// <summary>Dedicated input contract for ProductVariantRequest.</summary>
 public sealed class UpdateProductVariantRequest
 {
-    [Required, MaxLength(80)]
+    [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Required), MaxLength(ValidationLimits.CatalogProductVariantSKUMaximumLength, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.MaxLength)]
     public string SKU { get; set; } = string.Empty;
 
-    [Required, MaxLength(40)]
+    [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Required), MaxLength(ValidationLimits.CatalogProductVariantUnitNameMaximumLength, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.MaxLength)]
     public string UnitName { get; set; } = string.Empty;
 
-    [Range(typeof(decimal), "0.001", "9999999", ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Range)]
+    [Range(typeof(decimal), ValidationLimits.CatalogProductVariantUnitQuantityMinimum, ValidationLimits.CatalogProductVariantUnitQuantityMaximum, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Range, ParseLimitsInInvariantCulture = true)]
     public decimal UnitQuantity { get; set; }
 
-    [Range(typeof(decimal), "0", "9999999", ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Range)]
+    [Range(typeof(decimal), ValidationLimits.CatalogProductVariantUnitPriceMinimum, ValidationLimits.CatalogProductVariantUnitPriceMaximum, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Range, ParseLimitsInInvariantCulture = true)]
     public decimal UnitPrice { get; set; }
 
-    [Required, StringLength(3, MinimumLength = 3)]
-    public string CurrencyCode { get; set; } = "INR";
+    [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Required), StringLength(ValidationLimits.CatalogProductVariantCurrencyCodeMaximumLength, MinimumLength = ValidationLimits.CatalogProductVariantCurrencyCodeMinimumLength, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.StringLength)]
+    public string CurrencyCode { get; set; } = GstPolicy.CurrencyCode;
 
     public bool IsDefault { get; set; }
 

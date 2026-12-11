@@ -17,7 +17,7 @@ public interface ITaxService
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<Entities.Tax.ProductTaxSettings> SetProductAsync(Guid productId, Entities.Tax.ProductTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Tax.ProductTaxSettings> SetProductAsync(Guid productId, Entities.Tax.ProductTaxConfiguration request, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Reads branch seller and delivery-tax settings after checking management access.</summary>
     /// <param name="shopId">Shop Id.</param>
@@ -34,7 +34,7 @@ public interface ITaxService
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<Entities.Tax.BranchTaxSettings> SetBranchAsync(Guid shopId, Guid branchId, Entities.Tax.BranchTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<Entities.Tax.BranchTaxSettings> SetBranchAsync(Guid shopId, Guid branchId, Entities.Tax.BranchTaxConfiguration request, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Extracts included GST after eligible discounts, chooses CGST/SGST or UTGST versus IGST from the delivery state, and preserves the amount charged.</summary>
     /// <param name="shipments">Shipments.</param>

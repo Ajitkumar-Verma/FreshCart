@@ -6,10 +6,10 @@ namespace FreshCart.Common.Responses.Get.Tax;
 /// <summary>Dedicated response contract for ProductTaxSettings.</summary>
 public sealed class ProductTaxSettingsResponse
 {
-    [Range(typeof(decimal), "0", "100", ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Range)]
+    [Range(typeof(decimal), ValidationLimits.TaxProductTaxSettingsGstRateMinimum, ValidationLimits.TaxProductTaxSettingsGstRateMaximum, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Range, ParseLimitsInInvariantCulture = true)]
     public decimal GstRate { get; set; }
 
-    [RegularExpression(GstPolicy.HsnPattern, ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.RegularExpression)]
+    [RegularExpression(GstPolicy.HsnPattern, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.RegularExpression)]
     public string? HsnCode { get; set; }
 
     public Guid ProductId { get; set; }

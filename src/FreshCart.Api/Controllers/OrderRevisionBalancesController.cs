@@ -1,7 +1,8 @@
+using AutoMapper;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
-using Responses = FreshCart.Common.Responses;
-using RequestModels = FreshCart.Common.Requests;
+using ResponseDTOs = FreshCart.Common.Responses;
+using PostDTOs = FreshCart.Common.Requests.Post;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -19,7 +20,7 @@ namespace FreshCart.Api.Controllers;
 /// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController, Authorize(Roles = AppRoles.PlatformAdmin)]
 [Route(ApiRoutes.OrderRevisionBalance)]
-public sealed class OrderRevisionBalancesController(IOrderService orders, IErrorLocalizer localizer, ILogger<OrderRevisionBalancesController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
+public sealed class OrderRevisionBalancesController(IOrderService orders, IErrorLocalizer localizer, ILogger<OrderRevisionBalancesController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Records the full outstanding balance after actual collection.</summary>
     /// <param name="orderId">Order to reconcile.</param>
@@ -27,23 +28,27 @@ public sealed class OrderRevisionBalancesController(IOrderService orders, IError
     /// <param name="cancellationToken">Request cancellation.</param>
     /// <returns>The operation result.</returns>
     [HttpPost]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Orders.OrderDocumentResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Orders.OrderDocumentResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Confirm([FromRoute] Guid orderId, [FromBody] RequestModels.Post.Orders.ConfirmRevisionBalanceRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Confirm([FromRoute] Guid orderId, [FromBody] PostDTOs.Orders.ConfirmRevisionBalanceRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Post.Orders.ConfirmRevisionBalanceRequest, DTOs.Orders.RevisionBalanceInput>(request);
+            var requestDto = mapper.Map<PostDTOs.Orders.ConfirmRevisionBalanceRequest, DTOs.Orders.RevisionBalanceInput>(request);
 
             if (!Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var actor))
                 throw new UnauthorizedAppException();
 
-            return CreateSuccessResponse(mapper.Map<DTOs.Orders.OrderDocument, Responses.Get.Orders.OrderDocumentResponse>(mapper.Map<Entities.Orders.OrderDocument, DTOs.Orders.OrderDocument>(await orders.ConfirmRevisionBalanceAsync(orderId, requestDto, actor, cancellationToken))));
+            var serviceResult = await orders.ConfirmRevisionBalanceAsync(orderId, requestDto, actor, cancellationToken);
+            var details = mapper.Map<Entities.Orders.OrderDocument, DTOs.Orders.OrderDocument>(serviceResult);
+            var response = mapper.Map<DTOs.Orders.OrderDocument, ResponseDTOs.Get.Orders.OrderDocumentResponse>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {

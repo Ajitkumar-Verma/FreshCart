@@ -1,7 +1,8 @@
+using AutoMapper;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
-using Responses = FreshCart.Common.Responses;
-using RequestModels = FreshCart.Common.Requests;
+using ResponseDTOs = FreshCart.Common.Responses;
+using GetDTOs = FreshCart.Common.Requests.Get;
 using System.Security.Claims;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Marketplace;
@@ -20,7 +21,7 @@ namespace FreshCart.Api.Controllers;
 /// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController]
 [Authorize]
-public sealed class BrowseController(IListQueryService lists, IErrorLocalizer localizer, ILogger<BrowseController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
+public sealed class BrowseController(IListQueryService lists, IErrorLocalizer localizer, ILogger<BrowseController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Reads the requested bounded products page.</summary>
     /// <param name="request">Page, size and documented search filters.</param>
@@ -33,18 +34,22 @@ public sealed class BrowseController(IListQueryService lists, IErrorLocalizer lo
     /// <returns>The operation result.</returns>
     [AllowAnonymous]
     [HttpGet(ApiRoutes.BrowseProducts)]
-    [ProducesResponseType(typeof(ApiResponse<PageResult<Responses.Get.Catalog.ProductResponse>>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Catalog.ProductResponse>>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 403)]
     [ProducesResponseType(typeof(ApiResponse<object>), 500)]
-    public async Task<IActionResult> Products([FromQuery] RequestModels.Get.Catalog.ProductsProductPageRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Products([FromQuery] GetDTOs.Catalog.SearchProductsRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Get.Catalog.ProductsProductPageRequest, DTOs.Catalog.ProductPageInput>(request);
+            var requestDto = mapper.Map<GetDTOs.Catalog.SearchProductsRequest, DTOs.Catalog.ProductPageInput>(request);
 
-            return CreateSuccessResponse(mapper.Map<PageResult<DTOs.Catalog.Product>, PageResult<Responses.Get.Catalog.ProductResponse>>(mapper.Map<PageResult<Entities.Catalog.Product>, PageResult<DTOs.Catalog.Product>>(await lists.ProductsAsync(requestDto, cancellationToken))));
+            var serviceResult = await lists.ProductsAsync(requestDto, cancellationToken);
+            var details = mapper.Map<PageResult<Entities.Catalog.Product>, PageResult<DTOs.Catalog.Product>>(serviceResult);
+            var response = mapper.Map<PageResult<DTOs.Catalog.Product>, PageResult<ResponseDTOs.Get.Catalog.ProductResponse>>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -70,20 +75,24 @@ public sealed class BrowseController(IListQueryService lists, IErrorLocalizer lo
     /// <response code="500">Input, authorization or server failure.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.BrowseMine)]
-    [ProducesResponseType(typeof(ApiResponse<PageResult<Responses.Get.Orders.OrderSummaryResponse>>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Orders.OrderSummaryResponse>>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 403)]
     [ProducesResponseType(typeof(ApiResponse<object>), 500)]
-    public async Task<IActionResult> Mine([FromQuery] RequestModels.Get.Orders.MineOrderPageRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Mine([FromQuery] GetDTOs.Orders.SearchMyOrdersRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Get.Orders.MineOrderPageRequest, DTOs.Orders.OrderPageInput>(request);
+            var requestDto = mapper.Map<GetDTOs.Orders.SearchMyOrdersRequest, DTOs.Orders.OrderPageInput>(request);
 
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(mapper.Map<PageResult<DTOs.Orders.OrderSummary>, PageResult<Responses.Get.Orders.OrderSummaryResponse>>(mapper.Map<PageResult<Entities.Orders.OrderSummary>, PageResult<DTOs.Orders.OrderSummary>>(await lists.MineAsync(requestDto, Actor(), cancellationToken))));
+            var serviceResult = await lists.MineAsync(requestDto, Actor(), cancellationToken);
+            var details = mapper.Map<PageResult<Entities.Orders.OrderSummary>, PageResult<DTOs.Orders.OrderSummary>>(serviceResult);
+            var response = mapper.Map<PageResult<DTOs.Orders.OrderSummary>, PageResult<ResponseDTOs.Get.Orders.OrderSummaryResponse>>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -109,20 +118,24 @@ public sealed class BrowseController(IListQueryService lists, IErrorLocalizer lo
     /// <response code="500">Input, authorization or server failure.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.BrowseOrders)]
-    [ProducesResponseType(typeof(ApiResponse<PageResult<Responses.Get.Orders.OrderLookupResultResponse>>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Orders.OrderLookupResultResponse>>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 403)]
     [ProducesResponseType(typeof(ApiResponse<object>), 500)]
-    public async Task<IActionResult> Orders([FromQuery] RequestModels.Get.Orders.OrdersOrderPageRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Orders([FromQuery] GetDTOs.Orders.SearchOrdersRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Get.Orders.OrdersOrderPageRequest, DTOs.Orders.OrderPageInput>(request);
+            var requestDto = mapper.Map<GetDTOs.Orders.SearchOrdersRequest, DTOs.Orders.OrderPageInput>(request);
 
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(mapper.Map<PageResult<DTOs.Orders.OrderLookupResult>, PageResult<Responses.Get.Orders.OrderLookupResultResponse>>(mapper.Map<PageResult<Entities.Orders.OrderLookupResult>, PageResult<DTOs.Orders.OrderLookupResult>>(await lists.OrdersAsync(requestDto, User.IsInRole(AppRoles.PlatformAdmin), cancellationToken))));
+            var serviceResult = await lists.OrdersAsync(requestDto, User.IsInRole(AppRoles.PlatformAdmin), cancellationToken);
+            var details = mapper.Map<PageResult<Entities.Orders.OrderLookupResult>, PageResult<DTOs.Orders.OrderLookupResult>>(serviceResult);
+            var response = mapper.Map<PageResult<DTOs.Orders.OrderLookupResult>, PageResult<ResponseDTOs.Get.Orders.OrderLookupResultResponse>>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -149,7 +162,7 @@ public sealed class BrowseController(IListQueryService lists, IErrorLocalizer lo
     /// <response code="500">Input, authorization or server failure.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.BrowseCandidates)]
-    [ProducesResponseType(typeof(ApiResponse<PageResult<Responses.Get.Marketplace.ShopMemberCandidateResponse>>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Marketplace.ShopMemberCandidateResponse>>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 403)]
@@ -160,7 +173,11 @@ public sealed class BrowseController(IListQueryService lists, IErrorLocalizer lo
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(mapper.Map<PageResult<DTOs.Marketplace.ShopMemberCandidate>, PageResult<Responses.Get.Marketplace.ShopMemberCandidateResponse>>(mapper.Map<PageResult<Entities.Marketplace.ShopMemberCandidate>, PageResult<DTOs.Marketplace.ShopMemberCandidate>>(await lists.CandidatesAsync(shopId, request, Actor(), cancellationToken))));
+            var serviceResult = await lists.CandidatesAsync(shopId, request, Actor(), cancellationToken);
+            var details = mapper.Map<PageResult<Entities.Marketplace.ShopMemberCandidate>, PageResult<DTOs.Marketplace.ShopMemberCandidate>>(serviceResult);
+            var response = mapper.Map<PageResult<DTOs.Marketplace.ShopMemberCandidate>, PageResult<ResponseDTOs.Get.Marketplace.ShopMemberCandidateResponse>>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {

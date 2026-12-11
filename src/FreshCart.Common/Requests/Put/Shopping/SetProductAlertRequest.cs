@@ -9,6 +9,6 @@ public sealed class SetProductAlertRequest
 
     public bool PriceAlert { get; set; }
 
-    [Range(typeof(decimal), "0", "99999999.99", ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Range)]
+    [Range(typeof(decimal), ValidationLimits.ShoppingProductAlertTargetPriceMinimum, ValidationLimits.ShoppingProductAlertTargetPriceMaximum, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Range, ParseLimitsInInvariantCulture = true)]
     public decimal? TargetPrice { get; set; }
 }

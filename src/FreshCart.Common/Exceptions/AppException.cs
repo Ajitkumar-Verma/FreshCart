@@ -11,5 +11,6 @@ public abstract class AppException : Exception
     }
 
     public string ErrorCode { get; }
+
     public int StatusCode { get; }
 }

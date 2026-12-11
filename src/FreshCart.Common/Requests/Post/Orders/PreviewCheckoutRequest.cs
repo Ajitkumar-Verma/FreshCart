@@ -1,4 +1,4 @@
-using RequestModels = FreshCart.Common.Requests;
+using PostDTOs = FreshCart.Common.Requests.Post;
 using System.ComponentModel.DataAnnotations;
 
 namespace FreshCart.Common.Requests.Post.Orders;
@@ -6,24 +6,24 @@ namespace FreshCart.Common.Requests.Post.Orders;
 /// <summary>Dedicated input contract for CheckoutRequest.</summary>
 public sealed class PreviewCheckoutRequest
 {
-    [Range(0, 1000000000, ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Range)]
+    [Range(ValidationLimits.OrdersCheckoutRewardPointsMinimum, ValidationLimits.OrdersCheckoutRewardPointsMaximum, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Range)]
     public int RewardPoints { get; set; }
 
     public Guid? RequestId { get; set; }
 
-    [MaxLength(FreshCart.Common.Constants.CartPolicy.MaximumSelectedProducts, ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.MaxLength)]
+    [MaxLength(FreshCart.Common.Constants.CartPolicy.MaximumSelectedProducts, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.MaxLength)]
     public IReadOnlyList<Guid>? SelectedProductVariantIds { get; set; }
 
-    [Required(ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Required)]
+    [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Required)]
     public Guid AddressId { get; set; }
 
-    [Required(ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Required)]
-    public IReadOnlyList<RequestModels.Post.Orders.PreviewCheckoutShopCheckoutSelectionRequest> Shops { get; set; } = Array.Empty<RequestModels.Post.Orders.PreviewCheckoutShopCheckoutSelectionRequest>();
+    [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Required)]
+    public IReadOnlyList<PostDTOs.Orders.PreviewCheckoutShopRequest> Shops { get; set; } = Array.Empty<PostDTOs.Orders.PreviewCheckoutShopRequest>();
 
-    [MaxLength(FreshCart.Common.Constants.CartPolicy.MaximumSelectedProducts, ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.MaxLength)]
-    public IReadOnlyList<RequestModels.Post.Orders.PreviewCheckoutCheckoutItemSubstitutionPreferenceRequest> SubstitutionPreferences { get; set; } = Array.Empty<RequestModels.Post.Orders.PreviewCheckoutCheckoutItemSubstitutionPreferenceRequest>();
+    [MaxLength(FreshCart.Common.Constants.CartPolicy.MaximumSelectedProducts, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.MaxLength)]
+    public IReadOnlyList<PostDTOs.Orders.PreviewSubstitutionPreferenceRequest> SubstitutionPreferences { get; set; } = Array.Empty<PostDTOs.Orders.PreviewSubstitutionPreferenceRequest>();
 
-    [MaxLength(40, ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.MaxLength)]
+    [MaxLength(ValidationLimits.OrdersCheckoutCouponCodeMaximumLength, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.MaxLength)]
     public string? CouponCode { get; set; }
 
     public byte PaymentMethod { get; set; }

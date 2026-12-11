@@ -7,7 +7,7 @@ public interface ILoyaltyService
     /// <param name="userId">User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
-    Task<Entities.Shopping.LoyaltyWallet> GetWalletAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<DTOs.Shopping.LoyaltyWallet> GetWalletAsync(Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>Reads currently spendable points, preserving the caller's transaction locks.</summary>
     /// <param name="userId">User Id.</param>

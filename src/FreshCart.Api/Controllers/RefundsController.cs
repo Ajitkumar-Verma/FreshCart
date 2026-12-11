@@ -1,7 +1,9 @@
+using AutoMapper;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
-using Responses = FreshCart.Common.Responses;
-using RequestModels = FreshCart.Common.Requests;
+using ResponseDTOs = FreshCart.Common.Responses;
+using PostDTOs = FreshCart.Common.Requests.Post;
+using PutDTOs = FreshCart.Common.Requests.Put;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -20,7 +22,7 @@ namespace FreshCart.Api.Controllers;
 [ApiController]
 [Route(ApiRoutes.Refunds)]
 [Authorize]
-public sealed class RefundsController(IRefundService refunds, IErrorLocalizer localizer, ILogger<RefundsController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
+public sealed class RefundsController(IRefundService refunds, IErrorLocalizer localizer, ILogger<RefundsController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists the requesting customer's refund history for one owned order.</summary>
     /// <param name="orderId">Owned customer order.</param>
@@ -31,7 +33,7 @@ public sealed class RefundsController(IRefundService refunds, IErrorLocalizer lo
     /// <response code="500">History could not be retrieved.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.OrderRefunds)]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Orders.RefundRecordResponse>>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ResponseDTOs.Get.Orders.RefundRecordResponse>>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 404)]
     [ProducesResponseType(typeof(ApiResponse<object>), 500)]
@@ -41,7 +43,11 @@ public sealed class RefundsController(IRefundService refunds, IErrorLocalizer lo
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Orders.RefundRecord>, IReadOnlyList<Responses.Get.Orders.RefundRecordResponse>>(mapper.Map<IReadOnlyList<Entities.Orders.RefundRecord>, IReadOnlyList<DTOs.Orders.RefundRecord>>(await refunds.GetMineAsync(orderId, GetActorId(), cancellationToken))));
+            var serviceResult = await refunds.GetMineAsync(orderId, GetActorId(), cancellationToken);
+            var details = mapper.Map<IReadOnlyList<Entities.Orders.RefundRecord>, IReadOnlyList<DTOs.Orders.RefundRecord>>(serviceResult);
+            var response = mapper.Map<IReadOnlyList<DTOs.Orders.RefundRecord>, IReadOnlyList<ResponseDTOs.Get.Orders.RefundRecordResponse>>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -69,21 +75,21 @@ public sealed class RefundsController(IRefundService refunds, IErrorLocalizer lo
     /// <response code="500">Refund request could not be created.</response>
     /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.OrderRefunds)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Orders.RefundRecordResponse>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Orders.RefundRecordResponse>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> CreateRequest([FromRoute] Guid orderId, [FromBody] RequestModels.Post.Orders.CreateRequestRefundRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> CreateRequest([FromRoute] Guid orderId, [FromBody] PostDTOs.Orders.CreateRefundRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Post.Orders.CreateRequestRefundRequest, DTOs.Orders.RefundInput>(request);
+            var requestDto = mapper.Map<PostDTOs.Orders.CreateRefundRequest, DTOs.Orders.RefundInput>(request);
 
             var created = await refunds.RequestAsync(orderId, requestDto, GetActorId(), cancellationToken);
 
-            return StatusCode(StatusCodes.Status201Created, CreateSuccessEnvelope(mapper.Map<DTOs.Orders.RefundRecord, Responses.Get.Orders.RefundRecordResponse>(mapper.Map<Entities.Orders.RefundRecord, DTOs.Orders.RefundRecord>(created)), StatusCodes.Status201Created));
+            return StatusCode(StatusCodes.Status201Created, CreateSuccessEnvelope(mapper.Map<DTOs.Orders.RefundRecord, ResponseDTOs.Get.Orders.RefundRecordResponse>(mapper.Map<Entities.Orders.RefundRecord, DTOs.Orders.RefundRecord>(created)), StatusCodes.Status201Created));
         }
         catch (OperationCanceledException)
         {
@@ -108,7 +114,7 @@ public sealed class RefundsController(IRefundService refunds, IErrorLocalizer lo
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.RefundsPending, Name = nameof(GetPending))]
     [Authorize(Roles = AppRoles.PlatformAdmin)]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Orders.RefundRecordResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ResponseDTOs.Get.Orders.RefundRecordResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
@@ -116,7 +122,11 @@ public sealed class RefundsController(IRefundService refunds, IErrorLocalizer lo
     {
         try
         {
-            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Orders.RefundRecord>, IReadOnlyList<Responses.Get.Orders.RefundRecordResponse>>(mapper.Map<IReadOnlyList<Entities.Orders.RefundRecord>, IReadOnlyList<DTOs.Orders.RefundRecord>>(await refunds.GetPendingAsync(cancellationToken))));
+            var serviceResult = await refunds.GetPendingAsync(cancellationToken);
+            var details = mapper.Map<IReadOnlyList<Entities.Orders.RefundRecord>, IReadOnlyList<DTOs.Orders.RefundRecord>>(serviceResult);
+            var response = mapper.Map<IReadOnlyList<DTOs.Orders.RefundRecord>, IReadOnlyList<ResponseDTOs.Get.Orders.RefundRecordResponse>>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -146,20 +156,24 @@ public sealed class RefundsController(IRefundService refunds, IErrorLocalizer lo
     /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.RefundSettlement)]
     [Authorize(Roles = AppRoles.PlatformAdmin)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Orders.RefundRecordResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Orders.RefundRecordResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Settle([FromRoute] Guid refundId, [FromBody] RequestModels.Put.Orders.SettleRefundSettlementRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Settle([FromRoute] Guid refundId, [FromBody] PutDTOs.Orders.SettleRefundRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Put.Orders.SettleRefundSettlementRequest, DTOs.Orders.RefundSettlementInput>(request);
+            var requestDto = mapper.Map<PutDTOs.Orders.SettleRefundRequest, DTOs.Orders.RefundSettlementInput>(request);
 
-            return CreateSuccessResponse(mapper.Map<DTOs.Orders.RefundRecord, Responses.Get.Orders.RefundRecordResponse>(mapper.Map<Entities.Orders.RefundRecord, DTOs.Orders.RefundRecord>(await refunds.SettleAsync(refundId, requestDto, GetActorId(), cancellationToken))));
+            var serviceResult = await refunds.SettleAsync(refundId, requestDto, GetActorId(), cancellationToken);
+            var details = mapper.Map<Entities.Orders.RefundRecord, DTOs.Orders.RefundRecord>(serviceResult);
+            var response = mapper.Map<DTOs.Orders.RefundRecord, ResponseDTOs.Get.Orders.RefundRecordResponse>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {

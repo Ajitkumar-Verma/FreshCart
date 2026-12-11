@@ -1,4 +1,4 @@
-using Responses = FreshCart.Common.Responses;
+using DTOs = FreshCart.Common.Dto;
 
 namespace FreshCart.Common.Dto.Shopping;
 
@@ -15,5 +15,5 @@ public sealed class LoyaltyWallet
 
     public bool PointsExpire { get; set; }
 
-    public IReadOnlyList<Responses.Get.Shopping.LoyaltyEntryResponse> Entries { get; set; } = Array.Empty<Responses.Get.Shopping.LoyaltyEntryResponse>();
+    public IReadOnlyList<DTOs.Shopping.LoyaltyEntry> Entries { get; set; } = Array.Empty<DTOs.Shopping.LoyaltyEntry>();
 }

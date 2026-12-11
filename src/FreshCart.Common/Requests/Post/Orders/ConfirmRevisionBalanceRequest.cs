@@ -5,9 +5,9 @@ namespace FreshCart.Common.Requests.Post.Orders;
 /// <summary>Dedicated input contract for RevisionBalanceRequest.</summary>
 public sealed class ConfirmRevisionBalanceRequest
 {
-    [Required, MaxLength(200)]
+    [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Required), MaxLength(ValidationLimits.OrdersRevisionBalanceReceiptReferenceMaximumLength, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.MaxLength)]
     public string ReceiptReference { get; set; } = string.Empty;
 
-    [Range(typeof(decimal), "0.01", "9999999999.99", ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Range)]
+    [Range(typeof(decimal), ValidationLimits.OrdersRevisionBalanceAmountMinimum, ValidationLimits.OrdersRevisionBalanceAmountMaximum, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Range, ParseLimitsInInvariantCulture = true)]
     public decimal Amount { get; set; }
 }

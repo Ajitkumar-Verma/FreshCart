@@ -3,16 +3,16 @@ using System.ComponentModel.DataAnnotations;
 namespace FreshCart.Common.Dto.Marketplace;
 public sealed class DeliveryZoneInput
 {
-    [Required, MaxLength(120)]
+    [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Required), MaxLength(ValidationLimits.MarketplaceDeliveryZoneNameMaximumLength, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.MaxLength)]
     public string Name { get; set; } = string.Empty;
 
-    [Required, MaxLength(20)]
+    [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Required), MaxLength(ValidationLimits.MarketplaceDeliveryZonePostalCodeMaximumLength, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.MaxLength)]
     public string PostalCode { get; set; } = string.Empty;
 
-    [Range(typeof(decimal), "0", "999999999", ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Range)]
+    [Range(typeof(decimal), ValidationLimits.MarketplaceDeliveryZoneDeliveryFeeMinimum, ValidationLimits.MarketplaceDeliveryZoneDeliveryFeeMaximum, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Range, ParseLimitsInInvariantCulture = true)]
     public decimal DeliveryFee { get; set; }
 
-    [Range(typeof(decimal), "0", "999999999", ErrorMessageResourceType = typeof(FreshCart.Common.Resources.ValidationMessages), ErrorMessageResourceName = FreshCart.Common.Constants.ValidationKeys.Range)]
+    [Range(typeof(decimal), ValidationLimits.MarketplaceDeliveryZoneMinimumOrderMinimum, ValidationLimits.MarketplaceDeliveryZoneMinimumOrderMaximum, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Range, ParseLimitsInInvariantCulture = true)]
     public decimal MinimumOrder { get; set; }
 
     public bool IsActive { get; set; } = true;

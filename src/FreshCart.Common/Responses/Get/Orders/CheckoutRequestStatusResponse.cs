@@ -1,4 +1,4 @@
-using Responses = FreshCart.Common.Responses;
+using ResponseDTOs = FreshCart.Common.Responses;
 namespace FreshCart.Common.Responses.Get.Orders;
 
 /// <summary>Dedicated response contract for CheckoutRequestStatus.</summary>
@@ -12,5 +12,5 @@ public sealed class CheckoutRequestStatusResponse
 
     public bool NeedsReconciliation { get; set; }
 
-    public Responses.Get.Orders.OrderSummaryResponse? Order { get; set; }
+    public ResponseDTOs.Get.Orders.OrderSummaryResponse? Order { get; set; }
 }

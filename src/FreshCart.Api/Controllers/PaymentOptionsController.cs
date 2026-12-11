@@ -1,6 +1,7 @@
+using AutoMapper;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
-using Responses = FreshCart.Common.Responses;
+using ResponseDTOs = FreshCart.Common.Responses;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -18,7 +19,7 @@ namespace FreshCart.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route(ApiRoutes.PaymentOptions)]
-public sealed class PaymentOptionsController(IRazorpayGateway gateway, IErrorLocalizer localizer, ILogger<PaymentOptionsController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
+public sealed class PaymentOptionsController(IRazorpayGateway gateway, IErrorLocalizer localizer, ILogger<PaymentOptionsController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Returns payment availability without exposing gateway credentials.</summary>
     /// <response code="200">Payment method availability.</response>
@@ -26,7 +27,7 @@ public sealed class PaymentOptionsController(IRazorpayGateway gateway, IErrorLoc
     /// <response code="500">Availability could not be read.</response>
     /// <returns>The operation result.</returns>
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Orders.PaymentAvailabilityResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Orders.PaymentAvailabilityResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
     public IActionResult Get()
@@ -35,7 +36,7 @@ public sealed class PaymentOptionsController(IRazorpayGateway gateway, IErrorLoc
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(mapper.Map<DTOs.Orders.PaymentAvailability, Responses.Get.Orders.PaymentAvailabilityResponse>(mapper.Map<Entities.Orders.PaymentAvailability, DTOs.Orders.PaymentAvailability>(gateway.GetAvailability())));
+            return CreateSuccessResponse(mapper.Map<DTOs.Orders.PaymentAvailability, ResponseDTOs.Get.Orders.PaymentAvailabilityResponse>(mapper.Map<Entities.Orders.PaymentAvailability, DTOs.Orders.PaymentAvailability>(gateway.GetAvailability())));
         }
         catch (OperationCanceledException)
         {

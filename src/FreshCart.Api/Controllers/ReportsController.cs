@@ -1,6 +1,7 @@
+using AutoMapper;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
-using Responses = FreshCart.Common.Responses;
+using ResponseDTOs = FreshCart.Common.Responses;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -14,7 +15,7 @@ namespace FreshCart.Api.Controllers;
 [ApiController]
 [Route(ApiRoutes.ShopReports)]
 [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
-public sealed class ReportsController(IReportService reports, IErrorLocalizer localizer, ILogger<ReportsController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
+public sealed class ReportsController(IReportService reports, IErrorLocalizer localizer, ILogger<ReportsController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Returns sales totals for a shop over an inclusive date range.</summary>
     /// <param name="shopId">Shop GUID.</param>
@@ -28,7 +29,7 @@ public sealed class ReportsController(IReportService reports, IErrorLocalizer lo
     /// <response code="500">The report could not be generated.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.ShopSalesReport)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Reports.SalesSummaryResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Reports.SalesSummaryResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
@@ -37,7 +38,11 @@ public sealed class ReportsController(IReportService reports, IErrorLocalizer lo
     {
         try
         {
-            return CreateSuccessResponse(mapper.Map<DTOs.Reports.SalesSummary, Responses.Get.Reports.SalesSummaryResponse>(mapper.Map<Entities.Reports.SalesSummary, DTOs.Reports.SalesSummary>(await reports.GetShopSalesAsync(shopId, GetActorId(), fromDate, toDate, cancellationToken))));
+            var serviceResult = await reports.GetShopSalesAsync(shopId, GetActorId(), fromDate, toDate, cancellationToken);
+            var details = mapper.Map<Entities.Reports.SalesSummary, DTOs.Reports.SalesSummary>(serviceResult);
+            var response = mapper.Map<DTOs.Reports.SalesSummary, ResponseDTOs.Get.Reports.SalesSummaryResponse>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -66,7 +71,7 @@ public sealed class ReportsController(IReportService reports, IErrorLocalizer lo
     /// <response code="500">The report could not be generated.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.ShopPopularProductsReport)]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Reports.PopularProductReportItemResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ResponseDTOs.Get.Reports.PopularProductReportItemResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
@@ -75,7 +80,11 @@ public sealed class ReportsController(IReportService reports, IErrorLocalizer lo
     {
         try
         {
-            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Reports.PopularProductReportItem>, IReadOnlyList<Responses.Get.Reports.PopularProductReportItemResponse>>(mapper.Map<IReadOnlyList<Entities.Reports.PopularProductReportItem>, IReadOnlyList<DTOs.Reports.PopularProductReportItem>>(await reports.GetPopularProductsAsync(shopId, GetActorId(), fromDate, toDate, take, cancellationToken))));
+            var serviceResult = await reports.GetPopularProductsAsync(shopId, GetActorId(), fromDate, toDate, take, cancellationToken);
+            var details = mapper.Map<IReadOnlyList<Entities.Reports.PopularProductReportItem>, IReadOnlyList<DTOs.Reports.PopularProductReportItem>>(serviceResult);
+            var response = mapper.Map<IReadOnlyList<DTOs.Reports.PopularProductReportItem>, IReadOnlyList<ResponseDTOs.Get.Reports.PopularProductReportItemResponse>>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {
@@ -98,7 +107,7 @@ public sealed class ReportsController(IReportService reports, IErrorLocalizer lo
     /// <param name="cancellationToken">Request cancellation.</param>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.OperationalReport)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Reports.OperationsReportResponse>), 200)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Reports.OperationsReportResponse>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 403)]
@@ -109,7 +118,11 @@ public sealed class ReportsController(IReportService reports, IErrorLocalizer lo
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(mapper.Map<DTOs.Reports.OperationsReport, Responses.Get.Reports.OperationsReportResponse>(mapper.Map<Entities.Reports.OperationsReport, DTOs.Reports.OperationsReport>(await reports.GetOperationsAsync(shopId, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), fromDate, toDate, cancellationToken))));
+            var serviceResult = await reports.GetOperationsAsync(shopId, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), fromDate, toDate, cancellationToken);
+            var details = mapper.Map<Entities.Reports.OperationsReport, DTOs.Reports.OperationsReport>(serviceResult);
+            var response = mapper.Map<DTOs.Reports.OperationsReport, ResponseDTOs.Get.Reports.OperationsReportResponse>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {

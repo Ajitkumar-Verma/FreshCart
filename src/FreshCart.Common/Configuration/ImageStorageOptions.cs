@@ -2,7 +2,7 @@ namespace FreshCart.Common.Configuration;
 public sealed class ImageStorageOptions
 {
     public const string SectionName = "ImageStorage";
-    public string Directory { get; set; } = "App_Data/ProductImages";
+    public string Directory { get; set; } = ConfigurationDefaults.ProductImageDirectory;
 
-    public long MaximumBytes { get; set; } = 5 * 1024 * 1024;
+    public long MaximumBytes { get; set; } = ConfigurationDefaults.MaximumProductImageBytes;
 }

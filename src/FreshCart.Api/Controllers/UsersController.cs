@@ -1,6 +1,9 @@
-using Responses = FreshCart.Common.Responses;
+using AutoMapper;
+using DeleteDTOs = FreshCart.Common.Requests.Delete;
+using ResponseDTOs = FreshCart.Common.Responses;
 using DTOs = FreshCart.Common.Dto;
-using RequestModels = FreshCart.Common.Requests;
+using PostDTOs = FreshCart.Common.Requests.Post;
+using PutDTOs = FreshCart.Common.Requests.Put;
 using FreshCart.Common.Auth;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
@@ -20,7 +23,7 @@ namespace FreshCart.Api.Controllers;
 [ApiController]
 [Authorize(Roles = AppRoles.PlatformAdmin)]
 [Route(ApiRoutes.Users)]
-public sealed class UsersController(IUserManagementService users, IErrorLocalizer localizer, ILogger<UsersController> logger, MapsterMapper.IMapper mapper) : ApiControllerBase(localizer, logger)
+public sealed class UsersController(IUserManagementService users, IErrorLocalizer localizer, ILogger<UsersController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists active user accounts and their roles.</summary>
     /// <param name="cancellationToken">Cancels the request.</param>
@@ -30,7 +33,7 @@ public sealed class UsersController(IUserManagementService users, IErrorLocalize
     /// <response code="500">The server could not retrieve users.</response>
     /// <returns>The operation result.</returns>
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<Responses.Get.Auth.ManagedUserResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ResponseDTOs.Get.Auth.ManagedUserResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
@@ -38,7 +41,9 @@ public sealed class UsersController(IUserManagementService users, IErrorLocalize
     {
         try
         {
-            return CreateSuccessResponse(await users.GetAllAsync(cancellationToken));
+            var usersResult = await users.GetAllAsync(cancellationToken);
+
+            return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Auth.ManagedUser>, IReadOnlyList<ResponseDTOs.Get.Auth.ManagedUserResponse>>(usersResult));
         }
         catch (OperationCanceledException)
         {
@@ -64,7 +69,7 @@ public sealed class UsersController(IUserManagementService users, IErrorLocalize
     /// <response code="500">The server could not retrieve the user.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.UserById)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Auth.ManagedUserResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Auth.ManagedUserResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
@@ -73,7 +78,9 @@ public sealed class UsersController(IUserManagementService users, IErrorLocalize
     {
         try
         {
-            return CreateSuccessResponse(await users.GetByIdAsync(userId, cancellationToken));
+            var managedUser = await users.GetByIdAsync(userId, cancellationToken);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Auth.ManagedUser, ResponseDTOs.Get.Auth.ManagedUserResponse>(managedUser));
         }
         catch (OperationCanceledException)
         {
@@ -100,21 +107,21 @@ public sealed class UsersController(IUserManagementService users, IErrorLocalize
     /// <response code="500">The server could not create the user.</response>
     /// <returns>The operation result.</returns>
     [HttpPost]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Auth.ManagedUserResponse>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Auth.ManagedUserResponse>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Create([FromBody] RequestModels.Post.Auth.CreateCreateManagedUserRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create([FromBody] PostDTOs.Auth.CreateManagedUserRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Post.Auth.CreateCreateManagedUserRequest, DTOs.Auth.CreateManagedUserInput>(request);
+            var requestDto = mapper.Map<PostDTOs.Auth.CreateManagedUserRequest, DTOs.Auth.CreateManagedUserInput>(request);
 
             var created = await users.CreateAsync(requestDto, cancellationToken);
 
-            return CreatedAtAction(nameof(GetById), new { userId = created.Id }, CreateSuccessEnvelope(created, StatusCodes.Status201Created));
+            return CreatedAtAction(nameof(GetById), new { userId = created.Id }, CreateSuccessEnvelope(mapper.Map<DTOs.Auth.ManagedUser, ResponseDTOs.Get.Auth.ManagedUserResponse>(created), StatusCodes.Status201Created));
         }
         catch (OperationCanceledException)
         {
@@ -143,20 +150,22 @@ public sealed class UsersController(IUserManagementService users, IErrorLocalize
     /// <response code="500">The server could not update the user.</response>
     /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.UserById)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Auth.ManagedUserResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Auth.ManagedUserResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Update([FromRoute] Guid userId, [FromBody] RequestModels.Put.Auth.UpdateUpdateManagedUserRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Update([FromRoute] Guid userId, [FromBody] PutDTOs.Auth.UpdateManagedUserRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            var requestDto = mapper.Map<RequestModels.Put.Auth.UpdateUpdateManagedUserRequest, DTOs.Auth.UpdateManagedUserInput>(request);
+            var requestDto = mapper.Map<PutDTOs.Auth.UpdateManagedUserRequest, DTOs.Auth.UpdateManagedUserInput>(request);
 
-            return CreateSuccessResponse(await users.UpdateAsync(userId, requestDto, GetActorId(), cancellationToken));
+            var managedUser = await users.UpdateAsync(userId, requestDto, GetActorId(), cancellationToken);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Auth.ManagedUser, ResponseDTOs.Get.Auth.ManagedUserResponse>(managedUser));
         }
         catch (OperationCanceledException)
         {
@@ -173,7 +182,7 @@ public sealed class UsersController(IUserManagementService users, IErrorLocalize
     }
 
     /// <summary>Enables ShopStaff application access without replacing existing roles or granting shop membership.</summary>
-    /// <param name="userId">Account to enable.</param>
+    /// <param name="request">Identifiers bound from the existing route.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <response code="200">Returns the account and its current roles; repeated requests are safe.</response>
     /// <response code="401">Authentication is required.</response>
@@ -182,16 +191,20 @@ public sealed class UsersController(IUserManagementService users, IErrorLocalize
     /// <response code="500">Access could not be updated.</response>
     /// <returns>The operation result.</returns>
     [HttpPut(ApiRoutes.UserShopDeskAccess)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Auth.ManagedUserResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Auth.ManagedUserResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> EnableShopDesk([FromRoute] Guid userId, CancellationToken cancellationToken)
+    public async Task<IActionResult> EnableShopDesk([FromRoute] PutDTOs.Auth.UserEnableShopDeskRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            return CreateSuccessResponse(await users.EnableShopDeskAsync(userId, GetActorId(), cancellationToken));
+            var routeInput = mapper.Map<PutDTOs.Auth.UserEnableShopDeskRequest, DTOs.Auth.UserEnableShopDeskInput>(request);
+
+            var managedUser = await users.EnableShopDeskAsync(routeInput.UserId, GetActorId(), cancellationToken);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Auth.ManagedUser, ResponseDTOs.Get.Auth.ManagedUserResponse>(managedUser));
         }
         catch (OperationCanceledException)
         {
@@ -208,7 +221,7 @@ public sealed class UsersController(IUserManagementService users, IErrorLocalize
     }
 
     /// <summary>Soft-deletes a user account.</summary>
-    /// <param name="userId">GUID of the account to deactivate.</param>
+    /// <param name="request">Identifiers bound from the existing route.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <response code="200">The account was soft-deleted.</response>
     /// <response code="401">The caller is not authenticated.</response>
@@ -218,19 +231,21 @@ public sealed class UsersController(IUserManagementService users, IErrorLocalize
     /// <response code="500">The server could not delete the user.</response>
     /// <returns>The operation result.</returns>
     [HttpDelete(ApiRoutes.UserById)]
-    [ProducesResponseType(typeof(ApiResponse<Responses.Get.Auth.UserDeletionResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Auth.UserDeletionResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Delete([FromRoute] Guid userId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete([FromRoute] DeleteDTOs.Auth.DeleteUserRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            await users.DeleteAsync(userId, GetActorId(), cancellationToken);
+            var routeInput = mapper.Map<DeleteDTOs.Auth.DeleteUserRequest, DTOs.Auth.DeleteUserInput>(request);
 
-            return CreateSuccessResponse(new Responses.Get.Auth.UserDeletionResponse(userId, true));
+            await users.DeleteAsync(routeInput.UserId, GetActorId(), cancellationToken);
+
+            return CreateSuccessResponse(new ResponseDTOs.Get.Auth.UserDeletionResponse(routeInput.UserId, true));
         }
         catch (OperationCanceledException)
         {

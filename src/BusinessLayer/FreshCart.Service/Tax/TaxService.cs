@@ -23,7 +23,7 @@ public sealed class TaxService(ITaxRepository taxes, IProductRepository products
         };
     }
 
-    public async Task<Entities.Tax.ProductTaxSettings> SetProductAsync(Guid productId, Entities.Tax.ProductTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Tax.ProductTaxSettings> SetProductAsync(Guid productId, Entities.Tax.ProductTaxConfiguration request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureProductAccessAsync(productId, actorUserId, cancellationToken);
         request.HsnCode = string.IsNullOrWhiteSpace(request.HsnCode) ? null : request.HsnCode.Trim();
@@ -65,7 +65,7 @@ public sealed class TaxService(ITaxRepository taxes, IProductRepository products
         };
     }
 
-    public async Task<Entities.Tax.BranchTaxSettings> SetBranchAsync(Guid shopId, Guid branchId, Entities.Tax.BranchTaxRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Tax.BranchTaxSettings> SetBranchAsync(Guid shopId, Guid branchId, Entities.Tax.BranchTaxConfiguration request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         await EnsureBranchAccessAsync(shopId, branchId, actorUserId, cancellationToken);
         request.Gstin = string.IsNullOrWhiteSpace(request.Gstin) ? null : request.Gstin.Trim().ToUpperInvariant();

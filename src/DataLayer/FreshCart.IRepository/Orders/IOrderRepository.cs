@@ -3,8 +3,25 @@ using Entities = FreshCart.Common.Entities;
 namespace FreshCart.IRepository.Orders;
 public interface IOrderRepository
 {
+    /// <summary>Reads recorded replacement proposals for one shop order.</summary>
+    /// <param name="shopOrderId">Shop order whose proposals are requested.</param>
+    /// <param name="cancellationToken">Cancels the database operation.</param>
+    /// <returns>The recorded proposals, or an empty collection when none exist.</returns>
     Task<IReadOnlyList<Entities.Orders.SubstitutionProposal>> GetSubstitutionsAsync(Guid shopOrderId, CancellationToken cancellationToken = default);
+
+    /// <summary>Inserts an immutable replacement proposal with its price snapshot.</summary>
+    /// <param name="proposal">Proposal containing the service-generated row identifier and snapshots.</param>
+    /// <param name="actorUserId">Account responsible for creating the proposal.</param>
+    /// <param name="cancellationToken">Cancels the database operation.</param>
+    /// <returns>Completion of the proposal insert.</returns>
     Task CreateSubstitutionAsync(Entities.Orders.SubstitutionProposal proposal, Guid actorUserId, CancellationToken cancellationToken = default);
+
+    /// <summary>Records a decision only while the proposal remains pending.</summary>
+    /// <param name="proposalId">Pending proposal to update.</param>
+    /// <param name="status">Validated decision status.</param>
+    /// <param name="actorUserId">Account recording the decision.</param>
+    /// <param name="cancellationToken">Cancels the database operation.</param>
+    /// <returns>True when the pending proposal was updated; false after a concurrent decision.</returns>
     Task<bool> DecideSubstitutionAsync(Guid proposalId, byte status, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Returns bounded recent orders or matches by order number, ID, purchaser name, email or purchased product name.</summary>

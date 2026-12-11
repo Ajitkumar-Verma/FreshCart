@@ -1,4 +1,4 @@
-using Responses = FreshCart.Common.Responses;
+using ResponseDTOs = FreshCart.Common.Responses;
 namespace FreshCart.Common.Responses.Get.Operations;
 
 /// <summary>Dedicated response contract for ReadinessReport.</summary>
@@ -8,5 +8,5 @@ public sealed class ReadinessReportResponse
 
     public string RuntimeVersion { get; set; } = string.Empty;
 
-    public IReadOnlyList<Responses.Get.Operations.ReadinessCheckResponse> Checks { get; set; } = Array.Empty<Responses.Get.Operations.ReadinessCheckResponse>();
+    public IReadOnlyList<ResponseDTOs.Get.Operations.ReadinessCheckResponse> Checks { get; set; } = Array.Empty<ResponseDTOs.Get.Operations.ReadinessCheckResponse>();
 }

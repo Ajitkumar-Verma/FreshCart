@@ -1,4 +1,4 @@
-using Responses = FreshCart.Common.Responses;
+using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Auth;
 
@@ -10,7 +10,7 @@ public interface IJwtTokenService
     /// <param name="roles">Roles.</param>
     /// <param name="sessionId">Session Id.</param>
     /// <returns>The operation result.</returns>
-    Responses.Get.Auth.AuthResponse CreateToken(Entities.Auth.UserAccount user, IReadOnlyList<string> roles, Guid sessionId);
+    DTOs.Auth.Authentication CreateToken(Entities.Auth.UserAccount user, IReadOnlyList<string> roles, Guid sessionId);
 
     /// <summary>Generates a cryptographically random refresh token.</summary>
     /// <returns>The operation result.</returns>
