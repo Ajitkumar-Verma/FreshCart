@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Configuration;
+using FreshCart.Service.Common;
+using FreshCart.Common.Validation;
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Configuration;
 using FreshCart.Common.Constants;
@@ -14,7 +17,18 @@ using System.Globalization;
 using System.Data;
 
 namespace FreshCart.Service.Notifications;
-public sealed class OrderNotificationService(IOrderEmailRepository emails, IOrderDocumentRepository documents, IUnitOfWork unitOfWork, IEmailSender sender, IOptions<SmtpOptions> options, IOptions<OrderNotificationOptions> notificationOptions, IErrorLocalizer localizer, ILogger<OrderNotificationService> logger) : IOrderNotificationService
+public sealed class OrderNotificationService(
+    IOrderEmailRepository emails,
+    IOrderDocumentRepository documents,
+    IUnitOfWork unitOfWork,
+    IEmailSender sender,
+    IOptions<SmtpOptions> options,
+    IOptions<OrderNotificationOptions> notificationOptions,
+    IErrorLocalizer localizer,
+    ILogger<OrderNotificationService> logger,
+    IConfiguration serviceConfiguration
+)
+    : BaseService(unitOfWork, serviceConfiguration), IOrderNotificationService
 {
     public async Task QueueAsync(Guid orderId, string titleCode, string messageCode, object? [] arguments, Guid actorUserId, CancellationToken cancellationToken = default, string? customerNote = null)
     {
@@ -38,7 +52,7 @@ public sealed class OrderNotificationService(IOrderEmailRepository emails, IOrde
 
         var email = new Entities.Notifications.OrderEmail
         {
-            Id = unitOfWork.CreatePrimaryKey(),
+            Id = UnitOfWork.GeneratePrimaryKey(),
             OrderId = orderId,
             UserId = purchaser.UserId,
             Recipient = purchaser.Email,
@@ -54,7 +68,7 @@ public sealed class OrderNotificationService(IOrderEmailRepository emails, IOrde
     {
         if (string.IsNullOrWhiteSpace(options.Value.Host) || string.IsNullOrWhiteSpace(options.Value.FromAddress))
             return false;
-        var leaseToken = unitOfWork.CreatePrimaryKey();
+        var leaseToken = UnitOfWork.GeneratePrimaryKey();
         var email = await ClaimNextAsync(leaseToken, cancellationToken);
         if (email is null)
             return false;
@@ -84,11 +98,15 @@ public sealed class OrderNotificationService(IOrderEmailRepository emails, IOrde
 
     public async Task<IReadOnlyList<Entities.Notifications.OrderEmail>> GetRecentAsync(CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         return await emails.GetRecentAsync(OrderEmailPolicy.MaximumListSize, cancellationToken);
     }
 
     public async Task RetryFailedAsync(Guid emailId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         if (emailId == Guid.Empty || actorUserId == Guid.Empty)
             throw new ValidationAppException();
         if (!await emails.RetryFailedAsync(emailId, actorUserId, cancellationToken))
@@ -99,17 +117,59 @@ public sealed class OrderNotificationService(IOrderEmailRepository emails, IOrde
     {
         // Pooled SQL connections can retain the isolation level used by checkout.
         // READPAST requires an explicit read-committed claim transaction.
-        await unitOfWork.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
+        await UnitOfWork.BeginAsync(IsolationLevel.ReadCommitted, cancellationToken);
         try
         {
-            var email = await emails.ClaimAsync(leaseToken, OrderEmailPolicy.LeaseSeconds, cancellationToken);
-            await unitOfWork.CommitAsync(cancellationToken);
+            var email = await ClaimOrderEmailAndReadAsync(leaseToken, OrderEmailPolicy.LeaseSeconds, cancellationToken);
+            await UnitOfWork.Save(cancellationToken);
 
             return email;
         }
         catch
         {
-            await unitOfWork.RollbackAsync(CancellationToken.None);
+            await UnitOfWork.Rollback();
+            throw;
+        }
+    }
+
+    private async Task<Entities.Notifications.OrderEmail?> ClaimOrderEmailAndReadAsync(Guid leaseToken, int leaseSeconds, CancellationToken cancellationToken = default)
+    {
+        var ownsTransaction = UnitOfWork.Transaction is null;
+
+        if (ownsTransaction)
+        {
+            await UnitOfWork.BeginAsync(IsolationLevel.Serializable, cancellationToken);
+        }
+
+        try
+        {
+            var changed = await emails.ClaimAsync(leaseToken, leaseSeconds, cancellationToken);
+            if (!changed)
+            {
+                if (ownsTransaction)
+                {
+                    await UnitOfWork.Save(cancellationToken);
+                }
+
+                return null;
+            }
+
+            Entities.Notifications.OrderEmail? result = Guard.Found(await emails.GetClaimedAsync(leaseToken, cancellationToken));
+
+            if (ownsTransaction)
+            {
+                await UnitOfWork.Save(cancellationToken);
+            }
+
+            return result;
+        }
+        catch
+        {
+            if (ownsTransaction)
+            {
+                await UnitOfWork.Rollback();
+            }
+
             throw;
         }
     }

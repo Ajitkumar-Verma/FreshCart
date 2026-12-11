@@ -29,7 +29,7 @@ These rules apply repository-wide, including existing code during refactoring. U
 
 ## Keys, database work and transactions
 
-- Use IUnitOfWork.CreatePrimaryKey() in services to generate a new row ID once, before calling the repository. Pass it through to the stored procedure. Foreign keys such as ShopId and OrderId remain separate values; do not reuse them as the identity of preference/tracking rows.
+- Use IUnitOfWork.GeneratePrimaryKey() in services to generate a new row ID once, before calling the repository. Pass it through to the stored procedure. Foreign keys such as ShopId and OrderId remain separate values; do not reuse them as the identity of preference/tracking rows.
 - A write procedure performs one INSERT, UPDATE or soft DELETE on one table, with no follow-up SELECT and no transaction control. Use another read procedure when the caller needs refreshed data. Do not add unnecessary reads when the write contract only returns completion.
 - Service workflows coordinate multiple repository calls in one unit-of-work transaction when atomicity is required. Preserve concurrency predicates, lock ordering, idempotency and affected-row checks when splitting legacy procedures.
 - Read procedures may join/aggregate related tables for a defined response, including reports. Do not split a coherent reporting query into many calls merely to reduce its line count.
@@ -58,7 +58,7 @@ Applied across active application source: one-class-per-file extraction (includi
 
 Branch/product tax create/update procedures now perform only their write; the service reads through the existing Get procedure and Guard.Found inside the same transaction. Soft-delete zero predicates across procedures use a declared variable. Order_Create is now write-only and its repository contract returns completion. Loyalty preference/tracking rows receive independent generated IDs. The loyalty ledger read path now has a persistence entity, intermediate DTO, mapper and response class; participation requests are organized by verb.
 
-Still requires operation-by-operation refactoring: remaining legacy write-and-read/multi-write procedures and their caller transactions; converting editable hardcoded dropdowns to persisted lookup APIs and splitting any combined seed writes. Repository-wide formatting does not imply those behavioral migrations are complete. Existing tests were not run and no new test files were added. Live database migration was not performed.
+The stored-procedure write/read separation and focused per-table migration scripts are now complete for the current 289 procedures. Editable hardcoded dropdowns still require domain-specific product decisions and persisted lookup APIs where applicable. See SQL_WRITE_READ_REFACTOR.md for the current verification and release requirements. No existing application database was migrated.
 
 ## Earlier structural refactor verification
 
@@ -95,3 +95,13 @@ AutoMapper is pinned to 16.3.0 for .NET 8. Its license can be supplied outside s
 ## AutoMapper migration verification — 11 December 2026
 
 API build: zero warnings/errors. All 300 registrations validated, compiled and executed; 285 request/read/response projections checked populated fields, nested collections and paging. ASP.NET bound all 30 operation route requests without changing identifiers. OpenAPI generated 207 operations; every camel-case path parameter matched its existing URL template. Swagger uses DescribeAllParametersInCamelCase so API documentation and frontend route names agree. Validation checks covered named bounds, optional decimal values, English/French messages, normalization, trusted IDs and rejection of unregistered reverse account mappings. The static source audit covered 814 C# files. No test files, API workers, live database operations or emails were added/run; no frontend or database project changes were required for this contract-only migration.
+
+## Direct scoped Unit of Work — 12 December 2026
+
+- BaseService.InitialiseUnitOfWork reads only ConnectionStrings:FreshCart. Do not add organisation identifiers or organisation-specific connection lookup. All controller-facing business service operations await initialization before database work; preserve readiness error handling.
+- Inject the same scoped IUnitOfWork into services and repositories. Services call BeginAsync, Save and Rollback directly. Repositories call GetConnectionAsync and pass Transaction to every Dapper command. Do not introduce WithConnectionAsync or ExecuteTransactionAsync callbacks.
+- The request/job dependency-injection scope owns disposal. Do not use await using on the shared unit of work inside each service method: nested services and repositories still need that instance. await using is appropriate only where code creates and owns a standalone unit of work.
+- A service workflow starts a transaction only when none exists, commits or rolls back only its own transaction, and propagates failures to the caller that owns an existing transaction. Preserve required isolation: Serializable for atomic read/write workflows and ReadCommitted for queue claims using READPAST.
+- GeneratePrimaryKey delegates to Guid.NewGuid(). Keep key creation in services before inserts, with no custom timestamp, byte layout or sequence generator. Keep authentication tokens and security stamps separate.
+- Write procedures return affected-state information through @Succeeded BIT OUTPUT where required, never a result set. Read the resulting entity through its separate authorized read procedure inside the same service transaction, then Guard.Found before committing. No-op commands do not need an artificial read.
+- Keep nullable collection semantics in ProfileMapper: AllowNullCollections = true preserves an omitted selection separately from an explicitly empty selection.

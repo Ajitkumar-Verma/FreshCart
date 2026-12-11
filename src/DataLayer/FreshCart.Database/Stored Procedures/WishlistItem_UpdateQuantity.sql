@@ -3,14 +3,15 @@ CREATE PROCEDURE dbo.WishlistItem_UpdateQuantity
     @WishlistId UNIQUEIDENTIFIER,
     @ProductId UNIQUEIDENTIFIER,
     @Quantity DECIMAL (10, 3),
-    @UpdatedBy UNIQUEIDENTIFIER
+    @UpdatedBy UNIQUEIDENTIFIER,
+    @Succeeded BIT = 0 OUTPUT
 )
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    DECLARE @IsDeleted BIT = 0;
-
+    SET @Succeeded = 0;
+    DECLARE @IsDeleted AS BIT = 0;
     UPDATE item
     SET    Quantity  = @Quantity,
            UpdatedBy = @UpdatedBy,
@@ -24,5 +25,6 @@ BEGIN
            AND list.UserId = @UpdatedBy
            AND item.IsDeleted = @IsDeleted
            AND list.IsDeleted = @IsDeleted;
-    SELECT CONVERT (BIT, CASE WHEN @@ROWCOUNT = 1 THEN 1 ELSE 0 END);
+
+    SET @Succeeded = CONVERT (BIT, CASE WHEN @@ROWCOUNT = 1 THEN 1 ELSE 0 END);
 END

@@ -6,35 +6,29 @@ CREATE PROCEDURE dbo.Category_Restore
     @Slug NVARCHAR (120),
     @IsActive BIT,
     @SortOrder INT,
-    @UpdatedBy UNIQUEIDENTIFIER
+    @UpdatedBy UNIQUEIDENTIFIER,
+    @Succeeded BIT = 0 OUTPUT
 )
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    DECLARE @IsDeleted BIT = 0;
-
+    SET @Succeeded = 0;
+    DECLARE @IsDeleted AS BIT = 0;
+    DECLARE @Deleted AS BIT = 1;
     UPDATE dbo.Categories
     SET    ParentCategoryId = @ParentCategoryId,
            Name             = @Name,
            Slug             = @Slug,
            IsActive         = @IsActive,
            SortOrder        = @SortOrder,
-           IsDeleted = @IsDeleted,
+           IsDeleted        = @IsDeleted,
            DeletedBy        = NULL,
            DeletedAt        = NULL,
            UpdatedBy        = @UpdatedBy,
            UpdatedOn        = SYSUTCDATETIME()
     WHERE  Id = @Id
-           AND IsDeleted = 1;
-    SELECT Id,
-           ParentCategoryId,
-           Name,
-           Slug,
-           IsActive,
-           SortOrder,
-           IsDeleted
-    FROM   dbo.Categories
-    WHERE  Id = @Id
-           AND IsDeleted = @IsDeleted;
+           AND IsDeleted = @Deleted;
+
+    SET @Succeeded = CONVERT (BIT, CASE WHEN @@ROWCOUNT > 0 THEN 1 ELSE 0 END);
 END

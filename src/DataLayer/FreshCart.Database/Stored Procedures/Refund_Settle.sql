@@ -4,14 +4,15 @@ CREATE PROCEDURE dbo.Refund_Settle
     @Status TINYINT,
     @PendingStatus TINYINT,
     @GatewayReference NVARCHAR (200)=NULL,
-    @UpdatedBy UNIQUEIDENTIFIER
+    @UpdatedBy UNIQUEIDENTIFIER,
+    @Succeeded BIT = 0 OUTPUT
 )
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    DECLARE @IsDeleted BIT = 0;
-
+    SET @Succeeded = 0;
+    DECLARE @IsDeleted AS BIT = 0;
     UPDATE dbo.Refunds
     SET    Status           = @Status,
            GatewayReference = @GatewayReference,
@@ -20,19 +21,6 @@ BEGIN
     WHERE  Id = @RefundId
            AND Status = @PendingStatus
            AND IsDeleted = @IsDeleted;
-    SELECT refund.Id,
-           refund.PaymentId,
-           payment.OrderId,
-           refund.Amount,
-           refund.Reason,
-           refund.SourceKind,
-           refund.Status,
-           refund.GatewayReference,
-           refund.CreatedOn
-    FROM   dbo.Refunds AS refund
-           INNER JOIN
-           dbo.Payments AS payment
-           ON payment.Id = refund.PaymentId
-    WHERE  refund.Id = @RefundId
-           AND refund.IsDeleted = @IsDeleted;
+
+    SET @Succeeded = CONVERT (BIT, CASE WHEN @@ROWCOUNT > 0 THEN 1 ELSE 0 END);
 END

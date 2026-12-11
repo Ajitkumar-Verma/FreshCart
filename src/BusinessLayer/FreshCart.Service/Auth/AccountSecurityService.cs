@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Configuration;
+using FreshCart.Service.Common;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
 using System.Data;
@@ -18,11 +20,25 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace FreshCart.Service.Auth;
-public sealed class AccountSecurityService(IUserRepository users, IAccountSecurityRepository security, IUnitOfWork unitOfWork, IDataProtectionProvider protection, IEmailSender emailSender, IOptions<EmailVerificationOptions> options, IOptions<SmtpOptions> smtp, IErrorLocalizer localizer, ILogger<AccountSecurityService> logger) : IAccountSecurityService
+public sealed class AccountSecurityService(
+    IUserRepository users,
+    IAccountSecurityRepository security,
+    IUnitOfWork unitOfWork,
+    IDataProtectionProvider protection,
+    IEmailSender emailSender,
+    IOptions<EmailVerificationOptions> options,
+    IOptions<SmtpOptions> smtp,
+    IErrorLocalizer localizer,
+    ILogger<AccountSecurityService> logger,
+    IConfiguration serviceConfiguration
+)
+    : BaseService(unitOfWork, serviceConfiguration), IAccountSecurityService
 {
     private readonly ITimeLimitedDataProtector protector = protection.CreateProtector(AccountSecurityPolicy.TokenPurpose).ToTimeLimitedDataProtector();
     public async Task<Entities.Auth.EmailVerificationStatus> GetVerificationAsync(Guid userId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         var user = await users.GetByIdAsync(userId, cancellationToken) ?? throw new UnauthorizedAppException();
 
         return new Entities.Auth.EmailVerificationStatus
@@ -35,13 +51,21 @@ public sealed class AccountSecurityService(IUserRepository users, IAccountSecuri
 
     public async Task SendVerificationAsync(Guid userId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         var status = await GetVerificationAsync(userId, cancellationToken);
         if (status.Verified)
             return;
         if (!status.CanSend)
             throw new ConfigurationAppException(AccountSecurityPolicy.NotConfigured);
         var user = await users.GetByIdAsync(userId, cancellationToken) ?? throw new UnauthorizedAppException();
-        var token = protector.Protect(JsonSerializer.Serialize(new AccountSecurityServiceVerificationTicket { UserId = user.Id, NormalizedEmail = user.NormalizedEmail, SecurityStamp = user.SecurityStamp, EmailVersion = user.EmailVerificationVersion }), TimeSpan.FromMinutes(AccountSecurityPolicy.TokenLifetimeMinutes));
+        var token = protector.Protect(JsonSerializer.Serialize(new AccountSecurityServiceVerificationTicket
+        {
+            UserId = user.Id,
+            NormalizedEmail = user.NormalizedEmail,
+            SecurityStamp = user.SecurityStamp,
+            EmailVersion = user.EmailVerificationVersion
+        }), TimeSpan.FromMinutes(AccountSecurityPolicy.TokenLifetimeMinutes));
         var link = options.Value.VerifyUrl + "?verifyEmail=" + Uri.EscapeDataString(user.Email) + "&verificationToken=" + Uri.EscapeDataString(token);
         var language = options.Value.Language;
         var body = string.Format(CultureInfo.GetCultureInfo(language), localizer.GetMessage(AccountSecurityPolicy.EmailBody, language), link, AccountSecurityPolicy.TokenLifetimeMinutes);
@@ -64,6 +88,8 @@ public sealed class AccountSecurityService(IUserRepository users, IAccountSecuri
 
     public async Task VerifyEmailAsync(DTOs.Auth.VerifyEmailInput request, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         AccountSecurityServiceVerificationTicket ticket;
         try
         {
@@ -88,6 +114,8 @@ public sealed class AccountSecurityService(IUserRepository users, IAccountSecuri
 
     public async Task<IReadOnlyList<Entities.Auth.AccountSession>> GetSessionsAsync(Guid userId, Guid currentSessionId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         var sessions = await security.GetSessionsAsync(userId, cancellationToken);
         foreach (var session in sessions)
             session.IsCurrent = session.Id == currentSessionId;
@@ -97,9 +125,11 @@ public sealed class AccountSecurityService(IUserRepository users, IAccountSecuri
 
     public async Task RevokeSessionsAsync(Guid userId, Guid currentSessionId, Guid? sessionId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         if (sessionId == currentSessionId || sessionId == Guid.Empty)
             throw new ValidationAppException();
-        await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        await UnitOfWork.BeginAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
             if (!await security.IsSessionActiveAsync(userId, currentSessionId, cancellationToken))
@@ -107,11 +137,11 @@ public sealed class AccountSecurityService(IUserRepository users, IAccountSecuri
             if (sessionId.HasValue && !await security.IsSessionActiveAsync(userId, sessionId.Value, cancellationToken))
                 throw new NotFoundAppException();
             await security.RevokeSessionsAsync(userId, currentSessionId, sessionId, cancellationToken);
-            await unitOfWork.CommitAsync(cancellationToken);
+            await UnitOfWork.Save(cancellationToken);
         }
         catch
         {
-            await unitOfWork.RollbackAsync(CancellationToken.None);
+            await UnitOfWork.Rollback();
             throw;
         }
     }

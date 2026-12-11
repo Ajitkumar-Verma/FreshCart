@@ -7,42 +7,16 @@ CREATE PROCEDURE dbo.Review_Create
     @Rating TINYINT,
     @Comment NVARCHAR (1000)=NULL,
     @IsPublished BIT,
-    @CreatedBy UNIQUEIDENTIFIER
+    @CreatedBy UNIQUEIDENTIFIER,
+    @Succeeded BIT = 0 OUTPUT
 )
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    INSERT INTO dbo.Reviews
-    (
-        Id,
-        ProductId,
-        UserId,
-        OrderItemId,
-        Rating,
-        Comment,
-        IsPublished,
-        CreatedBy
-    )
-    VALUES
-    (
-        @Id,
-        @ProductId,
-        @UserId,
-        @OrderItemId,
-        @Rating,
-        @Comment,
-        @IsPublished,
-        @CreatedBy
-    );
-    SELECT Id,
-           ProductId,
-           UserId,
-           OrderItemId,
-           Rating,
-           Comment,
-           IsPublished,
-           CreatedOn
-    FROM   dbo.Reviews
-    WHERE  Id = @Id;
+    SET @Succeeded = 0;
+    INSERT  INTO dbo.Reviews (Id, ProductId, UserId, OrderItemId, Rating, Comment, IsPublished, CreatedBy)
+    VALUES                  (@Id, @ProductId, @UserId, @OrderItemId, @Rating, @Comment, @IsPublished, @CreatedBy);
+
+    SET @Succeeded = CONVERT (BIT, CASE WHEN @@ROWCOUNT > 0 THEN 1 ELSE 0 END);
 END

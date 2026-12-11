@@ -36,6 +36,11 @@ public interface IRazorpayGateway
     /// <returns>The operation result.</returns>
     Entities.Orders.PaymentAvailability GetAvailability();
 
+    /// <summary>Initializes the scoped service and returns checkout payment availability.</summary>
+    /// <param name="cancellationToken">Cancels service initialization.</param>
+    /// <returns>Payment availability without exposing gateway credentials.</returns>
+    Task<Entities.Orders.PaymentAvailability> GetAvailabilityAsync(CancellationToken cancellationToken = default);
+
     /// <summary>Creates a gateway order for the supplied total, currency, and receipt identifier.</summary>
     /// <param name="amount">Amount.</param>
     /// <param name="currency">Currency.</param>

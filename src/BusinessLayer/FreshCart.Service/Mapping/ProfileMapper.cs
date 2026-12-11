@@ -16,6 +16,8 @@ public sealed class ProfileMapper : Profile
     /// <summary>Defines request, persistence, application and public response mappings.</summary>
     public ProfileMapper()
     {
+        AllowNullCollections = true;
+
         // Auditing mappings
         CreateMap<Entities.Auditing.AuditLogEntry, DTOs.Auditing.AuditLogEntry>(MemberList.Destination)
             .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))

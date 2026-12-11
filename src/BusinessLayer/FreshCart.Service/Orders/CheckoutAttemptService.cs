@@ -20,13 +20,13 @@ public sealed class CheckoutAttemptService(IPurchaseReliabilityRepository attemp
 
     public async Task<Entities.Orders.CheckoutAttempt> ClaimAsync(Guid userId, Guid requestId, string requestHash, string snapshotHash, Entities.Orders.CheckoutQuote quote, byte method, CancellationToken cancellationToken = default)
     {
-        await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        await unitOfWork.BeginAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
             var attempt = await GetAsync(userId, requestId, requestHash, cancellationToken);
             if (attempt?.State == CheckoutReliability.Completed)
             {
-                await unitOfWork.CommitAsync(cancellationToken);
+                await unitOfWork.Save(cancellationToken);
 
                 return attempt;
             }
@@ -39,17 +39,17 @@ public sealed class CheckoutAttemptService(IPurchaseReliabilityRepository attemp
             {
                 attempt = new Entities.Orders.CheckoutAttempt
                 {
-                    Id = unitOfWork.CreatePrimaryKey(),
+                    Id = unitOfWork.GeneratePrimaryKey(),
                     UserId = userId,
                     RequestId = requestId,
                     RequestHash = requestHash,
                     SnapshotHash = snapshotHash,
-                    OrderId = unitOfWork.CreatePrimaryKey(),
+                    OrderId = unitOfWork.GeneratePrimaryKey(),
                     Amount = quote.GrandTotal,
                     CurrencyCode = quote.CurrencyCode,
                     PaymentMethod = method,
                     State = CheckoutReliability.Processing,
-                    LeaseId = unitOfWork.CreatePrimaryKey(),
+                    LeaseId = unitOfWork.GeneratePrimaryKey(),
                     LeaseUntil = DateTime.UtcNow.AddMinutes(CheckoutReliability.LeaseMinutes)
                 };
                 await attempts.CreateAttemptAsync(attempt, cancellationToken);
@@ -57,19 +57,19 @@ public sealed class CheckoutAttemptService(IPurchaseReliabilityRepository attemp
             else
             {
                 attempt.NeedsReconciliation = method == PaymentMethods.Razorpay && (attempt.State == CheckoutReliability.Uncertain || attempt.State == CheckoutReliability.Processing);
-                attempt.LeaseId = unitOfWork.CreatePrimaryKey();
+                attempt.LeaseId = unitOfWork.GeneratePrimaryKey();
                 attempt.LeaseUntil = DateTime.UtcNow.AddMinutes(CheckoutReliability.LeaseMinutes);
                 attempt.State = CheckoutReliability.Processing;
                 await attempts.AcquireAttemptAsync(attempt, cancellationToken);
             }
 
-            await unitOfWork.CommitAsync(cancellationToken);
+            await unitOfWork.Save(cancellationToken);
 
             return attempt;
         }
         catch
         {
-            await unitOfWork.RollbackAsync(CancellationToken.None);
+            await unitOfWork.Rollback();
             throw;
         }
     }

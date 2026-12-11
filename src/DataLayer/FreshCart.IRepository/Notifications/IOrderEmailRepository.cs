@@ -22,8 +22,8 @@ public interface IOrderEmailRepository
     /// <param name="leaseToken">Lease Token.</param>
     /// <param name="leaseSeconds">Lease Seconds.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Entities.Notifications.OrderEmail?> ClaimAsync(Guid leaseToken, int leaseSeconds, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> ClaimAsync(Guid leaseToken, int leaseSeconds, CancellationToken cancellationToken = default);
 
     /// <summary>Updates delivery state only when the caller still owns the lease.</summary>
     /// <param name="id">Id.</param>
@@ -38,7 +38,7 @@ public interface IOrderEmailRepository
     /// <param name="id">Id.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
     Task<bool> RetryFailedAsync(Guid id, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Returns recent queued messages with their delivery status.</summary>
@@ -46,4 +46,10 @@ public interface IOrderEmailRepository
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The operation result.</returns>
     Task<IReadOnlyList<Entities.Notifications.OrderEmail>> GetRecentAsync(int take, CancellationToken cancellationToken = default);
+
+    /// <summary>Reads OrderEmail through its dedicated lookup procedure.</summary>
+    /// <param name="leaseToken">Unique token belonging to the claimed queue item.</param>
+    /// <param name="cancellationToken">Cancels the database read.</param>
+    /// <returns>The matching visible record, or null when it is not available.</returns>
+    Task<Entities.Notifications.OrderEmail?> GetClaimedAsync(Guid leaseToken, CancellationToken cancellationToken = default);
 }

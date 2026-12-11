@@ -7,44 +7,16 @@ CREATE PROCEDURE dbo.Refund_Create
     @Status TINYINT,
     @PendingStatus TINYINT,
     @CreatedBy UNIQUEIDENTIFIER,
-    @SourceKind TINYINT=0
+    @SourceKind TINYINT=0,
+    @Succeeded BIT = 0 OUTPUT
 )
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    INSERT INTO dbo.Refunds
-    (
-        Id,
-        PaymentId,
-        Amount,
-        Reason,
-        Status,
-        CreatedBy,
-        SourceKind
-    )
-    VALUES
-    (
-        @Id,
-        @PaymentId,
-        @Amount,
-        @Reason,
-        @PendingStatus,
-        @CreatedBy,
-        @SourceKind
-    );
-    SELECT refund.Id,
-           refund.PaymentId,
-           payment.OrderId,
-           refund.Amount,
-           refund.Reason,
-           refund.SourceKind,
-           refund.Status,
-           refund.GatewayReference,
-           refund.CreatedOn
-    FROM   dbo.Refunds AS refund
-           INNER JOIN
-           dbo.Payments AS payment
-           ON payment.Id = refund.PaymentId
-    WHERE  refund.Id = @Id;
+    SET @Succeeded = 0;
+    INSERT  INTO dbo.Refunds (Id, PaymentId, Amount, Reason, Status, CreatedBy, SourceKind)
+    VALUES                  (@Id, @PaymentId, @Amount, @Reason, @PendingStatus, @CreatedBy, @SourceKind);
+
+    SET @Succeeded = CONVERT (BIT, CASE WHEN @@ROWCOUNT > 0 THEN 1 ELSE 0 END);
 END

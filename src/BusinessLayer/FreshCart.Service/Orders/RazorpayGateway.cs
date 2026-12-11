@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Configuration;
+using FreshCart.Common.Persistence;
+using FreshCart.Service.Common;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
 using System.Net.Http.Headers;
@@ -14,7 +17,14 @@ using FreshCart.Common.Exceptions;
 using System.Net;
 
 namespace FreshCart.Service.Orders;
-public sealed class RazorpayGateway(HttpClient httpClient, IOptions<RazorpayOptions> options, ILogger<RazorpayGateway> logger) : IRazorpayGateway
+public sealed class RazorpayGateway(
+    HttpClient httpClient,
+    IOptions<RazorpayOptions> options,
+    ILogger<RazorpayGateway> logger,
+    IUnitOfWork unitOfWork,
+    IConfiguration serviceConfiguration
+)
+    : BaseService(unitOfWork, serviceConfiguration), IRazorpayGateway
 {
     private readonly RazorpayOptions settings = options.Value;
     public string GetPublicKeyId()
@@ -30,6 +40,13 @@ public sealed class RazorpayGateway(HttpClient httpClient, IOptions<RazorpayOpti
         };
     }
 
+    public async Task<Entities.Orders.PaymentAvailability> GetAvailabilityAsync(CancellationToken cancellationToken = default)
+    {
+        await InitialiseUnitOfWork(cancellationToken);
+
+        return GetAvailability();
+    }
+
     public async Task<DTOs.Orders.RazorpayOrder> CreateOrderAsync(decimal amount, string currency, string receipt, CancellationToken cancellationToken = default)
     {
         EnsureConfigured();
@@ -38,7 +55,12 @@ public sealed class RazorpayGateway(HttpClient httpClient, IOptions<RazorpayOpti
         var credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{settings.KeyId}:{settings.KeySecret}"));
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(new Uri(settings.ApiBaseUrl.TrimEnd('/') + "/"), "orders"));
         request.Headers.Authorization = new AuthenticationHeaderValue("Basic", credentials);
-        request.Content = JsonContent.Create(new DTOs.Orders.RazorpayCreateOrderInput { Amount = decimal.ToInt64(decimal.Round(amount * 100m, 0, MidpointRounding.AwayFromZero)), Currency = currency.ToUpperInvariant(), Receipt = receipt });
+        request.Content = JsonContent.Create(new DTOs.Orders.RazorpayCreateOrderInput
+        {
+            Amount = decimal.ToInt64(decimal.Round(amount * 100m, 0, MidpointRounding.AwayFromZero)),
+            Currency = currency.ToUpperInvariant(),
+            Receipt = receipt
+        });
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(PaymentGatewayPolicy.TimeoutSeconds));
         try
@@ -119,7 +141,14 @@ public sealed class RazorpayGateway(HttpClient httpClient, IOptions<RazorpayOpti
             if (json.RootElement.ValueKind != JsonValueKind.Object || !json.RootElement.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array)
                 throw new PaymentUnavailableAppException();
 
-            return items.EnumerateArray().Where(item => item.GetProperty("status").GetString() == CheckoutReliability.Captured).Select(item => new DTOs.Orders.GatewayPayment { Id = item.GetProperty("id").GetString()!, OrderId = item.GetProperty("order_id").GetString()!, Amount = item.GetProperty("amount").GetInt64(), Currency = item.GetProperty("currency").GetString()!, Status = CheckoutReliability.Captured }).ToArray();
+            return items.EnumerateArray().Where(item => item.GetProperty("status").GetString() == CheckoutReliability.Captured).Select(item => new DTOs.Orders.GatewayPayment
+            {
+                Id = item.GetProperty("id").GetString()!,
+                OrderId = item.GetProperty("order_id").GetString()!,
+                Amount = item.GetProperty("amount").GetInt64(),
+                Currency = item.GetProperty("currency").GetString()!,
+                Status = CheckoutReliability.Captured
+            }).ToArray();
         }
         catch (Exception exception)when (exception is KeyNotFoundException or InvalidOperationException or FormatException)
         {

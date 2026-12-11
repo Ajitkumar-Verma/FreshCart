@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Configuration;
+using FreshCart.Service.Common;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
 using AutoMapper;
@@ -13,11 +15,21 @@ using Microsoft.AspNetCore.Identity;
 using System.Data;
 
 namespace FreshCart.Service.Auth;
-public sealed class UserManagementService(IUserRepository users, IPasswordHasher<Entities.Auth.UserAccount> passwordHasher, IAccountEmailService accountEmails, IUnitOfWork unitOfWork, IMapper mapper) : IUserManagementService
+public sealed class UserManagementService(
+    IUserRepository users,
+    IPasswordHasher<Entities.Auth.UserAccount> passwordHasher,
+    IAccountEmailService accountEmails,
+    IUnitOfWork unitOfWork,
+    IMapper mapper,
+    IConfiguration serviceConfiguration
+)
+    : BaseService(unitOfWork, serviceConfiguration), IUserManagementService
 {
     private static readonly string[] AssignableRoles = [AppRoles.Customer, AppRoles.ShopOwner, AppRoles.ShopStaff];
     public async Task<IReadOnlyList<DTOs.Auth.ManagedUser>> GetAllAsync(CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         var records = await users.GetAllManagedUsersAsync(cancellationToken);
 
         var assignments = await users.GetManagedUserRoleAssignmentsAsync(cancellationToken);
@@ -28,6 +40,8 @@ public sealed class UserManagementService(IUserRepository users, IPasswordHasher
 
     public async Task<DTOs.Auth.ManagedUser> GetByIdAsync(Guid userId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         var record = await users.GetManagedUserByIdAsync(userId, cancellationToken) ?? throw new NotFoundAppException();
 
         return BuildManagedUser(record, await users.GetRolesAsync(userId, cancellationToken));
@@ -35,6 +49,8 @@ public sealed class UserManagementService(IUserRepository users, IPasswordHasher
 
     public async Task<DTOs.Auth.ManagedUser> CreateAsync(DTOs.Auth.CreateManagedUserInput request, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         var email = NormalizeEmailInput(request.Email);
         var displayName = NormalizeDisplayName(request.DisplayName);
         if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < AuthPolicy.MinimumPasswordLength)
@@ -43,7 +59,7 @@ public sealed class UserManagementService(IUserRepository users, IPasswordHasher
         var normalizedEmail = NormalizeEmail(email);
         var account = new Entities.Auth.UserAccount
         {
-            Id = unitOfWork.CreatePrimaryKey(),
+            Id = UnitOfWork.GeneratePrimaryKey(),
             Email = email,
             NormalizedEmail = normalizedEmail,
             UserName = email,
@@ -53,7 +69,7 @@ public sealed class UserManagementService(IUserRepository users, IPasswordHasher
         };
         account.PasswordHash = passwordHasher.HashPassword(account, request.Password);
         DTOs.Auth.ManagedUser response;
-        await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        await UnitOfWork.BeginAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
             if (await users.GetByNormalizedEmailAsync(normalizedEmail, cancellationToken)is not null)
@@ -62,13 +78,13 @@ public sealed class UserManagementService(IUserRepository users, IPasswordHasher
 
             await users.CreateAsync(account, cancellationToken);
 
-            await users.AssignRoleAsync(account.Id, roleId, cancellationToken: cancellationToken);
+            await EnsureRoleAssignedAsync(account.Id, roleId, cancellationToken: cancellationToken);
             response = await GetByIdAsync(account.Id, cancellationToken);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            await UnitOfWork.Save(cancellationToken);
         }
         catch
         {
-            await unitOfWork.RollbackAsync(CancellationToken.None);
+            await UnitOfWork.Rollback();
             throw;
         }
 
@@ -79,10 +95,12 @@ public sealed class UserManagementService(IUserRepository users, IPasswordHasher
 
     public async Task<DTOs.Auth.ManagedUser> UpdateAsync(Guid userId, DTOs.Auth.UpdateManagedUserInput request, Guid updatedBy, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         var email = NormalizeEmailInput(request.Email);
         var normalizedEmail = NormalizeEmail(email);
         var displayName = NormalizeDisplayName(request.DisplayName);
-        await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        await UnitOfWork.BeginAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
             var existing = await users.GetManagedUserByIdAsync(userId, cancellationToken) ?? throw new NotFoundAppException();
@@ -95,22 +113,24 @@ public sealed class UserManagementService(IUserRepository users, IPasswordHasher
             var updated = await users.GetManagedUserByIdAsync(existing.Id, cancellationToken) ?? throw new NotFoundAppException();
 
             var response = BuildManagedUser(updated, await users.GetRolesAsync(userId, cancellationToken));
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            await UnitOfWork.Save(cancellationToken);
 
             return response;
         }
         catch
         {
-            await unitOfWork.RollbackAsync(CancellationToken.None);
+            await UnitOfWork.Rollback();
             throw;
         }
     }
 
     public async Task<DTOs.Auth.ManagedUser> EnableShopDeskAsync(Guid userId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         if (!(await users.GetRolesAsync(actorUserId, cancellationToken)).Contains(AppRoles.PlatformAdmin))
             throw new ForbiddenAppException();
-        await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        await UnitOfWork.BeginAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
             _ = await users.GetManagedUserByIdAsync(userId, cancellationToken) ?? throw new NotFoundAppException();
@@ -120,24 +140,26 @@ public sealed class UserManagementService(IUserRepository users, IPasswordHasher
             {
                 var roleId = await users.GetRoleIdByNormalizedNameAsync(AppRoles.ShopStaff.ToUpperInvariant(), cancellationToken) ?? throw new ConfigurationAppException(AppErrorCodes.RoleNotConfigured);
 
-                await users.AssignRoleAsync(userId, roleId, actorUserId, cancellationToken);
+                await EnsureRoleAssignedAsync(userId, roleId, actorUserId, cancellationToken);
             }
 
             var response = await GetByIdAsync(userId, cancellationToken);
-            await unitOfWork.CommitAsync(cancellationToken);
+            await UnitOfWork.Save(cancellationToken);
 
             return response;
         }
         catch
         {
-            await unitOfWork.RollbackAsync(CancellationToken.None);
+            await UnitOfWork.Rollback();
             throw;
         }
     }
 
     public async Task DeleteAsync(Guid userId, Guid deletedBy, CancellationToken cancellationToken = default)
     {
-        await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        await InitialiseUnitOfWork(cancellationToken);
+
+        await UnitOfWork.BeginAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
             _ = await users.GetManagedUserByIdAsync(userId, cancellationToken) ?? throw new NotFoundAppException();
@@ -152,11 +174,11 @@ public sealed class UserManagementService(IUserRepository users, IPasswordHasher
             }
 
             await users.SoftDeleteAsync(userId, deletedBy, cancellationToken);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            await UnitOfWork.Save(cancellationToken);
         }
         catch
         {
-            await unitOfWork.RollbackAsync(CancellationToken.None);
+            await UnitOfWork.Rollback();
             throw;
         }
     }
@@ -197,5 +219,51 @@ public sealed class UserManagementService(IUserRepository users, IPasswordHasher
     private static string NormalizeEmail(string email)
     {
         return email.ToUpperInvariant();
+    }
+
+    private async Task EnsureRoleAssignedAsync(Guid userId, Guid roleId, Guid? actorUserId = null, CancellationToken cancellationToken = default)
+    {
+        var ownsTransaction = UnitOfWork.Transaction is null;
+
+        if (ownsTransaction)
+        {
+            await UnitOfWork.BeginAsync(IsolationLevel.Serializable, cancellationToken);
+        }
+
+        try
+        {
+            var assignment = await users.GetRoleAssignmentAsync(userId, roleId, cancellationToken);
+            if (assignment is null)
+            {
+                var id = UnitOfWork.GeneratePrimaryKey();
+                if (!await users.CreateRoleAssignmentAsync(id, userId, roleId, actorUserId, cancellationToken))
+                {
+                    throw new ConflictAppException();
+                }
+            }
+            else if (assignment.IsDeleted)
+            {
+                if (!await users.RestoreRoleAssignmentAsync(assignment.Id, actorUserId, cancellationToken))
+                {
+                    throw new ConflictAppException();
+                }
+            }
+
+            if (ownsTransaction)
+            {
+                await UnitOfWork.Save(cancellationToken);
+            }
+
+            return;
+        }
+        catch
+        {
+            if (ownsTransaction)
+            {
+                await UnitOfWork.Rollback();
+            }
+
+            throw;
+        }
     }
 }

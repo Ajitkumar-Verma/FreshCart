@@ -8,14 +8,15 @@ CREATE PROCEDURE dbo.ShopOrder_Create
     @DeliveryDate DATE,
     @DeliveryFee DECIMAL (10, 2),
     @CreatedBy UNIQUEIDENTIFIER,
-    @DeliveryInstructions NVARCHAR (500)=NULL
+    @DeliveryInstructions NVARCHAR (500)=NULL,
+    @Succeeded BIT = 0 OUTPUT
 )
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    DECLARE @IsDeleted BIT = 0;
-
+    SET @Succeeded = 0;
+    DECLARE @IsDeleted AS BIT = 0;
     DECLARE @Capacity AS INT;
     SELECT @Capacity = Capacity
     FROM   dbo.DeliverySlots WITH (UPDLOCK, HOLDLOCK)
@@ -33,31 +34,8 @@ BEGIN
                AND Status <> 6
                AND IsDeleted = @IsDeleted) >= @Capacity
         THROW 51021, 'The selected delivery slot has reached capacity.', 1;
-    INSERT INTO dbo.ShopOrders
-    (
-        Id,
-        OrderId,
-        ShopId,
-        ShopBranchId,
-        DeliverySlotId,
-        DeliveryDate,
-        DeliveryFee,
-        DeliveryInstructions,
-        CreatedBy
-    )
-    VALUES
-    (
-        @Id,
-        @OrderId,
-        @ShopId,
-        @ShopBranchId,
-        @DeliverySlotId,
-        @DeliveryDate,
-        @DeliveryFee,
-        @DeliveryInstructions,
-        @CreatedBy
-    );
-    SELECT Id
-    FROM   dbo.ShopOrders
-    WHERE  Id = @Id;
+    INSERT  INTO dbo.ShopOrders (Id, OrderId, ShopId, ShopBranchId, DeliverySlotId, DeliveryDate, DeliveryFee, DeliveryInstructions, CreatedBy)
+    VALUES                     (@Id, @OrderId, @ShopId, @ShopBranchId, @DeliverySlotId, @DeliveryDate, @DeliveryFee, @DeliveryInstructions, @CreatedBy);
+
+    SET @Succeeded = CONVERT (BIT, CASE WHEN @@ROWCOUNT > 0 THEN 1 ELSE 0 END);
 END

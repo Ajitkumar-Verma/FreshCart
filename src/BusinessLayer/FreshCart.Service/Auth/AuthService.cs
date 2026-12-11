@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Configuration;
+using FreshCart.Service.Common;
+using FreshCart.Common.Persistence;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Auth;
@@ -15,10 +18,23 @@ using System.Security.Cryptography;
 using System.Text;
 
 namespace FreshCart.Service.Auth;
-public sealed class AuthService(IUserRepository users, IPasswordHasher<Entities.Auth.UserAccount> passwordHasher, IJwtTokenService tokenService, IRefreshTokenRepository refreshTokens, IOptions<BootstrapOptions> bootstrapOptions, IOptions<JwtOptions> jwtOptions, IAccountEmailService accountEmails, FreshCart.Common.Persistence.IUnitOfWork unitOfWork) : IAuthService
+public sealed class AuthService(
+    IUserRepository users,
+    IPasswordHasher<Entities.Auth.UserAccount> passwordHasher,
+    IJwtTokenService tokenService,
+    IRefreshTokenRepository refreshTokens,
+    IOptions<BootstrapOptions> bootstrapOptions,
+    IOptions<JwtOptions> jwtOptions,
+    IAccountEmailService accountEmails,
+    IUnitOfWork unitOfWork,
+    IConfiguration serviceConfiguration
+)
+    : BaseService(unitOfWork, serviceConfiguration), IAuthService
 {
     public async Task<DTOs.Auth.Authentication> RegisterAsync(DTOs.Auth.RegisterInput request, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         var user = MakeUser(request.Email, request.DisplayName, request.PhoneNumber, request.Password);
 
         return await CreateAccountAsync(user, AppRoles.Customer, false, cancellationToken);
@@ -26,7 +42,9 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher<Entities.
 
     public async Task<DTOs.Auth.Authentication> LoginAsync(DTOs.Auth.LoginInput request, CancellationToken cancellationToken = default)
     {
-        await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        await InitialiseUnitOfWork(cancellationToken);
+
+        await UnitOfWork.BeginAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
             var user = await users.GetByNormalizedEmailAsync(NormalizeEmail(request.Email), cancellationToken);
@@ -34,23 +52,25 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher<Entities.
                 throw new UnauthorizedAppException(AppErrorCodes.InvalidCredentials);
             var roles = await users.GetRolesAsync(user.Id, cancellationToken);
             var response = await IssueTokenPairAsync(user, roles, cancellationToken);
-            await unitOfWork.CommitAsync(cancellationToken);
+            await UnitOfWork.Save(cancellationToken);
 
             return response;
         }
         catch
         {
-            await unitOfWork.RollbackAsync(CancellationToken.None);
+            await UnitOfWork.Rollback();
             throw;
         }
     }
 
     public async Task<DTOs.Auth.Authentication> RefreshAsync(DTOs.Auth.RefreshTokenInput request, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         if (string.IsNullOrWhiteSpace(request.RefreshToken))
             throw new ValidationAppException();
         var tokenHash = tokenService.HashRefreshToken(request.RefreshToken.Trim());
-        await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        await UnitOfWork.BeginAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
             var current = await refreshTokens.GetActiveByHashAsync(tokenHash, cancellationToken) ?? throw new UnauthorizedAppException(AppErrorCodes.InvalidCredentials);
@@ -61,19 +81,21 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher<Entities.
             if (!await refreshTokens.RevokeAsync(current.Id, user.Id, cancellationToken))
                 throw new UnauthorizedAppException(AppErrorCodes.InvalidCredentials);
             var response = await IssueTokenPairAsync(user, roles, cancellationToken, current.TokenFamilyId);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            await UnitOfWork.Save(cancellationToken);
 
             return response;
         }
         catch
         {
-            await unitOfWork.RollbackAsync(CancellationToken.None);
+            await UnitOfWork.Rollback();
             throw;
         }
     }
 
     public async Task<DTOs.Auth.Authentication> CreatePlatformAdminAsync(DTOs.Auth.CreateSuperUserInput request, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         var user = MakeUser(request.Email, request.DisplayName, null, request.Password);
 
         return await CreateAccountAsync(user, AppRoles.PlatformAdmin, false, cancellationToken);
@@ -81,6 +103,8 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher<Entities.
 
     public async Task<DTOs.Auth.Authentication> BootstrapPlatformAdminAsync(DTOs.Auth.CreateSuperUserInput request, string? suppliedKey, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         var expectedKey = bootstrapOptions.Value.SuperUserKey;
         if (string.IsNullOrWhiteSpace(expectedKey) || string.IsNullOrWhiteSpace(suppliedKey) || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(expectedKey), Encoding.UTF8.GetBytes(suppliedKey)))
             throw new ForbiddenAppException(AppErrorCodes.BootstrapKeyInvalid);
@@ -92,7 +116,7 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher<Entities.
     private async Task<DTOs.Auth.Authentication> CreateAccountAsync(Entities.Auth.UserAccount user, string roleName, bool requireFirstRoleAssignment, CancellationToken cancellationToken)
     {
         DTOs.Auth.Authentication response;
-        await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        await UnitOfWork.BeginAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
             if (await users.GetByNormalizedEmailAsync(user.NormalizedEmail, cancellationToken)is not null)
@@ -107,15 +131,15 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher<Entities.
 
             user = await users.GetByIdAsync(user.Id, cancellationToken) ?? throw new InvalidOperationException("The created account could not be loaded.");
 
-            await users.AssignRoleAsync(user.Id, roleId.Value, user.Id, cancellationToken);
+            await EnsureRoleAssignedAsync(user.Id, roleId.Value, user.Id, cancellationToken);
 
             var roles = await users.GetRolesAsync(user.Id, cancellationToken);
             response = await IssueTokenPairAsync(user, roles, cancellationToken);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            await UnitOfWork.Save(cancellationToken);
         }
         catch
         {
-            await unitOfWork.RollbackAsync(CancellationToken.None);
+            await UnitOfWork.Rollback();
             throw;
         }
 
@@ -137,7 +161,7 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher<Entities.
         var normalized = NormalizeEmail(email);
         var account = new Entities.Auth.UserAccount
         {
-            Id = unitOfWork.CreatePrimaryKey(),
+            Id = UnitOfWork.GeneratePrimaryKey(),
             Email = email,
             NormalizedEmail = normalized,
             UserName = email,
@@ -157,14 +181,67 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher<Entities.
 
     private async Task<DTOs.Auth.Authentication> IssueTokenPairAsync(Entities.Auth.UserAccount user, IReadOnlyList<string> roles, CancellationToken cancellationToken, Guid? tokenFamilyId = null)
     {
-        var familyId = tokenFamilyId ?? unitOfWork.CreatePrimaryKey();
+        var familyId = tokenFamilyId ?? UnitOfWork.GeneratePrimaryKey();
         var response = tokenService.CreateToken(user, roles, familyId);
         var refreshToken = tokenService.CreateRefreshToken();
         var refreshExpires = DateTime.UtcNow.AddDays(jwtOptions.Value.RefreshTokenExpirationDays);
         response.RefreshToken = refreshToken;
         response.RefreshTokenExpiresAtUtc = refreshExpires;
-        await refreshTokens.CreateAsync(new Entities.Auth.RefreshTokenRecord { Id = unitOfWork.CreatePrimaryKey(), UserId = user.Id, TokenHash = tokenService.HashRefreshToken(refreshToken), TokenFamilyId = familyId, ExpiresAt = refreshExpires }, user.Id, cancellationToken);
+        await refreshTokens.CreateAsync(new Entities.Auth.RefreshTokenRecord
+        {
+            Id = UnitOfWork.GeneratePrimaryKey(),
+            UserId = user.Id,
+            TokenHash = tokenService.HashRefreshToken(refreshToken),
+            TokenFamilyId = familyId,
+            ExpiresAt = refreshExpires
+        }, user.Id, cancellationToken);
 
         return response;
+    }
+
+    private async Task EnsureRoleAssignedAsync(Guid userId, Guid roleId, Guid? actorUserId = null, CancellationToken cancellationToken = default)
+    {
+        var ownsTransaction = UnitOfWork.Transaction is null;
+
+        if (ownsTransaction)
+        {
+            await UnitOfWork.BeginAsync(IsolationLevel.Serializable, cancellationToken);
+        }
+
+        try
+        {
+            var assignment = await users.GetRoleAssignmentAsync(userId, roleId, cancellationToken);
+            if (assignment is null)
+            {
+                var id = UnitOfWork.GeneratePrimaryKey();
+                if (!await users.CreateRoleAssignmentAsync(id, userId, roleId, actorUserId, cancellationToken))
+                {
+                    throw new ConflictAppException();
+                }
+            }
+            else if (assignment.IsDeleted)
+            {
+                if (!await users.RestoreRoleAssignmentAsync(assignment.Id, actorUserId, cancellationToken))
+                {
+                    throw new ConflictAppException();
+                }
+            }
+
+            if (ownsTransaction)
+            {
+                await UnitOfWork.Save(cancellationToken);
+            }
+
+            return;
+        }
+        catch
+        {
+            if (ownsTransaction)
+            {
+                await UnitOfWork.Rollback();
+            }
+
+            throw;
+        }
     }
 }

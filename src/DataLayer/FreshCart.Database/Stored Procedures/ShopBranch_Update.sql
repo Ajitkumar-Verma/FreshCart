@@ -9,14 +9,15 @@ CREATE PROCEDURE dbo.ShopBranch_Update
     @Latitude DECIMAL (9, 6)=NULL,
     @Longitude DECIMAL (9, 6)=NULL,
     @IsActive BIT,
-    @UpdatedBy UNIQUEIDENTIFIER
+    @UpdatedBy UNIQUEIDENTIFIER,
+    @Succeeded BIT = 0 OUTPUT
 )
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    DECLARE @IsDeleted BIT = 0;
-
+    SET @Succeeded = 0;
+    DECLARE @IsDeleted AS BIT = 0;
     UPDATE dbo.ShopBranches
     SET    Name        = @Name,
            AddressLine = @AddressLine,
@@ -30,17 +31,6 @@ BEGIN
     WHERE  Id = @Id
            AND ShopId = @ShopId
            AND IsDeleted = @IsDeleted;
-    SELECT Id,
-           ShopId,
-           Name,
-           AddressLine,
-           City,
-           PostalCode,
-           Latitude,
-           Longitude,
-           IsActive
-    FROM   dbo.ShopBranches
-    WHERE  Id = @Id
-           AND ShopId = @ShopId
-           AND IsDeleted = @IsDeleted;
+
+    SET @Succeeded = CONVERT (BIT, CASE WHEN @@ROWCOUNT > 0 THEN 1 ELSE 0 END);
 END

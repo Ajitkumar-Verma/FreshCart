@@ -21,7 +21,7 @@ public interface IOrderRepository
     /// <param name="status">Validated decision status.</param>
     /// <param name="actorUserId">Account recording the decision.</param>
     /// <param name="cancellationToken">Cancels the database operation.</param>
-    /// <returns>True when the pending proposal was updated; false after a concurrent decision.</returns>
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
     Task<bool> DecideSubstitutionAsync(Guid proposalId, byte status, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Returns bounded recent orders or matches by order number, ID, purchaser name, email or purchased product name.</summary>
@@ -48,8 +48,8 @@ public interface IOrderRepository
     /// <param name="shopOrder">Shop Order.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Guid> CreateShopOrderAsync(Entities.Orders.ShopOrderCreateCommand shopOrder, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> CreateShopOrderAsync(Entities.Orders.ShopOrderCreateCommand shopOrder, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Creates one immutable order item snapshot.</summary>
     /// <param name="item">Item.</param>
@@ -76,16 +76,16 @@ public interface IOrderRepository
     /// <param name="receiptReference">Receipt Reference.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Entities.Orders.PaymentRecord?> ConfirmCashPaymentAsync(Guid orderId, string receiptReference, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> ConfirmCashPaymentAsync(Guid orderId, string receiptReference, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Marks a pending gateway payment received and returns it when the update succeeds.</summary>
     /// <param name="orderId">Order Id.</param>
     /// <param name="paymentId">Payment Id.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Entities.Orders.PaymentRecord?> ConfirmRazorpayPaymentAsync(Guid orderId, string paymentId, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> ConfirmRazorpayPaymentAsync(Guid orderId, string paymentId, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Records coupon use for one successfully created order.</summary>
     /// <param name="usage">Usage.</param>
@@ -142,7 +142,7 @@ public interface IOrderRepository
     /// <param name="status">Status.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
     Task<bool> UpdateShopOrderStatusAsync(Guid shopOrderId, byte status, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Sets the parent order status and captures its audit note.</summary>
@@ -150,7 +150,7 @@ public interface IOrderRepository
     /// <param name="status">Status.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
     Task<bool> SetOrderStatusAsync(Guid orderId, byte status, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Sets the payment status for all active payment records of an order.</summary>
@@ -158,7 +158,7 @@ public interface IOrderRepository
     /// <param name="status">Status.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
     Task<bool> SetPaymentStatusAsync(Guid orderId, byte status, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Sets the payment status on the parent customer order.</summary>
@@ -166,7 +166,7 @@ public interface IOrderRepository
     /// <param name="status">Status.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
     Task<bool> SetOrderPaymentStatusAsync(Guid orderId, byte status, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Inserts a status history record for one customer or shop order transition.</summary>

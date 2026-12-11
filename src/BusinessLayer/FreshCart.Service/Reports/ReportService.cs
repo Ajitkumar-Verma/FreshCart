@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Configuration;
+using FreshCart.Service.Common;
+using FreshCart.Common.Persistence;
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
@@ -6,17 +9,30 @@ using FreshCart.IRepository.Reports;
 using FreshCart.IService.Reports;
 
 namespace FreshCart.Service.Reports;
-public sealed class ReportService(IReportRepository reports, IShopRepository shops, FreshCart.IRepository.Auditing.IAuditLogRepository audit, FreshCart.Common.Persistence.IUnitOfWork unitOfWork, FreshCart.IRepository.Inventory.IInventoryRepository inventory, IShopBranchRepository branches) : IReportService
+public sealed class ReportService(
+    IReportRepository reports,
+    IShopRepository shops,
+    FreshCart.IRepository.Auditing.IAuditLogRepository audit,
+    IUnitOfWork unitOfWork,
+    FreshCart.IRepository.Inventory.IInventoryRepository inventory,
+    IShopBranchRepository branches,
+    IConfiguration serviceConfiguration
+)
+    : BaseService(unitOfWork, serviceConfiguration), IReportService
 {
-    public Task<Entities.Reports.SalesSummary> GetPlatformSalesAsync(DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default)
+    public async Task<Entities.Reports.SalesSummary> GetPlatformSalesAsync(DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         ValidateRange(fromDate, toDate);
 
-        return reports.GetPlatformSalesAsync(fromDate, toDate, cancellationToken);
+        return await reports.GetPlatformSalesAsync(fromDate, toDate, cancellationToken);
     }
 
     public async Task<Entities.Reports.SalesSummary> GetShopSalesAsync(Guid shopId, Guid actorUserId, DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         ValidateRange(fromDate, toDate);
         await EnsureCanManageShopAsync(shopId, actorUserId, cancellationToken);
 
@@ -25,6 +41,8 @@ public sealed class ReportService(IReportRepository reports, IShopRepository sho
 
     public async Task<IReadOnlyList<Entities.Reports.PopularProductReportItem>> GetPopularProductsAsync(Guid shopId, Guid actorUserId, DateTime fromDate, DateTime toDate, int take, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         ValidateRange(fromDate, toDate);
         if (take is < 1 or > 100)
             throw new ValidationAppException();
@@ -35,6 +53,8 @@ public sealed class ReportService(IReportRepository reports, IShopRepository sho
 
     public async Task<byte[]> ExportSummaryAsync(Guid? shopId, Guid actorUserId, bool isPlatformAdmin, string kind, DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         ValidateRange(fromDate, toDate);
         if (kind is not (ReportExports.Sales or ReportExports.Products or ReportExports.Stock) || (!shopId.HasValue && kind != ReportExports.Sales))
             throw new ValidationAppException();
@@ -89,12 +109,14 @@ public sealed class ReportService(IReportRepository reports, IShopRepository sho
 
     public async Task<Entities.Reports.OperationsReport> GetOperationsAsync(Guid? shopId, Guid actorUserId, bool isPlatformAdmin, DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         ValidateRange(fromDate, toDate);
         if (shopId.HasValue)
             await EnsureCanManageShopAsync(shopId.Value, actorUserId, cancellationToken);
         else if (!isPlatformAdmin)
             throw new ForbiddenAppException();
-        await unitOfWork.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await UnitOfWork.BeginAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         try
         {
             var metrics = await reports.GetOperationsAsync(shopId, fromDate, toDate, cancellationToken);
@@ -104,7 +126,7 @@ public sealed class ReportService(IReportRepository reports, IShopRepository sho
             var slots = await reports.GetSlotUtilizationAsync(shopId, fromDate, toDate, cancellationToken);
             foreach (var slot in slots)
                 slot.ReferenceUsagePercent = slot.ReferenceCapacity > 0 ? decimal.Round(slot.Bookings * 100m / slot.ReferenceCapacity, 2) : 0;
-            await unitOfWork.CommitAsync(cancellationToken);
+            await UnitOfWork.Save(cancellationToken);
 
             return new Entities.Reports.OperationsReport
             {
@@ -120,13 +142,15 @@ public sealed class ReportService(IReportRepository reports, IShopRepository sho
         }
         catch
         {
-            await unitOfWork.RollbackAsync(CancellationToken.None);
+            await UnitOfWork.Rollback();
             throw;
         }
     }
 
     public async Task<byte[]> ExportOperationsAsync(Guid? shopId, Guid actorUserId, bool isPlatformAdmin, DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         var report = await GetOperationsAsync(shopId, actorUserId, isPlatformAdmin, fromDate, toDate, cancellationToken);
         var content = OperationsCsv.Render(report);
         await audit.CreateAsync(actorUserId, "Export operational report", "OperationsReport", shopId?.ToString() ?? "Platform", $"UTC {fromDate:yyyy-MM-dd} through {toDate:yyyy-MM-dd}; slot rows {report.Slots.Count}; truncated {report.SlotsTruncated}.", cancellationToken);

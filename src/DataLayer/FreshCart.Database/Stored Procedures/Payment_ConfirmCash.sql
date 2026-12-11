@@ -5,14 +5,15 @@ CREATE PROCEDURE dbo.Payment_ConfirmCash
     @CashOnDeliveryMethod TINYINT,
     @PaidStatus TINYINT,
     @PendingStatus TINYINT,
-    @UpdatedBy UNIQUEIDENTIFIER
+    @UpdatedBy UNIQUEIDENTIFIER,
+    @Succeeded BIT = 0 OUTPUT
 )
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    DECLARE @IsDeleted BIT = 0;
-
+    SET @Succeeded = 0;
+    DECLARE @IsDeleted AS BIT = 0;
     UPDATE dbo.Payments
     SET    Status           = @PaidStatus,
            GatewayReference = @ReceiptReference,
@@ -23,18 +24,6 @@ BEGIN
            AND Method = @CashOnDeliveryMethod
            AND Status = @PendingStatus
            AND IsDeleted = @IsDeleted;
-    SELECT Id,
-           OrderId,
-           Method,
-           Status,
-           Amount,
-           GatewayReference,
-           COALESCE (GatewayOrderId, CASE WHEN Method = 1
-                                               AND GatewayReference LIKE N'order[_]%' THEN GatewayReference END) AS GatewayOrderId,
-           PaidAt
-    FROM   dbo.Payments
-    WHERE  OrderId = @OrderId
-           AND Method = @CashOnDeliveryMethod
-           AND Status = @PaidStatus
-           AND IsDeleted = @IsDeleted;
+
+    SET @Succeeded = CONVERT (BIT, CASE WHEN @@ROWCOUNT > 0 THEN 1 ELSE 0 END);
 END

@@ -22,6 +22,7 @@ namespace FreshCart.Api.Controllers;
 public sealed class PaymentOptionsController(IRazorpayGateway gateway, IErrorLocalizer localizer, ILogger<PaymentOptionsController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Returns payment availability without exposing gateway credentials.</summary>
+    /// <param name="cancellationToken">Cancels reading service availability.</param>
     /// <response code="200">Payment method availability.</response>
     /// <response code="401">Authentication is required.</response>
     /// <response code="500">Availability could not be read.</response>
@@ -30,13 +31,17 @@ public sealed class PaymentOptionsController(IRazorpayGateway gateway, IErrorLoc
     [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Orders.PaymentAvailabilityResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public IActionResult Get()
+    public async Task<IActionResult> Get(CancellationToken cancellationToken)
     {
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return CreateSuccessResponse(mapper.Map<DTOs.Orders.PaymentAvailability, ResponseDTOs.Get.Orders.PaymentAvailabilityResponse>(mapper.Map<Entities.Orders.PaymentAvailability, DTOs.Orders.PaymentAvailability>(gateway.GetAvailability())));
+            var availability = await gateway.GetAvailabilityAsync(cancellationToken);
+            var details = mapper.Map<Entities.Orders.PaymentAvailability, DTOs.Orders.PaymentAvailability>(availability);
+            var response = mapper.Map<DTOs.Orders.PaymentAvailability, ResponseDTOs.Get.Orders.PaymentAvailabilityResponse>(details);
+
+            return CreateSuccessResponse(response);
         }
         catch (OperationCanceledException)
         {

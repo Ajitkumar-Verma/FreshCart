@@ -36,8 +36,8 @@ public interface IRefundRepository
     /// <param name="refund">Refund.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Entities.Orders.RefundRecord> CreateAsync(Entities.Orders.RefundRecord refund, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> CreateAsync(Entities.Orders.RefundRecord refund, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Changes settlement status and stores an optional external receipt reference.</summary>
     /// <param name="refundId">Refund Id.</param>
@@ -45,6 +45,6 @@ public interface IRefundRepository
     /// <param name="gatewayReference">Gateway Reference.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Entities.Orders.RefundRecord?> SettleAsync(Guid refundId, byte status, string? gatewayReference, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> SettleAsync(Guid refundId, byte status, string? gatewayReference, Guid actorUserId, CancellationToken cancellationToken = default);
 }

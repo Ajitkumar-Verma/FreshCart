@@ -51,6 +51,6 @@ public interface ICartRepository
     /// <param name="productVariantId">Product Variant Id.</param>
     /// <param name="userId">User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
     Task<bool> SoftDeleteItemAsync(Guid cartId, Guid productVariantId, Guid userId, CancellationToken cancellationToken = default);
 }

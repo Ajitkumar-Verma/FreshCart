@@ -9,41 +9,88 @@ public sealed class DisputeRepository(IUnitOfWork unitOfWork) : IDisputeReposito
 {
     public async Task<bool> ExistsForOrderAsync(Guid orderId, Guid userId, CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync((connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.DisputesExists, parameters: new { OrderId = orderId, UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+        var connection = await unitOfWork.GetConnectionAsync(cancellationToken);
+        var transaction = unitOfWork.Transaction;
 
-            return connection.QuerySingleAsync<bool>(command);
-        }, cancellationToken);
+        var command = new CommandDefinition(
+            commandText: StoredProcedure.DisputesExists,
+            parameters: new
+            {
+                OrderId = orderId,
+                UserId = userId
+            },
+            transaction: transaction,
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken
+        );
+
+        return await connection.QuerySingleAsync<bool>(command);
     }
 
-    public async Task<Entities.Orders.OrderDispute> CreateAsync(Entities.Orders.OrderDispute dispute, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<bool> CreateAsync(Entities.Orders.OrderDispute dispute, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync((connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.DisputesCreate, parameters: new { dispute.Id, dispute.OrderId, dispute.RaisedByUserId, dispute.Reason, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
-
-            return connection.QuerySingleAsync<Entities.Orders.OrderDispute>(command);
-        }, cancellationToken);
+        return await StoredProcedureExecution.ExecuteAsync(
+            unitOfWork,
+            StoredProcedure.DisputesCreate,
+            new
+            {
+                dispute.Id,
+                dispute.OrderId,
+                dispute.RaisedByUserId,
+                dispute.Reason,
+                CreatedBy = actorUserId
+            },
+            cancellationToken
+        );
     }
 
     public async Task<IReadOnlyList<Entities.Orders.OrderDispute>> GetPendingAsync(CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.DisputesGetPending, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+        var connection = await unitOfWork.GetConnectionAsync(cancellationToken);
+        var transaction = unitOfWork.Transaction;
 
-            return (await connection.QueryAsync<Entities.Orders.OrderDispute>(command)).AsList();
-        }, cancellationToken);
+        var command = new CommandDefinition(
+            commandText: StoredProcedure.DisputesGetPending,
+            transaction: transaction,
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken
+        );
+
+        return (await connection.QueryAsync<Entities.Orders.OrderDispute>(command)).AsList();
     }
 
-    public async Task<Entities.Orders.OrderDispute?> ResolveAsync(Guid disputeId, byte status, string? resolution, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<bool> ResolveAsync(Guid disputeId, byte status, string? resolution, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync((connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.DisputesResolve, parameters: new { DisputeId = disputeId, Status = status, Resolution = resolution, ResolvedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+        return await StoredProcedureExecution.ExecuteAsync(
+            unitOfWork,
+            StoredProcedure.DisputesResolve,
+            new
+            {
+                DisputeId = disputeId,
+                Status = status,
+                Resolution = resolution,
+                ResolvedBy = actorUserId
+            },
+            cancellationToken
+        );
+    }
 
-            return connection.QuerySingleOrDefaultAsync<Entities.Orders.OrderDispute>(command);
-        }, cancellationToken);
+    public async Task<Entities.Orders.OrderDispute?> GetByIdAsync(Guid disputeId, CancellationToken cancellationToken = default)
+    {
+        var connection = await unitOfWork.GetConnectionAsync(cancellationToken);
+        var transaction = unitOfWork.Transaction;
+
+        var command = new CommandDefinition(
+            commandText: StoredProcedure.DisputesGetById,
+            parameters: new
+            {
+                DisputeId = disputeId
+            },
+            transaction: transaction,
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken
+        );
+
+        return await connection.QuerySingleOrDefaultAsync<Entities.Orders.OrderDispute>(command);
     }
 }

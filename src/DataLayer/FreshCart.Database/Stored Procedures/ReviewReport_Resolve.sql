@@ -3,14 +3,15 @@ CREATE PROCEDURE dbo.ReviewReport_Resolve
     @ReportId UNIQUEIDENTIFIER,
     @Status TINYINT,
     @Resolution NVARCHAR (1000),
-    @ReviewedBy UNIQUEIDENTIFIER
+    @ReviewedBy UNIQUEIDENTIFIER,
+    @Succeeded BIT = 0 OUTPUT
 )
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    DECLARE @IsDeleted BIT = 0;
-
+    SET @Succeeded = 0;
+    DECLARE @IsDeleted AS BIT = 0;
     UPDATE dbo.ReviewReports
     SET    Status     = @Status,
            Resolution = @Resolution,
@@ -23,15 +24,6 @@ BEGIN
            AND Status = 0;
     IF @@ROWCOUNT = 0
         RETURN;
-    SELECT Id,
-           ReviewId,
-           ReporterUserId,
-           Reason,
-           Status,
-           Resolution,
-           CreatedOn,
-           ReviewedOn
-    FROM   dbo.ReviewReports
-    WHERE  Id = @ReportId
-           AND IsDeleted = @IsDeleted;
+
+    SET @Succeeded = CONVERT (BIT, CASE WHEN @@ROWCOUNT > 0 THEN 1 ELSE 0 END);
 END

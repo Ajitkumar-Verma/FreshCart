@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Configuration;
+using FreshCart.Service.Common;
 using AutoMapper;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
@@ -11,10 +13,20 @@ using FreshCart.IService.Catalog;
 using System.Data;
 
 namespace FreshCart.Service.Catalog;
-public sealed class ProductService(IProductRepository products, ICategoryRepository categories, IShopRepository shops, IUnitOfWork unitOfWork, IMapper mapper) : IProductService
+public sealed class ProductService(
+    IProductRepository products,
+    ICategoryRepository categories,
+    IShopRepository shops,
+    IUnitOfWork unitOfWork,
+    IMapper mapper,
+    IConfiguration serviceConfiguration
+)
+    : BaseService(unitOfWork, serviceConfiguration), IProductService
 {
-    public Task<IReadOnlyList<Entities.Catalog.Product>> GetAvailableAsync(Guid? shopId = null, Guid? categoryId = null, string? search = null, decimal? minimumPrice = null, decimal? maximumPrice = null, bool availableOnly = false, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Entities.Catalog.Product>> GetAvailableAsync(Guid? shopId = null, Guid? categoryId = null, string? search = null, decimal? minimumPrice = null, decimal? maximumPrice = null, bool availableOnly = false, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         if (shopId == Guid.Empty)
             throw new ValidationAppException(AppErrorCodes.ShopIdInvalid);
         if (categoryId == Guid.Empty)
@@ -22,19 +34,23 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
         if (minimumPrice < 0 || maximumPrice < 0 || minimumPrice.HasValue && maximumPrice.HasValue && minimumPrice > maximumPrice)
             throw new ValidationAppException();
 
-        return products.GetAvailableAsync(shopId, categoryId, search, minimumPrice, maximumPrice, availableOnly, cancellationToken);
+        return await products.GetAvailableAsync(shopId, categoryId, search, minimumPrice, maximumPrice, availableOnly, cancellationToken);
     }
 
-    public Task<Entities.Catalog.Product?> GetByIdAsync(Guid productId, CancellationToken cancellationToken = default)
+    public async Task<Entities.Catalog.Product?> GetByIdAsync(Guid productId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         if (productId == Guid.Empty)
             throw new ValidationAppException(AppErrorCodes.ProductIdInvalid);
 
-        return products.GetByIdAsync(productId, cancellationToken);
+        return await products.GetByIdAsync(productId, cancellationToken);
     }
 
     public async Task<IReadOnlyList<Entities.Catalog.Product>> GetManagedAsync(Guid actorUserId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         var result = new List<Entities.Catalog.Product>();
         foreach (var shop in await shops.GetManagedByUserAsync(actorUserId, cancellationToken))
             result.AddRange(await products.GetManagedByShopAsync(shop.Id, cancellationToken));
@@ -44,6 +60,8 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
 
     public async Task<Entities.Catalog.Product> GetManagedByIdAsync(Guid productId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         if (productId == Guid.Empty)
             throw new ValidationAppException(AppErrorCodes.ProductIdInvalid);
         var shopId = await products.GetShopIdAsync(productId, cancellationToken) ?? throw new NotFoundAppException();
@@ -55,6 +73,8 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
 
     public async Task<Entities.Catalog.Product> CreateAsync(DTOs.Catalog.ProductCreateInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         if (request.ShopId == Guid.Empty)
             throw new ValidationAppException(AppErrorCodes.ShopIdInvalid);
         if (request.CategoryId == Guid.Empty)
@@ -63,9 +83,9 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
             throw new ForbiddenAppException();
         if (!await categories.ExistsAsync(request.CategoryId, cancellationToken))
             throw new ValidationAppException(AppErrorCodes.CategoryIdInvalid);
-        var productId = unitOfWork.CreatePrimaryKey();
-        var variantId = unitOfWork.CreatePrimaryKey();
-        var priceHistoryId = unitOfWork.CreatePrimaryKey();
+        var productId = UnitOfWork.GeneratePrimaryKey();
+        var variantId = UnitOfWork.GeneratePrimaryKey();
+        var priceHistoryId = UnitOfWork.GeneratePrimaryKey();
         var name = request.Name.Trim();
         var sku = request.SKU.Trim().ToUpperInvariant();
         var unitName = request.UnitName.Trim();
@@ -85,7 +105,7 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
             IsDefault = true,
             IsActive = true
         };
-        await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        await UnitOfWork.BeginAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
             await products.CreateAsync(productId, request.ShopId, request.CategoryId, name, description, freshness, actorUserId, cancellationToken);
@@ -93,11 +113,11 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
             await products.CreateVariantAsync(variant, actorUserId, cancellationToken);
 
             await products.CreatePriceHistoryAsync(priceHistoryId, variantId, null, request.UnitPrice, actorUserId, cancellationToken);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            await UnitOfWork.Save(cancellationToken);
         }
         catch
         {
-            await unitOfWork.RollbackAsync(CancellationToken.None);
+            await UnitOfWork.Rollback();
             throw;
         }
 
@@ -127,6 +147,8 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
 
     public async Task<Entities.Catalog.Product> UpdateAsync(Guid productId, DTOs.Catalog.ProductUpdateInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         if (productId == Guid.Empty)
             throw new ValidationAppException(AppErrorCodes.ProductIdInvalid);
         var shopId = await products.GetShopIdAsync(productId, cancellationToken) ?? throw new NotFoundAppException();
@@ -163,6 +185,8 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
 
     public async Task DeleteAsync(Guid productId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         if (productId == Guid.Empty)
             throw new ValidationAppException(AppErrorCodes.ProductIdInvalid);
         var shopId = await products.GetShopIdAsync(productId, cancellationToken) ?? throw new NotFoundAppException();
@@ -174,6 +198,8 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
 
     public async Task<IReadOnlyList<Entities.Catalog.ProductVariant>> GetVariantsAsync(Guid productId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         if (productId == Guid.Empty)
             throw new ValidationAppException(AppErrorCodes.ProductIdInvalid);
         if (await products.GetByIdAsync(productId, cancellationToken)is null)
@@ -184,6 +210,8 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
 
     public async Task<Entities.Catalog.ProductVariant> GetVariantForManagementAsync(Guid variantId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         var variant = await products.GetVariantByIdAsync(variantId, cancellationToken) ?? throw new NotFoundAppException();
 
         var productId = await products.GetProductIdByVariantIdAsync(variantId, cancellationToken) ?? throw new NotFoundAppException();
@@ -209,6 +237,8 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
 
     public async Task<Entities.Catalog.ProductVariant> CreateVariantAsync(Guid productId, DTOs.Catalog.ProductVariantInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         if (request.IsDefault && !request.IsActive)
             throw new ValidationAppException();
         var shopId = await products.GetShopIdAsync(productId, cancellationToken) ?? throw new NotFoundAppException();
@@ -216,9 +246,9 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
             throw new ForbiddenAppException();
         if (await products.VariantSkuExistsAsync(request.SKU.Trim().ToUpperInvariant(), cancellationToken: cancellationToken))
             throw new ConflictAppException(AppErrorCodes.ProductVariantSkuExists);
-        var variant = BuildProductVariant(request, productId, unitOfWork.CreatePrimaryKey());
-        var priceHistoryId = unitOfWork.CreatePrimaryKey();
-        await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        var variant = BuildProductVariant(request, productId, UnitOfWork.GeneratePrimaryKey());
+        var priceHistoryId = UnitOfWork.GeneratePrimaryKey();
+        await UnitOfWork.BeginAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
             if (variant.IsDefault)
@@ -226,19 +256,21 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
             await products.CreateVariantAsync(variant, actorUserId, cancellationToken);
 
             await products.CreatePriceHistoryAsync(priceHistoryId, variant.Id, null, variant.UnitPrice, actorUserId, cancellationToken);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            await UnitOfWork.Save(cancellationToken);
 
             return variant;
         }
         catch
         {
-            await unitOfWork.RollbackAsync(CancellationToken.None);
+            await UnitOfWork.Rollback();
             throw;
         }
     }
 
     public async Task<Entities.Catalog.ProductVariant> UpdateVariantAsync(Guid variantId, DTOs.Catalog.ProductVariantInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         if (request.IsDefault && !request.IsActive)
             throw new ValidationAppException();
         var existing = await GetVariantForManagementAsync(variantId, actorUserId, cancellationToken);
@@ -248,8 +280,8 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
             throw new ConflictAppException(AppErrorCodes.ProductVariantSkuExists);
         var updated = BuildProductVariant(request, existing.ProductId, variantId);
         updated.IsActive = request.IsActive;
-        var priceHistoryId = unitOfWork.CreatePrimaryKey();
-        await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        var priceHistoryId = UnitOfWork.GeneratePrimaryKey();
+        await UnitOfWork.BeginAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
             if (updated.IsDefault && !existing.IsDefault)
@@ -257,19 +289,21 @@ public sealed class ProductService(IProductRepository products, ICategoryReposit
             await products.UpdateVariantAsync(updated, actorUserId, cancellationToken);
             if (existing.UnitPrice != updated.UnitPrice)
                 await products.CreatePriceHistoryAsync(priceHistoryId, variantId, existing.UnitPrice, updated.UnitPrice, actorUserId, cancellationToken);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            await UnitOfWork.Save(cancellationToken);
 
             return updated;
         }
         catch
         {
-            await unitOfWork.RollbackAsync(CancellationToken.None);
+            await UnitOfWork.Rollback();
             throw;
         }
     }
 
     public async Task DeleteVariantAsync(Guid variantId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         var variant = await GetVariantForManagementAsync(variantId, actorUserId, cancellationToken);
         if (variant.IsDefault)
             throw new ConflictAppException(AppErrorCodes.DefaultVariantCannotDelete);

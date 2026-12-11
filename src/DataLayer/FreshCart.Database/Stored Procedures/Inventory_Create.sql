@@ -3,41 +3,16 @@ CREATE PROCEDURE dbo.Inventory_Create
     @Id UNIQUEIDENTIFIER,
     @ShopBranchId UNIQUEIDENTIFIER,
     @ProductVariantId UNIQUEIDENTIFIER,
-    @CreatedBy UNIQUEIDENTIFIER
+    @CreatedBy UNIQUEIDENTIFIER,
+    @Succeeded BIT = 0 OUTPUT
 )
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    INSERT INTO dbo.Inventory
-    (
-        Id,
-        ShopBranchId,
-        ProductVariantId,
-        QuantityOnHand,
-        CreatedBy
-    )
-    VALUES
-    (
-        @Id,
-        @ShopBranchId,
-        @ProductVariantId,
-        0,
-        @CreatedBy
-    );
-    SELECT inventory.Id,
-           inventory.ShopBranchId,
-           inventory.ProductVariantId,
-           product.Name AS ProductName,
-           variant.UnitName AS VariantName,
-           inventory.QuantityOnHand,
-           inventory.ReorderLevel
-    FROM   dbo.Inventory AS inventory
-           INNER JOIN
-           dbo.ProductVariants AS variant
-           ON variant.Id = inventory.ProductVariantId
-           INNER JOIN
-           dbo.Products AS product
-           ON product.Id = variant.ProductId
-    WHERE  inventory.Id = @Id;
+    SET @Succeeded = 0;
+    INSERT  INTO dbo.Inventory (Id, ShopBranchId, ProductVariantId, QuantityOnHand, CreatedBy)
+    VALUES                    (@Id, @ShopBranchId, @ProductVariantId, 0, @CreatedBy);
+
+    SET @Succeeded = CONVERT (BIT, CASE WHEN @@ROWCOUNT > 0 THEN 1 ELSE 0 END);
 END

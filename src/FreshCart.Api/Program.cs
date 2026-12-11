@@ -67,7 +67,7 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy(PasswordPolicy.RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter($"{context.Connection.RemoteIpAddress}:{context.GetEndpoint()?.DisplayName}", _ => new FixedWindowRateLimiterOptions { PermitLimit = PasswordPolicy.RequestsPerWindow, Window = TimeSpan.FromMinutes(PasswordPolicy.WindowMinutes), QueueLimit = 0 }));
     options.OnRejected = async (context, cancellationToken) => await WriteAuthorizationErrorAsync(context.HttpContext, StatusCodes.Status429TooManyRequests, PasswordPolicy.TooManyRequests);
 });
-var connectionString = builder.Configuration.GetConnectionString("FreshCart");
+var connectionString = builder.Configuration.GetConnectionString(DatabaseOptions.ConnectionName);
 if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException(ConfigurationErrorMessages.DatabaseConnectionMissing);
 builder.Services.AddFreshCartRepositories(connectionString);

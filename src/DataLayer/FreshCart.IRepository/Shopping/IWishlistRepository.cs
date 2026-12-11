@@ -53,7 +53,7 @@ public interface IWishlistRepository
     /// <param name="userId">User Id.</param>
     /// <param name="wishlistId">Wishlist Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
     Task<bool> SoftDeleteAsync(Guid userId, Guid wishlistId, CancellationToken cancellationToken = default);
 
     /// <summary>Returns public product details for active entries in a wishlist.</summary>
@@ -84,7 +84,7 @@ public interface IWishlistRepository
     /// <param name="quantity">Quantity.</param>
     /// <param name="userId">User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
     Task<bool> UpdateItemQuantityAsync(Guid wishlistId, Guid productId, decimal quantity, Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>Restores one previously removed wishlist entry.</summary>
@@ -100,6 +100,6 @@ public interface IWishlistRepository
     /// <param name="productId">Product Id.</param>
     /// <param name="userId">User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
     Task<bool> SoftDeleteItemAsync(Guid wishlistId, Guid productId, Guid userId, CancellationToken cancellationToken = default);
 }

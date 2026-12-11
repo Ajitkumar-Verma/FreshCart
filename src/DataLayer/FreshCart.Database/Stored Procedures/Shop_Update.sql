@@ -4,14 +4,15 @@ CREATE PROCEDURE dbo.Shop_Update
     @Name NVARCHAR (160),
     @Slug NVARCHAR (180),
     @Description NVARCHAR (1000)=NULL,
-    @UpdatedBy UNIQUEIDENTIFIER
+    @UpdatedBy UNIQUEIDENTIFIER,
+    @Succeeded BIT = 0 OUTPUT
 )
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    DECLARE @IsDeleted BIT = 0;
-
+    SET @Succeeded = 0;
+    DECLARE @IsDeleted AS BIT = 0;
     UPDATE dbo.Shops
     SET    Name        = @Name,
            Slug        = @Slug,
@@ -20,14 +21,6 @@ BEGIN
            UpdatedOn   = SYSUTCDATETIME()
     WHERE  Id = @Id
            AND IsDeleted = @IsDeleted;
-    SELECT Id,
-           Name,
-           Slug,
-           Description,
-           OwnerUserId,
-           Status,
-           PlatformFeePercent
-    FROM   dbo.Shops
-    WHERE  Id = @Id
-           AND IsDeleted = @IsDeleted;
+
+    SET @Succeeded = CONVERT (BIT, CASE WHEN @@ROWCOUNT > 0 THEN 1 ELSE 0 END);
 END

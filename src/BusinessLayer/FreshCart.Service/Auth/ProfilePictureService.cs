@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Configuration;
+using FreshCart.Common.Persistence;
+using FreshCart.Service.Common;
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Auth;
 using FreshCart.Common.Constants;
@@ -6,15 +9,24 @@ using FreshCart.IRepository.Auth;
 using FreshCart.IService.Auth;
 
 namespace FreshCart.Service.Auth;
-public sealed class ProfilePictureService(IUserRepository users) : IProfilePictureService
+public sealed class ProfilePictureService(
+    IUserRepository users,
+    IUnitOfWork unitOfWork,
+    IConfiguration serviceConfiguration
+)
+    : BaseService(unitOfWork, serviceConfiguration), IProfilePictureService
 {
     public async Task<Entities.Auth.ProfilePicture> GetAsync(Guid userId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         return await users.GetProfilePictureAsync(userId, cancellationToken) ?? throw new NotFoundAppException();
     }
 
     public async Task SetAsync(Guid userId, Stream content, string contentType, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         if (contentType != ProfilePicturePolicy.Jpeg && contentType != ProfilePicturePolicy.Png)
             throw new ValidationAppException(AppErrorCodes.ProfilePictureInvalid);
         using var output = new MemoryStream();
@@ -37,6 +49,8 @@ public sealed class ProfilePictureService(IUserRepository users) : IProfilePictu
 
     public async Task RemoveAsync(Guid userId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         if (!await users.SetProfilePictureAsync(userId, null, null, cancellationToken))
             throw new NotFoundAppException();
     }

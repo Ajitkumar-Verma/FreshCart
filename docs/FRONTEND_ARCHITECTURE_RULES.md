@@ -120,3 +120,7 @@ Route-only writes with identifiers have operation-specific request classes under
 Leave exactly one blank line between consecutive repository calls. Expand controller conversion chains into separate service-result, DTO and public-response statements. Constant declarations remain consecutive within their commented sections; the blank-line property rule does not apply to constants.
 
 AutoMapper is pinned to 16.3.0 for .NET 8. Its license can be supplied outside source control through AUTOMAPPER_LICENSE_KEY; see https://docs.automapper.io/en/stable/License-configuration.html. Do not embed a key or suppress missing-license diagnostics. No license was purchased or activated by this refactor.
+
+## Backend persistence contract — 12 December 2026
+
+The API retains the existing routes and JSON response envelopes while services coordinate separate write/read stored procedures through a scoped Unit of Work. Database connections and transactions stay server-side; the UI must not send organisation identifiers or connection strings. Omitted nullable selections and explicit empty selections remain distinct in mapping. Use returned public response classes and human-readable names; persistence output flags and technical row IDs are not new display fields.

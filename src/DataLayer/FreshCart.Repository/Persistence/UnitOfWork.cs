@@ -1,94 +1,198 @@
 using System.Data;
 using System.Data.Common;
-using FreshCart.Common.Persistence;
 using FreshCart.Common.Constants;
+using FreshCart.Common.Persistence;
 
 namespace FreshCart.Repository.Persistence;
+
+/// <summary>Owns one scoped connection, transaction lifecycle and transaction log identifier.</summary>
 public sealed class UnitOfWork(IDbConnectionFactory connectionFactory, IIdGenerator idGenerator) : IUnitOfWork
 {
-    public Guid CreatePrimaryKey()
+    private DbConnection? _connection;
+    private string? _initialisedConnectionString;
+    private bool _disposed;
+
+    public DbConnection Connection
     {
-        return idGenerator.NewId();
+        get
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_connection is null || _connection.State != ConnectionState.Open)
+            {
+                throw new InvalidOperationException(UnitOfWorkErrorMessages.ConnectionNotInitialised);
+            }
+
+            return _connection;
+        }
     }
 
-    private DbConnection? _connection;
     public DbTransaction? Transaction { get; private set; }
+
+    public Guid TransactionId { get; private set; }
+
+    public async Task<IUnitOfWork> Initialise(string connectionString)
+    {
+        return await Initialise(connectionString, CancellationToken.None);
+    }
+
+    public async Task<IUnitOfWork> Initialise(string connectionString, CancellationToken cancellationToken)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (_connection is not null)
+        {
+            if (!string.Equals(connectionString, _initialisedConnectionString, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(UnitOfWorkErrorMessages.DifferentConnectionAlreadyInitialised);
+            }
+
+            return this;
+        }
+
+        await OpenConnectionAsync(connectionString, cancellationToken);
+
+        return this;
+    }
 
     public async Task<DbConnection> GetConnectionAsync(CancellationToken cancellationToken = default)
     {
-        _connection ??= connectionFactory.CreateConnection();
-        if (_connection.State != ConnectionState.Open)
-            await _connection.OpenAsync(cancellationToken);
-
-        return _connection;
+        return await OpenConnectionAsync(null, cancellationToken);
     }
 
-    public async Task<TResult> WithConnectionAsync<TResult>(Func<DbConnection, DbTransaction?, Task<TResult>> operation, CancellationToken cancellationToken = default)
+    public async Task BeginAsync(CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(operation);
-        var connection = await GetConnectionAsync(cancellationToken);
-
-        return await operation(connection, Transaction);
+        await BeginAsync(IsolationLevel.ReadCommitted, cancellationToken);
     }
 
-    public async Task WithConnectionAsync(Func<DbConnection, DbTransaction?, Task> operation, CancellationToken cancellationToken = default)
+    public async Task BeginAsync(IsolationLevel isolationLevel, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(operation);
-        var connection = await GetConnectionAsync(cancellationToken);
-        await operation(connection, Transaction);
-    }
-
-    public async Task BeginTransactionAsync(IsolationLevel isolationLevel = IsolationLevel.ReadCommitted, CancellationToken cancellationToken = default)
-    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
         if (Transaction is not null)
+        {
             throw new InvalidOperationException(UnitOfWorkErrorMessages.TransactionAlreadyActive);
+        }
+
         var connection = await GetConnectionAsync(cancellationToken);
+        var transactionId = GeneratePrimaryKey();
         Transaction = await connection.BeginTransactionAsync(isolationLevel, cancellationToken);
+        TransactionId = transactionId;
     }
 
-    public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public async Task Save(CancellationToken cancellationToken = default)
     {
-        if (Transaction is null)
-            return 0;
-        await CommitAsync(cancellationToken);
-
-        return 1;
-    }
-
-    public async Task CommitAsync(CancellationToken cancellationToken = default)
-    {
-        if (Transaction is null)
-            throw new InvalidOperationException(UnitOfWorkErrorMessages.NoTransactionToCommit);
-        await Transaction.CommitAsync(cancellationToken);
-        await Transaction.DisposeAsync();
-        Transaction = null;
-    }
-
-    public async Task RollbackAsync(CancellationToken cancellationToken = default)
-    {
-        if (Transaction is null)
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        var transaction = Transaction;
+        if (transaction is null)
+        {
             return;
-        await Transaction.RollbackAsync(cancellationToken);
-        await Transaction.DisposeAsync();
-        Transaction = null;
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        try
+        {
+            await transaction.DisposeAsync();
+        }
+        finally
+        {
+            Transaction = null;
+            TransactionId = Guid.Empty;
+        }
+    }
+
+    public async Task Rollback()
+    {
+        var transaction = Transaction;
+        if (transaction is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+        }
+        finally
+        {
+            try
+            {
+                await transaction.DisposeAsync();
+            }
+            finally
+            {
+                Transaction = null;
+                TransactionId = Guid.Empty;
+            }
+        }
+    }
+
+    public Guid GeneratePrimaryKey()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        return idGenerator.GeneratePrimaryKey();
+    }
+
+    private async Task<DbConnection> OpenConnectionAsync(string? connectionString, CancellationToken cancellationToken)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (_connection is not null)
+        {
+            if (connectionString is not null && !string.Equals(connectionString, _initialisedConnectionString, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(UnitOfWorkErrorMessages.DifferentConnectionAlreadyInitialised);
+            }
+
+            if (_connection.State != ConnectionState.Open)
+            {
+                await _connection.OpenAsync(cancellationToken);
+            }
+
+            return _connection;
+        }
+
+        var candidate = connectionFactory.CreateConnection();
+        try
+        {
+            if (connectionString is not null)
+            {
+                candidate.ConnectionString = connectionString;
+            }
+
+            var initialisedConnectionString = candidate.ConnectionString;
+            await candidate.OpenAsync(cancellationToken);
+            _connection = candidate;
+            _initialisedConnectionString = initialisedConnectionString;
+
+            return candidate;
+        }
+        catch
+        {
+            await candidate.DisposeAsync();
+            throw;
+        }
     }
 
     public async ValueTask DisposeAsync()
     {
-        if (Transaction is not null)
+        if (_disposed)
         {
-            try
-            {
-                await Transaction.RollbackAsync();
-            }
-            finally
-            {
-                await Transaction.DisposeAsync();
-                Transaction = null;
-            }
+            return;
         }
 
-        if (_connection is not null)
-            await _connection.DisposeAsync();
+        try
+        {
+            await Rollback();
+        }
+        finally
+        {
+            _disposed = true;
+            if (_connection is not null)
+            {
+                await _connection.DisposeAsync();
+                _connection = null;
+                _initialisedConnectionString = null;
+            }
+        }
     }
 }

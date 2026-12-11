@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Configuration;
+using FreshCart.Common.Persistence;
+using FreshCart.Service.Common;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Contracts;
@@ -9,35 +12,49 @@ using FreshCart.IRepository.Operations;
 using FreshCart.IService.Operations;
 
 namespace FreshCart.Service.Operations;
-public sealed class ListQueryService(IListQueryRepository lists, IShopRepository shops) : IListQueryService
+public sealed class ListQueryService(
+    IListQueryRepository lists,
+    IShopRepository shops,
+    IUnitOfWork unitOfWork,
+    IConfiguration serviceConfiguration
+)
+    : BaseService(unitOfWork, serviceConfiguration), IListQueryService
 {
-    public Task<PageResult<Entities.Orders.OrderLookupResult>> OrdersAsync(DTOs.Orders.OrderPageInput request, bool isPlatformAdmin, CancellationToken cancellationToken = default)
+    public async Task<PageResult<Entities.Orders.OrderLookupResult>> OrdersAsync(DTOs.Orders.OrderPageInput request, bool isPlatformAdmin, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         if (!isPlatformAdmin)
             throw new ForbiddenAppException();
         Validate(request);
 
-        return lists.OrdersAsync(request, isPlatformAdmin, cancellationToken);
+        return await lists.OrdersAsync(request, isPlatformAdmin, cancellationToken);
     }
 
-    public Task<PageResult<Entities.Orders.OrderSummary>> MineAsync(DTOs.Orders.OrderPageInput request, Guid userId, CancellationToken cancellationToken = default)
+    public async Task<PageResult<Entities.Orders.OrderSummary>> MineAsync(DTOs.Orders.OrderPageInput request, Guid userId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         Validate(request);
 
-        return lists.MineAsync(request, userId, cancellationToken);
+        return await lists.MineAsync(request, userId, cancellationToken);
     }
 
-    public Task<PageResult<Entities.Catalog.Product>> ProductsAsync(DTOs.Catalog.ProductPageInput request, CancellationToken cancellationToken = default)
+    public async Task<PageResult<Entities.Catalog.Product>> ProductsAsync(DTOs.Catalog.ProductPageInput request, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         Validate(request);
         if (request.MinimumPrice > request.MaximumPrice)
             throw new ValidationAppException();
 
-        return lists.ProductsAsync(request, cancellationToken);
+        return await lists.ProductsAsync(request, cancellationToken);
     }
 
     public async Task<PageResult<Entities.Marketplace.ShopMemberCandidate>> CandidatesAsync(Guid shopId, PageRequest request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         if (!await shops.CanManageMembershipsAsync(shopId, actorUserId, cancellationToken))
             throw new ForbiddenAppException();
         Validate(request);

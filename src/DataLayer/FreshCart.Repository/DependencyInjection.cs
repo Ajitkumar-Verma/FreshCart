@@ -33,7 +33,10 @@ public static class DependencyInjection
         if (string.IsNullOrWhiteSpace(connectionString))
             throw new ArgumentException(ConfigurationErrorMessages.DatabaseConnectionMissing, nameof(connectionString));
         SqlMapper.AddTypeHandler(new DateOnlyTypeHandler());
-        services.AddSingleton(new DatabaseOptions { FreshCart = connectionString });
+        services.AddSingleton(new DatabaseOptions
+        {
+            FreshCart = connectionString
+        });
         services.AddSingleton<IDbConnectionFactory, SqlServerConnectionFactory>();
         services.AddSingleton<IIdGenerator, GuidIdGenerator>();
         // A request gets one unit of work/connection shared by all scoped repositories.

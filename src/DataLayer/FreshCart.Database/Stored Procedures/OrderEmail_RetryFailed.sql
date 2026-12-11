@@ -1,14 +1,15 @@
 CREATE PROCEDURE dbo.OrderEmail_RetryFailed
 (
     @Id UNIQUEIDENTIFIER,
-    @ActorUserId UNIQUEIDENTIFIER
+    @ActorUserId UNIQUEIDENTIFIER,
+    @Succeeded BIT = 0 OUTPUT
 )
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    DECLARE @IsDeleted BIT = 0;
-
+    SET @Succeeded = 0;
+    DECLARE @IsDeleted AS BIT = 0;
     UPDATE dbo.OrderEmails
     SET    Status            = 0,
            Attempts          = 0,
@@ -23,5 +24,6 @@ BEGIN
     WHERE  Id = @Id
            AND Status = 3
            AND IsDeleted = @IsDeleted;
-    SELECT CONVERT (BIT, CASE WHEN @@ROWCOUNT = 1 THEN 1 ELSE 0 END);
+
+    SET @Succeeded = CONVERT (BIT, CASE WHEN @@ROWCOUNT = 1 THEN 1 ELSE 0 END);
 END

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Configuration;
+using FreshCart.Service.Common;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Constants;
@@ -11,10 +13,25 @@ using FreshCart.IService.Orders;
 using System.Text.Json;
 
 namespace FreshCart.Service.Orders;
-public sealed class OrderDocumentService(IOrderRepository orders, IShipmentTrackingRepository tracking, IOrderDocumentRepository documents, IRefundRepository refunds, IAddressRepository addresses, IShopRepository shops, IShopBranchRepository branches, IDeliveryConfigurationRepository delivery, IUnitOfWork unitOfWork, IErrorLocalizer localizer) : IOrderDocumentService
+public sealed class OrderDocumentService(
+    IOrderRepository orders,
+    IShipmentTrackingRepository tracking,
+    IOrderDocumentRepository documents,
+    IRefundRepository refunds,
+    IAddressRepository addresses,
+    IShopRepository shops,
+    IShopBranchRepository branches,
+    IDeliveryConfigurationRepository delivery,
+    IUnitOfWork unitOfWork,
+    IErrorLocalizer localizer,
+    IConfiguration serviceConfiguration
+)
+    : BaseService(unitOfWork, serviceConfiguration), IOrderDocumentService
 {
     public async Task<DTOs.Orders.OrderPdf> GetVersionPdfAsync(Guid orderId, int revisionNumber, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         if (revisionNumber < 0)
             throw new ValidationAppException();
         _ = await orders.GetByIdAsync(orderId, isPlatformAdmin ? null : actorUserId, cancellationToken) ?? throw new NotFoundAppException();
@@ -64,11 +81,13 @@ public sealed class OrderDocumentService(IOrderRepository orders, IShipmentTrack
             shipment.GrandTotal = shipment.Tax.GrossAmount;
         }
 
-        await documents.CreateSnapshotAsync(unitOfWork.CreatePrimaryKey(), orderId, JsonSerializer.Serialize(document), actorUserId, cancellationToken);
+        await documents.CreateSnapshotAsync(UnitOfWork.GeneratePrimaryKey(), orderId, JsonSerializer.Serialize(document), actorUserId, cancellationToken);
     }
 
     public async Task<Entities.Orders.OrderDocument> GetAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         var order = await orders.GetByIdAsync(orderId, isPlatformAdmin ? null : actorUserId, cancellationToken) ?? throw new NotFoundAppException();
 
         var snapshot = await documents.GetSnapshotAsync(orderId, cancellationToken);
@@ -99,6 +118,8 @@ public sealed class OrderDocumentService(IOrderRepository orders, IShipmentTrack
 
     public async Task<DTOs.Orders.OrderPdf> GetPdfAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         var document = await GetAsync(orderId, actorUserId, isPlatformAdmin, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -115,7 +136,16 @@ public sealed class OrderDocumentService(IOrderRepository orders, IShipmentTrack
         foreach (var shopOrder in await orders.GetShopOrdersByOrderIdAsync(order.Id, cancellationToken))
         {
             var items = await orders.GetItemsByShopOrderIdAsync(shopOrder.Id, cancellationToken);
-            shipments.Add(new Entities.Orders.OrderShipmentDocument { ShopOrderId = shopOrder.Id, ShopId = shopOrder.ShopId, DeliveryDate = shopOrder.DeliveryDate, Status = shopOrder.Status, Subtotal = items.Sum(item => item.LineTotal), DeliveryFee = shopOrder.DeliveryFee, Items = items });
+            shipments.Add(new Entities.Orders.OrderShipmentDocument
+            {
+                ShopOrderId = shopOrder.Id,
+                ShopId = shopOrder.ShopId,
+                DeliveryDate = shopOrder.DeliveryDate,
+                Status = shopOrder.Status,
+                Subtotal = items.Sum(item => item.LineTotal),
+                DeliveryFee = shopOrder.DeliveryFee,
+                Items = items
+            });
         }
 
         return new Entities.Orders.OrderDocument

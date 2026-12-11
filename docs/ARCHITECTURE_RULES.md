@@ -17,13 +17,13 @@ Apply these rules whenever you add or change a feature. The goal is to keep cont
 11. **Use the framework's controller activation.** Register MVC with `AddControllers()` and do not add redundant controller registrations. MVC creates a controller for each request and resolves its dependencies from that request's service scope. Services, repositories, and the unit of work are scoped; stateless connection factories, ID generators, and configuration objects may be singleton. Do not inject scoped services into singleton services.
 12. **Services call repository interfaces only.** They validate inputs, apply business rules, coordinate multiple repositories, and map results to shared contracts.
 13. **Repositories call stored procedures only.** Do not add inline SQL. Define procedure names in the single `StoredProcedure.cs` catalog with one class and commented domain sections, define procedures in the SSDT database project, and pass input values as parameters.
-14. **Format Dapper calls consistently.** Use `IUnitOfWork.WithConnectionAsync` to supply the scoped connection and current transaction to repository operations; do not repeat connection-opening logic in repositories. Construct `CommandDefinition` on multiple lines with named `commandText`, a readable multiline `parameters` object, `transaction`, `commandType`, and `cancellationToken` arguments; use the shared stored-procedure constants for `commandText`.
+14. **Format Dapper calls consistently.** Use the injected scoped `IUnitOfWork` directly: await `GetConnectionAsync(cancellationToken)` and supply `Transaction` to Dapper. Do not wrap repository operations in connection callbacks. Construct `CommandDefinition` on multiple lines with named `commandText`, a readable multiline `parameters` object, `transaction`, `commandType`, and `cancellationToken` arguments; use the shared stored-procedure constants for `commandText`.
 15. **Keep stored procedures small and single-purpose.** Each procedure should perform one straightforward read or one write operation. Writes target one table; a simple read may join related tables when needed to return a useful result. Do not call one stored procedure from another, combine multiple writes into one procedure, put multi-step business workflows or complex fetch-then-mutate logic in SQL, or manage transactions with `BEGIN TRANSACTION`, `COMMIT`, or `ROLLBACK` inside application procedures.
 16. **Coordinate multi-step writes in services.** Fetch the data needed for decisions through repository methods, apply business rules in the service, then call the focused repository methods in order. Use the scoped `IUnitOfWork` transaction around the full workflow; if a later operation fails, roll back earlier writes so partial records are not persisted.
-17. **Use the scoped unit of work for multi-repository writes.** Start one transaction, ensure all repositories use that scoped unit of work and pass its transaction to Dapper, then commit with `SaveChangesAsync`/`CommitAsync` or roll back on failure.
+17. **Use the scoped unit of work for multi-repository writes.** Start one transaction, ensure all repositories use that scoped unit of work and pass its transaction to Dapper, then commit with `Save` or roll back with `Rollback`. Join an existing transaction without committing, rolling back or disposing the caller-owned transaction.
 18. **Use shared exception types.** Throw application exceptions from `FreshCart.Common.Exceptions`; do not return raw database/system exception messages to clients.
 19. **Keep one exception type per declaration, but group these related application exception declarations in `ApplicationExceptions.cs`.** Add a new app exception in that file and add its error code to both English and French catalogs.
-20. **Use shared guards and identifiers.** Prefer `FreshCart.Common.Validation.Guard` for common input checks. Generate GUIDs once in services with `IUnitOfWork.CreatePrimaryKey()` before insert, keeping foreign keys distinct; do not change an existing integer-key schema without a coordinated migration.
+20. **Use shared guards and identifiers.** Prefer `FreshCart.Common.Validation.Guard` for common input checks. Generate GUIDs once in services with `IUnitOfWork.GeneratePrimaryKey()` before insert, keeping foreign keys distinct; do not change an existing integer-key schema without a coordinated migration.
 
 ## Example: adding a service operation
 
@@ -61,7 +61,7 @@ In every table file, declare foreign keys as named table-level constraints insid
 
 ```sql
 UserId UNIQUEIDENTIFIER NOT NULL,
-CONSTRAINT FK_Addresses_AspNetUsers FOREIGN KEY (UserId) REFERENCES dbo.AspNetUsers(Id)
+CONSTRAINT FK_Addresses_Users FOREIGN KEY (UserId) REFERENCES dbo.Users(Id)
 ```
 
 Do not put inline `REFERENCES` clauses on column definitions. Keep the column and its named foreign-key constraint in the same table file. Apply this style to all relationships, including audit-user fields.
@@ -70,8 +70,8 @@ Do not put inline `REFERENCES` clauses on column definitions. Keep the column an
 
 - Use `class` declarations with public `{ get; set; }` properties for requests, responses, DTOs, shared models, and internal data holders. Do not use positional records, `record class`, `record struct`, or `init` accessors for these types.
 - Put validation attributes on request properties. Preserve property names, nullability, JSON field names, and existing validation limits when refactoring a contract.
-- Initialize non-nullable strings and collections. Prefer object initializers when mapping data into DTOs instead of positional constructors or copying an entire model only to change one property.
-- Keep shared DTOs in `FreshCart.Common`, one primary type per matching file. Service/repository interface files contain their interface, with XML-documented operations separated by blank lines. Small implementation-only data holders may remain private nested classes with get/set properties.
+- Initialize non-nullable strings and collections. Use the single ProfileMapper configuration to map request, entity, DTO and response contracts; object initializers remain appropriate for constructing service-owned commands and business results.
+- Keep shared DTOs in `FreshCart.Common`, exactly one type per matching file. Service/repository interface files contain their interface, with XML-documented operations separated by blank lines. Implementation-only helpers also use separate files; do not nest model classes.
 - Constructor injection in controllers, services, and repositories remains appropriate; those classes are implementation types rather than DTO declarations.
 - Exception metadata and infrastructure contracts such as `IUnitOfWork.Transaction` may remain read-only. They represent failure information and connection ownership, not editable DTOs.
 
@@ -123,3 +123,13 @@ Route-only writes with identifiers have operation-specific request classes under
 Leave exactly one blank line between consecutive repository calls. Expand controller conversion chains into separate service-result, DTO and public-response statements. Constant declarations remain consecutive within their commented sections; the blank-line property rule does not apply to constants.
 
 AutoMapper is pinned to 16.3.0 for .NET 8. Its license can be supplied outside source control through AUTOMAPPER_LICENSE_KEY; see https://docs.automapper.io/en/stable/License-configuration.html. Do not embed a key or suppress missing-license diagnostics. No license was purchased or activated by this refactor.
+
+## Direct Unit of Work and key generation — 12 December 2026
+
+BaseService.InitialiseUnitOfWork reads only ConnectionStrings:FreshCart. Await initialization in every controller-facing business service operation; no organisation parameter or connection-name interpolation is supported. The same scoped IUnitOfWork is injected into services and repositories. Services call BeginAsync, Save and Rollback directly; repositories obtain GetConnectionAsync and supply Transaction on every command. Do not introduce WithConnectionAsync or ExecuteTransactionAsync callbacks.
+
+The dependency-injection request/job scope owns disposal. Do not use await using on the shared unit of work inside individual service methods: nested calls must retain the same connection and transaction. A standalone caller that creates its own unit of work may dispose it with await using. Transactions started by a workflow are committed/rolled back there; joined transactions remain owned by their caller. Preserve the workflow's isolation level and propagate cancellation/errors.
+
+GeneratePrimaryKey delegates to Guid.NewGuid(). Generate IDs in services and pass them through repository commands; do not implement custom timestamp/sequence/byte-layout GUID algorithms. Foreign keys and new row IDs remain independent. The API uses no organisation-specific database lookup.
+
+Write procedures perform one write to one table and return no result set. A required concurrency outcome uses @Succeeded BIT OUTPUT, initialized to zero before early-return guards. Keep atomic locking/predicate reads inside write commands; separate read procedures provide returned entities. The service reads back and applies Guard.Found before committing its owned transaction. Deploy the matching API and changed procedures together after reviewing the database deployment plan.

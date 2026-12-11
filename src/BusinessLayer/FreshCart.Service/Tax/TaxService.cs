@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Configuration;
+using FreshCart.Service.Common;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
 using System.Data;
@@ -11,10 +13,20 @@ using FreshCart.IRepository.Tax;
 using FreshCart.IService.Tax;
 
 namespace FreshCart.Service.Tax;
-public sealed class TaxService(ITaxRepository taxes, IProductRepository products, IShopRepository shops, IShopBranchRepository branches, IUnitOfWork unitOfWork) : ITaxService
+public sealed class TaxService(
+    ITaxRepository taxes,
+    IProductRepository products,
+    IShopRepository shops,
+    IShopBranchRepository branches,
+    IUnitOfWork unitOfWork,
+    IConfiguration serviceConfiguration
+)
+    : BaseService(unitOfWork, serviceConfiguration), ITaxService
 {
     public async Task<Entities.Tax.ProductTaxSettings> GetProductAsync(Guid productId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         await EnsureProductAccessAsync(productId, actorUserId, cancellationToken);
 
         return await taxes.GetProductAsync(productId, cancellationToken) ?? new Entities.Tax.ProductTaxSettings
@@ -25,12 +37,14 @@ public sealed class TaxService(ITaxRepository taxes, IProductRepository products
 
     public async Task<Entities.Tax.ProductTaxSettings> SetProductAsync(Guid productId, Entities.Tax.ProductTaxConfiguration request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         await EnsureProductAccessAsync(productId, actorUserId, cancellationToken);
         request.HsnCode = string.IsNullOrWhiteSpace(request.HsnCode) ? null : request.HsnCode.Trim();
         ValidateRate(request.GstRate);
         if (request.GstRate > 0 && request.HsnCode is null || request.HsnCode is not null && !Regex.IsMatch(request.HsnCode, GstPolicy.HsnPattern))
             throw new ValidationAppException(AppErrorCodes.GstSettingsInvalid);
-        await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        await UnitOfWork.BeginAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
             var existing = await taxes.GetProductAsync(productId, cancellationToken);
@@ -44,19 +58,21 @@ public sealed class TaxService(ITaxRepository taxes, IProductRepository products
             }
 
             var result = FreshCart.Common.Validation.Guard.Found(await taxes.GetProductAsync(productId, cancellationToken));
-            await unitOfWork.CommitAsync(cancellationToken);
+            await UnitOfWork.Save(cancellationToken);
 
             return result;
         }
         catch
         {
-            await unitOfWork.RollbackAsync(CancellationToken.None);
+            await UnitOfWork.Rollback();
             throw;
         }
     }
 
     public async Task<Entities.Tax.BranchTaxSettings> GetBranchAsync(Guid shopId, Guid branchId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         await EnsureBranchAccessAsync(shopId, branchId, actorUserId, cancellationToken);
 
         return await taxes.GetBranchAsync(branchId, cancellationToken) ?? new Entities.Tax.BranchTaxSettings
@@ -67,6 +83,8 @@ public sealed class TaxService(ITaxRepository taxes, IProductRepository products
 
     public async Task<Entities.Tax.BranchTaxSettings> SetBranchAsync(Guid shopId, Guid branchId, Entities.Tax.BranchTaxConfiguration request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         await EnsureBranchAccessAsync(shopId, branchId, actorUserId, cancellationToken);
         request.Gstin = string.IsNullOrWhiteSpace(request.Gstin) ? null : request.Gstin.Trim().ToUpperInvariant();
         request.DeliverySacCode = string.IsNullOrWhiteSpace(request.DeliverySacCode) ? null : request.DeliverySacCode.Trim();
@@ -74,7 +92,7 @@ public sealed class TaxService(ITaxRepository taxes, IProductRepository products
         if (request.Gstin is not null && (!Regex.IsMatch(request.Gstin, GstPolicy.GstinPattern) || !Regex.IsMatch(request.Gstin[..2], GstPolicy.StateCodePattern)) || request.DeliverySacCode is not null && !Regex.IsMatch(request.DeliverySacCode, GstPolicy.SacPattern) || request.DeliveryGstRate > 0 && (request.Gstin is null || request.DeliverySacCode is null))
             throw new ValidationAppException(AppErrorCodes.GstSettingsInvalid);
         request.UseUtgst = request.Gstin is not null && GstPolicy.UsesUtgst(request.Gstin[..2]);
-        await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        await UnitOfWork.BeginAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
             var existing = await taxes.GetBranchAsync(branchId, cancellationToken);
@@ -88,13 +106,13 @@ public sealed class TaxService(ITaxRepository taxes, IProductRepository products
             }
 
             var result = FreshCart.Common.Validation.Guard.Found(await taxes.GetBranchAsync(branchId, cancellationToken));
-            await unitOfWork.CommitAsync(cancellationToken);
+            await UnitOfWork.Save(cancellationToken);
 
             return result;
         }
         catch
         {
-            await unitOfWork.RollbackAsync(CancellationToken.None);
+            await UnitOfWork.Rollback();
             throw;
         }
     }

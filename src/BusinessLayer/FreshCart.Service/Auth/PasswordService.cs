@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Configuration;
+using FreshCart.Service.Common;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Auth;
@@ -19,18 +21,39 @@ using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace FreshCart.Service.Auth;
-public sealed class PasswordService(IUserRepository users, IRefreshTokenRepository refreshTokens, IUnitOfWork unitOfWork, IPasswordHasher<Entities.Auth.UserAccount> passwordHasher, IDataProtectionProvider protection, IEmailSender emailSender, IAccountEmailService accountEmails, IOptions<PasswordRecoveryOptions> recoveryOptions, IOptions<SmtpOptions> smtpOptions, IErrorLocalizer localizer, ILogger<PasswordService> logger) : IPasswordService
+public sealed class PasswordService(
+    IUserRepository users,
+    IRefreshTokenRepository refreshTokens,
+    IUnitOfWork unitOfWork,
+    IPasswordHasher<Entities.Auth.UserAccount> passwordHasher,
+    IDataProtectionProvider protection,
+    IEmailSender emailSender,
+    IAccountEmailService accountEmails,
+    IOptions<PasswordRecoveryOptions> recoveryOptions,
+    IOptions<SmtpOptions> smtpOptions,
+    IErrorLocalizer localizer,
+    ILogger<PasswordService> logger,
+    IConfiguration serviceConfiguration
+)
+    : BaseService(unitOfWork, serviceConfiguration), IPasswordService
 {
     private readonly ITimeLimitedDataProtector protector = protection.CreateProtector(PasswordPolicy.TokenPurpose).ToTimeLimitedDataProtector();
     public async Task ForgotAsync(DTOs.Auth.ForgotPasswordInput request, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         var settings = recoveryOptions.Value;
         if (string.IsNullOrWhiteSpace(settings.ResetUrl) || string.IsNullOrWhiteSpace(smtpOptions.Value.Host) || string.IsNullOrWhiteSpace(smtpOptions.Value.FromAddress))
             throw new ConfigurationAppException(PasswordPolicy.RecoveryNotConfigured);
         var user = await users.GetByNormalizedEmailAsync(request.Email.Trim().ToUpperInvariant(), cancellationToken);
         if (user is null)
             return;
-        var token = protector.Protect(JsonSerializer.Serialize(new PasswordServiceResetTicket { UserId = user.Id, NormalizedEmail = user.NormalizedEmail, SecurityStamp = user.SecurityStamp }), TimeSpan.FromMinutes(PasswordPolicy.TokenLifetimeMinutes));
+        var token = protector.Protect(JsonSerializer.Serialize(new PasswordServiceResetTicket
+        {
+            UserId = user.Id,
+            NormalizedEmail = user.NormalizedEmail,
+            SecurityStamp = user.SecurityStamp
+        }), TimeSpan.FromMinutes(PasswordPolicy.TokenLifetimeMinutes));
         var separator = settings.ResetUrl.Contains('?') ? "&" : "?";
         var link = settings.ResetUrl + separator + "email=" + Uri.EscapeDataString(user.Email) + "&token=" + Uri.EscapeDataString(token);
         var culture = CultureInfo.GetCultureInfo(settings.Language);
@@ -54,6 +77,8 @@ public sealed class PasswordService(IUserRepository users, IRefreshTokenReposito
 
     public async Task ResetAsync(DTOs.Auth.ResetPasswordInput request, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         ValidatePassword(request.NewPassword);
         PasswordServiceResetTicket ticket;
         try
@@ -66,18 +91,18 @@ public sealed class PasswordService(IUserRepository users, IRefreshTokenReposito
         }
 
         Entities.Auth.UserAccount user;
-        await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        await UnitOfWork.BeginAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
             user = await users.GetByIdAsync(ticket.UserId, cancellationToken) ?? throw new ValidationAppException(PasswordPolicy.InvalidResetToken);
             if (user.NormalizedEmail != request.Email.Trim().ToUpperInvariant() || user.NormalizedEmail != ticket.NormalizedEmail || user.SecurityStamp != ticket.SecurityStamp)
                 throw new ValidationAppException(PasswordPolicy.InvalidResetToken);
             await UpdatePasswordAsync(user, request.NewPassword, cancellationToken);
-            await unitOfWork.CommitAsync(cancellationToken);
+            await UnitOfWork.Save(cancellationToken);
         }
         catch
         {
-            await unitOfWork.RollbackAsync(CancellationToken.None);
+            await UnitOfWork.Rollback();
             throw;
         }
 
@@ -86,20 +111,22 @@ public sealed class PasswordService(IUserRepository users, IRefreshTokenReposito
 
     public async Task ChangeAsync(Guid userId, DTOs.Auth.ChangePasswordInput request, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         ValidatePassword(request.NewPassword);
         Entities.Auth.UserAccount user;
-        await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        await UnitOfWork.BeginAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
             user = await users.GetByIdAsync(userId, cancellationToken) ?? throw new UnauthorizedAppException();
             if (passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.CurrentPassword) == PasswordVerificationResult.Failed)
                 throw new ValidationAppException(PasswordPolicy.CurrentPasswordInvalid);
             await UpdatePasswordAsync(user, request.NewPassword, cancellationToken);
-            await unitOfWork.CommitAsync(cancellationToken);
+            await UnitOfWork.Save(cancellationToken);
         }
         catch
         {
-            await unitOfWork.RollbackAsync(CancellationToken.None);
+            await UnitOfWork.Rollback();
             throw;
         }
 

@@ -29,6 +29,8 @@ public static class StoredProcedure
     public const string AuthUserHasActiveRole = "dbo.Auth_UserHasActiveRole";
     public const string AuthUserCreate = "dbo.Auth_UserCreate";
     public const string AuthUserRoleCreate = "dbo.Auth_UserRoleCreate";
+    public const string AuthUserRoleGet = "dbo.Auth_UserRoleGet";
+    public const string AuthUserRoleRestore = "dbo.Auth_UserRoleRestore";
     public const string AuthUserGetAll = "dbo.Auth_UserGetAll";
     public const string AuthUserGetRoleAssignments = "dbo.Auth_UserGetRoleAssignments";
     public const string AuthUserGetActiveRoleUserCount = "dbo.Auth_UserGetActiveRoleUserCount";
@@ -85,6 +87,7 @@ public static class StoredProcedure
     public const string DisputesCreate = "dbo.OrderDispute_Create";
     public const string DisputesGetPending = "dbo.OrderDispute_GetPending";
     public const string DisputesResolve = "dbo.OrderDispute_Resolve";
+    public const string DisputesGetById = "dbo.OrderDispute_GetById";
 
     // Inventory procedures
     public const string InventorySetReorderLevel = "dbo.Inventory_SetReorderLevel";
@@ -154,6 +157,7 @@ public static class StoredProcedure
     // Notifications procedures
     public const string NotificationsGetByUser = "dbo.Notification_GetByUser";
     public const string NotificationsMarkRead = "dbo.Notification_MarkRead";
+    public const string NotificationsGetById = "dbo.Notification_GetById";
     public const string NotificationsSoftDelete = "dbo.Notification_SoftDelete";
 
     // Operations procedures
@@ -171,6 +175,7 @@ public static class StoredProcedure
     public const string OrderEmailsCreate = "dbo.OrderEmail_Create";
     public const string OrderEmailsCreateInbox = "dbo.Notification_Create";
     public const string OrderEmailsClaim = "dbo.OrderEmail_Claim";
+    public const string OrderEmailsGetClaimed = "dbo.OrderEmail_GetClaimed";
     public const string OrderEmailsComplete = "dbo.OrderEmail_Complete";
     public const string OrderEmailsGetRecent = "dbo.OrderEmail_GetRecent";
     public const string OrderEmailsRetryFailed = "dbo.OrderEmail_RetryFailed";
@@ -277,6 +282,7 @@ public static class StoredProcedure
     public const string ReviewsReportCreate = "dbo.ReviewReport_Create";
     public const string ReviewsReportGetPending = "dbo.ReviewReport_GetPending";
     public const string ReviewsReportResolve = "dbo.ReviewReport_Resolve";
+    public const string ReviewsGetReportById = "dbo.ReviewReport_GetById";
 
     // Shipments procedures
     public const string ShipmentsGet = "dbo.ShipmentTracking_Get";

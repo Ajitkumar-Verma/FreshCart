@@ -36,13 +36,13 @@ public interface IAddressRepository
     /// <param name="userId">User Id.</param>
     /// <param name="addressId">Address Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
     Task<bool> SetDefaultAsync(Guid userId, Guid addressId, CancellationToken cancellationToken = default);
 
     /// <summary>Soft-deletes one active address owned by a user.</summary>
     /// <param name="userId">User Id.</param>
     /// <param name="addressId">Address Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
     Task<bool> SoftDeleteAsync(Guid userId, Guid addressId, CancellationToken cancellationToken = default);
 }

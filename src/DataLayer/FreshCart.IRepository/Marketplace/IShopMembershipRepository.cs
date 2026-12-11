@@ -36,21 +36,21 @@ public interface IShopMembershipRepository
     /// <param name="membership">Membership.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Entities.Marketplace.ShopMembership> CreateAsync(Entities.Marketplace.ShopMembership membership, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> CreateAsync(Entities.Marketplace.ShopMembership membership, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Updates a membership role and active state.</summary>
     /// <param name="membership">Membership.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Entities.Marketplace.ShopMembership?> UpdateAsync(Entities.Marketplace.ShopMembership membership, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> UpdateAsync(Entities.Marketplace.ShopMembership membership, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Soft-deletes and deactivates a membership.</summary>
     /// <param name="shopId">Shop Id.</param>
     /// <param name="membershipId">Membership Id.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
     Task<bool> SoftDeleteAsync(Guid shopId, Guid membershipId, Guid actorUserId, CancellationToken cancellationToken = default);
 }

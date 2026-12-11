@@ -9,80 +9,153 @@ public sealed class InventoryRepository(IUnitOfWork unitOfWork) : IInventoryRepo
 {
     public async Task<bool> SetReorderLevelAsync(Guid inventoryId, decimal reorderLevel, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.InventorySetReorderLevel, parameters: new { InventoryId = inventoryId, ReorderLevel = reorderLevel, ActorUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+        var connection = await unitOfWork.GetConnectionAsync(cancellationToken);
+        var transaction = unitOfWork.Transaction;
 
-            return await connection.ExecuteAsync(command) > 0;
-        }, cancellationToken);
+        var command = new CommandDefinition(
+            commandText: StoredProcedure.InventorySetReorderLevel,
+            parameters: new
+            {
+                InventoryId = inventoryId,
+                ReorderLevel = reorderLevel,
+                ActorUserId = actorUserId
+            },
+            transaction: transaction,
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken
+        );
+
+        return await connection.ExecuteAsync(command) > 0;
     }
 
     public async Task<IReadOnlyList<Entities.Inventory.InventoryItem>> GetByShopAsync(Guid shopId, CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.InventoryGetByShop, parameters: new { ShopId = shopId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+        var connection = await unitOfWork.GetConnectionAsync(cancellationToken);
+        var transaction = unitOfWork.Transaction;
 
-            return (await connection.QueryAsync<Entities.Inventory.InventoryItem>(command)).AsList();
-        }, cancellationToken);
+        var command = new CommandDefinition(
+            commandText: StoredProcedure.InventoryGetByShop,
+            parameters: new
+            {
+                ShopId = shopId
+            },
+            transaction: transaction,
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken
+        );
+
+        return (await connection.QueryAsync<Entities.Inventory.InventoryItem>(command)).AsList();
     }
 
     public async Task<Entities.Inventory.InventoryItem?> GetByIdAsync(Guid inventoryId, CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync((connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.InventoryGetById, parameters: new { InventoryId = inventoryId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+        var connection = await unitOfWork.GetConnectionAsync(cancellationToken);
+        var transaction = unitOfWork.Transaction;
 
-            return connection.QuerySingleOrDefaultAsync<Entities.Inventory.InventoryItem>(command);
-        }, cancellationToken);
+        var command = new CommandDefinition(
+            commandText: StoredProcedure.InventoryGetById,
+            parameters: new
+            {
+                InventoryId = inventoryId
+            },
+            transaction: transaction,
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken
+        );
+
+        return await connection.QuerySingleOrDefaultAsync<Entities.Inventory.InventoryItem>(command);
     }
 
     public async Task<IReadOnlyList<Entities.Inventory.InventoryItem>> GetLowStockByShopAsync(Guid shopId, CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.InventoryGetLowStockByShop, parameters: new { ShopId = shopId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+        var connection = await unitOfWork.GetConnectionAsync(cancellationToken);
+        var transaction = unitOfWork.Transaction;
 
-            return (await connection.QueryAsync<Entities.Inventory.InventoryItem>(command)).AsList();
-        }, cancellationToken);
+        var command = new CommandDefinition(
+            commandText: StoredProcedure.InventoryGetLowStockByShop,
+            parameters: new
+            {
+                ShopId = shopId
+            },
+            transaction: transaction,
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken
+        );
+
+        return (await connection.QueryAsync<Entities.Inventory.InventoryItem>(command)).AsList();
     }
 
     public async Task<Entities.Inventory.InventoryItem?> GetByBranchAndVariantAsync(Guid branchId, Guid productVariantId, CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync((connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.InventoryGetByBranchAndVariant, parameters: new { ShopBranchId = branchId, ProductVariantId = productVariantId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+        var connection = await unitOfWork.GetConnectionAsync(cancellationToken);
+        var transaction = unitOfWork.Transaction;
 
-            return connection.QuerySingleOrDefaultAsync<Entities.Inventory.InventoryItem>(command);
-        }, cancellationToken);
+        var command = new CommandDefinition(
+            commandText: StoredProcedure.InventoryGetByBranchAndVariant,
+            parameters: new
+            {
+                ShopBranchId = branchId,
+                ProductVariantId = productVariantId
+            },
+            transaction: transaction,
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken
+        );
+
+        return await connection.QuerySingleOrDefaultAsync<Entities.Inventory.InventoryItem>(command);
     }
 
-    public async Task<Entities.Inventory.InventoryItem> CreateAsync(Guid id, Guid branchId, Guid productVariantId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<bool> CreateAsync(Guid id, Guid branchId, Guid productVariantId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync((connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.InventoryCreate, parameters: new { Id = id, ShopBranchId = branchId, ProductVariantId = productVariantId, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
-
-            return connection.QuerySingleAsync<Entities.Inventory.InventoryItem>(command);
-        }, cancellationToken);
+        return await StoredProcedureExecution.ExecuteAsync(
+            unitOfWork,
+            StoredProcedure.InventoryCreate,
+            new
+            {
+                Id = id,
+                ShopBranchId = branchId,
+                ProductVariantId = productVariantId,
+                CreatedBy = actorUserId
+            },
+            cancellationToken
+        );
     }
 
     public async Task<bool> UpdateQuantityAsync(Guid inventoryId, decimal quantityChange, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync((connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.InventoryUpdateQuantity, parameters: new { InventoryId = inventoryId, QuantityChange = quantityChange, ChangedByUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
-
-            return connection.QuerySingleAsync<bool>(command);
-        }, cancellationToken);
+        return await StoredProcedureExecution.ExecuteAsync(
+            unitOfWork,
+            StoredProcedure.InventoryUpdateQuantity,
+            new
+            {
+                InventoryId = inventoryId,
+                QuantityChange = quantityChange,
+                ChangedByUserId = actorUserId
+            },
+            cancellationToken
+        );
     }
 
     public async Task CreateMovementAsync(Guid movementId, Guid inventoryId, decimal quantityChange, string reason, string? notes, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.InventoryCreateStockMovement, parameters: new { Id = movementId, InventoryId = inventoryId, QuantityChange = quantityChange, Reason = reason, Notes = notes, ChangedByUserId = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
-            await connection.ExecuteAsync(command);
-        }, cancellationToken);
+        var connection = await unitOfWork.GetConnectionAsync(cancellationToken);
+        var transaction = unitOfWork.Transaction;
+
+        var command = new CommandDefinition(
+            commandText: StoredProcedure.InventoryCreateStockMovement,
+            parameters: new
+            {
+                Id = movementId,
+                InventoryId = inventoryId,
+                QuantityChange = quantityChange,
+                Reason = reason,
+                Notes = notes,
+                ChangedByUserId = actorUserId
+            },
+            transaction: transaction,
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken
+        );
+        await connection.ExecuteAsync(command);
     }
 }

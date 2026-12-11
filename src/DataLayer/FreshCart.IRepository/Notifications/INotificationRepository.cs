@@ -14,13 +14,20 @@ public interface INotificationRepository
     /// <param name="notificationId">Notification Id.</param>
     /// <param name="userId">User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Entities.Notifications.UserNotification?> MarkReadAsync(Guid notificationId, Guid userId, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> MarkReadAsync(Guid notificationId, Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>Soft-deletes an active notification belonging to a user.</summary>
     /// <param name="notificationId">Notification Id.</param>
     /// <param name="userId">User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
     Task<bool> SoftDeleteAsync(Guid notificationId, Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Reads UserNotification through its dedicated lookup procedure.</summary>
+    /// <param name="notificationId">Identifier of the requested record.</param>
+    /// <param name="userId">Account that must own the notification.</param>
+    /// <param name="cancellationToken">Cancels the database read.</param>
+    /// <returns>The matching visible record, or null when it is not available.</returns>
+    Task<Entities.Notifications.UserNotification?> GetByIdAsync(Guid notificationId, Guid userId, CancellationToken cancellationToken = default);
 }

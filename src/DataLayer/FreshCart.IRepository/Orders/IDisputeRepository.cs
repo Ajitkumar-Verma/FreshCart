@@ -14,8 +14,8 @@ public interface IDisputeRepository
     /// <param name="dispute">Dispute.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Entities.Orders.OrderDispute> CreateAsync(Entities.Orders.OrderDispute dispute, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> CreateAsync(Entities.Orders.OrderDispute dispute, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Reads pending, non-deleted disputes.</summary>
     /// <param name="cancellationToken">Cancels the operation.</param>
@@ -28,6 +28,12 @@ public interface IDisputeRepository
     /// <param name="resolution">Resolution.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Entities.Orders.OrderDispute?> ResolveAsync(Guid disputeId, byte status, string? resolution, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> ResolveAsync(Guid disputeId, byte status, string? resolution, Guid actorUserId, CancellationToken cancellationToken = default);
+
+    /// <summary>Reads OrderDispute through its dedicated lookup procedure.</summary>
+    /// <param name="disputeId">Identifier of the requested record.</param>
+    /// <param name="cancellationToken">Cancels the database read.</param>
+    /// <returns>The matching visible record, or null when it is not available.</returns>
+    Task<Entities.Orders.OrderDispute?> GetByIdAsync(Guid disputeId, CancellationToken cancellationToken = default);
 }

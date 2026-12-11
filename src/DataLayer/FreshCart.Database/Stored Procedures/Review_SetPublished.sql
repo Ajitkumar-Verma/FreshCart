@@ -2,29 +2,21 @@ CREATE PROCEDURE dbo.Review_SetPublished
 (
     @ReviewId UNIQUEIDENTIFIER,
     @IsPublished BIT,
-    @UpdatedBy UNIQUEIDENTIFIER
+    @UpdatedBy UNIQUEIDENTIFIER,
+    @Succeeded BIT = 0 OUTPUT
 )
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    DECLARE @IsDeleted BIT = 0;
-
+    SET @Succeeded = 0;
+    DECLARE @IsDeleted AS BIT = 0;
     UPDATE dbo.Reviews
     SET    IsPublished = @IsPublished,
            UpdatedBy   = @UpdatedBy,
            UpdatedOn   = SYSUTCDATETIME()
     WHERE  Id = @ReviewId
            AND IsDeleted = @IsDeleted;
-    SELECT Id,
-           ProductId,
-           UserId,
-           OrderItemId,
-           Rating,
-           Comment,
-           IsPublished,
-           CreatedOn
-    FROM   dbo.Reviews
-    WHERE  Id = @ReviewId
-           AND IsDeleted = @IsDeleted;
+
+    SET @Succeeded = CONVERT (BIT, CASE WHEN @@ROWCOUNT > 0 THEN 1 ELSE 0 END);
 END

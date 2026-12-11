@@ -28,20 +28,20 @@ public interface ICouponRepository
     /// <param name="coupon">Coupon.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Entities.Shopping.Coupon> CreateAsync(Entities.Shopping.Coupon coupon, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> CreateAsync(Entities.Shopping.Coupon coupon, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Updates coupon fields.</summary>
     /// <param name="coupon">Coupon.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Entities.Shopping.Coupon?> UpdateAsync(Entities.Shopping.Coupon coupon, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> UpdateAsync(Entities.Shopping.Coupon coupon, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Soft-deletes a coupon.</summary>
     /// <param name="couponId">Coupon Id.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
     Task<bool> SoftDeleteAsync(Guid couponId, Guid actorUserId, CancellationToken cancellationToken = default);
 }

@@ -1,6 +1,8 @@
 namespace FreshCart.Common.Persistence;
-/// <summary>Creates stable identifiers before persistence so related rows can share the same key.</summary>
+/// <summary>Creates fresh persisted row identifiers.</summary>
 public interface IIdGenerator
 {
-    Guid NewId();
+    /// <summary>Generates a new primary key without accessing the database.</summary>
+    /// <returns>A new GUID for a persisted row.</returns>
+    Guid GeneratePrimaryKey();
 }

@@ -2,14 +2,15 @@ CREATE PROCEDURE dbo.ShopMembership_SoftDelete
 (
     @ShopId UNIQUEIDENTIFIER,
     @MembershipId UNIQUEIDENTIFIER,
-    @DeletedBy UNIQUEIDENTIFIER
+    @DeletedBy UNIQUEIDENTIFIER,
+    @Succeeded BIT = 0 OUTPUT
 )
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    DECLARE @IsDeleted BIT = 0;
-
+    SET @Succeeded = 0;
+    DECLARE @IsDeleted AS BIT = 0;
     UPDATE dbo.ShopMemberships
     SET    IsActive  = 0,
            IsDeleted = 1,
@@ -20,5 +21,5 @@ BEGIN
     WHERE  Id = @MembershipId
            AND ShopId = @ShopId
            AND IsDeleted = @IsDeleted;
-    SELECT CAST (CASE WHEN @@ROWCOUNT > 0 THEN 1 ELSE 0 END AS BIT);
+    SET @Succeeded = CAST (CASE WHEN @@ROWCOUNT > 0 THEN 1 ELSE 0 END AS BIT);
 END

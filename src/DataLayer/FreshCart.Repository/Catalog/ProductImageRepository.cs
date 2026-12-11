@@ -9,51 +9,91 @@ public sealed class ProductImageRepository(IUnitOfWork unitOfWork) : IProductIma
 {
     public async Task<IReadOnlyList<Entities.Catalog.ProductImage>> GetByProductAsync(Guid productId, CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductImageGetByProduct, parameters: new { ProductId = productId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+        var connection = await unitOfWork.GetConnectionAsync(cancellationToken);
+        var transaction = unitOfWork.Transaction;
 
-            return (await connection.QueryAsync<Entities.Catalog.ProductImage>(command)).AsList();
-        }, cancellationToken);
+        var command = new CommandDefinition(
+            commandText: StoredProcedure.CatalogProductImageGetByProduct,
+            parameters: new
+            {
+                ProductId = productId
+            },
+            transaction: transaction,
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken
+        );
+
+        return (await connection.QueryAsync<Entities.Catalog.ProductImage>(command)).AsList();
     }
 
     public async Task<Entities.Catalog.ProductImage?> GetByIdAsync(Guid productId, Guid imageId, CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync((connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductImageGetById, parameters: new { ProductId = productId, ImageId = imageId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+        var connection = await unitOfWork.GetConnectionAsync(cancellationToken);
+        var transaction = unitOfWork.Transaction;
 
-            return connection.QuerySingleOrDefaultAsync<Entities.Catalog.ProductImage>(command);
-        }, cancellationToken);
+        var command = new CommandDefinition(
+            commandText: StoredProcedure.CatalogProductImageGetById,
+            parameters: new
+            {
+                ProductId = productId,
+                ImageId = imageId
+            },
+            transaction: transaction,
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken
+        );
+
+        return await connection.QuerySingleOrDefaultAsync<Entities.Catalog.ProductImage>(command);
     }
 
-    public async Task<Entities.Catalog.ProductImage> CreateAsync(Entities.Catalog.ProductImage image, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<bool> CreateAsync(Entities.Catalog.ProductImage image, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync((connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductImageCreate, parameters: new { image.Id, image.ProductId, image.ImageUrl, image.AltText, image.SortOrder, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
-
-            return connection.QuerySingleAsync<Entities.Catalog.ProductImage>(command);
-        }, cancellationToken);
+        return await StoredProcedureExecution.ExecuteAsync(
+            unitOfWork,
+            StoredProcedure.CatalogProductImageCreate,
+            new
+            {
+                image.Id,
+                image.ProductId,
+                image.ImageUrl,
+                image.AltText,
+                image.SortOrder,
+                CreatedBy = actorUserId
+            },
+            cancellationToken
+        );
     }
 
-    public async Task<Entities.Catalog.ProductImage?> UpdateAsync(Entities.Catalog.ProductImage image, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<bool> UpdateAsync(Entities.Catalog.ProductImage image, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync((connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductImageUpdate, parameters: new { image.Id, image.ProductId, image.ImageUrl, image.AltText, image.SortOrder, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
-
-            return connection.QuerySingleOrDefaultAsync<Entities.Catalog.ProductImage>(command);
-        }, cancellationToken);
+        return await StoredProcedureExecution.ExecuteAsync(
+            unitOfWork,
+            StoredProcedure.CatalogProductImageUpdate,
+            new
+            {
+                image.Id,
+                image.ProductId,
+                image.ImageUrl,
+                image.AltText,
+                image.SortOrder,
+                UpdatedBy = actorUserId
+            },
+            cancellationToken
+        );
     }
 
     public async Task<bool> SoftDeleteAsync(Guid productId, Guid imageId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync((connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.CatalogProductImageSoftDelete, parameters: new { ProductId = productId, ImageId = imageId, DeletedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
-
-            return connection.QuerySingleAsync<bool>(command);
-        }, cancellationToken);
+        return await StoredProcedureExecution.ExecuteAsync(
+            unitOfWork,
+            StoredProcedure.CatalogProductImageSoftDelete,
+            new
+            {
+                ProductId = productId,
+                ImageId = imageId,
+                DeletedBy = actorUserId
+            },
+            cancellationToken
+        );
     }
 }

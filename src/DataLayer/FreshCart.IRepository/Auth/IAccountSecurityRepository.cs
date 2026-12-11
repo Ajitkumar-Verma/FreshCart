@@ -10,7 +10,7 @@ public interface IAccountSecurityRepository
     /// <param name="securityStamp">Security Stamp.</param>
     /// <param name="emailVersion">Email Version.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
     Task<bool> ConfirmEmailAsync(Guid userId, string normalizedEmail, string? securityStamp, Guid emailVersion, CancellationToken cancellationToken = default);
 
     /// <summary>Lists active session families for the supplied account without exposing token material.</summary>

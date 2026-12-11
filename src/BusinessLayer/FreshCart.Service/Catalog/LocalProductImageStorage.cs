@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Configuration;
+using FreshCart.Common.Persistence;
+using FreshCart.Service.Common;
 using DTOs = FreshCart.Common.Dto;
 using FreshCart.Common.Configuration;
 using FreshCart.Common.Exceptions;
@@ -6,7 +9,13 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace FreshCart.Service.Catalog;
-public sealed class LocalProductImageStorage(IWebHostEnvironment environment, IOptions<ImageStorageOptions> options) : IProductImageStorage
+public sealed class LocalProductImageStorage(
+    IWebHostEnvironment environment,
+    IOptions<ImageStorageOptions> options,
+    IUnitOfWork unitOfWork,
+    IConfiguration serviceConfiguration
+)
+    : BaseService(unitOfWork, serviceConfiguration), IProductImageStorage
 {
     private static readonly IReadOnlyDictionary<string, (string Extension, byte[] Signature)> Types = new Dictionary<string, (string, byte[])>(StringComparer.OrdinalIgnoreCase)
     {
@@ -19,9 +28,11 @@ public sealed class LocalProductImageStorage(IWebHostEnvironment environment, IO
     private readonly long maximumBytes = Math.Clamp(options.Value.MaximumBytes, 1, 20 * 1024 * 1024);
     public async Task<DTOs.Catalog.StoredProductImage> StoreAsync(Stream content, string fileName, string contentType, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         if (!Types.TryGetValue(contentType, out var type) || content.CanSeek && (content.Length == 0 || content.Length > maximumBytes))
             throw new ValidationAppException();
-        var id = Guid.NewGuid().ToString("N");
+        var id = UnitOfWork.GeneratePrimaryKey().ToString("N");
         var path = Path.Combine(root, id + type.Extension);
         Directory.CreateDirectory(root);
         try
@@ -60,8 +71,10 @@ public sealed class LocalProductImageStorage(IWebHostEnvironment environment, IO
         };
     }
 
-    public Task DeleteAsync(string url, CancellationToken cancellationToken = default)
+    public async Task DeleteAsync(string url, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         if (Uri.TryCreate(url, UriKind.Relative, out _) && url.StartsWith("/uploads/", StringComparison.Ordinal))
         {
             var fileName = Path.GetFileName(url);
@@ -70,6 +83,6 @@ public sealed class LocalProductImageStorage(IWebHostEnvironment environment, IO
                 File.Delete(path);
         }
 
-        return Task.CompletedTask;
+        return;
     }
 }

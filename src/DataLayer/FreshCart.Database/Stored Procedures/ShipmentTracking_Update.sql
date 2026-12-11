@@ -6,14 +6,15 @@ CREATE PROCEDURE dbo.ShipmentTracking_Update
     @TrackingUrl NVARCHAR (1500)=NULL,
     @DeliveryException NVARCHAR (1000)=NULL,
     @DeliveryConfirmation NVARCHAR (250)=NULL,
-    @ActorUserId UNIQUEIDENTIFIER=NULL
+    @ActorUserId UNIQUEIDENTIFIER=NULL,
+    @Succeeded BIT = 0 OUTPUT
 )
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    DECLARE @IsDeleted BIT = 0;
-
+    SET @Succeeded = 0;
+    DECLARE @IsDeleted AS BIT = 0;
     UPDATE dbo.ShipmentTracking
     SET    CarrierName          = @CarrierName,
            TrackingReference    = @TrackingReference,
@@ -24,14 +25,6 @@ BEGIN
            UpdatedOn            = SYSUTCDATETIME()
     WHERE  ShopOrderId = @ShopOrderId
            AND IsDeleted = @IsDeleted;
-    SELECT ShopOrderId,
-           CarrierName,
-           TrackingReference,
-           TrackingUrl,
-           DeliveryException,
-           DeliveryConfirmation,
-           UpdatedOn
-    FROM   dbo.ShipmentTracking
-    WHERE  ShopOrderId = @ShopOrderId
-           AND IsDeleted = @IsDeleted;
+
+    SET @Succeeded = CONVERT (BIT, CASE WHEN @@ROWCOUNT > 0 THEN 1 ELSE 0 END);
 END

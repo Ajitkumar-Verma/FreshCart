@@ -1,14 +1,15 @@
 CREATE PROCEDURE dbo.OrderEmail_Claim
 (
     @LeaseToken UNIQUEIDENTIFIER,
-    @LeaseSeconds INT
+    @LeaseSeconds INT,
+    @Succeeded BIT = 0 OUTPUT
 )
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    DECLARE @IsDeleted BIT = 0;
-
+    SET @Succeeded = 0;
+    DECLARE @IsDeleted AS BIT = 0;
     WITH candidate
     AS   (SELECT   TOP (1) queued.*
           FROM     dbo.OrderEmails AS queued WITH (UPDLOCK, READPAST, ROWLOCK)
@@ -29,6 +30,7 @@ BEGIN
            Attempts   = Attempts + 1,
            LeaseToken = @LeaseToken,
            LeaseUntil = DATEADD(SECOND, @LeaseSeconds, SYSUTCDATETIME()),
-           UpdatedOn  = SYSUTCDATETIME()
-    OUTPUT inserted.Id, inserted.OrderId, inserted.UserId, inserted.Recipient, inserted.Title, inserted.Message, inserted.Status, inserted.Attempts, inserted.LeaseToken, inserted.CreatedOn, inserted.SentAt;
+           UpdatedOn  = SYSUTCDATETIME();
+
+    SET @Succeeded = CONVERT (BIT, CASE WHEN @@ROWCOUNT > 0 THEN 1 ELSE 0 END);
 END

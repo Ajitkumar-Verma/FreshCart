@@ -7,46 +7,17 @@ CREATE PROCEDURE dbo.ShipmentTracking_Create
     @TrackingUrl NVARCHAR (1500)=NULL,
     @DeliveryException NVARCHAR (1000)=NULL,
     @DeliveryConfirmation NVARCHAR (250)=NULL,
-    @ActorUserId UNIQUEIDENTIFIER=NULL
+    @ActorUserId UNIQUEIDENTIFIER=NULL,
+    @Succeeded BIT = 0 OUTPUT
 )
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    DECLARE @IsDeleted BIT = 0;
+    SET @Succeeded = 0;
+    DECLARE @IsDeleted AS BIT = 0;
+    INSERT  INTO dbo.ShipmentTracking (Id, ShopOrderId, CarrierName, TrackingReference, TrackingUrl, DeliveryException, DeliveryConfirmation, CreatedBy, UpdatedOn)
+    VALUES                           (@Id, @ShopOrderId, @CarrierName, @TrackingReference, @TrackingUrl, @DeliveryException, @DeliveryConfirmation, @ActorUserId, SYSUTCDATETIME());
 
-    INSERT INTO dbo.ShipmentTracking
-    (
-        Id,
-        ShopOrderId,
-        CarrierName,
-        TrackingReference,
-        TrackingUrl,
-        DeliveryException,
-        DeliveryConfirmation,
-        CreatedBy,
-        UpdatedOn
-    )
-    VALUES
-    (
-        @Id,
-        @ShopOrderId,
-        @CarrierName,
-        @TrackingReference,
-        @TrackingUrl,
-        @DeliveryException,
-        @DeliveryConfirmation,
-        @ActorUserId,
-        SYSUTCDATETIME()
-    );
-    SELECT ShopOrderId,
-           CarrierName,
-           TrackingReference,
-           TrackingUrl,
-           DeliveryException,
-           DeliveryConfirmation,
-           UpdatedOn
-    FROM   dbo.ShipmentTracking
-    WHERE  ShopOrderId = @ShopOrderId
-           AND IsDeleted = @IsDeleted;
+    SET @Succeeded = CONVERT (BIT, CASE WHEN @@ROWCOUNT > 0 THEN 1 ELSE 0 END);
 END

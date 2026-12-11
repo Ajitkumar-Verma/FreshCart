@@ -10,39 +10,75 @@ public sealed class RefreshTokenRepository(IUnitOfWork unitOfWork) : IRefreshTok
 {
     public async Task RevokeAllAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.AuthRefreshTokenRevokeAll, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
-            await connection.ExecuteAsync(command);
-        }, cancellationToken);
+        var connection = await unitOfWork.GetConnectionAsync(cancellationToken);
+        var transaction = unitOfWork.Transaction;
+
+        var command = new CommandDefinition(
+            commandText: StoredProcedure.AuthRefreshTokenRevokeAll,
+            parameters: new
+            {
+                UserId = userId
+            },
+            transaction: transaction,
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken
+        );
+        await connection.ExecuteAsync(command);
     }
 
-    public Task<Entities.Auth.RefreshTokenRecord?> GetActiveByHashAsync(string tokenHash, CancellationToken cancellationToken = default)
+    public async Task<Entities.Auth.RefreshTokenRecord?> GetActiveByHashAsync(string tokenHash, CancellationToken cancellationToken = default)
     {
-        return unitOfWork.WithConnectionAsync((connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.AuthRefreshTokenGetActive, parameters: new { TokenHash = tokenHash }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+        var connection = await unitOfWork.GetConnectionAsync(cancellationToken);
+        var transaction = unitOfWork.Transaction;
 
-            return connection.QuerySingleOrDefaultAsync<Entities.Auth.RefreshTokenRecord>(command);
-        }, cancellationToken);
+        var command = new CommandDefinition(
+            commandText: StoredProcedure.AuthRefreshTokenGetActive,
+            parameters: new
+            {
+                TokenHash = tokenHash
+            },
+            transaction: transaction,
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken
+        );
+
+        return await connection.QuerySingleOrDefaultAsync<Entities.Auth.RefreshTokenRecord>(command);
     }
 
     public async Task CreateAsync(Entities.Auth.RefreshTokenRecord token, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.AuthRefreshTokenCreate, parameters: new { token.Id, token.UserId, token.TokenHash, token.TokenFamilyId, token.ExpiresAt, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
-            await connection.ExecuteAsync(command);
-        }, cancellationToken);
+        var connection = await unitOfWork.GetConnectionAsync(cancellationToken);
+        var transaction = unitOfWork.Transaction;
+
+        var command = new CommandDefinition(
+            commandText: StoredProcedure.AuthRefreshTokenCreate,
+            parameters: new
+            {
+                token.Id,
+                token.UserId,
+                token.TokenHash,
+                token.TokenFamilyId,
+                token.ExpiresAt,
+                CreatedBy = actorUserId
+            },
+            transaction: transaction,
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken
+        );
+        await connection.ExecuteAsync(command);
     }
 
-    public Task<bool> RevokeAsync(Guid tokenId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<bool> RevokeAsync(Guid tokenId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        return unitOfWork.WithConnectionAsync((connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.AuthRefreshTokenRevoke, parameters: new { TokenId = tokenId, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
-
-            return connection.QuerySingleAsync<bool>(command);
-        }, cancellationToken);
+        return await StoredProcedureExecution.ExecuteAsync(
+            unitOfWork,
+            StoredProcedure.AuthRefreshTokenRevoke,
+            new
+            {
+                TokenId = tokenId,
+                UpdatedBy = actorUserId
+            },
+            cancellationToken
+        );
     }
 }

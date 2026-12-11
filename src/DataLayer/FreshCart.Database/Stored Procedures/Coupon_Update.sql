@@ -10,14 +10,15 @@ CREATE PROCEDURE dbo.Coupon_Update
     @EndsAt DATETIME2,
     @UsageLimit INT=NULL,
     @IsActive BIT,
-    @UpdatedBy UNIQUEIDENTIFIER
+    @UpdatedBy UNIQUEIDENTIFIER,
+    @Succeeded BIT = 0 OUTPUT
 )
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    DECLARE @IsDeleted BIT = 0;
-
+    SET @Succeeded = 0;
+    DECLARE @IsDeleted AS BIT = 0;
     UPDATE dbo.Coupons
     SET    ShopId        = @ShopId,
            Code          = @Code,
@@ -32,17 +33,6 @@ BEGIN
            UpdatedOn     = SYSUTCDATETIME()
     WHERE  Id = @Id
            AND IsDeleted = @IsDeleted;
-    SELECT Id,
-           ShopId,
-           Code,
-           DiscountType,
-           DiscountValue,
-           MinimumOrder,
-           StartsAt,
-           EndsAt,
-           UsageLimit,
-           IsActive
-    FROM   dbo.Coupons
-    WHERE  Id = @Id
-           AND IsDeleted = @IsDeleted;
+
+    SET @Succeeded = CONVERT (BIT, CASE WHEN @@ROWCOUNT > 0 THEN 1 ELSE 0 END);
 END

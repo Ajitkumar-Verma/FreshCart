@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
@@ -421,6 +421,20 @@
     <None Include="Scripts\003_RemoveTenantObjects.sql" />
     <None Include="Scripts\README.md" />
     <None Include="Properties\PublishProfiles\FreshCart.TenantRemoval.publish.xml" />
+    <Build Include="Stored Procedures\Notification_GetById.sql" />
+    <Build Include="Stored Procedures\OrderDispute_GetById.sql" />
+    <Build Include="Stored Procedures\ReviewReport_GetById.sql" />
+    <Build Include="Stored Procedures\OrderEmail_GetClaimed.sql" />
+    <Build Include="Stored Procedures\Auth_UserRoleGet.sql" />
+    <Build Include="Stored Procedures\Auth_UserRoleRestore.sql" />
+    <None Include="Scripts\IdentityIndexLimits\UserLogins.sql" />
+    <None Include="Scripts\IdentityIndexLimits\UserTokens.sql" />
+    <None Include="Scripts\TenantRemoval\Drop_Tenant_GetByHostName.sql" />
+    <None Include="Scripts\TenantRemoval\Drop_Tenant_GetBySlug.sql" />
+    <None Include="Scripts\TenantRemoval\Drop_Tenant_GetById.sql" />
+    <None Include="Scripts\TenantRemoval\Drop_TenantAccessPredicate.sql" />
+    <None Include="Scripts\TenantRemoval\Drop_TenantDomains.sql" />
+    <None Include="Scripts\TenantRemoval\Drop_Tenants.sql" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Scripts\Apply-ProfilePictureSupport.ps1" />

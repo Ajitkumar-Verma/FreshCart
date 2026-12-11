@@ -4,7 +4,7 @@ All 300 registered mappings are defined in the single [ProfileMapper](../Busines
 
 HTTP request → input DTO → authorized application workflow → entity/read model → application DTO → public response. Route-only writes keep their existing URLs and bind operation-specific request classes. Services own IDs, permissions, pricing and transactions. DTOs and persistence models do not contain response-layer property types.
 
-The source inventory contains 99 persistence/read-model classes, 183 application/input DTO classes, 79 public response classes and 123 operation request classes. Thirty writes gained route request/input contracts. Empty-body operations do not need artificial input classes. Technical gateway payloads, binary documents and multipart file binding retain the transport types their protocol requires.
+The source inventory contains 100 persistence/read-model classes, 183 application/input DTO classes, 79 public response classes and 123 operation request classes. Thirty writes gained route request/input contracts. The additional internal UserRoleState read model supports role restoration without exposing it as a response. Empty-body operations do not need artificial input classes. Technical gateway payloads, binary documents and multipart file binding retain the transport types their protocol requires.
 
 | Domain | Explicit mappings |
 | --- | ---: |
@@ -400,3 +400,5 @@ AutoMapper 16.3.0 targets .NET 8. Configure its required license outside source 
 | --- | --- |
 | GetDTOs.Validation.SearchRequest | DTOs.Validation.LookupInput |
 | GetDTOs.Validation.SearchCandidatesRequest | DTOs.Validation.LookupInput |
+
+Nullable collection handling: ProfileMapper uses AllowNullCollections = true so omitted cart selections remain null and explicitly empty selections remain empty. Both cases require separate validation.

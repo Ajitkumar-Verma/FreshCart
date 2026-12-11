@@ -32,8 +32,8 @@ public interface IReviewRepository
     /// <param name="report">Report.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Entities.Reviews.ProductReviewReport> CreateReportAsync(Entities.Reviews.ProductReviewReport report, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> CreateReportAsync(Entities.Reviews.ProductReviewReport report, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Reads pending, non-deleted review reports.</summary>
     /// <param name="cancellationToken">Cancels the operation.</param>
@@ -46,8 +46,8 @@ public interface IReviewRepository
     /// <param name="resolution">Resolution.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Entities.Reviews.ProductReviewReport?> ResolveReportAsync(Guid reportId, byte status, string? resolution, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> ResolveReportAsync(Guid reportId, byte status, string? resolution, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Validates ownership and product relationship for a completed purchased order item.</summary>
     /// <param name="userId">User Id.</param>
@@ -61,28 +61,34 @@ public interface IReviewRepository
     /// <param name="review">Review.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Entities.Reviews.ProductReview> CreateAsync(Entities.Reviews.ProductReview review, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> CreateAsync(Entities.Reviews.ProductReview review, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Updates rating and comment on an existing review.</summary>
     /// <param name="review">Review.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Entities.Reviews.ProductReview?> UpdateAsync(Entities.Reviews.ProductReview review, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> UpdateAsync(Entities.Reviews.ProductReview review, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Changes published state for an active review.</summary>
     /// <param name="reviewId">Review Id.</param>
     /// <param name="isPublished">Is Published.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Entities.Reviews.ProductReview?> SetPublishedAsync(Guid reviewId, bool isPublished, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> SetPublishedAsync(Guid reviewId, bool isPublished, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Soft-deletes an active review owned by one user.</summary>
     /// <param name="reviewId">Review Id.</param>
     /// <param name="userId">User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
     Task<bool> SoftDeleteAsync(Guid reviewId, Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Reads ProductReviewReport through its dedicated lookup procedure.</summary>
+    /// <param name="reportId">Identifier of the requested record.</param>
+    /// <param name="cancellationToken">Cancels the database read.</param>
+    /// <returns>The matching visible record, or null when it is not available.</returns>
+    Task<Entities.Reviews.ProductReviewReport?> GetReportByIdAsync(Guid reportId, CancellationToken cancellationToken = default);
 }

@@ -37,39 +37,39 @@ public interface ICategoryRepository
     /// <returns>The operation result.</returns>
     Task<bool> ExistsAsync(Guid categoryId, CancellationToken cancellationToken = default);
 
-    /// <summary>Inserts one category and returns the persisted row.</summary>
+    /// <summary>Inserts one category and reports whether the write succeeded.</summary>
     /// <param name="category">Category.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Entities.Catalog.Category> CreateAsync(Entities.Catalog.Category category, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> CreateAsync(Entities.Catalog.Category category, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Restores a soft-deleted category and updates its details.</summary>
     /// <param name="category">Category.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Entities.Catalog.Category?> RestoreAsync(Entities.Catalog.Category category, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> RestoreAsync(Entities.Catalog.Category category, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Sets the active state of a non-deleted category.</summary>
     /// <param name="categoryId">Category Id.</param>
     /// <param name="isActive">Is Active.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Entities.Catalog.Category?> SetActivationAsync(Guid categoryId, bool isActive, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> SetActivationAsync(Guid categoryId, bool isActive, Guid actorUserId, CancellationToken cancellationToken = default);
 
-    /// <summary>Updates one category and returns the persisted row.</summary>
+    /// <summary>Updates one category and reports whether the write succeeded.</summary>
     /// <param name="category">Category.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Entities.Catalog.Category?> UpdateAsync(Entities.Catalog.Category category, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> UpdateAsync(Entities.Catalog.Category category, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Marks one category as deleted.</summary>
     /// <param name="categoryId">Category Id.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
     Task<bool> SoftDeleteAsync(Guid categoryId, Guid actorUserId, CancellationToken cancellationToken = default);
 }

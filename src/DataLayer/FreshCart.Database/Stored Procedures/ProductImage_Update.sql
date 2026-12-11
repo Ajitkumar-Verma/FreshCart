@@ -5,14 +5,15 @@ CREATE PROCEDURE dbo.ProductImage_Update
     @ImageUrl NVARCHAR (2048),
     @AltText NVARCHAR (250)=NULL,
     @SortOrder INT,
-    @UpdatedBy UNIQUEIDENTIFIER
+    @UpdatedBy UNIQUEIDENTIFIER,
+    @Succeeded BIT = 0 OUTPUT
 )
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    DECLARE @IsDeleted BIT = 0;
-
+    SET @Succeeded = 0;
+    DECLARE @IsDeleted AS BIT = 0;
     UPDATE dbo.ProductImages
     SET    ImageUrl  = @ImageUrl,
            AltText   = @AltText,
@@ -22,13 +23,6 @@ BEGIN
     WHERE  Id = @Id
            AND ProductId = @ProductId
            AND IsDeleted = @IsDeleted;
-    SELECT Id,
-           ProductId,
-           ImageUrl,
-           AltText,
-           SortOrder
-    FROM   dbo.ProductImages
-    WHERE  Id = @Id
-           AND ProductId = @ProductId
-           AND IsDeleted = @IsDeleted;
+
+    SET @Succeeded = CONVERT (BIT, CASE WHEN @@ROWCOUNT > 0 THEN 1 ELSE 0 END);
 END

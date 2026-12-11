@@ -1,26 +1,18 @@
 CREATE PROCEDURE dbo.Auth_UserRoleCreate
 (
+    @Id UNIQUEIDENTIFIER,
     @UserId UNIQUEIDENTIFIER,
     @RoleId UNIQUEIDENTIFIER,
-    @ActorUserId UNIQUEIDENTIFIER=NULL
+    @ActorUserId UNIQUEIDENTIFIER=NULL,
+    @Succeeded BIT = 0 OUTPUT
 )
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    DECLARE @IsDeleted BIT = 0;
+    SET @Succeeded = 0;
+    INSERT  INTO dbo.UserRoles (Id, UserId, RoleId, CreatedBy)
+    VALUES                    (@Id, @UserId, @RoleId, COALESCE (@ActorUserId, @UserId));
 
-    MERGE INTO dbo.UserRoles WITH (HOLDLOCK)
-     AS target
-    USING (SELECT @UserId AS UserId,
-                  @RoleId AS RoleId) AS source ON target.UserId = source.UserId
-                                                  AND target.RoleId = source.RoleId
-    WHEN MATCHED AND target.IsDeleted = 1 THEN UPDATE
-    SET IsDeleted = @IsDeleted,
-        DeletedBy = NULL,
-        DeletedAt = NULL,
-        UpdatedBy = COALESCE (@ActorUserId, @UserId),
-        UpdatedOn = SYSUTCDATETIME()
-    WHEN NOT MATCHED THEN INSERT (UserId, RoleId, CreatedBy) VALUES
-    (source.UserId, source.RoleId, COALESCE (@ActorUserId, @UserId));
+    SET @Succeeded = CONVERT (BIT, CASE WHEN @@ROWCOUNT = 1 THEN 1 ELSE 0 END);
 END

@@ -1,3 +1,7 @@
+using System.Data;
+using Microsoft.Extensions.Configuration;
+using FreshCart.Service.Common;
+using FreshCart.Common.Validation;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Exceptions;
@@ -9,10 +13,20 @@ using FreshCart.IRepository.Marketplace;
 using FreshCart.IService.Inventory;
 
 namespace FreshCart.Service.Inventory;
-public sealed class InventoryService(IInventoryRepository inventory, IShopRepository shops, IShopBranchRepository branches, IProductRepository products, IUnitOfWork unitOfWork) : IInventoryService
+public sealed class InventoryService(
+    IInventoryRepository inventory,
+    IShopRepository shops,
+    IShopBranchRepository branches,
+    IProductRepository products,
+    IUnitOfWork unitOfWork,
+    IConfiguration serviceConfiguration
+)
+    : BaseService(unitOfWork, serviceConfiguration), IInventoryService
 {
     public async Task<Entities.Inventory.InventoryItem> SetReorderLevelAsync(Guid shopId, Guid inventoryId, DTOs.Inventory.ReorderLevelInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         await EnsureCanManageAsync(shopId, actorUserId, cancellationToken);
         var item = await inventory.GetByIdAsync(inventoryId, cancellationToken) ?? throw new NotFoundAppException();
         if (await branches.GetByIdAsync(shopId, item.ShopBranchId, cancellationToken)is null)
@@ -27,6 +41,8 @@ public sealed class InventoryService(IInventoryRepository inventory, IShopReposi
 
     public async Task<IReadOnlyList<Entities.Inventory.InventoryItem>> GetByShopAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         await EnsureCanManageAsync(shopId, actorUserId, cancellationToken);
 
         return await inventory.GetByShopAsync(shopId, cancellationToken);
@@ -34,6 +50,8 @@ public sealed class InventoryService(IInventoryRepository inventory, IShopReposi
 
     public async Task<IReadOnlyList<Entities.Inventory.InventoryItem>> GetLowStockAsync(Guid shopId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         await EnsureCanManageAsync(shopId, actorUserId, cancellationToken);
 
         return await inventory.GetLowStockByShopAsync(shopId, cancellationToken);
@@ -41,6 +59,8 @@ public sealed class InventoryService(IInventoryRepository inventory, IShopReposi
 
     public async Task<Entities.Inventory.InventoryItem> CreateAsync(Guid shopId, Guid branchId, Guid productVariantId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         await EnsureCanManageAsync(shopId, actorUserId, cancellationToken);
         if (await branches.GetByIdAsync(shopId, branchId, cancellationToken)is null)
             throw new NotFoundAppException();
@@ -53,11 +73,13 @@ public sealed class InventoryService(IInventoryRepository inventory, IShopReposi
         if (existing is not null)
             throw new ConflictAppException(AppErrorCodes.InventoryAlreadyExists);
 
-        return await inventory.CreateAsync(unitOfWork.CreatePrimaryKey(), branchId, productVariantId, actorUserId, cancellationToken);
+        return await CreateInventoryAndReadAsync(UnitOfWork.GeneratePrimaryKey(), branchId, productVariantId, actorUserId, cancellationToken);
     }
 
     public async Task<Entities.Inventory.InventoryItem> AdjustAsync(Guid shopId, Guid inventoryId, DTOs.Inventory.InventoryAdjustmentInput request, Guid actorUserId, CancellationToken cancellationToken = default)
     {
+        await InitialiseUnitOfWork(cancellationToken);
+
         await EnsureCanManageAsync(shopId, actorUserId, cancellationToken);
         var current = await inventory.GetByIdAsync(inventoryId, cancellationToken) ?? throw new NotFoundAppException();
         if (await branches.GetByIdAsync(shopId, current.ShopBranchId, cancellationToken)is null)
@@ -65,18 +87,18 @@ public sealed class InventoryService(IInventoryRepository inventory, IShopReposi
         var reason = request.Reason.Trim();
         if (reason.Length == 0 || request.Quantity == 0)
             throw new ValidationAppException();
-        await unitOfWork.BeginTransactionAsync(cancellationToken: cancellationToken);
+        await UnitOfWork.BeginAsync(cancellationToken: cancellationToken);
         try
         {
             var changed = await inventory.UpdateQuantityAsync(inventoryId, request.Quantity, actorUserId, cancellationToken);
             if (!changed)
                 throw new ConflictAppException(AppErrorCodes.InventoryAdjustmentConflict);
-            await inventory.CreateMovementAsync(unitOfWork.CreatePrimaryKey(), inventoryId, request.Quantity, reason, request.Notes?.Trim(), actorUserId, cancellationToken);
-            await unitOfWork.CommitAsync(cancellationToken);
+            await inventory.CreateMovementAsync(UnitOfWork.GeneratePrimaryKey(), inventoryId, request.Quantity, reason, request.Notes?.Trim(), actorUserId, cancellationToken);
+            await UnitOfWork.Save(cancellationToken);
         }
         catch
         {
-            await unitOfWork.RollbackAsync(cancellationToken);
+            await UnitOfWork.Rollback();
             throw;
         }
 
@@ -87,5 +109,42 @@ public sealed class InventoryService(IInventoryRepository inventory, IShopReposi
     {
         if (!await shops.CanManageAsync(shopId, actorUserId, cancellationToken))
             throw new ForbiddenAppException();
+    }
+
+    private async Task<Entities.Inventory.InventoryItem> CreateInventoryAndReadAsync(Guid id, Guid branchId, Guid productVariantId, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        var ownsTransaction = UnitOfWork.Transaction is null;
+
+        if (ownsTransaction)
+        {
+            await UnitOfWork.BeginAsync(IsolationLevel.Serializable, cancellationToken);
+        }
+
+        try
+        {
+            var changed = await inventory.CreateAsync(id, branchId, productVariantId, actorUserId, cancellationToken);
+            if (!changed)
+            {
+                throw new ConflictAppException();
+            }
+
+            Entities.Inventory.InventoryItem result = Guard.Found(await inventory.GetByIdAsync(id, cancellationToken));
+
+            if (ownsTransaction)
+            {
+                await UnitOfWork.Save(cancellationToken);
+            }
+
+            return result;
+        }
+        catch
+        {
+            if (ownsTransaction)
+            {
+                await UnitOfWork.Rollback();
+            }
+
+            throw;
+        }
     }
 }

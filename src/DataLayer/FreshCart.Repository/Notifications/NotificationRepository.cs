@@ -10,31 +10,68 @@ public sealed class NotificationRepository(IUnitOfWork unitOfWork) : INotificati
 {
     public async Task<IReadOnlyList<Entities.Notifications.UserNotification>> GetByUserAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.NotificationsGetByUser, parameters: new { UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+        var connection = await unitOfWork.GetConnectionAsync(cancellationToken);
+        var transaction = unitOfWork.Transaction;
 
-            return (await connection.QueryAsync<Entities.Notifications.UserNotification>(command)).AsList();
-        }, cancellationToken);
+        var command = new CommandDefinition(
+            commandText: StoredProcedure.NotificationsGetByUser,
+            parameters: new
+            {
+                UserId = userId
+            },
+            transaction: transaction,
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken
+        );
+
+        return (await connection.QueryAsync<Entities.Notifications.UserNotification>(command)).AsList();
     }
 
-    public async Task<Entities.Notifications.UserNotification?> MarkReadAsync(Guid notificationId, Guid userId, CancellationToken cancellationToken = default)
+    public async Task<bool> MarkReadAsync(Guid notificationId, Guid userId, CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync((connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.NotificationsMarkRead, parameters: new { NotificationId = notificationId, UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
-
-            return connection.QuerySingleOrDefaultAsync<Entities.Notifications.UserNotification>(command);
-        }, cancellationToken);
+        return await StoredProcedureExecution.ExecuteAsync(
+            unitOfWork,
+            StoredProcedure.NotificationsMarkRead,
+            new
+            {
+                NotificationId = notificationId,
+                UserId = userId
+            },
+            cancellationToken
+        );
     }
 
     public async Task<bool> SoftDeleteAsync(Guid notificationId, Guid userId, CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync((connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.NotificationsSoftDelete, parameters: new { NotificationId = notificationId, UserId = userId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+        return await StoredProcedureExecution.ExecuteAsync(
+            unitOfWork,
+            StoredProcedure.NotificationsSoftDelete,
+            new
+            {
+                NotificationId = notificationId,
+                UserId = userId
+            },
+            cancellationToken
+        );
+    }
 
-            return connection.QuerySingleAsync<bool>(command);
-        }, cancellationToken);
+    public async Task<Entities.Notifications.UserNotification?> GetByIdAsync(Guid notificationId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var connection = await unitOfWork.GetConnectionAsync(cancellationToken);
+        var transaction = unitOfWork.Transaction;
+
+        var command = new CommandDefinition(
+            commandText: StoredProcedure.NotificationsGetById,
+            parameters: new
+            {
+                NotificationId = notificationId,
+                UserId = userId
+            },
+            transaction: transaction,
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken
+        );
+
+        return await connection.QuerySingleOrDefaultAsync<Entities.Notifications.UserNotification>(command);
     }
 }

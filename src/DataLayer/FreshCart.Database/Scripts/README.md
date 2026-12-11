@@ -7,7 +7,12 @@ LoginProvider now uses NVARCHAR(128) in both Identity tables; ProviderKey and to
 Back up the intended database, then apply the focused migration from src:
 
 ```powershell
-sqlcmd -S '<server>' -d '<database>' -E -I -b -i './DataLayer/FreshCart.Database/Scripts/Apply-IdentityIndexLimits.sql'
+Push-Location './DataLayer/FreshCart.Database/Scripts'
+try {
+    sqlcmd -S '<server>' -d '<database>' -E -I -b -i './Apply-IdentityIndexLimits.sql'
+} finally {
+    Pop-Location
+}
 ```
 
 Add -C only for a trusted local instance that requires trusting its certificate. The migration locks both tables until commit, audits actual byte lengths including trailing spaces, and aborts without truncation if any provider name is too long. Unexpected schemas or dependent-object failures roll back. The named unique constraints are recreated and the script can be rerun. Use a quiet deployment window and review provider integrations before deploying. Longer provider names need a separately designed migration, never substring conversion. Refresh readiness afterward: System_IndexReadiness checks deployed column widths. Future SSDT deployments use the same canonical widths.
@@ -22,4 +27,10 @@ For the one-time tenant-schema removal, publish with `Properties/PublishProfiles
 
 Publish the SQL project for a complete schema deployment. To apply only profile-picture support to an existing local database with Windows integrated authentication, run Apply-ProfilePictureSupport.ps1 with explicit -Server and -Database values; use -TrustServerCertificate only for a trusted local SQL instance that needs it. The helper reads the canonical procedure files, adds the two nullable picture columns when missing, and creates/alters the three profile procedures. Existing photo values are retained.
 
-The helper passes sqlcmd -I and sets QUOTED_IDENTIFIER ON and ANSI_NULLS ON before creating/altering modules. Auth_UserPictureSet updates AspNetUsers, whose filtered indexes require these settings. Creating the procedure under QUOTED_IDENTIFIER OFF causes SQL error 1934 on photo upload even when the file itself is valid. The helper checks the stored module metadata after deployment. Do not recreate this procedure through an ad hoc session with these options disabled.
+The helper passes sqlcmd -I and sets QUOTED_IDENTIFIER ON and ANSI_NULLS ON before creating/altering modules. Auth_UserPictureSet updates Users, whose filtered indexes require these settings. Creating the procedure under QUOTED_IDENTIFIER OFF causes SQL error 1934 on photo upload even when the file itself is valid. The helper checks the stored module metadata after deployment. Do not recreate this procedure through an ad hoc session with these options disabled.
+
+Each IdentityIndexLimits script targets one table; the entry point retains the shared transaction so a failed audit or alteration rolls both changes back. Run the entry point rather than individual files. Tenant removal also uses one focused object script per include. These files are source/deployment preparation only; this refactor does not apply them to an existing database.
+
+## Coordinated API and procedure release
+
+This refactor changes write procedure contracts to completion/output flags and separate readers. Review and publish the SSDT deployment plan together with the matching API release in a maintenance window; an older API expecting returned rows is incompatible with these procedure definitions. This includes focused helpers that load canonical procedures, such as Apply-ProfilePictureSupport.ps1. Back up the intended database and verify its deployment plan before publication. Compilation and disposable-database checks do not migrate an existing installation.

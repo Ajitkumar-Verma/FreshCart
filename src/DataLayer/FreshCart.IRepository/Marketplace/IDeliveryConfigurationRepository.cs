@@ -27,22 +27,22 @@ public interface IDeliveryConfigurationRepository
     /// <param name="zone">Zone.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Entities.Marketplace.DeliveryZone> CreateZoneAsync(Entities.Marketplace.DeliveryZone zone, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> CreateZoneAsync(Entities.Marketplace.DeliveryZone zone, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Updates one delivery zone row.</summary>
     /// <param name="zone">Zone.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Entities.Marketplace.DeliveryZone?> UpdateZoneAsync(Entities.Marketplace.DeliveryZone zone, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> UpdateZoneAsync(Entities.Marketplace.DeliveryZone zone, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Soft-deletes one delivery zone row.</summary>
     /// <param name="branchId">Branch Id.</param>
     /// <param name="zoneId">Zone Id.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
     Task<bool> SoftDeleteZoneAsync(Guid branchId, Guid zoneId, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Lists slot templates for one branch.</summary>
@@ -69,21 +69,21 @@ public interface IDeliveryConfigurationRepository
     /// <param name="slot">Slot.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Entities.Marketplace.DeliverySlot> CreateSlotAsync(Entities.Marketplace.DeliverySlot slot, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> CreateSlotAsync(Entities.Marketplace.DeliverySlot slot, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Updates one slot template row.</summary>
     /// <param name="slot">Slot.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
-    Task<Entities.Marketplace.DeliverySlot?> UpdateSlotAsync(Entities.Marketplace.DeliverySlot slot, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
+    Task<bool> UpdateSlotAsync(Entities.Marketplace.DeliverySlot slot, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Soft-deletes one slot template row.</summary>
     /// <param name="branchId">Branch Id.</param>
     /// <param name="slotId">Slot Id.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The operation result.</returns>
+    /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
     Task<bool> SoftDeleteSlotAsync(Guid branchId, Guid slotId, Guid actorUserId, CancellationToken cancellationToken = default);
 }

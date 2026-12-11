@@ -10,71 +10,131 @@ public sealed class RefundRepository(IUnitOfWork unitOfWork) : IRefundRepository
 {
     public async Task<IReadOnlyList<Entities.Orders.RefundRecord>> GetByOrderAsync(Guid orderId, CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.RefundsGetByOrder, parameters: new { OrderId = orderId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+        var connection = await unitOfWork.GetConnectionAsync(cancellationToken);
+        var transaction = unitOfWork.Transaction;
 
-            return (await connection.QueryAsync<Entities.Orders.RefundRecord>(command)).AsList();
-        }, cancellationToken);
+        var command = new CommandDefinition(
+            commandText: StoredProcedure.RefundsGetByOrder,
+            parameters: new
+            {
+                OrderId = orderId
+            },
+            transaction: transaction,
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken
+        );
+
+        return (await connection.QueryAsync<Entities.Orders.RefundRecord>(command)).AsList();
     }
 
     public async Task<Entities.Orders.RefundRecord?> GetByIdAsync(Guid refundId, CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync((connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.RefundsGetById, parameters: new { RefundId = refundId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+        var connection = await unitOfWork.GetConnectionAsync(cancellationToken);
+        var transaction = unitOfWork.Transaction;
 
-            return connection.QuerySingleOrDefaultAsync<Entities.Orders.RefundRecord>(command);
-        }, cancellationToken);
+        var command = new CommandDefinition(
+            commandText: StoredProcedure.RefundsGetById,
+            parameters: new
+            {
+                RefundId = refundId
+            },
+            transaction: transaction,
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken
+        );
+
+        return await connection.QuerySingleOrDefaultAsync<Entities.Orders.RefundRecord>(command);
     }
 
     public async Task<IReadOnlyList<Entities.Orders.RefundRecord>> GetPendingAsync(CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync(async (connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.RefundsGetPending, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+        var connection = await unitOfWork.GetConnectionAsync(cancellationToken);
+        var transaction = unitOfWork.Transaction;
 
-            return (await connection.QueryAsync<Entities.Orders.RefundRecord>(command)).AsList();
-        }, cancellationToken);
+        var command = new CommandDefinition(
+            commandText: StoredProcedure.RefundsGetPending,
+            transaction: transaction,
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken
+        );
+
+        return (await connection.QueryAsync<Entities.Orders.RefundRecord>(command)).AsList();
     }
 
     public async Task<decimal> GetReservedAmountAsync(Guid paymentId, CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync((connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.RefundsGetReservedAmount, parameters: new { PaymentId = paymentId, RejectedStatus = RefundStatuses.Rejected }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+        var connection = await unitOfWork.GetConnectionAsync(cancellationToken);
+        var transaction = unitOfWork.Transaction;
 
-            return connection.QuerySingleAsync<decimal>(command);
-        }, cancellationToken);
+        var command = new CommandDefinition(
+            commandText: StoredProcedure.RefundsGetReservedAmount,
+            parameters: new
+            {
+                PaymentId = paymentId,
+                RejectedStatus = RefundStatuses.Rejected
+            },
+            transaction: transaction,
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken
+        );
+
+        return await connection.QuerySingleAsync<decimal>(command);
     }
 
     public async Task<decimal> GetCompletedAmountAsync(Guid paymentId, CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync((connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.RefundsGetCompletedAmount, parameters: new { PaymentId = paymentId, CompletedStatus = RefundStatuses.Completed }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
+        var connection = await unitOfWork.GetConnectionAsync(cancellationToken);
+        var transaction = unitOfWork.Transaction;
 
-            return connection.QuerySingleAsync<decimal>(command);
-        }, cancellationToken);
+        var command = new CommandDefinition(
+            commandText: StoredProcedure.RefundsGetCompletedAmount,
+            parameters: new
+            {
+                PaymentId = paymentId,
+                CompletedStatus = RefundStatuses.Completed
+            },
+            transaction: transaction,
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken
+        );
+
+        return await connection.QuerySingleAsync<decimal>(command);
     }
 
-    public async Task<Entities.Orders.RefundRecord> CreateAsync(Entities.Orders.RefundRecord refund, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<bool> CreateAsync(Entities.Orders.RefundRecord refund, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync((connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.RefundsCreate, parameters: new { refund.Id, refund.PaymentId, refund.Amount, refund.Reason, refund.SourceKind, refund.Status, PendingStatus = RefundStatuses.Pending, CreatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
-
-            return connection.QuerySingleAsync<Entities.Orders.RefundRecord>(command);
-        }, cancellationToken);
+        return await StoredProcedureExecution.ExecuteAsync(
+            unitOfWork,
+            StoredProcedure.RefundsCreate,
+            new
+            {
+                refund.Id,
+                refund.PaymentId,
+                refund.Amount,
+                refund.Reason,
+                refund.SourceKind,
+                refund.Status,
+                PendingStatus = RefundStatuses.Pending,
+                CreatedBy = actorUserId
+            },
+            cancellationToken
+        );
     }
 
-    public async Task<Entities.Orders.RefundRecord?> SettleAsync(Guid refundId, byte status, string? gatewayReference, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<bool> SettleAsync(Guid refundId, byte status, string? gatewayReference, Guid actorUserId, CancellationToken cancellationToken = default)
     {
-        return await unitOfWork.WithConnectionAsync((connection, transaction) =>
-        {
-            var command = new CommandDefinition(commandText: StoredProcedure.RefundsSettle, parameters: new { RefundId = refundId, Status = status, PendingStatus = RefundStatuses.Pending, GatewayReference = gatewayReference, UpdatedBy = actorUserId }, transaction: transaction, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken);
-
-            return connection.QuerySingleOrDefaultAsync<Entities.Orders.RefundRecord>(command);
-        }, cancellationToken);
+        return await StoredProcedureExecution.ExecuteAsync(
+            unitOfWork,
+            StoredProcedure.RefundsSettle,
+            new
+            {
+                RefundId = refundId,
+                Status = status,
+                PendingStatus = RefundStatuses.Pending,
+                GatewayReference = gatewayReference,
+                UpdatedBy = actorUserId
+            },
+            cancellationToken
+        );
     }
 }
