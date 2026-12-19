@@ -706,11 +706,12 @@ export function CheckoutPage({
               <strong>{currentQuote?.data ? money(currentQuote.data.grandTotal, currency) : "—"}</strong>
             </div>
             {step < 3 ? (
-              <Button disabled={!stepValid[step] || busy || updating} onClick={() => setStep(step + 1)}>
+              <Button key="continue" disabled={!stepValid[step] || busy || updating} onClick={() => setStep(step + 1)}>
                 {translate("store.checkout.continue")} <Icon name="arrow" size={16} />
               </Button>
             ) : (
               <Button
+                key="place-order"
                 type="submit"
                 form="checkout-form"
                 variant="purchase"
