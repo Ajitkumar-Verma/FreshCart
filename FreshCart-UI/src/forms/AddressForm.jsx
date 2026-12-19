@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { allApi } from "../api/allApi";
 import { Checkbox, FormField, Select, TextArea, TextInput } from "../components/FormField";
+import { Modal } from "../components/Modal";
 import { ModalFormActions } from "../components/ModalFormActions";
 import { ValidatedForm } from "../components/ValidatedForm";
 import { gstStates } from "../config/gstStates";
@@ -8,8 +9,8 @@ import { useFormSubmit } from "../hooks/useFormSubmit";
 import { translate } from "../translations";
 import { toast } from "../utils/toast";
 
-export const blankAddress = {
-  label: "Home",
+const blankAddress = {
+  label: "",
   recipientName: "",
   phone: "",
   addressLine: "",
@@ -28,20 +29,23 @@ const textFields = [
   ["postalCode", "acct.address.postalCode", 20, "postal-code"],
 ];
 
-/** Add or edit one delivery address; saves itself and calls onSaved when the API accepts it. */
+/** Add or edit one delivery address; saves itself and calls onSaved(address) with the saved address when the API accepts it. */
 export function AddressForm({ address, onSaved, onCancel }) {
   const editing = Boolean(address?.id);
-  const [form, setForm] = useState(() =>
-    Object.fromEntries(Object.keys(blankAddress).map((key) => [key, address?.[key] ?? blankAddress[key]])),
-  );
+  const [form, setForm] = useState(() => ({
+    ...blankAddress,
+    label: editing ? "" : translate("acct.address.defaultLabel"),
+    ...Object.fromEntries(Object.keys(blankAddress).filter((key) => address?.[key] != null).map((key) => [key, address[key]])),
+  }));
   const action = useFormSubmit();
   const change = (key, value) => setForm({ ...form, [key]: value });
   const save = () =>
     action.submit(async () => {
-      if (editing) await allApi.addresses.update(address.id, form);
-      else await allApi.addresses.create(form);
+      const result = editing
+        ? await allApi.addresses.update(address.id, form)
+        : await allApi.addresses.create(form);
       toast.success(translate(editing ? "acct.address.updated" : "acct.address.added"));
-      onSaved();
+      await onSaved(result?.data?.id ? result.data : address);
     });
   return (
     <ValidatedForm
@@ -98,5 +102,22 @@ export function AddressForm({ address, onSaved, onCancel }) {
         onCancel={onCancel}
       />
     </ValidatedForm>
+  );
+}
+
+/** The one address dialog, shared by the address book and checkout. It closes itself after onSaved(address) finishes. */
+export function AddressDialog({ address = null, onClose, onSaved }) {
+  const editing = Boolean(address?.id);
+  return (
+    <Modal title={translate(editing ? "acct.address.edit" : "acct.address.addNew")} onClose={onClose}>
+      <AddressForm
+        address={address}
+        onCancel={onClose}
+        onSaved={async (saved) => {
+          await onSaved?.(saved);
+          onClose();
+        }}
+      />
+    </Modal>
   );
 }

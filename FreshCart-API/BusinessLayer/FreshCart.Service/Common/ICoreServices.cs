@@ -19,4 +19,7 @@ public interface ICoreServices
 
     /// <summary>AutoMapper with every map of the mapping profile.</summary>
     IMapper Mapper { get; }
+
+    /// <summary>The clock. Services read the time through it once per operation; tests replace it.</summary>
+    TimeProvider Clock { get; }
 }

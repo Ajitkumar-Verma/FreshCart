@@ -2,7 +2,7 @@ import { CheckoutRewards } from "../../components/checkout/CheckoutRewards";
 import { CheckoutTotals } from "../../components/checkout/CheckoutTotals";
 import { CheckoutOffers } from "../../components/checkout/CheckoutOffers";
 import { DeliveryPaymentForm } from "../../forms/DeliveryPaymentForm";
-import { CheckoutAddressDialog } from "../../components/checkout/CheckoutAddressDialog";
+import { AddressDialog } from "../../forms/AddressForm";
 import { CheckoutStepper } from "../../components/checkout/CheckoutStepper";
 import { Alert } from "../../components/Alert";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
@@ -724,7 +724,7 @@ export function CheckoutPage({
         </>
       )}
       {addressDialog && (
-        <CheckoutAddressDialog
+        <AddressDialog
           address={addressDialog.address}
           onClose={() => setAddressDialog(null)}
           onSaved={(saved) => reloadAddresses(addressDialog.address ? undefined : saved?.id)}

@@ -1,6 +1,7 @@
 import { routes } from "../config/routes";
 import { translate } from "../translations";
 import { Icon } from "../components/Icon";
+import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { ThemeToggle } from "../components/ThemeToggle";
 
 export function PublicLayout({ onNavigate, children }) {
@@ -19,6 +20,7 @@ export function PublicLayout({ onNavigate, children }) {
           <button type="button" className="button button--ghost button--small" onClick={() => onNavigate(routes.products)}>
             <Icon name="store" size={16} /> {translate("public.browse")}
           </button>
+          <LanguageSwitcher />
           <ThemeToggle />
         </div>
       </header>

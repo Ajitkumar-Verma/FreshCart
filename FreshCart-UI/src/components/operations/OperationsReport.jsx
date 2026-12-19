@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { operationsApi } from "../../api/operationsApi";
-import { translate } from "../../translations";
+import { formatLocale, translate } from "../../translations";
 import { dateTime, downloadBlob, money } from "../../utils/format";
 import { Alert } from "../Alert";
 import { Button } from "../Button";
@@ -11,7 +11,7 @@ import { KpiCard } from "./KpiCard";
 const minutes = (value) =>
   value == null
     ? translate("mgmt.ops.noTimed")
-    : translate("mgmt.ops.minutes", { value: Number(value).toLocaleString(undefined, { maximumFractionDigits: 1 }) });
+    : translate("mgmt.ops.minutes", { value: Number(value).toLocaleString(formatLocale(), { maximumFractionDigits: 1 }) });
 
 /** Operational metrics, money by currency and delivery-slot usage for a shop (or the platform) and a date range. */
 export function OperationsReport({ shopId, from, to }) {

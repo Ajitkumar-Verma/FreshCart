@@ -74,7 +74,7 @@ public sealed class CouponService(
         Guard.ThrowIf<ValidationAppException>(string.IsNullOrWhiteSpace(code) || subtotal < 0, AppErrorCodes.Validation);
 
         var coupon = Guard.Found(await coupons.GetByCodeAsync(unitOfWork, code.Trim().ToUpperInvariant()));
-        var now = DateTime.UtcNow;
+        var now = Clock.GetUtcNow().UtcDateTime;
         Guard.ThrowIf<ConflictAppException>(!coupon.IsActive || coupon.StartsAt > now || coupon.EndsAt <= now || subtotal < coupon.MinimumOrder, AppErrorCodes.CouponNotValid);
         Guard.ThrowIf<ConflictAppException>(coupon.ShopId.HasValue && (shopId.HasValue ? coupon.ShopId != shopId : !allowShopSpecific), AppErrorCodes.CouponShopMismatch);
 
@@ -171,7 +171,7 @@ public sealed class CouponService(
             return Array.Empty<Entities.Shopping.CouponOffer>();
         }
 
-        var now = DateTime.UtcNow;
+        var now = Clock.GetUtcNow().UtcDateTime;
         var offers = new List<Entities.Shopping.CouponOffer>();
         foreach (var coupon in await coupons.GetOfferCandidatesAsync(unitOfWork))
         {

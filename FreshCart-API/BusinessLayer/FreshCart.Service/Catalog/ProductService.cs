@@ -91,7 +91,7 @@ public sealed class ProductService(
             var currencyCode = request.CurrencyCode.Trim().ToUpperInvariant();
             var description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
             var freshness = BuildProductFreshnessDetails(request);
-            ValidateFreshnessDetails(freshness);
+            ValidateFreshnessDetails(freshness, Clock.GetUtcNow().UtcDateTime);
 
             var variant = new Entities.Catalog.ProductVariant
             {
@@ -157,7 +157,7 @@ public sealed class ProductService(
             Guard.ThrowIfNot<ValidationAppException>(await categories.ExistsAsync(unitOfWork, request.CategoryId), AppErrorCodes.CategoryIdInvalid);
 
             var freshness = BuildProductFreshnessDetails(request);
-            ValidateFreshnessDetails(freshness);
+            ValidateFreshnessDetails(freshness, Clock.GetUtcNow().UtcDateTime);
 
             await products.UpdateAsync(unitOfWork, productId, request.CategoryId, request.Name.Trim(), string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(), freshness, request.IsActive, actorUserId);
 
@@ -373,9 +373,10 @@ public sealed class ProductService(
 
     /// <summary>Checks the freshness details rules.</summary>
     /// <param name="details">The freshness details.</param>
-    private static void ValidateFreshnessDetails(Entities.Catalog.ProductFreshnessDetails details)
+    /// <param name="now">The current UTC time of the operation.</param>
+    private static void ValidateFreshnessDetails(Entities.Catalog.ProductFreshnessDetails details, DateTime now)
     {
-        Guard.ThrowIf<ValidationAppException>(details.PackedOn > DateTime.UtcNow.Date || details.CertificationReference is not null && details.CertificationName is null, AppErrorCodes.Validation);
+        Guard.ThrowIf<ValidationAppException>(details.PackedOn > now.Date || details.CertificationReference is not null && details.CertificationName is null, AppErrorCodes.Validation);
     }
 
     /// <summary>Maps a variant request to an entity.</summary>

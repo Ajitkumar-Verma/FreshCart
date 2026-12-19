@@ -38,7 +38,8 @@ public sealed class CheckoutAttemptService(ICoreServices coreServices, IPurchase
                 return Mapper.Map<DTOs.Orders.CheckoutAttempt>(attempt);
             }
 
-            Guard.ThrowIf<ConflictAppException>(attempt?.State == CheckoutReliability.Processing && attempt.LeaseUntil > DateTime.UtcNow, AppErrorCodes.CheckoutInProgress);
+            var now = Clock.GetUtcNow().UtcDateTime;
+            Guard.ThrowIf<ConflictAppException>(attempt?.State == CheckoutReliability.Processing && attempt.LeaseUntil > now, AppErrorCodes.CheckoutInProgress);
 
             Guard.ThrowIf<ConflictAppException>(attempt is not null && attempt.SnapshotHash != snapshotHash, AppErrorCodes.CheckoutQuoteChanged);
 
@@ -57,7 +58,7 @@ public sealed class CheckoutAttemptService(ICoreServices coreServices, IPurchase
                     PaymentMethod = method,
                     State = CheckoutReliability.Processing,
                     LeaseId = unitOfWork.GeneratePrimaryKey(),
-                    LeaseUntil = DateTime.UtcNow.AddMinutes(CheckoutReliability.LeaseMinutes)
+                    LeaseUntil = now.AddMinutes(CheckoutReliability.LeaseMinutes)
                 };
 
                 await attempts.CreateAttemptAsync(unitOfWork, attempt);
@@ -66,7 +67,7 @@ public sealed class CheckoutAttemptService(ICoreServices coreServices, IPurchase
             {
                 attempt.NeedsReconciliation = method == PaymentMethods.Razorpay && (attempt.State == CheckoutReliability.Uncertain || attempt.State == CheckoutReliability.Processing);
                 attempt.LeaseId = unitOfWork.GeneratePrimaryKey();
-                attempt.LeaseUntil = DateTime.UtcNow.AddMinutes(CheckoutReliability.LeaseMinutes);
+                attempt.LeaseUntil = now.AddMinutes(CheckoutReliability.LeaseMinutes);
                 attempt.State = CheckoutReliability.Processing;
 
                 await attempts.AcquireAttemptAsync(unitOfWork, attempt);

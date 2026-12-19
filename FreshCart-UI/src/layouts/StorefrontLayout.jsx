@@ -3,6 +3,7 @@ import { routes } from "../config/routes";
 import { useAuth } from "../context/AuthContext";
 import { translate } from "../translations";
 import { Icon } from "../components/Icon";
+import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { AccountMenu } from "../components/navigation/AccountMenu";
 import { BottomNav } from "../components/navigation/BottomNav";
@@ -54,6 +55,7 @@ export function StorefrontLayout({
           </button>
           <HeaderSearch search={search} onSearchChange={onSearchChange} onNavigate={onNavigate} onOpen={() => setNavigationOpen(false)} />
           <div className="header-tools">
+            <LanguageSwitcher />
             <ThemeToggle />
             <NotificationMenu
               route={route}

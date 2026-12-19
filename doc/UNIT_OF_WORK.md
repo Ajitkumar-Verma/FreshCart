@@ -19,7 +19,7 @@ How a service opens the database connection, runs repositories inside one transa
 
 There are no cancellation tokens, no `GetConnectionAsync` and no separate `BeginAsync`: `Initialise` opens the connection and begins the transaction in one step, and a second `Initialise` on a unit of work with an active transaction throws.
 
-`FreshCart.Repository/Persistence/UnitOfWork.cs` implements it with `Microsoft.Data.SqlClient` through `IDbConnectionFactory`. Disposal (`await using`) rolls back anything not saved and closes the connection. `GeneratePrimaryKey` calls `IIdGenerator`; the current `GuidIdGenerator` returns `Guid.NewGuid()` (sequential GUIDs are an open item in the [migration plan](MIGRATION_PLAN.md)).
+`FreshCart.Repository/Persistence/UnitOfWork.cs` implements it with `Microsoft.Data.SqlClient` through `IDbConnectionFactory`. Disposal (`await using`) rolls back anything not saved and closes the connection. `GeneratePrimaryKey` calls `IIdGenerator`; `GuidIdGenerator` returns comb-style sequential GUIDs: ten random bytes followed by a six-byte big-endian millisecond timestamp, which SQL Server compares first, so keys sort in creation order like `NEWSEQUENTIALID()` and time never goes backwards inside a process (`Guid.CreateVersion7()` is not used because SQL Server orders its time bytes last). The timestamp comes from the registered `TimeProvider`.
 
 ## Registration
 
@@ -71,6 +71,10 @@ When a workflow needs another service's work to commit or roll back with its own
 ## Isolation
 
 The default is read committed. Use `InitialiseUnitOfWork(IsolationLevel.Serializable)` for writes that decide on data they also change: checkout, stock reservation and adjustments, payment application, account registration, refresh-token rotation, uniqueness checks such as category slugs. Writes that were serializable before the unit-of-work migration keep it. Keep such transactions short and free of external calls. The isolation level is chosen in the service that owns the workflow, never in a repository.
+
+## Deadlock retry
+
+Serializable transactions can be chosen as a deadlock victim (SQL error 1205); SQL Server has then rolled the whole transaction back. `CheckoutCoreAsync` repeats the order transaction, with a new unit of work each time, up to four attempts with a short jittered back-off, when `DatabaseErrors.IsDeadlockVictim(exception)` is true. Repeat only while nothing outside the database has happened (no gateway call, email or file work: the checkout stops retrying once an external call was attempted), and never after `Save`. The first defence is lock order, not the retry: a serializable workflow takes its contended row lock (for checkout, the shop's loyalty row, in shop order) before it reads ranges another request will write.
 
 ## Background workers
 

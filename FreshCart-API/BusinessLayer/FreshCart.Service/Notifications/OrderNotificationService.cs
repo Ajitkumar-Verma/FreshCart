@@ -100,7 +100,7 @@ public sealed class OrderNotificationService(
             logger.LogWarning(exception, "Email {EmailId} failed on attempt {Attempt}.", email.Id, email.Attempts);
         }
 
-        var nextAttempt = DateTime.UtcNow.AddSeconds(Math.Min(OrderEmailPolicy.MaximumRetryDelaySeconds, OrderEmailPolicy.InitialRetryDelaySeconds * Math.Pow(2, Math.Min(email.Attempts, OrderEmailPolicy.MaximumRetryExponent))));
+        var nextAttempt = Clock.GetUtcNow().UtcDateTime.AddSeconds(Math.Min(OrderEmailPolicy.MaximumRetryDelaySeconds, OrderEmailPolicy.InitialRetryDelaySeconds * Math.Pow(2, Math.Min(email.Attempts, OrderEmailPolicy.MaximumRetryExponent))));
 
         await using var unitOfWork = await InitialiseUnitOfWork();
 

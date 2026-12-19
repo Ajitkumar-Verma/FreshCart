@@ -1,12 +1,5 @@
-export const orderStates = [
-  "New",
-  "Confirmed",
-  "Preparing",
-  "Ready",
-  "Out for delivery",
-  "Delivered",
-  "Cancelled",
-];
+/** Order state codes (0 New to 6 Cancelled); labels come from the translations through `orderStatusLabel`. */
+export const orderStates = [0, 1, 2, 3, 4, 5, 6];
 export const orderTransitions = {
   0: [1, 6],
   1: [2, 6],
@@ -16,15 +9,8 @@ export const orderTransitions = {
   5: [],
   6: [],
 };
-export const paymentStates = [
-  "Pending",
-  "Paid",
-  "Cancelled",
-  "Failed",
-  "Partially refunded",
-  "Refunded",
-];
-export const emailStates = ["Pending", "Sending", "Sent", "Failed"];
+/** Order email state codes; labels are the `mgmt.emailState.<code>` translations. */
+export const emailStates = [0, 1, 2, 3];
 export const passwordPolicy = { minimumLength: 12, maximumLength: 128 };
 export const discountTypes = { percentage: 0, fixed: 1 };
 export const deliveryAdvanceDays = 14;

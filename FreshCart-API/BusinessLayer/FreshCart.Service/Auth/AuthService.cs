@@ -145,7 +145,7 @@ public sealed class AuthService(
             throw;
         }
 
-        await accountEmails.SendWelcomeAsync(user);
+        await accountEmails.SendWelcomeAsync(Mapper.Map<DTOs.Auth.AccountEmailRecipient>(user));
 
         return response;
     }
@@ -199,9 +199,10 @@ public sealed class AuthService(
     private async Task<DTOs.Auth.Authentication> IssueTokenPairAsync(IUnitOfWork unitOfWork, Entities.Auth.UserAccount user, IReadOnlyList<string> roles, Guid? tokenFamilyId = null)
     {
         var familyId = tokenFamilyId ?? unitOfWork.GeneratePrimaryKey();
-        var response = tokenService.CreateToken(user, roles, familyId);
+        var response = tokenService.CreateToken(Mapper.Map<DTOs.Auth.TokenSubject>(user), roles, familyId);
         var refreshToken = tokenService.CreateRefreshToken();
-        var refreshExpires = DateTime.UtcNow.AddDays(jwtOptions.Value.RefreshTokenExpirationDays);
+        var now = Clock.GetUtcNow().UtcDateTime;
+        var refreshExpires = now.AddDays(jwtOptions.Value.RefreshTokenExpirationDays);
         response.RefreshToken = refreshToken;
         response.RefreshTokenExpiresAtUtc = refreshExpires;
 

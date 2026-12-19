@@ -21,7 +21,7 @@ public sealed class WishlistService(ICoreServices coreServices, IWishlistReposit
         {
             _ = await GetByIdAsync(unitOfWork, userId, wishlistId);
 
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var today = DateOnly.FromDateTime(Clock.GetUtcNow().UtcDateTime);
             Guard.ThrowIf<ValidationAppException>(request.RepeatDays is < 1 or > 365 || !request.ReminderOn.HasValue && request.RepeatDays.HasValue || request.ReminderOn.HasValue && (request.ReminderOn.Value < today.AddDays(-1) || request.ReminderOn.Value > today.AddDays(366)), AppErrorCodes.Validation);
 
             await wishlists.SetReminderAsync(unitOfWork, userId, wishlistId, request.ReminderOn, request.RepeatDays, null, false);
@@ -53,8 +53,8 @@ public sealed class WishlistService(ICoreServices coreServices, IWishlistReposit
                 return Mapper.Map<Entities.Shopping.Wishlist, DTOs.Shopping.Wishlist>(list);
             }
 
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var basis = list.ReminderOn.Value > today ? list.ReminderOn.Value : today;
+            var today = DateOnly.FromDateTime(Clock.GetUtcNow().UtcDateTime);
+            var basis = list.ReminderOn!.Value > today ? list.ReminderOn.Value : today;
             var next = list.RepeatDays.HasValue ? basis.AddDays(list.RepeatDays.Value) : (DateOnly?)null;
 
             await wishlists.SetReminderAsync(unitOfWork, userId, wishlistId, next, list.RepeatDays, request.ReminderOn, true);

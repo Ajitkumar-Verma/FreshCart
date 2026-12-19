@@ -11,7 +11,7 @@ FreshCart is a multi-shop fresh-produce marketplace: a React and Vite web client
 | Folder | Contents |
 | --- | --- |
 | [`FreshCart-API`](FreshCart-API/) | .NET 8 solution: API, business layer, data layer, shared model and the SQL Server (SSDT) database project |
-| [`FreshCart-UI`](FreshCart-UI/) | React web client (responsive, light and dark themes, English and French) |
+| [`FreshCart-UI`](FreshCart-UI/) | React web client (responsive, light and dark themes, English, French, Hindi and Marathi) |
 | [`doc`](doc/README.md) | Development guide: rules, architecture, standards, requirements, plans |
 | [`tools`](tools/) | Scripts: start the API, release verification, coding-standards check, frontend build and checks, demo data |
 

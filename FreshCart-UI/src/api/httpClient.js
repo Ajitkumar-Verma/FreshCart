@@ -2,6 +2,7 @@ import { API_BASE_URL, apiRoutes } from "../config/api";
 import { ApiError } from "./ApiError";
 import { signInFlow, signInMessages } from "../utils/signInFlow";
 
+import { currentLanguage, translate } from "../translations";
 import { toast } from "../utils/toast";
 import { cartEvents } from "../utils/cartSelection";
 
@@ -85,6 +86,7 @@ async function request(path, options = {}, canRetry = true) {
     throw new ApiError(signInMessages.required, 401, "sign_in_required");
   }
   const headers = {
+    "Accept-Language": currentLanguage(),
     Accept: responseType === "blob" ? "application/pdf" : "application/json",
     ...(fetchOptions.body && !(fetchOptions.body instanceof FormData)
       ? { "Content-Type": "application/json" }
@@ -126,7 +128,7 @@ async function request(path, options = {}, canRetry = true) {
   if (responseType === "csv" && response.ok) {
     if (!response.headers.get("content-type")?.includes("text/csv"))
       throw new ApiError(
-        "The server did not return a CSV report.",
+        translate("error.csvInvalid"),
         response.status,
       );
     return response.blob();
@@ -135,7 +137,7 @@ async function request(path, options = {}, canRetry = true) {
     const type = response.headers.get("content-type")?.split(";")[0];
     if (!["image/png", "image/jpeg", "application/pdf"].includes(type))
       throw new ApiError(
-        "The attachment format is not supported.",
+        translate("error.attachmentUnsupported"),
         response.status,
       );
     return response.blob();
@@ -143,7 +145,7 @@ async function request(path, options = {}, canRetry = true) {
   if (responseType === "blob" && response.ok) {
     if (!response.headers.get("content-type")?.includes("application/pdf"))
       throw new ApiError(
-        "The server did not return a PDF invoice.",
+        translate("error.pdfInvalid"),
         response.status,
       );
     return response.blob();
@@ -151,7 +153,7 @@ async function request(path, options = {}, canRetry = true) {
   const payload = await response.json().catch(() => null);
   if (!response.ok || payload?.success === false)
     throw new ApiError(
-      payload?.message || "The request failed. Please try again.",
+      payload?.message || translate("error.requestFailed"),
       response.status,
       payload?.code,
       payload?.traceId,
@@ -178,7 +180,7 @@ async function call(path, options = {}) {
       exception.name !== "AbortError" &&
       exception.code !== "sign_in_required"
     )
-      toast.error(exception.message || "Unable to connect. Please try again.");
+      toast.error(exception.message || translate("error.connection"));
     throw exception;
   }
 }

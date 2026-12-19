@@ -121,7 +121,7 @@ function SupportCases({ orderId, shopId, shipments = [], allowCreate = false }) 
           {item.issueType && (
             <small className="muted">
               {translate("acct.quality.type." + item.issueType)} · {item.affectedQuantity} {item.unitName} ·{" "}
-              {qualityResolutions[item.resolution] ? translate("acct.quality.resolution." + item.resolution) : translate("acct.quality.awaiting")}
+              {qualityResolutions.includes(item.resolution) ? translate("acct.quality.resolution." + item.resolution) : translate("acct.quality.awaiting")}
             </small>
           )}
         </button>

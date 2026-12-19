@@ -94,12 +94,13 @@ public sealed class ReturnService(
             record.History = await returns.GetHistoryAsync(unitOfWork, record.Id);
         }
 
+        var now = Clock.GetUtcNow().UtcDateTime;
         var options = new List<Entities.Orders.ReturnOption>();
         foreach (var item in await returns.GetItemsAsync(unitOfWork, orderId))
         {
             var policy = await ReadPolicyAsync(unitOfWork, item.ShopId);
             var available = item.Quantity - requests.Where(record => record.OrderItemId == item.OrderItemId && record.Status != ReturnStates.Rejected).Sum(record => record.Quantity);
-            if (!Eligible(item, policy) || available <= 0)
+            if (!Eligible(item, policy, now) || available <= 0)
             {
                 continue;
             }
@@ -138,7 +139,7 @@ public sealed class ReturnService(
             var existing = (await returns.GetByOrderAsync(unitOfWork, orderId)).Where(record => record.Status != ReturnStates.Rejected).ToArray();
             var sameItem = existing.Where(record => record.OrderItemId == item.OrderItemId).ToArray();
             var remaining = item.Quantity - sameItem.Sum(record => record.Quantity);
-            Guard.ThrowIf<ConflictAppException>(!Eligible(item, policy) || request.Quantity <= 0 || request.Quantity > remaining || string.IsNullOrWhiteSpace(request.Reason), AppErrorCodes.ReturnNotEligible);
+            Guard.ThrowIf<ConflictAppException>(!Eligible(item, policy, Clock.GetUtcNow().UtcDateTime) || request.Quantity <= 0 || request.Quantity > remaining || string.IsNullOrWhiteSpace(request.Reason), AppErrorCodes.ReturnNotEligible);
 
             var document = await documents.GetAsync(unitOfWork, orderId, actorUserId, false);
             var shipment = document.Shipments.Single(shipment => shipment.ShopOrderId == item.ShopOrderId);
@@ -373,10 +374,11 @@ public sealed class ReturnService(
     /// <summary>Tests whether a delivered item can currently be returned under the shop's policy.</summary>
     /// <param name="item">Delivered order item context.</param>
     /// <param name="policy">Return policy of the item's shop.</param>
+    /// <param name="now">The current UTC time of the operation.</param>
     /// <returns>True when the item is within the return window and covered by the policy.</returns>
-    private static bool Eligible(Entities.Orders.ReturnItemContext item, Entities.Orders.ReturnPolicy policy)
+    private static bool Eligible(Entities.Orders.ReturnItemContext item, Entities.Orders.ReturnPolicy policy, DateTime now)
     {
-        return policy.Enabled && policy.WindowDays > 0 && policy.ProductIds.Contains(item.ProductId) && item.Status == OrderStatuses.Delivered && item.DeliveredAt.HasValue && DateTime.UtcNow <= item.DeliveredAt.Value.AddDays(policy.WindowDays);
+        return policy.Enabled && policy.WindowDays > 0 && policy.ProductIds.Contains(item.ProductId) && item.Status == OrderStatuses.Delivered && item.DeliveredAt.HasValue && now <= item.DeliveredAt.Value.AddDays(policy.WindowDays);
     }
 
     /// <summary>Rounds a money value to two decimals, away from zero.</summary>

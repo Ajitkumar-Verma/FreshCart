@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "../config/api";
+import { formatLocale, translate } from "../translations";
 
 export function assetUrl(value) {
   if (!value) return "";
@@ -12,7 +13,7 @@ export function assetUrl(value) {
 
 export function money(value, currency = "INR") {
   try {
-    return new Intl.NumberFormat("en-IN", {
+    return new Intl.NumberFormat(formatLocale(), {
       style: "currency",
       currency,
     }).format(Number(value || 0));
@@ -23,17 +24,17 @@ export function money(value, currency = "INR") {
 
 export function dateOnly(value) {
   return value
-    ? new Date(`${String(value).slice(0, 10)}T00:00:00`).toLocaleDateString()
-    : "Not recorded";
+    ? new Date(`${String(value).slice(0, 10)}T00:00:00`).toLocaleDateString(formatLocale())
+    : translate("common.notRecorded");
 }
 
 export function dateTime(value) {
-  if (!value) return "Not recorded";
+  if (!value) return translate("common.notRecorded");
   const utcValue =
     /T/.test(value) && !/(Z|[+-]\d{2}:\d{2})$/.test(value)
       ? `${value}Z`
       : value;
-  return new Date(utcValue).toLocaleString();
+  return new Date(utcValue).toLocaleString(formatLocale());
 }
 
 export function localDate(daysAhead = 0) {

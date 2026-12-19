@@ -87,7 +87,7 @@ public sealed class UserManagementService(
             throw;
         }
 
-        await accountEmails.SendWelcomeAsync(account);
+        await accountEmails.SendWelcomeAsync(Mapper.Map<DTOs.Auth.AccountEmailRecipient>(account));
 
         return response;
     }

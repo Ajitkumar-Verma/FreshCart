@@ -23,6 +23,7 @@ using FreshCart.Service.Notifications;
 using FreshCart.Service.Shopping;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace FreshCart.Service;
 public static class DependencyInjection
@@ -30,6 +31,7 @@ public static class DependencyInjection
     public static IServiceCollection AddFreshCartServices(this IServiceCollection services)
     {
         services.AddFreshCartMappings();
+        services.TryAddSingleton(TimeProvider.System);
         services.AddTransient<FreshCart.Service.Common.ICoreServices, FreshCart.Service.Common.CoreServices>();
         services.AddHttpClient<IRazorpayGateway, RazorpayGateway>();
         services.AddScoped<IEmailSender, SmtpEmailSender>();

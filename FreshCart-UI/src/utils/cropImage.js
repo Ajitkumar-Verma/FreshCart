@@ -1,4 +1,5 @@
 import { profilePicturePolicy } from "../config/profilePicture";
+import { translate } from "../translations";
 
 export const clampCropPosition = (value) => Math.max(0, Math.min(1, value));
 
@@ -9,7 +10,7 @@ export function squareCrop(width, height, zoom, position) {
     width <= 0 ||
     height <= 0
   )
-    throw new Error("This picture has invalid dimensions.");
+    throw new Error(translate("crop.invalidDimensions"));
   const scale = Math.max(
     1,
     Math.min(profilePicturePolicy.maximumZoom, Number(zoom) || 1),
@@ -26,7 +27,7 @@ export function squareCrop(width, height, zoom, position) {
 export function drawSquareCrop(canvas, image, crop) {
   const context = canvas.getContext("2d");
   if (!context)
-    throw new Error("Photo editing is not available in this browser.");
+    throw new Error(translate("crop.unavailable"));
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(
@@ -51,9 +52,7 @@ export async function croppedProfileFile(canvas) {
     !blob.size ||
     blob.size > profilePicturePolicy.uploadMaximumBytes
   )
-    throw new Error(
-      "The cropped photo could not be prepared. Try another picture.",
-    );
+    throw new Error(translate("crop.failed"));
   return new File([blob], "profile-photo.jpg", {
     type: "image/jpeg",
     lastModified: Date.now(),

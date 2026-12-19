@@ -208,8 +208,8 @@ CREATE TABLE #Address
     [Label] NVARCHAR(60), [RecipientName] NVARCHAR(160), [Phone] NVARCHAR(30), [AddressLine] NVARCHAR(300), [City] NVARCHAR(100), [PostalCode] NVARCHAR(20), [StateCode] NVARCHAR(2), [Instructions] NVARCHAR(500), [IsDefault] BIT
 );
 INSERT #Address ([Label], [RecipientName], [Phone], [AddressLine], [City], [PostalCode], [StateCode], [Instructions], [IsDefault]) VALUES
-(N'Home', N'Demo Customer', N'9000000101', N'Flat 302, Sai Kripa Apartments, Lokhandwala Complex, Andheri West', N'Mumbai', N'400053', N'MH', N'Call from the gate; no doorbell after 9 pm.', 1),
-(N'Office', N'Demo Customer', N'9000000101', N'5th Floor, Tech Park One, Hiranandani Gardens, Powai', N'Mumbai', N'400076', N'MH', N'Leave with the reception desk.', 0);
+(N'Home', N'Demo Customer', N'9000000101', N'Flat 302, Sai Kripa Apartments, Lokhandwala Complex, Andheri West', N'Mumbai', N'400053', N'27', N'Call from the gate; no doorbell after 9 pm.', 1),
+(N'Office', N'Demo Customer', N'9000000101', N'5th Floor, Tech Park One, Hiranandani Gardens, Powai', N'Mumbai', N'400076', N'27', N'Leave with the reception desk.', 0);
 
 -- Orders. PayMethod 0 = cash on delivery, 1 = Razorpay; PayStatus 0 pending, 1 paid, 2 cancelled.
 CREATE TABLE #Order

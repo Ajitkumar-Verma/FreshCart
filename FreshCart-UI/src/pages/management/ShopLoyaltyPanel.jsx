@@ -7,6 +7,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { Checkbox } from "../../components/FormField";
 import { ScopeSelect } from "../../components/operations/ScopeSelect";
 import { Skeleton } from "../../components/Skeleton";
+import { ValidatedForm } from "../../components/ValidatedForm";
 import { useFormAction } from "../../hooks/useFormAction";
 import { translate } from "../../translations";
 
@@ -56,20 +57,29 @@ export function ShopLoyaltyPanel({ shops }) {
           <h2>{translate("mgmt.loyalty.heading")}</h2>
           <p>{translate("mgmt.loyalty.how")}</p>
           <p>{translate("mgmt.loyalty.rules")}</p>
-          <Checkbox
-            label={translate("mgmt.loyalty.enable")}
-            checked={enabled}
-            disabled={action.busy || !settings.canEdit}
-            onChange={(event) => setEnabled(event.target.checked)}
-          />
-          {action.error && <Alert type="error">{action.error}</Alert>}
-          {settings.canEdit ? (
-            <Button loading={action.busy} disabled={enabled === settings.enabled} onClick={save}>
-              {translate("mgmt.loyalty.save")}
-            </Button>
-          ) : (
-            <p className="muted">{translate("mgmt.loyalty.readOnly")}</p>
-          )}
+          <ValidatedForm
+            errors={action.fieldErrors}
+            onSubmit={(event) => {
+              event.preventDefault();
+              save();
+            }}
+          >
+            <Checkbox
+              name="enabled"
+              label={translate("mgmt.loyalty.enable")}
+              checked={enabled}
+              disabled={action.busy || !settings.canEdit}
+              onChange={(event) => setEnabled(event.target.checked)}
+            />
+            {action.error && <Alert type="error">{action.error}</Alert>}
+            {settings.canEdit ? (
+              <Button type="submit" loading={action.busy} disabled={enabled === settings.enabled}>
+                {translate("mgmt.loyalty.save")}
+              </Button>
+            ) : (
+              <p className="muted">{translate("mgmt.loyalty.readOnly")}</p>
+            )}
+          </ValidatedForm>
         </Card>
       )}
     </div>

@@ -12,10 +12,10 @@ import { OperationsReport } from "../../components/operations/OperationsReport";
 import { KpiCard } from "../../components/operations/KpiCard";
 import { ScopeSelect } from "../../components/operations/ScopeSelect";
 import { ValidatedForm } from "../../components/ValidatedForm";
-import { translate } from "../../translations";
+import { formatLocale, translate } from "../../translations";
 import { downloadBlob, localDate } from "../../utils/format";
 
-const amount = (value) => Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const amount = (value) => Number(value || 0).toLocaleString(formatLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function SalesReportsPanel({ shops, isAdmin }) {
   const [shopId, setShopId] = useState("");
@@ -105,7 +105,7 @@ export function SalesReportsPanel({ shops, isAdmin }) {
         <>
           <h2>{translate("mgmt.reports.heading", { shop: report.shop, from: report.from, to: report.to })}</h2>
           <div className="kpi-grid">
-            <KpiCard icon="bag" tone="info" label={translate("mgmt.reports.orders")} value={Number(report.sales.orderCount || 0).toLocaleString()} />
+            <KpiCard icon="bag" tone="info" label={translate("mgmt.reports.orders")} value={Number(report.sales.orderCount || 0).toLocaleString(formatLocale())} />
             <KpiCard icon="receipt" tone="success" label={translate("mgmt.reports.gross")} value={amount(report.sales.grossTotal)} />
             <KpiCard icon="package" label={translate("mgmt.reports.itemsTotal")} value={amount(report.sales.subtotal)} />
             <KpiCard icon="truck" label={translate("mgmt.reports.delivery")} value={amount(report.sales.deliveryFees)} />

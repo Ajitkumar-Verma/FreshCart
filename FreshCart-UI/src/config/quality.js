@@ -1,11 +1,3 @@
-export const qualityIssueTypes = {
-  1: "Damaged item",
-  2: "Poor quality or spoiled",
-  3: "Short delivery",
-  4: "Wrong item",
-};
-export const qualityResolutions = {
-  1: "Resolved",
-  2: "Declined with explanation",
-  3: "Escalated for further review",
-};
+/** Quality report codes; their labels are the `acct.quality.type.<code>` and `acct.quality.resolution.<code>` translations. */
+export const qualityIssueTypes = [1, 2, 3, 4];
+export const qualityResolutions = [1, 2, 3];

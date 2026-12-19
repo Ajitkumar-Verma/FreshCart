@@ -7,7 +7,7 @@ import { toast } from "../../utils/toast";
 import { Alert } from "../Alert";
 import { Button } from "../Button";
 import { EmptyState } from "../EmptyState";
-import { FormField, MultiSelect, Select, TextArea, TextInput } from "../FormField";
+import { Checkbox, FormField, MultiSelect, Select, TextArea, TextInput } from "../FormField";
 import { Modal } from "../Modal";
 import { ModalFormActions } from "../ModalFormActions";
 import { Skeleton } from "../Skeleton";
@@ -200,6 +200,8 @@ export function ShopReturnsPanel({ shops }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [fieldErrorsFor, setFieldErrorsFor] = useState("");
   useEffect(() => {
     setShopId((current) =>
       shops.some((shop) => shop.id === current) ? current : shops[0]?.id || "",
@@ -239,16 +241,19 @@ export function ShopReturnsPanel({ shops }) {
       active = false;
     };
   }, [shopId, revision]);
-  const act = async (operation, success) => {
+  const act = async (operation, success, target = "policy") => {
     setBusy(true);
     setError("");
     setMessage("");
+    setFieldErrors({});
     try {
       await operation();
       setMessage(success);
       setRevision((value) => value + 1);
     } catch (exception) {
       setError(exception.message);
+      setFieldErrors(exception.fieldErrors || {});
+      setFieldErrorsFor(target);
     } finally {
       setBusy(false);
     }
@@ -278,15 +283,12 @@ export function ShopReturnsPanel({ shops }) {
         />
       </FormField>
       {loading && <p role="status">{translate("acct.returns.loadingSetup")}</p>}
-      {error && (
-        <p className="field__error" role="alert">
-          {error}
-        </p>
-      )}
-      {message && <p role="status">{message}</p>}
+      {error && <Alert type="error">{error}</Alert>}
+      {message && <Alert type="success">{message}</Alert>}
       {shopId && (
-        <form
+        <ValidatedForm
           className="form-card"
+          errors={fieldErrorsFor === "policy" ? fieldErrors : {}}
           onSubmit={(event) => {
             event.preventDefault();
             act(
@@ -301,18 +303,17 @@ export function ShopReturnsPanel({ shops }) {
         >
           <h3>{translate("acct.returns.policy")}</h3>
           <fieldset disabled={busy || loading || !policy.canEdit}>
-            <label className="check-row">
-              <input
-                type="checkbox"
-                checked={policy.enabled}
-                onChange={(event) =>
-                  setPolicy({ ...policy, enabled: event.target.checked })
-                }
-              />
-              {translate("acct.returns.enable")}
-            </label>
+            <Checkbox
+              name="enabled"
+              label={translate("acct.returns.enable")}
+              checked={policy.enabled}
+              onChange={(event) =>
+                setPolicy({ ...policy, enabled: event.target.checked })
+              }
+            />
             <FormField label={translate("acct.returns.window")}>
               <TextInput
+                name="windowDays"
                 required={policy.enabled}
                 type="number"
                 min={policy.enabled ? 1 : 0}
@@ -333,6 +334,7 @@ export function ShopReturnsPanel({ shops }) {
             </div>
             <FormField label={translate("acct.returns.rules")}>
               <TextArea
+                name="rules"
                 required={policy.enabled}
                 maxLength={1000}
                 value={policy.rules}
@@ -343,6 +345,7 @@ export function ShopReturnsPanel({ shops }) {
             </FormField>
             <FormField label={translate("acct.returns.collectionLabel")}>
               <TextArea
+                name="instructions"
                 required={policy.enabled}
                 maxLength={1000}
                 value={policy.instructions}
@@ -358,16 +361,32 @@ export function ShopReturnsPanel({ shops }) {
               {translate("acct.returns.ownerOnly")}
             </p>
           )}
-        </form>
+        </ValidatedForm>
       )}
       <h3>{translate("acct.returns.requests")}</h3>
       {requests.map((item) => (
         <ReturnRow key={item.id} item={item}>
           <p>{translate("acct.ord.number", { number: item.orderNumber })}</p>
           {[0, 1].includes(item.status) && (
-            <div className="form-card">
+            <ValidatedForm
+              className="form-card"
+              errors={fieldErrorsFor === item.id ? fieldErrors : {}}
+              onSubmit={(event) => {
+                event.preventDefault();
+                act(
+                  () =>
+                    allApi.returns.update(shopId, item.id, {
+                      status: item.status === 0 ? 1 : 2,
+                      note: notes[item.id] || null,
+                    }),
+                  translate("acct.returns.updated"),
+                  item.id,
+                );
+              }}
+            >
               <FormField label={translate("acct.returns.reviewNote")}>
                 <TextArea
+                  name="note"
                   maxLength={500}
                   disabled={busy}
                   value={notes[item.id] || ""}
@@ -377,24 +396,13 @@ export function ShopReturnsPanel({ shops }) {
                 />
               </FormField>
               <div className="workflow-actions">
-                <Button
-                  disabled={busy}
-                  onClick={() =>
-                    act(
-                      () =>
-                        allApi.returns.update(shopId, item.id, {
-                          status: item.status === 0 ? 1 : 2,
-                          note: notes[item.id] || null,
-                        }),
-                      translate("acct.returns.updated"),
-                    )
-                  }
-                >
+                <Button type="submit" disabled={busy}>
                   {item.status === 0
                     ? translate("acct.returns.approve")
                     : translate("acct.returns.received")}
                 </Button>
                 <Button
+                  type="button"
                   variant="secondary"
                   disabled={busy || !notes[item.id]?.trim()}
                   onClick={() =>
@@ -405,13 +413,14 @@ export function ShopReturnsPanel({ shops }) {
                           note: notes[item.id].trim(),
                         }),
                       translate("acct.returns.rejectedMsg"),
+                      item.id,
                     )
                   }
                 >
                   {translate("acct.returns.reject")}
                 </Button>
               </div>
-            </div>
+            </ValidatedForm>
           )}
         </ReturnRow>
       ))}

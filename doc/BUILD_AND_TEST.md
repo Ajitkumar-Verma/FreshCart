@@ -99,8 +99,8 @@ Open `http://localhost:5173`. If you change the client origin, update `Cors:Allo
    ```
 
    It rejects records and `init` accessors, DTOs without setters, interface methods without a one-line summary, layer violations (controllers using repositories or entities, services using Dapper), any `CancellationToken` outside the four workers, `ReadinessController` and `RazorpayGateway`, `GetConnectionAsync`, `BeginAsync` or `CommandDefinition` in repositories, repository methods whose first parameter is not `IUnitOfWork unitOfWork`, `CommandType.Text`, `BaseService`, services with repositories that do not derive from `ServiceBase`, SQL manifest and procedure rules, EN and FR catalog key differences, and request validation and JSON round trips.
-3. `node tools/Test-Frontend.mjs` runs the frontend logic checks (single refresh for parallel requests, authenticated PDF blobs, download errors, session-expiry events, formatting).
-4. `pwsh tools/Verify-Release.ps1` is meant to run the API, SQL and frontend builds and the standards check; `-Integration` also publishes a disposable LocalDB database and runs the integration scripts (`Test-Passwords.ps1`, `Test-OrderDocuments.ps1`, which use `Start-TestSmtp.ps1`); `-AuditPackages` checks vulnerable packages. Its paths now match the new layout, but the full run (SQL build, integration scripts) has not been verified (migration plan, item 14).
+3. `node tools/Test-Frontend.mjs` runs the frontend logic checks (single refresh for parallel requests, authenticated PDF blobs, download errors, session-expiry events, formatting) and the static source checks (translation key and `{placeholder}` parity for every locale file (`en`, `fr`, `hi`, `mr`), `translate()` keys that exist, no `confirm()`, `alert()`, native `<select>` or native date inputs).
+4. `pwsh tools/Verify-Release.ps1` is meant to run the API, SQL and frontend builds and the standards check; `-Integration` also publishes a disposable LocalDB database and runs the integration scripts (`Test-Passwords.ps1`, `Test-OrderDocuments.ps1`, which use `Start-TestSmtp.ps1`); `-AuditPackages` checks vulnerable packages. Its parts were run one by one on 2026-12-19: the SQL build, the publish to a disposable LocalDB database, `Test-Passwords.ps1` and `Test-OrderDocuments.ps1` pass; the single script, including `-AuditPackages`, has not been run end to end (migration plan, item 14). Parallel checkouts by 4, 8 and 16 customers on one shop and slot all succeeded on 2026-12-19 after the loyalty-lock ordering and the bounded deadlock retry in `CheckoutCoreAsync` (migration plan, item 3).
 5. Check the workflow in a browser against a disposable database at phone, tablet and desktop widths, in light and dark themes: empty lists, modal forms with field messages, dropdown search, errors, horizontal overflow.
 6. Report any check you could not run. Do not add test files unless requested.
 
@@ -118,7 +118,7 @@ Publish the database first from a reviewed deployment plan, then the API, then t
 
 ## Continuous integration
 
-`.github/workflows/verify.yml` runs `tools/Verify-Release.ps1 -Integration -AuditPackages` on Windows with LocalDB and SSDT, and audits production frontend dependencies. The full script run has not been verified on the new layout (migration plan, item 14).
+`.github/workflows/verify.yml` runs `tools/Verify-Release.ps1 -Integration -AuditPackages` on Windows with LocalDB and SSDT, and audits production frontend dependencies. Its SQL build and integration scripts were verified one by one on the new layout on 2026-12-19; the full single-script run has not been (migration plan, item 14).
 
 ## Line endings
 

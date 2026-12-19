@@ -82,7 +82,7 @@ public sealed class ReportService(
                     "To UTC inclusive",
                     toDate.ToString("yyyy-MM-dd"),
                     "Generated UTC",
-                    DateTime.UtcNow.ToString("O")
+                    Clock.GetUtcNow().UtcDateTime.ToString("O")
                 }
             };
             if (kind == ReportExports.Sales)
@@ -194,7 +194,7 @@ public sealed class ReportService(
         {
             FromDate = fromDate.Date,
             ToDate = toDate.Date,
-            GeneratedAtUtc = DateTime.UtcNow,
+            GeneratedAtUtc = Clock.GetUtcNow().UtcDateTime,
             PlatformScope = !shopId.HasValue,
             Metrics = metrics,
             Money = amounts,

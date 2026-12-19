@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import { readRoute } from "../hooks/useHashRoute";
 import { translate } from "../translations";
 import { Icon } from "../components/Icon";
+import { LanguageSwitcher } from "../components/LanguageSwitcher";
 
 const storageKey = "freshcart.management.sidebar";
 
@@ -117,6 +118,9 @@ export function ManagementLayout({ onNavigate, children }) {
               </>
             )}
           </nav>
+          <span className="mgmt-topbar__tools">
+            <LanguageSwitcher />
+          </span>
         </div>
         <div className="mgmt-content">{children}</div>
       </div>

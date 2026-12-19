@@ -52,7 +52,7 @@ export function QualityCaseReview({ item, onSaved }) {
                   required
                   value={resolution}
                   onChange={(event) => setResolution(event.target.value)}
-                  options={Object.keys(qualityResolutions).map((value) => ({ value, label: translate("acct.quality.resolution." + value) }))}
+                  options={qualityResolutions.map((value) => ({ value: String(value), label: translate("acct.quality.resolution." + value) }))}
                 />
               </FormField>
               <FormField label={translate("acct.quality.explanation")} hint={translate("acct.quality.explanationHint")}>

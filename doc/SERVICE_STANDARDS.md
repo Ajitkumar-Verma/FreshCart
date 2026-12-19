@@ -119,7 +119,7 @@ Notes on the example:
 - Never trust an id from the request alone: confirm the resource belongs to the caller (the customer's own order, address, wishlist, cart item; the shop the manager may manage).
 - One public method does not call another public method that opens its own unit of work in the middle of a write. Put shared work in a private method, or an `IUnitOfWork`-first overload, that takes the caller's unit of work.
 - After a write, read the result through a separate read procedure inside the same transaction; write procedures do not return result sets.
-- Map entities to DTOs with the mapper and return DTOs; a table entity never leaves the service (the documented entity inputs in [Mapping](MAPPING.md#deliberate-exceptions) are the only exception).
+- Map entities to DTOs with the mapper and return DTOs; a table entity never leaves the service.
 - Use a service-owned helper or collaborator for calculations (`InvoiceRevisionCalculator`, `OrderPdfRenderer`); no partial classes.
 - Keep private helpers after the public members, each with XML documentation.
 
@@ -149,7 +149,7 @@ Notes on the example:
 
 ## Dates
 
-Store UTC. Take the current time once per operation (services still read `DateTime.UtcNow` directly; an injected `TimeProvider` is an open item in the [migration plan](MIGRATION_PLAN.md)). Dates that mean a calendar day (delivery date, report ranges) are `DateOnly` and are reported in UTC unless the report says otherwise.
+Store UTC. Take the current time once per operation through the injected clock: `var now = Clock.GetUtcNow().UtcDateTime;` (`ServiceBase.Clock`, a `TimeProvider`; a class that is not a `ServiceBase`, such as `JwtTokenService`, takes `TimeProvider` in its constructor). Pass `now` to helpers instead of reading the clock again; never call `DateTime.UtcNow`. Dates that mean a calendar day (delivery date, report ranges) are `DateOnly` and are reported in UTC unless the report says otherwise.
 
 ## Guard usage
 
@@ -158,4 +158,4 @@ Store UTC. Take the current time once per operation (services still read `DateTi
 ## Interfaces
 
 - Every service has an interface in `FreshCart.IService/<Feature>`, one per file, with XML documentation on the interface and every member (`<summary>`, `<param>`, `<returns>`, `<exception>`).
-- Interface methods accept and return DTOs (or primitives and paged DTO results), never response models and never entities, except the documented inputs (`IJwtTokenService.CreateToken`, `IAccountEmailService`, `ITaxService.CalculateAsync`). Overloads that join the caller's transaction take `IUnitOfWork unitOfWork` first and say so in their summary.
+- Interface methods accept and return DTOs (or primitives and paged DTO results), never response models and never entities. Overloads that join the caller's transaction take `IUnitOfWork unitOfWork` first and say so in their summary.

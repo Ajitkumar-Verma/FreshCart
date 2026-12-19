@@ -1,4 +1,4 @@
-using Entities = FreshCart.Common.Entities;
+using DTOs = FreshCart.Common.Dto;
 using System.Globalization;
 using FreshCart.Common.Auth;
 using FreshCart.Common.Configuration;
@@ -12,7 +12,7 @@ using Microsoft.Extensions.Options;
 namespace FreshCart.Service.Notifications;
 public sealed class AccountEmailService(IEmailSender sender, IAccountSecurityService security, IOptions<SmtpOptions> smtp, IOptions<EmailVerificationOptions> verification, IOptions<PasswordRecoveryOptions> recovery, IErrorLocalizer localizer, ILogger<AccountEmailService> logger) : IAccountEmailService
 {
-    public async Task SendWelcomeAsync(Entities.Auth.UserAccount account)
+    public async Task SendWelcomeAsync(DTOs.Auth.AccountEmailRecipient account)
     {
         if (!IsConfigured())
             return;
@@ -21,7 +21,7 @@ public sealed class AccountEmailService(IEmailSender sender, IAccountSecuritySer
             return;
         try
         {
-            await security.SendVerificationAsync(account.Id);
+            await security.SendVerificationAsync(account.UserId);
         }
         catch (Exception exception)
         {
@@ -29,7 +29,7 @@ public sealed class AccountEmailService(IEmailSender sender, IAccountSecuritySer
         }
     }
 
-    public Task SendPasswordChangedAsync(Entities.Auth.UserAccount account)
+    public Task SendPasswordChangedAsync(DTOs.Auth.AccountEmailRecipient account)
     {
         return TrySendAsync(account, AccountEmailMessages.PasswordChangedTitle, AccountEmailMessages.PasswordChangedBody, recovery.Value.Language);
     }
@@ -47,7 +47,7 @@ public sealed class AccountEmailService(IEmailSender sender, IAccountSecuritySer
     /// <param name="bodyKey">Localisation key of the body.</param>
     /// <param name="language">Language of the message.</param>
     /// <returns>A task that completes when the attempt has finished.</returns>
-    private async Task TrySendAsync(Entities.Auth.UserAccount account, string titleKey, string bodyKey, string language)
+    private async Task TrySendAsync(DTOs.Auth.AccountEmailRecipient account, string titleKey, string bodyKey, string language)
     {
         if (!IsConfigured())
             return;

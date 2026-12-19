@@ -9,7 +9,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { Modal } from "../../components/Modal";
 import { Skeleton } from "../../components/Skeleton";
 import { routes } from "../../config/routes";
-import { AddressForm } from "../../forms/AddressForm";
+import { AddressDialog } from "../../forms/AddressForm";
 import { useResource } from "../../hooks/useResource";
 import { translate } from "../../translations";
 import { toast } from "../../utils/toast";
@@ -35,10 +35,7 @@ export function AddressesPage({ onNavigate, onContinueCheckout, initial }) {
     setModal(null);
     if (initial) onNavigate(routes.addresses);
   };
-  const saved = () => {
-    close();
-    resource.refresh();
-  };
+  const saved = () => resource.refresh();
   const open = (mode) => (address) => setModal({ mode, id: address?.id });
   const loadingFirst = resource.loading && !resource.data;
 
@@ -83,16 +80,8 @@ export function AddressesPage({ onNavigate, onContinueCheckout, initial }) {
         </div>
       )}
 
-      {modal?.mode === "add" && (
-        <Modal title={translate("acct.address.addNew")} onClose={close}>
-          <AddressForm onSaved={saved} onCancel={close} />
-        </Modal>
-      )}
-      {modal?.mode === "edit" && current && (
-        <Modal title={translate("acct.address.edit")} onClose={close}>
-          <AddressForm address={current} onSaved={saved} onCancel={close} />
-        </Modal>
-      )}
+      {modal?.mode === "add" && <AddressDialog onClose={close} onSaved={saved} />}
+      {modal?.mode === "edit" && current && <AddressDialog address={current} onClose={close} onSaved={saved} />}
       {modal?.mode === "view" && current && (
         <Modal
           title={translate("acct.address.details")}

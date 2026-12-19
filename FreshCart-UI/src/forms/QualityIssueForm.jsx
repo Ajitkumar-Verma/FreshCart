@@ -97,7 +97,7 @@ export function QualityIssueForm({ orderId, onSaved, onCancel }) {
               required
               value={issueType}
               onChange={(event) => setIssueType(event.target.value)}
-              options={Object.keys(qualityIssueTypes).map((value) => ({ value, label: translate("acct.quality.type." + value) }))}
+              options={qualityIssueTypes.map((value) => ({ value: String(value), label: translate("acct.quality.type." + value) }))}
             />
           </FormField>
           <FormField label={translate("acct.quality.quantity")}>

@@ -52,6 +52,18 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.RefreshToken, options => options.MapFrom(source => source.RefreshToken))
             .ForMember(destination => destination.RefreshTokenExpiresAtUtc, options => options.MapFrom(source => source.RefreshTokenExpiresAtUtc));
 
+        CreateMap<Entities.Auth.UserAccount, DTOs.Auth.TokenSubject>(MemberList.Destination)
+            .ForMember(destination => destination.UserId, options => options.MapFrom(source => source.Id))
+            .ForMember(destination => destination.Email, options => options.MapFrom(source => source.Email))
+            .ForMember(destination => destination.DisplayName, options => options.MapFrom(source => source.DisplayName))
+            .ForMember(destination => destination.SecurityStamp, options => options.MapFrom(source => source.SecurityStamp));
+
+        CreateMap<Entities.Auth.UserAccount, DTOs.Auth.AccountEmailRecipient>(MemberList.Destination)
+            .ForMember(destination => destination.UserId, options => options.MapFrom(source => source.Id))
+            .ForMember(destination => destination.Email, options => options.MapFrom(source => source.Email))
+            .ForMember(destination => destination.DisplayName, options => options.MapFrom(source => source.DisplayName))
+            .ForMember(destination => destination.EmailConfirmed, options => options.MapFrom(source => source.EmailConfirmed));
+
         CreateMap<Entities.Auth.ManagedUserRecord, DTOs.Auth.ManagedUser>(MemberList.Destination)
             .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
             .ForMember(destination => destination.HasProfilePicture, options => options.MapFrom(source => source.HasProfilePicture))

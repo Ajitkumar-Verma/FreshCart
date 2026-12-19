@@ -26,7 +26,7 @@ Use before handing off a change and before opening a pull request. Report failed
 - [ ] Derives from `ServiceBase(ICoreServices, ...)`; each public method opens its own unit of work (`InitialiseUnitOfWork()`, or `IsolationLevel.Serializable` for a write that decides on data it changes) and passes it first to every repository call and database helper; `Save()` once after every check, `Rollback()` in `catch` ([Unit of work](UNIT_OF_WORK.md)).
 - [ ] New ids from `GeneratePrimaryKey()`.
 - [ ] External calls (SMTP, Razorpay) outside the transaction; emails queued or sent after commit.
-- [ ] Typed exceptions and `Guard`; no hard-coded text; maps through the mapper; returns DTOs, never an entity (except the documented inputs in [Mapping](MAPPING.md#deliberate-exceptions)). A service that joins another's transaction uses its `IUnitOfWork`-first overload.
+- [ ] Typed exceptions and `Guard`; no hard-coded text; maps through the mapper; returns DTOs, never an entity. A service that joins another's transaction uses its `IUnitOfWork`-first overload.
 - [ ] Financial snapshots untouched; refunds bounded by the refundable amount.
 
 ## Repositories

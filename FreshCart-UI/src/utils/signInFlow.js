@@ -1,4 +1,5 @@
 import { routes } from "../config/routes";
+import { translate } from "../translations";
 import { purchaseIntentLifetimeMs } from "../config/commerce";
 import { isGuid, normalizePurchaseSelection } from "./purchaseSelection";
 
@@ -8,12 +9,20 @@ const lifetimeMs = purchaseIntentLifetimeMs;
 const authRoutes = [routes.signIn, routes.forgotPassword, routes.resetPassword];
 let memoryIntent = null;
 
+/** Sign-in prompts, translated when read so they follow the language chosen at that moment. */
 export const signInMessages = {
-  required: "Please sign in to continue.",
-  direct:
-    "Please sign in to buy this product. Your selection will be waiting at checkout.",
-  cart: "Please sign in to add this item to your cart. We’ll keep your selection while you sign in.",
-  expired: "Your session has expired. Please sign in again to continue.",
+  get required() {
+    return translate("signin.required");
+  },
+  get direct() {
+    return translate("signin.direct");
+  },
+  get cart() {
+    return translate("signin.cart");
+  },
+  get expired() {
+    return translate("signin.expired");
+  },
 };
 
 function safeReturnRoute(value) {

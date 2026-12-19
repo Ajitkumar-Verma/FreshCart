@@ -57,13 +57,7 @@ A service method (`CategoryService`): `Mapper.Map<DTOs.Catalog.CategoryInput, En
 
 ## Deliberate exceptions
 
-**Entity as an input of an internal service.** These interfaces still take an entity because the caller already holds the loaded row and the service is not an application boundary:
-
-| Interface | Member |
-| --- | --- |
-| `IJwtTokenService` | `CreateToken(Entities.Auth.UserAccount user, ...)` |
-| `IAccountEmailService` | `SendWelcomeAsync` and `SendPasswordChangedAsync` take `Entities.Auth.UserAccount` |
-| `ITaxService` | `CalculateAsync` takes the delivery `Entities.Shopping.Address` |
+**No service interface takes an entity.** `IJwtTokenService.CreateToken` takes `DTOs.Auth.TokenSubject` (id, email, display name and the security stamp written into the token) and `IAccountEmailService` takes `DTOs.Auth.AccountEmailRecipient` (id, email, display name, confirmation flag). The calling service maps the loaded `UserAccount` with `Mapper.Map`; neither DTO carries the password hash or any other secret. `ITaxService.CalculateAsync` takes `DTOs.Shopping.Address`.
 
 **Entities built by hand.** A map cannot express calculation or per-field logic, so the service builds the entity itself (the key and owned fields are still set by the service):
 

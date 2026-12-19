@@ -1,5 +1,4 @@
 using DTOs = FreshCart.Common.Dto;
-using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Auth;
 using FreshCart.Common.Configuration;
 using FreshCart.Common.Constants;
@@ -12,16 +11,16 @@ using System.Text;
 using System.Security.Cryptography;
 
 namespace FreshCart.Service.Auth;
-public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenService
+public sealed class JwtTokenService(IOptions<JwtOptions> options, TimeProvider clock) : IJwtTokenService
 {
-    public DTOs.Auth.Authentication CreateToken(Entities.Auth.UserAccount user, IReadOnlyList<string> roles, Guid sessionId)
+    public DTOs.Auth.Authentication CreateToken(DTOs.Auth.TokenSubject user, IReadOnlyList<string> roles, Guid sessionId)
     {
         var settings = options.Value;
         var signingKey = Encoding.UTF8.GetBytes(settings.SigningKey);
-        var expires = DateTime.UtcNow.AddMinutes(settings.ExpirationMinutes);
+        var expires = clock.GetUtcNow().UtcDateTime.AddMinutes(settings.ExpirationMinutes);
         var claims = new List<Claim>
         {
-            new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+            new(JwtRegisteredClaimNames.Sub, user.UserId.ToString()),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new(JwtRegisteredClaimNames.Email, user.Email),
             new(TokenClaimNames.Name, user.DisplayName),
@@ -33,7 +32,7 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
 
         return new DTOs.Auth.Authentication
         {
-            UserId = user.Id,
+            UserId = user.UserId,
             Email = user.Email,
             DisplayName = user.DisplayName,
             Roles = roles,

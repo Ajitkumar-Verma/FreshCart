@@ -20,7 +20,8 @@ try {
                     while ($null -ne ($body = $reader.ReadLine()) -and $body -ne '.') {
                         $null = $message.AppendLine($body)
                     }
-                    if ($firstMessage) {
+                    # The temporary failure is meant for the first order email; account emails (welcome, verification, password) are accepted.
+                    if ($firstMessage -and $message.ToString() -notmatch '(?i)welcome|verif|password') {
                         $writer.WriteLine('451 Temporary test failure')
                         $firstMessage = $false
                     } else {

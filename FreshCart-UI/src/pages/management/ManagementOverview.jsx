@@ -9,7 +9,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { Button } from "../../components/Button";
 import { routes } from "../../config/routes";
 import { localDate, money } from "../../utils/format";
-import { translate } from "../../translations";
+import { formatLocale, translate } from "../../translations";
 
 const settled = (result) => (result.status === "fulfilled" ? result.value?.data : null);
 
@@ -120,7 +120,7 @@ export function ManagementOverview({ shops, isAdmin, onNavigate }) {
           tone="info"
           loading={loading}
           label={translate("mgmt.overview.ordersLabel")}
-          value={sales ? Number(sales.orderCount || 0).toLocaleString() : "—"}
+          value={sales ? Number(sales.orderCount || 0).toLocaleString(formatLocale()) : "—"}
           onClick={() => onNavigate(isAdmin ? routes.adminOrders : routes.adminShopOrders)}
         />
         <KpiCard

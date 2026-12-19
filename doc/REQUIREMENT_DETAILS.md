@@ -49,7 +49,7 @@ FreshCart is a multi-shop marketplace for fresh produce and local goods. Custome
 | FR20 | Coupons with scope, validity and usage limits; available offers shown at checkout | Implemented |
 | FR21 | Reports: shop and platform sales, popular products, low stock, operations and slot utilisation, CSV export | Implemented |
 | FR22 | Administration: users, platform administrators, order emails, audit log search | Implemented |
-| FR23 | Web client with one job per page (management as a sidebar layout with one screen per feature), modals for add, edit, delete and details, responsive and themed, English and French | Partial; browser verification at all widths, server paging of management lists and some forms are open, see [implementation plan](IMPLEMENTATION_PLAN.md) |
+| FR23 | Web client with one job per page (management as a sidebar layout with one screen per feature), modals for add, edit, delete and details, responsive and themed, English, French, Hindi and Marathi (language switch in the header; Devanagari renders with system fonts) | Partial; browser verification at all widths, server paging of management lists and some forms are open, see [implementation plan](IMPLEMENTATION_PLAN.md) |
 | FR24 | Fresh database from the database project with reference seeds and optional dummy demo data | Implemented; demo data verification open |
 
 ## Business conditions
@@ -70,7 +70,7 @@ FreshCart is a multi-shop marketplace for fresh produce and local goods. Custome
 | ENG01 | The code follows the [development guide](README.md) and the [mandatory rules](AI_RULES.md); gaps are listed in the [migration plan](MIGRATION_PLAN.md). |
 | ENG02 | A fresh database builds from `FreshCart.Database`; a source build never publishes a database or runs a data migration. |
 | ENG03 | Secrets and connection strings stay in user secrets, environment variables or a secret store. |
-| ENG04 | Every API message is localized in English and French; every web client string is a translation key in both languages. |
+| ENG04 | Every API message is localized in English and French; every web client string is a translation key in all four client languages (`en`, `fr`, `hi`, `mr`). The API localizes `en` and `fr`; `hi` and `mr` requests fall back to English (see the [migration plan](MIGRATION_PLAN.md)). |
 | ENG05 | The web client works on phones, tablets and laptops, in light and dark themes, with 44 px touch targets and no horizontal scroll at 360 px. |
 | ENG06 | Files use CRLF line endings. |
 | ENG07 | Each service method opens its own unit of work and passes it to stateless repositories; services return DTOs and controllers never reference entities; there are no cancellation tokens outside the workers, the readiness check and the Razorpay timeouts. `tools/Test-CodingStandards.ps1` enforces this. |

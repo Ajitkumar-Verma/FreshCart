@@ -221,7 +221,7 @@ public sealed class LoyaltyService(
             }, null);
         }
 
-        await ledger.SetNextCheckAsync(unitOfWork, orderId, DateTime.UtcNow.AddMinutes(LoyaltyPolicy.CheckMinutes));
+        await ledger.SetNextCheckAsync(unitOfWork, orderId, Clock.GetUtcNow().UtcDateTime.AddMinutes(LoyaltyPolicy.CheckMinutes));
     }
 
     /// <summary>Lists orders whose reward points are due for reconciliation, in a read-only unit of work of its own.</summary>
@@ -231,6 +231,6 @@ public sealed class LoyaltyService(
     {
         await using var unitOfWork = await InitialiseUnitOfWork();
 
-        return await ledger.GetDueAsync(unitOfWork, DateTime.UtcNow, userId);
+        return await ledger.GetDueAsync(unitOfWork, Clock.GetUtcNow().UtcDateTime, userId);
     }
 }

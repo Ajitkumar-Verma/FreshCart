@@ -141,7 +141,7 @@ public sealed class OrderService(
             proposal.PreviousGrandTotal = order.GrandTotal;
             proposal.GstRate = settings.GstRate;
             proposal.HsnCode = settings.HsnCode;
-            InvoiceRevisionCalculator.Replace(preview, shopOrderId, item.Id, proposal, settings);
+            InvoiceRevisionCalculator.Replace(preview, shopOrderId, item.Id, proposal, settings, Clock.GetUtcNow().UtcDateTime);
             proposal.ProposedGrandTotal = preview.Totals.GrandTotal;
             await orders.CreateSubstitutionAsync(unitOfWork, proposal, actorUserId);
             await notifications.QueueAsync(unitOfWork, order.Id, OrderNotificationMessages.AdjustmentTitle, OrderNotificationMessages.AdjustmentBody, [order.OrderNumber, "Approval needed: " + proposal.ProductName], actorUserId, "Open your order to review the proposed quantity and total. Your payment has not changed.");
@@ -204,7 +204,7 @@ public sealed class OrderService(
                 var stock = Guard.ThrowIfNull<ConflictAppException, Entities.Inventory.InventoryItem>(await inventory.GetByBranchAndVariantAsync(unitOfWork, shipment.ShopBranchId, variant.Id), AppErrorCodes.Conflict);
                 Guard.ThrowIfNot<ConflictAppException>(await inventory.UpdateQuantityAsync(unitOfWork, stock.Id, -proposal.Quantity, actorUserId), AppErrorCodes.Conflict);
                 await inventory.CreateMovementAsync(unitOfWork, unitOfWork.GeneratePrimaryKey(), stock.Id, -proposal.Quantity, InventoryMovementReasons.Sale, "Approved adjustment " + order.OrderNumber, actorUserId);
-                InvoiceRevisionCalculator.Replace(purchaseDocument, shopOrderId, item.Id, proposal, replacementTax);
+                InvoiceRevisionCalculator.Replace(purchaseDocument, shopOrderId, item.Id, proposal, replacementTax, Clock.GetUtcNow().UtcDateTime);
                 Guard.ThrowIf<ConflictAppException>(purchaseDocument.Totals.GrandTotal != proposal.ProposedGrandTotal, AppErrorCodes.CheckoutQuoteChanged);
                 var revisedItem = purchaseDocument.Shipments.Single(entry => entry.ShopOrderId == shopOrderId).Items.Single(entry => entry.Id == item.Id);
                 await invoiceRecords.ReviseItemAsync(unitOfWork, revisedItem, actorUserId);
@@ -297,11 +297,12 @@ public sealed class OrderService(
 
         var attempt = Guard.Found(await reliability.GetAttemptAsync(unitOfWork, actorUserId, requestId));
 
+        var now = Clock.GetUtcNow().UtcDateTime;
         var status = new Entities.Orders.CheckoutRequestStatus
         {
             RequestId = requestId,
             Completed = attempt.State == CheckoutReliability.Completed,
-            InProgress = attempt.State == CheckoutReliability.Processing && attempt.LeaseUntil > DateTime.UtcNow,
+            InProgress = attempt.State == CheckoutReliability.Processing && attempt.LeaseUntil > now,
             NeedsReconciliation = attempt.State == CheckoutReliability.Uncertain,
             Order = attempt.State == CheckoutReliability.Completed ? await ReplayCheckoutAsync(unitOfWork, Mapper.Map<DTOs.Orders.CheckoutAttempt>(attempt)) : null
         };
@@ -504,7 +505,7 @@ public sealed class OrderService(
             await orders.CreateStatusHistoryAsync(unitOfWork, unitOfWork.GeneratePrimaryKey(), shopOrder.OrderId, shopOrderId, request.Status, request.Note?.Trim(), actorUserId, customerNote);
             await SynchronizeOrderStatusAsync(unitOfWork, shopOrder.OrderId, request.Note?.Trim(), actorUserId);
             var shop = Guard.Found(await shops.GetByIdAsync(unitOfWork, shopId));
-            await notifications.QueueAsync(unitOfWork, shopOrder.OrderId, OrderNotificationMessages.StatusTitle, OrderNotificationMessages.StatusBody, [shopOrder.OrderNumber, shop.Name, OrderNotificationStatus.Order(shopOrder.Status), OrderNotificationStatus.Order(request.Status), shopOrder.DeliveryDate, DateTime.UtcNow], actorUserId, customerNote);
+            await notifications.QueueAsync(unitOfWork, shopOrder.OrderId, OrderNotificationMessages.StatusTitle, OrderNotificationMessages.StatusBody, [shopOrder.OrderNumber, shop.Name, OrderNotificationStatus.Order(shopOrder.Status), OrderNotificationStatus.Order(request.Status), shopOrder.DeliveryDate, Clock.GetUtcNow().UtcDateTime], actorUserId, customerNote);
             await loyalty.ReconcileAsync(unitOfWork, shopOrder.OrderId);
             var updated = Mapper.Map<DTOs.Orders.ShopOrderSummary>(Guard.Found(await orders.GetShopOrderAsync(unitOfWork, shopOrderId)));
             await unitOfWork.Save();
@@ -538,7 +539,7 @@ public sealed class OrderService(
             var stockLines = await orders.GetStockLinesByOrderIdAsync(unitOfWork, orderId);
             await RestoreStockAsync(unitOfWork, stockLines, OrderNotes.CancelledByCustomer, actorUserId);
             await orders.CreateStatusHistoryAsync(unitOfWork, unitOfWork.GeneratePrimaryKey(), orderId, null, OrderStatuses.Cancelled, OrderNotes.CancelledByCustomer, actorUserId);
-            await notifications.QueueAsync(unitOfWork, orderId, OrderNotificationMessages.CancelledTitle, OrderNotificationMessages.CancelledBody, [order.OrderNumber, OrderNotificationStatus.Order(order.OrderStatus), DateTime.UtcNow], actorUserId);
+            await notifications.QueueAsync(unitOfWork, orderId, OrderNotificationMessages.CancelledTitle, OrderNotificationMessages.CancelledBody, [order.OrderNumber, OrderNotificationStatus.Order(order.OrderStatus), Clock.GetUtcNow().UtcDateTime], actorUserId);
             await loyalty.ReconcileAsync(unitOfWork, orderId);
             var cancelled = Mapper.Map<DTOs.Orders.OrderSummary>(Guard.Found(await orders.GetByIdAsync(unitOfWork, orderId, actorUserId)));
             await unitOfWork.Save();
@@ -558,6 +559,9 @@ public sealed class OrderService(
 
         return Mapper.Map<DTOs.Orders.CheckoutQuote>((await PrepareCheckoutAsync(unitOfWork, request, null, actorUserId)).Quote);
     }
+
+    /// <summary>How many times the order transaction runs when SQL Server picks it as a deadlock victim.</summary>
+    private const int MaximumDeadlockAttempts = 4;
 
     /// <summary>Runs the checkout workflow: a read-only preliminary phase, the durable attempt claim in its own transaction, then the serializable order transaction that also contains the gateway call.</summary>
     /// <param name="request">The checkout selections.</param>
@@ -591,7 +595,7 @@ public sealed class OrderService(
             var previous = await checkoutAttempts.GetAsync(actorUserId, requestId, requestHash);
             if (previous?.State == CheckoutReliability.Completed)
                 return await ReplayCheckoutAsync(previewUnitOfWork, previous);
-            Guard.ThrowIf<ConflictAppException>(previous?.State == CheckoutReliability.Processing && previous.LeaseUntil > DateTime.UtcNow, AppErrorCodes.CheckoutInProgress);
+            Guard.ThrowIf<ConflictAppException>(previous?.State == CheckoutReliability.Processing && previous.LeaseUntil > Clock.GetUtcNow().UtcDateTime, AppErrorCodes.CheckoutInProgress);
             var initial = await PrepareCheckoutAsync(previewUnitOfWork, request, directRequest, actorUserId);
             snapshotHash = SnapshotHash(initial);
             initialQuote = Mapper.Map<DTOs.Orders.CheckoutQuote>(initial.Quote);
@@ -611,154 +615,173 @@ public sealed class OrderService(
         var committed = false;
         var externalAttempted = false;
         string? resolvedGatewayId = attempt.GatewayOrderId;
-        await using var unitOfWork = await InitialiseUnitOfWork(IsolationLevel.Serializable);
-        try
+        for (var attemptNumber = 1; ; attemptNumber++)
         {
-            await checkoutAttempts.EnsureLeaseAsync(unitOfWork, attempt);
-            var prepared = await PrepareCheckoutAsync(unitOfWork, request, directRequest, actorUserId);
-            Guard.ThrowIf<ConflictAppException>(SnapshotHash(prepared) != attempt.SnapshotHash, AppErrorCodes.CheckoutQuoteChanged);
-            var cart = prepared.Cart;
-            var checkoutLines = prepared.Lines;
-            var appliedCoupon = prepared.Coupon;
-            var subtotal = prepared.Quote.Subtotal;
-            var deliveryFee = prepared.Quote.DeliveryFee;
-            var discount = prepared.Quote.DiscountAmount;
-            var grandTotal = prepared.Quote.GrandTotal;
-            var currencyCodes = new[]
+            await using var unitOfWork = await InitialiseUnitOfWork(IsolationLevel.Serializable);
+            try
             {
-                prepared.Quote.CurrencyCode
-            };
-            var orderId = attempt.OrderId;
-            var orderNumber = CreateOrderNumber(orderId);
-            var order = new Entities.Orders.OrderCreateCommand
-            {
-                Id = orderId,
-                OrderNumber = orderNumber,
-                UserId = actorUserId,
-                AddressId = request.AddressId,
-                OrderStatus = OrderStatuses.New,
-                PaymentStatus = PaymentStatuses.Pending,
-                Subtotal = subtotal,
-                DeliveryFee = deliveryFee,
-                RewardsRedeemed = prepared.Quote.RewardPoints,
-                RewardsEligible = prepared.Quote.RewardsEligible,
-                DiscountAmount = discount,
-                GrandTotal = grandTotal,
-                CurrencyCode = currencyCodes[0].ToUpperInvariant()
-            };
-            await orders.CreateAsync(unitOfWork, order, actorUserId);
-            await loyalty.RegisterOrderAsync(unitOfWork, actorUserId, orderId, orderNumber, order.RewardsRedeemed, order.RewardsEligible);
-            foreach (var line in checkoutLines.OrderBy(line => line.Selection.DeliverySlotId))
-            {
-                var shopOrderId = await CreateShopOrderHeaderAsync(unitOfWork, new Entities.Orders.ShopOrderCreateCommand
+                // Take each shop's loyalty row lock (update lock, held to the end of the transaction) before anything else is read,
+                // in shop order. Checkouts of the same shop then queue here instead of deadlocking later, when one holds the
+                // capacity and stock ranges it read and another holds the lock the first needs.
+                foreach (var lockedShopId in request.Shops.Select(selection => selection.ShopId).Distinct().Order())
                 {
-                    Id = unitOfWork.GeneratePrimaryKey(),
-                    OrderId = orderId,
-                    ShopId = line.ShopId,
-                    BranchId = line.Selection.BranchId,
-                    DeliverySlotId = line.Selection.DeliverySlotId,
-                    DeliveryDate = line.Selection.DeliveryDate,
-                    DeliveryFee = line.DeliveryFee,
-                    DeliveryInstructions = prepared.DeliveryInstructions
-                }, actorUserId);
-                foreach (var item in line.Items)
+                    await loyalty.IsShopEnabledAsync(unitOfWork, lockedShopId);
+                }
+
+                await checkoutAttempts.EnsureLeaseAsync(unitOfWork, attempt);
+                var prepared = await PrepareCheckoutAsync(unitOfWork, request, directRequest, actorUserId);
+                Guard.ThrowIf<ConflictAppException>(SnapshotHash(prepared) != attempt.SnapshotHash, AppErrorCodes.CheckoutQuoteChanged);
+                var cart = prepared.Cart;
+                var checkoutLines = prepared.Lines;
+                var appliedCoupon = prepared.Coupon;
+                var subtotal = prepared.Quote.Subtotal;
+                var deliveryFee = prepared.Quote.DeliveryFee;
+                var discount = prepared.Quote.DiscountAmount;
+                var grandTotal = prepared.Quote.GrandTotal;
+                var currencyCodes = new[]
                 {
-                    var stock = Guard.ThrowIfNull<ConflictAppException, Entities.Inventory.InventoryItem>(await inventory.GetByBranchAndVariantAsync(unitOfWork, line.Selection.BranchId, item.ProductVariantId), AppErrorCodes.CheckoutInventoryChanged);
-                    Guard.ThrowIf<ConflictAppException>(stock.QuantityOnHand < item.Quantity, AppErrorCodes.CheckoutInventoryChanged);
-                    var lineTotal = RoundMoney(item.UnitPrice * item.Quantity);
-                    await orders.CreateItemAsync(unitOfWork, new Entities.Orders.OrderItemCreateCommand
+                    prepared.Quote.CurrencyCode
+                };
+                var orderId = attempt.OrderId;
+                var orderNumber = CreateOrderNumber(orderId);
+                var order = new Entities.Orders.OrderCreateCommand
+                {
+                    Id = orderId,
+                    OrderNumber = orderNumber,
+                    UserId = actorUserId,
+                    AddressId = request.AddressId,
+                    OrderStatus = OrderStatuses.New,
+                    PaymentStatus = PaymentStatuses.Pending,
+                    Subtotal = subtotal,
+                    DeliveryFee = deliveryFee,
+                    RewardsRedeemed = prepared.Quote.RewardPoints,
+                    RewardsEligible = prepared.Quote.RewardsEligible,
+                    DiscountAmount = discount,
+                    GrandTotal = grandTotal,
+                    CurrencyCode = currencyCodes[0].ToUpperInvariant()
+                };
+                await orders.CreateAsync(unitOfWork, order, actorUserId);
+                await loyalty.RegisterOrderAsync(unitOfWork, actorUserId, orderId, orderNumber, order.RewardsRedeemed, order.RewardsEligible);
+                foreach (var line in checkoutLines.OrderBy(line => line.Selection.DeliverySlotId))
+                {
+                    var shopOrderId = await CreateShopOrderHeaderAsync(unitOfWork, new Entities.Orders.ShopOrderCreateCommand
                     {
                         Id = unitOfWork.GeneratePrimaryKey(),
-                        ShopOrderId = shopOrderId,
-                        ProductVariantId = item.ProductVariantId,
-                        ProductName = item.ProductName,
-                        UnitName = item.UnitName,
-                        Origin = item.Origin,
-                        Season = item.Season,
-                        Grade = item.Grade,
-                        PackedOn = item.PackedOn,
-                        StorageInstructions = item.StorageInstructions,
-                        CertificationName = item.CertificationName,
-                        CertificationReference = item.CertificationReference,
-                        Quantity = item.Quantity,
-                        UnitPrice = item.UnitPrice,
-                        LineTotal = lineTotal,
-                        SubstitutionPreference = prepared.SubstitutionPreferences.TryGetValue(item.ProductVariantId, out var substitution) ? substitution.Preference : SubstitutionPreferences.NoSubstitutions,
-                        MaximumSubstituteUnitPrice = prepared.SubstitutionPreferences.TryGetValue(item.ProductVariantId, out substitution) ? substitution.MaximumUnitPrice : null
+                        OrderId = orderId,
+                        ShopId = line.ShopId,
+                        BranchId = line.Selection.BranchId,
+                        DeliverySlotId = line.Selection.DeliverySlotId,
+                        DeliveryDate = line.Selection.DeliveryDate,
+                        DeliveryFee = line.DeliveryFee,
+                        DeliveryInstructions = prepared.DeliveryInstructions
                     }, actorUserId);
-                    Guard.ThrowIfNot<ConflictAppException>(await inventory.UpdateQuantityAsync(unitOfWork, stock.Id, -item.Quantity, actorUserId), AppErrorCodes.CheckoutInventoryChanged);
-                    await inventory.CreateMovementAsync(unitOfWork, unitOfWork.GeneratePrimaryKey(), stock.Id, -item.Quantity, InventoryMovementReasons.Sale, orderNumber, actorUserId);
-                    Guard.ThrowIf<ConflictAppException>(cart is not null && !await carts.SoftDeleteItemAsync(unitOfWork, cart.Id, item.ProductVariantId, actorUserId), AppErrorCodes.CheckoutCartChanged);
+                    foreach (var item in line.Items)
+                    {
+                        var stock = Guard.ThrowIfNull<ConflictAppException, Entities.Inventory.InventoryItem>(await inventory.GetByBranchAndVariantAsync(unitOfWork, line.Selection.BranchId, item.ProductVariantId), AppErrorCodes.CheckoutInventoryChanged);
+                        Guard.ThrowIf<ConflictAppException>(stock.QuantityOnHand < item.Quantity, AppErrorCodes.CheckoutInventoryChanged);
+                        var lineTotal = RoundMoney(item.UnitPrice * item.Quantity);
+                        await orders.CreateItemAsync(unitOfWork, new Entities.Orders.OrderItemCreateCommand
+                        {
+                            Id = unitOfWork.GeneratePrimaryKey(),
+                            ShopOrderId = shopOrderId,
+                            ProductVariantId = item.ProductVariantId,
+                            ProductName = item.ProductName,
+                            UnitName = item.UnitName,
+                            Origin = item.Origin,
+                            Season = item.Season,
+                            Grade = item.Grade,
+                            PackedOn = item.PackedOn,
+                            StorageInstructions = item.StorageInstructions,
+                            CertificationName = item.CertificationName,
+                            CertificationReference = item.CertificationReference,
+                            Quantity = item.Quantity,
+                            UnitPrice = item.UnitPrice,
+                            LineTotal = lineTotal,
+                            SubstitutionPreference = prepared.SubstitutionPreferences.TryGetValue(item.ProductVariantId, out var substitution) ? substitution.Preference : SubstitutionPreferences.NoSubstitutions,
+                            MaximumSubstituteUnitPrice = prepared.SubstitutionPreferences.TryGetValue(item.ProductVariantId, out substitution) ? substitution.MaximumUnitPrice : null
+                        }, actorUserId);
+                        Guard.ThrowIfNot<ConflictAppException>(await inventory.UpdateQuantityAsync(unitOfWork, stock.Id, -item.Quantity, actorUserId), AppErrorCodes.CheckoutInventoryChanged);
+                        await inventory.CreateMovementAsync(unitOfWork, unitOfWork.GeneratePrimaryKey(), stock.Id, -item.Quantity, InventoryMovementReasons.Sale, orderNumber, actorUserId);
+                        Guard.ThrowIf<ConflictAppException>(cart is not null && !await carts.SoftDeleteItemAsync(unitOfWork, cart.Id, item.ProductVariantId, actorUserId), AppErrorCodes.CheckoutCartChanged);
+                    }
                 }
-            }
 
-            string? razorpayOrderId = null;
-            string? razorpayKeyId = null;
-            if (request.PaymentMethod == PaymentMethods.Razorpay)
-            {
-                if (resolvedGatewayId is not null || attempt.NeedsReconciliation)
+                string? razorpayOrderId = null;
+                string? razorpayKeyId = null;
+                if (request.PaymentMethod == PaymentMethods.Razorpay)
                 {
-                    externalAttempted = true;
-                    var existing = Guard.ThrowIfNull<ConflictAppException, DTOs.Orders.GatewayOrderDetails>(resolvedGatewayId is not null ? await razorpay.GetOrderAsync(resolvedGatewayId) : await razorpay.FindOrderAsync(orderNumber), AppErrorCodes.PaymentCreationPending);
-                    Guard.ThrowIf<ConflictAppException>(existing.Receipt != orderNumber || existing.Amount != decimal.ToInt64(grandTotal * 100m) || existing.Currency != currencyCodes[0], AppErrorCodes.RazorpayPaymentMismatch);
-                    resolvedGatewayId = existing.Id;
-                }
-                else
-                {
-                    externalAttempted = true;
-                    var gatewayOrder = await razorpay.CreateOrderAsync(grandTotal, currencyCodes[0], orderNumber);
-                    resolvedGatewayId = gatewayOrder.Id;
+                    if (resolvedGatewayId is not null || attempt.NeedsReconciliation)
+                    {
+                        externalAttempted = true;
+                        var existing = Guard.ThrowIfNull<ConflictAppException, DTOs.Orders.GatewayOrderDetails>(resolvedGatewayId is not null ? await razorpay.GetOrderAsync(resolvedGatewayId) : await razorpay.FindOrderAsync(orderNumber), AppErrorCodes.PaymentCreationPending);
+                        Guard.ThrowIf<ConflictAppException>(existing.Receipt != orderNumber || existing.Amount != decimal.ToInt64(grandTotal * 100m) || existing.Currency != currencyCodes[0], AppErrorCodes.RazorpayPaymentMismatch);
+                        resolvedGatewayId = existing.Id;
+                    }
+                    else
+                    {
+                        externalAttempted = true;
+                        var gatewayOrder = await razorpay.CreateOrderAsync(grandTotal, currencyCodes[0], orderNumber);
+                        resolvedGatewayId = gatewayOrder.Id;
+                    }
+
+                    razorpayOrderId = resolvedGatewayId;
+                    razorpayKeyId = razorpay.GetPublicKeyId();
                 }
 
-                razorpayOrderId = resolvedGatewayId;
-                razorpayKeyId = razorpay.GetPublicKeyId();
-            }
-
-            await orders.CreatePaymentAsync(unitOfWork, new Entities.Orders.PaymentCreateCommand
-            {
-                Id = unitOfWork.GeneratePrimaryKey(),
-                OrderId = orderId,
-                Method = request.PaymentMethod,
-                Status = PaymentStatuses.Pending,
-                Amount = grandTotal,
-                GatewayReference = razorpayOrderId
-            }, actorUserId);
-            if (appliedCoupon is not null)
-            {
-                await orders.CreateCouponUsageAsync(unitOfWork, new Entities.Orders.CouponUsageCreateCommand
+                await orders.CreatePaymentAsync(unitOfWork, new Entities.Orders.PaymentCreateCommand
                 {
                     Id = unitOfWork.GeneratePrimaryKey(),
-                    CouponId = appliedCoupon.Id,
                     OrderId = orderId,
-                    UserId = actorUserId,
-                    DiscountAmount = discount
+                    Method = request.PaymentMethod,
+                    Status = PaymentStatuses.Pending,
+                    Amount = grandTotal,
+                    GatewayReference = razorpayOrderId
                 }, actorUserId);
+                if (appliedCoupon is not null)
+                {
+                    await orders.CreateCouponUsageAsync(unitOfWork, new Entities.Orders.CouponUsageCreateCommand
+                    {
+                        Id = unitOfWork.GeneratePrimaryKey(),
+                        CouponId = appliedCoupon.Id,
+                        OrderId = orderId,
+                        UserId = actorUserId,
+                        DiscountAmount = discount
+                    }, actorUserId);
+                }
+
+                await orders.CreateStatusHistoryAsync(unitOfWork, unitOfWork.GeneratePrimaryKey(), orderId, null, OrderStatuses.New, null, actorUserId);
+                await documents.CaptureAsync(unitOfWork, orderId, request, appliedCoupon?.ShopId, actorUserId, Mapper.Map<DTOs.Tax.CheckoutTaxSummary>(prepared.Quote.Tax!));
+                await notifications.QueueAsync(unitOfWork, orderId, OrderNotificationMessages.PlacedTitle, OrderNotificationMessages.PlacedBody, [orderNumber, order.CurrencyCode, grandTotal], actorUserId);
+                await checkoutAttempts.SetStateAsync(unitOfWork, attempt, CheckoutReliability.Completed, resolvedGatewayId);
+                var createdOrder = Guard.Found(await orders.GetByIdAsync(unitOfWork, orderId, actorUserId));
+                createdOrder.CheckoutRequestId = requestId;
+                createdOrder.RazorpayOrderId = razorpayOrderId;
+                createdOrder.RazorpayKeyId = razorpayKeyId;
+                await unitOfWork.Save();
+                committed = true;
+
+                return createdOrder;
             }
-
-            await orders.CreateStatusHistoryAsync(unitOfWork, unitOfWork.GeneratePrimaryKey(), orderId, null, OrderStatuses.New, null, actorUserId);
-            await documents.CaptureAsync(unitOfWork, orderId, request, appliedCoupon?.ShopId, actorUserId, Mapper.Map<DTOs.Tax.CheckoutTaxSummary>(prepared.Quote.Tax!));
-            await notifications.QueueAsync(unitOfWork, orderId, OrderNotificationMessages.PlacedTitle, OrderNotificationMessages.PlacedBody, [orderNumber, order.CurrencyCode, grandTotal], actorUserId);
-            await checkoutAttempts.SetStateAsync(unitOfWork, attempt, CheckoutReliability.Completed, resolvedGatewayId);
-            var createdOrder = Guard.Found(await orders.GetByIdAsync(unitOfWork, orderId, actorUserId));
-            createdOrder.CheckoutRequestId = requestId;
-            createdOrder.RazorpayOrderId = razorpayOrderId;
-            createdOrder.RazorpayKeyId = razorpayKeyId;
-            await unitOfWork.Save();
-            committed = true;
-
-            return createdOrder;
-        }
-        catch (Exception exception)
-        {
-            await unitOfWork.Rollback();
-            if (!committed)
+            catch (Exception exception)
             {
-                var uncertain = attempt.NeedsReconciliation || exception is PaymentUnavailableAppException { OutcomeUncertain: true } || externalAttempted && exception is not PaymentUnavailableAppException;
-                // The order transaction is rolled back above, so the outcome is recorded in a unit of work of its own.
-                await checkoutAttempts.SetStateAsync(attempt, resolvedGatewayId is not null ? CheckoutReliability.GatewayReady : uncertain ? CheckoutReliability.Uncertain : CheckoutReliability.Retryable, resolvedGatewayId);
-            }
+                await unitOfWork.Rollback();
+                if (!committed)
+                {
+                    // SQL Server rolled the victim back and nothing outside the database has happened, so run the whole order transaction again.
+                    if (DatabaseErrors.IsDeadlockVictim(exception) && !externalAttempted && attemptNumber < MaximumDeadlockAttempts)
+                    {
+                        await Task.Delay(TimeSpan.FromMilliseconds(Random.Shared.Next(25, 100) * attemptNumber));
 
-            throw;
+                        continue;
+                    }
+
+                    var uncertain = attempt.NeedsReconciliation || exception is PaymentUnavailableAppException { OutcomeUncertain: true } || externalAttempted && exception is not PaymentUnavailableAppException;
+                    // The order transaction is rolled back above, so the outcome is recorded in a unit of work of its own.
+                    await checkoutAttempts.SetStateAsync(attempt, resolvedGatewayId is not null ? CheckoutReliability.GatewayReady : uncertain ? CheckoutReliability.Uncertain : CheckoutReliability.Retryable, resolvedGatewayId);
+                }
+
+                throw;
+            }
         }
     }
 
@@ -966,6 +989,7 @@ public sealed class OrderService(
         var currencyCodes = items.Select(item => item.CurrencyCode).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         Guard.ThrowIf<ConflictAppException>(currencyCodes.Length != 1 || string.IsNullOrWhiteSpace(currencyCodes[0]), AppErrorCodes.CheckoutCurrencyMismatch);
         var shopSelections = request.Shops.ToDictionary(selection => selection.ShopId);
+        var now = Clock.GetUtcNow().UtcDateTime;
         var checkoutLines = new List<OrderServiceCheckoutLine>();
         decimal subtotal = 0;
         decimal deliveryFee = 0;
@@ -976,8 +1000,8 @@ public sealed class OrderService(
             Guard.ThrowIfNot<ConflictAppException>(branch.IsActive, AppErrorCodes.CheckoutBranchInactive);
             var slot = Guard.ThrowIfNull<ValidationAppException, Entities.Marketplace.DeliverySlot>(await delivery.GetSlotByIdAsync(unitOfWork, selection.BranchId, selection.DeliverySlotId), AppErrorCodes.Validation);
             Guard.ThrowIfNot<ConflictAppException>(slot.IsActive, AppErrorCodes.CheckoutDeliverySlotInactive);
-            var utcToday = DateOnly.FromDateTime(DateTime.UtcNow);
-            Guard.ThrowIf<ConflictAppException>(selection.DeliveryDate < utcToday || selection.DeliveryDate > utcToday.AddDays(DeliveryPolicy.MaximumAdvanceDays) || selection.DeliveryDate == utcToday && slot.StartsAt <= DateTime.UtcNow.TimeOfDay, AppErrorCodes.CheckoutDeliveryTimeUnavailable);
+            var utcToday = DateOnly.FromDateTime(now);
+            Guard.ThrowIf<ConflictAppException>(selection.DeliveryDate < utcToday || selection.DeliveryDate > utcToday.AddDays(DeliveryPolicy.MaximumAdvanceDays) || selection.DeliveryDate == utcToday && slot.StartsAt <= now.TimeOfDay, AppErrorCodes.CheckoutDeliveryTimeUnavailable);
             var availableSlots = await delivery.GetAvailableSlotsAsync(unitOfWork, selection.BranchId, selection.DeliveryDate);
             Guard.ThrowIfNot<ConflictAppException>(availableSlots.Any(candidate => candidate.Id == selection.DeliverySlotId && candidate.AvailableCapacity > 0), AppErrorCodes.DeliverySlotCapacityReached);
             var zone = Guard.ThrowIfNull<ConflictAppException, Entities.Marketplace.DeliveryZone>((await delivery.GetZonesByPostalCodeAsync(unitOfWork, address.PostalCode)).SingleOrDefault(candidate => candidate.ShopBranchId == selection.BranchId), AppErrorCodes.CheckoutAddressNotServed);

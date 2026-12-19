@@ -83,7 +83,7 @@ export function OrdersPage({ onNavigate }) {
             <Select
               value={status}
               placeholder={translate("acct.ord.allStatuses")}
-              options={orderStates.map((label, value) => ({ value, label: orderStatusLabel(value) }))}
+              options={orderStates.map((value) => ({ value, label: orderStatusLabel(value) }))}
               onChange={(event) => {
                 setStatus(event.target.value);
                 setPage(1);

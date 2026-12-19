@@ -107,3 +107,19 @@ hr { border: 0; border-top: 1px solid var(--color-border); margin: var(--space-4
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- Vertical rhythm: stacked cards, panels and sections never touch ---------- */
+/* Block-flow containers only: grid and flex parents already space children with `gap`. */
+:where(.card, .form-card, .management-panel, .panel, .sticky-actions, .alert, .empty-state, .data-table, .table-wrap, .stack)
+  + :where(.card, .form-card, .management-panel, .panel, .sticky-actions, .alert, .empty-state, .data-table, .table-wrap, .stack, section, article, form) {
+  margin-top: var(--space-4);
+}
+:where(section, article, .stack) + :where(.card, .form-card, .management-panel, .panel, .sticky-actions) {
+  margin-top: var(--space-4);
+}
+:where(.section, .page-container, .narrow) > :where(section, article, form, .card, .form-card, .management-panel) + :where(section, article, form, .card, .form-card, .management-panel) {
+  margin-top: var(--space-5);
+}
+/* A sticky bar docked to the bottom keeps clear of the content that scrolls under it. */
+.sticky-actions { margin-top: var(--space-4); }
+:where(.stack, .grid, [class*="-grid"], [class*="-list"], [class*="-row"], [class*="-actions"]) > * + * { margin-top: 0; }

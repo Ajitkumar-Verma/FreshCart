@@ -22,6 +22,12 @@ public abstract class ServiceBase(ICoreServices coreServices)
         get { return _coreServices.Mapper; }
     }
 
+    /// <summary>The clock. Read the time once per operation (<c>var now = Clock.GetUtcNow().UtcDateTime;</c>) and reuse it.</summary>
+    protected TimeProvider Clock
+    {
+        get { return _coreServices.Clock; }
+    }
+
     /// <summary>The application configuration.</summary>
     protected IConfiguration Configuration
     {

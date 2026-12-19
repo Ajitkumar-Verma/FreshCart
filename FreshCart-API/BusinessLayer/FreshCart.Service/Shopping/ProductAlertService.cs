@@ -112,7 +112,7 @@ public sealed class ProductAlertService(ICoreServices coreServices, IProductAler
 
         try
         {
-            var now = DateTime.UtcNow;
+            var now = Clock.GetUtcNow().UtcDateTime;
             var alert = await alerts.GetDueAsync(unitOfWork, now);
             if (alert is null)
             {

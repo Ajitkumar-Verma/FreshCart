@@ -5,29 +5,6 @@ export { Select } from "./Select";
 export { DateTimePicker } from "./DateTimePicker";
 export { DatePicker } from "./DatePicker";
 
-const fieldLabels = {
-  name: "Name",
-  sku: "SKU",
-  SKU: "SKU",
-  unitName: "Unit",
-  unitQuantity: "Quantity per pack",
-  unitPrice: "Unit price (GST included)",
-  currencyCode: "Currency",
-  postalCode: "Postal code",
-  deliveryFee: "Delivery fee",
-  minimumOrder: "Minimum order amount",
-  discountValue: "Discount value",
-  startsAt: "Starts at",
-  endsAt: "Ends at",
-  usageLimit: "Usage limit",
-  actorUserId: "Account ID",
-  entityName: "Entity",
-  action: "Action",
-  fromDate: "From date",
-  toDate: "To date",
-  take: "Maximum results",
-};
-
 export function FormField({ label, hint, error, children, className = "", name }) {
   const generatedId = useId();
   const errors = useContext(FormValidation);
@@ -45,7 +22,7 @@ export function FormField({ label, hint, error, children, className = "", name }
 
   return (
     <div className={`field ${className}`}>
-      <label className="field__label" htmlFor={id}>{fieldLabels[label] || label}</label>
+      <label className="field__label" htmlFor={id}>{label}</label>
       {control}
       {(hint || message) && (
         <span id={descriptionId}>

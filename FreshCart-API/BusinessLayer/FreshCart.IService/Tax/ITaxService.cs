@@ -41,7 +41,7 @@ public interface ITaxService
     /// <returns>The operation result.</returns>
     Task<DTOs.Tax.CheckoutTaxSummary> CalculateAsync(IReadOnlyList<DTOs.Tax.TaxShipmentInput> shipments, DTOs.Shopping.Address address, decimal discount, Guid? couponShopId);
 
-    /// <summary>Extracts included GST like <see cref="CalculateAsync(IReadOnlyList{DTOs.Tax.TaxShipmentInput}, Entities.Shopping.Address, decimal, Guid?)"/> but reads tax settings through the caller's open unit of work, so the calculation joins the caller's transaction.</summary>
+    /// <summary>Extracts included GST like <see cref="CalculateAsync(IReadOnlyList{DTOs.Tax.TaxShipmentInput}, DTOs.Shopping.Address, decimal, Guid?)"/> but reads tax settings through the caller's open unit of work, so the calculation joins the caller's transaction.</summary>
     /// <param name="unitOfWork">Connection and transaction owner of the caller.</param>
     /// <param name="shipments">Shipments.</param>
     /// <param name="address">Address.</param>

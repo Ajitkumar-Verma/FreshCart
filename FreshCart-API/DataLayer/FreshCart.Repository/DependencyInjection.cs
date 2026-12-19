@@ -1,4 +1,5 @@
 using Dapper;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using FreshCart.Common.Configuration;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Persistence;
@@ -38,6 +39,7 @@ public static class DependencyInjection
             FreshCart = connectionString
         });
         services.AddSingleton<IDbConnectionFactory, SqlServerConnectionFactory>();
+        services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<IIdGenerator, GuidIdGenerator>();
         // Repositories are stateless; every service method opens its own keyed unit of work.
         services.AddKeyedTransient<IUnitOfWork, UnitOfWork>(UnitOfWorkKeys.Operation);

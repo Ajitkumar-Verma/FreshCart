@@ -4,7 +4,7 @@ Read with the [mandatory rules](AI_RULES.md). Covers the web client in `FreshCar
 
 ## Layout
 
-Structure of `FreshCart-UI/src` (`App.jsx` chooses the layout, `AppRoutes.jsx` resolves the route to a page, `main.jsx` imports the four style files):
+Structure of `FreshCart-UI/src` (`App.jsx` chooses the layout, `AppRoutes.jsx` resolves the route to a page, `main.jsx` imports the three style files):
 
 | Folder | Holds |
 | --- | --- |
@@ -12,12 +12,12 @@ Structure of `FreshCart-UI/src` (`App.jsx` chooses the layout, `AppRoutes.jsx` r
 | `components` | Shared primitives, one per file: `Modal`, `ModalFormActions`, `ConfirmDialog`, `Select` (searchable), `DataTable`, `Pager`, `FilterPanel`, `DatePicker`, `DateTimePicker`, `ValidatedForm`, `FormField`, `FormValidation`, `FieldActionRow`, `EntityDetails`, `EmptyState`, `Alert`, `Toast`, `Spinner`, `Skeleton`, `StatusChip`, `ActionMenu`, `Avatar`, `Card`, `Button`, `Icon`, `PasswordInput`, `QuantityStepper`, `ThemeToggle`, `ErrorBoundary`. Feature components live in subfolders: `account`, `auth`, `cart`, `catalog`, `checkout`, `navigation`, `notifications`, `operations` (`EntityManager`, `PageHeader`, `KpiCard`, `BarChart`, report views) and `orders` |
 | `config` | `routes.js` (every route key and prefix), `managementNav.js` (management screens and sidebar groups), `layouts.js` (route to layout), `managementRoles.js`, `managementStates.js`, `commerce.js`, `lookup.js`, `gstStates.js`, `detailFields.js`, `quality.js`, `profilePicture.js`, `api.js` (base URL from `VITE_API_BASE_URL`) |
 | `context` | `AuthContext` (signed-in user, session restore, notices), `ThemeContext` (light, dark or device), `ToastContext` (toasts) |
-| `forms` | Every modal form, one component per file (`AddressForm`, `CategoryForm`, `CouponEditorForm`, `ShopEditorForm`, `StockAdjustmentForm`, ...); each is a `ValidatedForm` except the small `EnableShopDeskDialog` |
+| `forms` | Every modal form, one component per file (`AddressForm`, `CategoryForm`, `CouponEditorForm`, `ShopEditorForm`, `StockAdjustmentForm`, ...); each is a `ValidatedForm`. `AddressForm.jsx` also exports `AddressDialog`, the one add or edit address dialog used by the address book and by checkout |
 | `hooks` | `useResource` (single reads), `usePagedResource` (server-paged lists), `useAction` (saves and field errors), `useFormAction`, `useFormSubmit`, `useFormValues`, `useHashRoute`, `useLookupSearch`, `useCatalogSearch`, `useNotifications`, `useProfile`, `useProfilePicture`, `useAddress`, `useCartCount` |
 | `layouts` | `PublicLayout` (sign-in pages), `StorefrontLayout` (header, search, cart, footer, bottom navigation), `AccountLayout` (profile, addresses, wishlists, rewards, notifications), `ManagementLayout` (sidebar for the shop desk and administration) |
 | `pages` | One page per job, in `public`, `storefront`, `checkout`, `account`, `orders`, `management` (one panel or page per management screen) and `errors` |
-| `styles` | `tokens.css` (design tokens, light and dark), `global.css` (reset, typography, layout), `components.css` (component rules), `pages.css` (page-level rules; legacy ones are being moved out, see the [migration plan](MIGRATION_PLAN.md)) |
-| `translations` | `en.json`, `fr.json` and `index.js` (`translate`); the two files hold the same keys. English and French only |
+| `styles` | `tokens.css` (design tokens, light and dark), `global.css` (reset, typography, layout), `components.css` (component and page rules, mobile first). There is no separate page stylesheet; add rules to the section of the component or page they belong to |
+| `translations` | `en.json`, `fr.json`, `hi.json`, `mr.json` and `index.js` (`translate`, `languages`, `currentLanguage`, `formatLocale`, `setLanguage`); all files hold the same keys. English, French, Hindi (`hi`, हिन्दी) and Marathi (`mr`, मराठी) |
 | `utils` | Pure helpers (formatting, checkout and purchase selection, payment flow, toast, CSV, image crop, sign-in flow) |
 
 ## Design system
@@ -94,6 +94,9 @@ No rows: `<EmptyState hint={t('x.none')} />` shows **"No data available"** with 
 - `name` is the API request property in camelCase so API messages land under the right field.
 - Keep HTML constraints (`required`, `minLength`, `maxLength`, `pattern`) in step with the request's DataAnnotations. Cross-field checks use the form's own message and the server still checks them.
 - Add, edit and delete forms live in `forms/` and open inside `Modal` (list screens get this from `EntityManager`); deletes confirm in `ConfirmDialog`.
+- One dialog per job: the address dialog is `AddressDialog` from `forms/AddressForm.jsx`. The address book and checkout both open it; its `onSaved(address)` receives the saved address (checkout reloads the list and selects it) and the dialog closes itself afterwards. Do not copy a form into another page.
+- A setting or confirmation that saves is a `ValidatedForm` too (a form with no fields still shows the API's message above its buttons). The only plain forms are search boxes that navigate (`HeaderSearch`, the home hero search); an inline edit that saves on blur (wish-list quantity) is not a form.
+- No `window.confirm`, `alert()`, native `<select>`, `<datalist>` or `<input type="date">`; use `ConfirmDialog`, toasts and alerts, `Select`, `DatePicker` and `DateTimePicker`.
 
 ## Dropdowns
 
@@ -111,7 +114,14 @@ No rows: `<EmptyState hint={t('x.none')} />` shows **"No data available"** with 
 
 ## Text and translations
 
-No user-facing text in code: every string is a key in `translations/en.json` and `fr.json`, read with `t('area.key')`. Add both languages in the same change. API messages arrive already localized (`httpClient` sends the chosen language as `Accept-Language`); show them as they are.
+No user-facing text in code: every string is a key in `translations/en.json` and `fr.json`, read with `translate('area.key')`. Add all four languages (`en`, `fr`, `hi`, `mr`) in the same change. API messages arrive already localized (`httpClient` sends the chosen language code as `Accept-Language`; the API localizes `en` and `fr` and falls back to English for `hi` and `mr`); show them as they are.
+
+- Strings in `.js` files (HTTP client, payment flow, sign-in prompts, formatting) use `translate()` at the moment they are shown, never a module constant that holds English; constants hold codes, and the label is `translate('area.key.' + code)`.
+- Management detail labels (`{ label: "Shop role", ... }`) are looked up as `mgmt.field.<label in lower case, spaces as _>`; add that key when you add a label.
+- Not translated: official reference data (`gstStates.js`), the brand name, tax acronyms (CGST, SGST, IGST), API values and codes, route names, CSS classes and console messages.
+- Every locale file in `translations` holds exactly the keys of `en.json` with the same `{placeholders}`; a new language is a new `<code>.json` imported in `translations/index.js`, checked by `tools/Test-Frontend.mjs`.
+- **Language switch.** `LanguageSwitcher` (a globe icon with a menu of native names: English, Français, हिन्दी, मराठी) is in the storefront and public headers and in the management top bar. The choice is saved in `localStorage` (`freshcart.language`), applied to `<html lang>` before the first render (`applyInitialLanguage` in `main.jsx`) and the page reloads so every screen is rebuilt in that language; the hash route is kept. `currentLanguage()` reads `<html lang>`; `formatLocale()` gives `en-IN`, `fr-FR`, `hi-IN` or `mr-IN` (Latin digits) to `money`, `dateOnly`, `dateTime` and report numbers. A new language needs its entry in `languages` (code, native name, locale), its catalog and the same keys.
+- Devanagari text uses the `--font-sans` stack in `tokens.css`, which falls back to Noto Sans Devanagari, Nirmala UI, Mangal or Kohinoor Devanagari from the device; no web font is downloaded.
 
 ## Build and check
 
@@ -120,5 +130,7 @@ npm --prefix FreshCart-UI ci
 npm --prefix FreshCart-UI run build
 node tools/Test-Frontend.mjs
 ```
+
+`tools/Test-Frontend.mjs` also runs static checks over `FreshCart-UI/src`: every `translations/*.json` has the same keys and `{placeholders}` as `en.json` and is imported by `translations/index.js`, every `translate('x')` literal (and the prefix of `translate('x.' + y)`) exists in `en.json`, detail labels have their `mgmt.field.*` key, and there is no `confirm()`, `alert()`, native `<select>`, `<datalist>` or date input outside `Select`, `DatePicker` and `DateTimePicker`.
 
 Check a change in a browser against an API on a disposable database: the page loads, an empty list shows "No data available", a modal form shows messages under its fields, dropdowns filter as you type, and the page works at phone, tablet and desktop widths in both themes. Files are CRLF.

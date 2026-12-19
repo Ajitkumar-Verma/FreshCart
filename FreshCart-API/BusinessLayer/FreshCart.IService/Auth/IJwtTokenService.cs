@@ -1,5 +1,4 @@
 using DTOs = FreshCart.Common.Dto;
-using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Auth;
 
 namespace FreshCart.IService.Auth;
@@ -7,11 +6,11 @@ namespace FreshCart.IService.Auth;
 public interface IJwtTokenService
 {
     /// <summary>Issues a signed, expiring access token containing the account ID, persisted session family and role claims.</summary>
-    /// <param name="user">User.</param>
+    /// <param name="user">The account fields the token carries (never the password hash).</param>
     /// <param name="roles">Roles.</param>
     /// <param name="sessionId">Session Id.</param>
     /// <returns>The operation result.</returns>
-    DTOs.Auth.Authentication CreateToken(Entities.Auth.UserAccount user, IReadOnlyList<string> roles, Guid sessionId);
+    DTOs.Auth.Authentication CreateToken(DTOs.Auth.TokenSubject user, IReadOnlyList<string> roles, Guid sessionId);
 
     /// <summary>Generates a cryptographically random refresh token.</summary>
     /// <returns>The operation result.</returns>

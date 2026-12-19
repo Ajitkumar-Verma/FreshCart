@@ -1,4 +1,5 @@
 import { allApi } from "../api/allApi";
+import { translate } from "../translations";
 
 let scriptPromise = null;
 let active = false;
@@ -31,9 +32,7 @@ export async function continueOrderPayment(
   { onPaid, onDismiss, onError },
 ) {
   if (active)
-    throw new Error(
-      "A payment window is already open. Complete or close it before continuing.",
-    );
+    throw new Error(translate("store.payment.windowOpen"));
   active = true;
   try {
     const { data: order } = await allApi.orders.resumePayment(orderId);
@@ -43,19 +42,15 @@ export async function continueOrderPayment(
       return;
     }
     if (!order.razorpayOrderId || !order.razorpayKeyId)
-      throw new Error(
-        "Payment confirmation is pending. Check the order again shortly.",
-      );
+      throw new Error(translate("store.payment.confirmationPending"));
     if (!(await loadRazorpay()))
-      throw new Error(
-        "The order is saved, but payment could not open. Try Continue payment again.",
-      );
+      throw new Error(translate("store.payment.couldNotOpen"));
     const popup = new window.Razorpay({
       key: order.razorpayKeyId,
       amount: Math.round(Number(order.grandTotal) * 100),
       currency: order.currencyCode,
       name: "FreshCart",
-      description: "Order " + order.orderNumber,
+      description: translate("store.payment.orderDescription", { number: order.orderNumber }),
       order_id: order.razorpayOrderId,
       handler: async (response) => {
         try {
@@ -79,9 +74,7 @@ export async function continueOrderPayment(
       },
     });
     popup.on("payment.failed", () => {
-      onError(
-        "Payment was not completed. Check the order status before trying again.",
-      );
+      onError(translate("store.payment.notCompleted"));
     });
     popup.open();
   } catch (exception) {

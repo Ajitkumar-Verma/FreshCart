@@ -106,7 +106,7 @@ public sealed class DeliveryConfigurationService(
 
     public async Task<IReadOnlyList<DTOs.Marketplace.DeliverySlotAvailability>> GetAvailableSlotsAsync(Guid branchId, DateOnly deliveryDate)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = DateOnly.FromDateTime(Clock.GetUtcNow().UtcDateTime);
         Guard.ThrowIf<ValidationAppException>(branchId == Guid.Empty || deliveryDate < today || deliveryDate > today.AddDays(DeliveryPolicy.MaximumAdvanceDays), AppErrorCodes.Validation);
 
         await using var unitOfWork = await InitialiseUnitOfWork();

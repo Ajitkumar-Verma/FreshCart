@@ -5,7 +5,7 @@ using FreshCart.Common.Exceptions;
 namespace FreshCart.Service.Orders;
 internal static class InvoiceRevisionCalculator
 {
-    public static void Replace(Entities.Orders.OrderDocument document, Guid shipmentId, Guid itemId, Entities.Orders.SubstitutionProposal proposal, Entities.Tax.ProductTaxSettings settings)
+    public static void Replace(Entities.Orders.OrderDocument document, Guid shipmentId, Guid itemId, Entities.Orders.SubstitutionProposal proposal, Entities.Tax.ProductTaxSettings settings, DateTime issuedAtUtc)
     {
         var shipment = document.Shipments.Single(entry => entry.ShopOrderId == shipmentId);
         var item = shipment.Items.Single(entry => entry.Id == itemId);
@@ -70,7 +70,7 @@ internal static class InvoiceRevisionCalculator
         document.Totals.IncludedGstAmount = document.Tax.TaxAmount;
         document.RevisionNumber++;
         document.DocumentNumber = document.DocumentNumber.Split("-R")[0] + "-R" + document.RevisionNumber;
-        document.IssuedAtUtc = DateTime.UtcNow;
+        document.IssuedAtUtc = issuedAtUtc;
         document.RevisionReason = oldVariantId == proposal.ProductVariantId ? $"Customer approved packed quantity of {proposal.Quantity} {proposal.UnitName} for {proposal.ProductName}." : $"Customer approved replacement of {proposal.OriginalProductName} with {proposal.ProductName}.";
     }
 

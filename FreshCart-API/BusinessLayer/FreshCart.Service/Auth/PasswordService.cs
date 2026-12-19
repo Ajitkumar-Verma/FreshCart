@@ -108,7 +108,7 @@ public sealed class PasswordService(
             throw;
         }
 
-        await accountEmails.SendPasswordChangedAsync(user);
+        await accountEmails.SendPasswordChangedAsync(Mapper.Map<DTOs.Auth.AccountEmailRecipient>(user));
     }
 
     public async Task ChangeAsync(Guid userId, DTOs.Auth.ChangePasswordInput request)
@@ -133,7 +133,7 @@ public sealed class PasswordService(
             throw;
         }
 
-        await accountEmails.SendPasswordChangedAsync(user);
+        await accountEmails.SendPasswordChangedAsync(Mapper.Map<DTOs.Auth.AccountEmailRecipient>(user));
     }
 
     public async Task<bool> IsSessionValidAsync(Guid userId, string? securityStamp)
