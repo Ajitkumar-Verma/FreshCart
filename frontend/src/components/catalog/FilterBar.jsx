@@ -1,3 +1,4 @@
+import { translate } from "../../translations";
 import { useEffect, useState } from "react";
 import { FilterDialog } from "../ui/FilterDialog";
 import { FormField, Select, TextInput, Checkbox } from "../ui/FormField";
@@ -7,15 +8,16 @@ export function FilterBar({ filters, categories, onChange }) {
   return (
     <div className="catalog-toolbar">
       <label className="catalog-search">
-        <span className="sr-only">Search products</span>
+        <span className="sr-only">{translate("filter.search")}</span>
         <TextInput
           type="search"
           value={filters.search}
           onChange={(event) => onChange({ search: event.target.value })}
-          placeholder="Search products, shops or categories"
+          placeholder={translate("filter.placeholder")}
         />
       </label>
       <FilterDialog
+        label={translate("filter.label")}
         active={Boolean(
           filters.categoryId ||
             filters.minimumPrice ||
@@ -35,7 +37,7 @@ export function FilterBar({ filters, categories, onChange }) {
             });
           }}
         >
-          <FormField label="Category">
+          <FormField label={translate("filter.category")}>
             <Select
               value={draft.categoryId}
               onChange={(event) =>
@@ -45,10 +47,10 @@ export function FilterBar({ filters, categories, onChange }) {
                 value: item.id || item.categoryId,
                 label: item.name,
               }))}
-              placeholder="All categories"
+              placeholder={translate("filter.allCategories")}
             />
           </FormField>
-          <FormField label="Minimum price">
+          <FormField label={translate("filter.minimum")}>
             <TextInput
               type="number"
               min="0"
@@ -59,7 +61,7 @@ export function FilterBar({ filters, categories, onChange }) {
               }
             />
           </FormField>
-          <FormField label="Maximum price">
+          <FormField label={translate("filter.maximum")}>
             <TextInput
               type="number"
               min={draft.minimumPrice || 0}
@@ -70,14 +72,14 @@ export function FilterBar({ filters, categories, onChange }) {
             />
           </FormField>
           <Checkbox
-            label="Available only"
+            label={translate("filter.available")}
             checked={draft.availableOnly}
             onChange={(event) =>
               setDraft({ ...draft, availableOnly: event.target.checked })
             }
           />
           <div className="workflow-actions">
-            <button className="button button--primary">Apply filters</button>
+            <button className="button button--primary">{translate("filter.apply")}</button>
             <button
               type="button"
               className="button button--secondary"

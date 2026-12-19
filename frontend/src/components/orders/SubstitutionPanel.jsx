@@ -1,3 +1,5 @@
+import { FormField, Select } from "../ui/FormField";
+import { translate } from "../../translations";
 import { useEffect, useState } from "react";
 import { httpClient } from "../../apis/httpClient";
 import { allApi } from "../../apis/allApi";
@@ -152,9 +154,8 @@ export function SubstitutionPanel({
               );
             }}
           >
-            <label>
-              Original item
-              <select
+            <FormField label={translate("substitution.original") }>
+              <Select
                 required
                 className="input"
                 value={itemId}
@@ -168,11 +169,10 @@ export function SubstitutionPanel({
                       {item.productName}
                     </option>
                   ))}
-              </select>
-            </label>
-            <label>
-              Alternative product
-              <select
+              </Select>
+            </FormField>
+            <FormField label={translate("substitution.alternative") }>
+              <Select
                 required
                 className="input"
                 value={productId}
@@ -184,11 +184,10 @@ export function SubstitutionPanel({
                     {product.name}
                   </option>
                 ))}
-              </select>
-            </label>
-            <label>
-              Pack
-              <select
+              </Select>
+            </FormField>
+            <FormField label={translate("substitution.pack") }>
+              <Select
                 required
                 className="input"
                 value={variantId}
@@ -201,8 +200,8 @@ export function SubstitutionPanel({
                     {money(variant.unitPrice, variant.currencyCode)}
                   </option>
                 ))}
-              </select>
-            </label>
+              </Select>
+            </FormField>
             <label>
               Reason
               <textarea

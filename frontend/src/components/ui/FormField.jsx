@@ -1,3 +1,7 @@
+import { cloneElement, isValidElement, useContext, useId } from "react";
+import { FormValidation } from "./FormValidation";
+export { SearchSelect as Select } from "./SearchSelect";
+
 const fieldLabels = {
   name: "Name",
   sku: "SKU",
@@ -21,14 +25,32 @@ const fieldLabels = {
   take: "Maximum results",
 };
 
-export function FormField({ label, hint, error, children, className = "" }) {
+export function FormField({ label, hint, error, children, className = "", name }) {
+  const generatedId = useId();
+  const errors = useContext(FormValidation);
+  const id = isValidElement(children) && children.props.id ? children.props.id : generatedId;
+  const fieldName = (isValidElement(children) && children.props.name) || name;
+  const message = error || (fieldName && errors[fieldName]) || errors[id];
+  const descriptionId = id + "-description";
+  const control = isValidElement(children)
+    ? cloneElement(children, {
+        id,
+        name: children.props.name || name,
+        "aria-describedby": hint || message ? descriptionId : children.props["aria-describedby"],
+      })
+    : children;
+
   return (
-    <label className={`field ${className}`}>
-      <span className="field__label">{fieldLabels[label] || label}</span>
-      {children}
-      {hint && <small className="field__hint">{hint}</small>}
-      {error && <small className="field__error">{error}</small>}
-    </label>
+    <div className={`field ${className}`}>
+      <label className="field__label" htmlFor={id}>{fieldLabels[label] || label}</label>
+      {control}
+      {(hint || message) && (
+        <span id={descriptionId}>
+          {hint && <small className="field__hint">{hint}</small>}
+          {message && <small className="field__error" role="alert">{Array.isArray(message) ? message.join(" ") : message}</small>}
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -57,19 +79,6 @@ export function RichTextEditor({
 
 export function DateTimePicker(props) {
   return <input className="input" type="datetime-local" {...props} />;
-}
-
-export function Select({ options = [], placeholder = "Select...", ...props }) {
-  return (
-    <select className="input" {...props}>
-      <option value="">{placeholder}</option>
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
-  );
 }
 
 export function MultiSelect({ options = [], value = [], onChange }) {

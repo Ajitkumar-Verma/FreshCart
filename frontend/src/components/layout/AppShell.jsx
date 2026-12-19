@@ -6,6 +6,7 @@ import { toast } from "../../features/toast";
 import { dateTime } from "../../utils/format";
 import { Icon } from "../ui/Icon";
 import { HeaderAccountAvatar } from "../account/HeaderAccountAvatar";
+import { translate } from "../../translations";
 
 export function AppShell({
   route,
@@ -23,6 +24,7 @@ export function AppShell({
   const accountMenu = useRef(null);
   const notificationMenu = useRef(null);
   const searchArea = useRef(null);
+  const [navigationOpen, setNavigationOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [notificationBusy, setNotificationBusy] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -36,6 +38,7 @@ export function AppShell({
     accountMenu.current?.removeAttribute("open");
     setNotificationOpen(false);
     setSearchOpen(false);
+    setNavigationOpen(false);
   }, [routeContext, isAuthenticated]);
   useEffect(() => {
     const outside = (event) => {
@@ -50,6 +53,7 @@ export function AppShell({
         accountMenu.current?.removeAttribute("open");
         setNotificationOpen(false);
         setSearchOpen(false);
+        setNavigationOpen(false);
       }
     };
     document.addEventListener("pointerdown", outside);
@@ -94,7 +98,11 @@ export function AppShell({
   const link = (key, label) => (
     <button
       className={"nav-link " + (route === key ? "nav-link--active" : "")}
-      onClick={() => onNavigate(key)}
+      aria-current={route === key ? "page" : undefined}
+      onClick={() => {
+        setNavigationOpen(false);
+        onNavigate(key);
+      }}
     >
       {label}
     </button>
@@ -141,9 +149,9 @@ export function AppShell({
     <div className="app-shell">
       <header className="market-header">
         <div className="market-header__main">
-          <button className="brand" onClick={() => onNavigate(routes.home)}>
-            <span className="brand__mark">✦</span> FreshCart
-            <small>Your local market</small>
+          <button className="brand" aria-label={translate("nav.home")} onClick={() => onNavigate(routes.home)}>
+            <span className="brand__mark"><Icon name="leaf" size={24} /></span>
+            <span>FreshCart<small>{translate("nav.tagline")}</small></span>
           </button>
           <div className="header-search-area" ref={searchArea}>
             <form
@@ -155,14 +163,14 @@ export function AppShell({
               }}
             >
               <label className="sr-only" htmlFor="market-search">
-                Search products
+                {translate("nav.search")}
               </label>
               <input
                 id="market-search"
                 type="search"
                 maxLength={160}
                 value={search}
-                placeholder="Search products, shops and categories"
+                placeholder={translate("nav.searchPlaceholder")}
                 autoComplete="off"
                 aria-autocomplete="list"
                 aria-expanded={searchOpen && Boolean(search.trim())}
@@ -176,7 +184,7 @@ export function AppShell({
                   setSearchOpen(true);
                 }}
               />
-              <button type="submit" aria-label="Search products">
+              <button type="submit" aria-label={translate("nav.search")}>
                 <Icon name="search" />
               </button>
             </form>
@@ -185,11 +193,11 @@ export function AppShell({
                 className="header-search-suggestions"
                 id="market-search-suggestions"
                 role="listbox"
-                aria-label="Product search suggestions"
+                aria-label={translate("nav.suggestions")}
               >
                 {suggestionsLoading && (
                   <p className="header-search-suggestions__status">
-                    Searching products…
+                    {translate("nav.searching")}
                   </p>
                 )}
                 {!suggestionsLoading &&
@@ -205,13 +213,13 @@ export function AppShell({
                         {product.name}
                       </span>
                       <span className="header-search-suggestions__meta">
-                        {product.shopName || "Local shop"}
+                        {product.shopName || translate("nav.localShop")}
                       </span>
                     </button>
                   ))}
                 {!suggestionsLoading && !suggestions.length && (
                   <p className="header-search-suggestions__status">
-                    No matching products found.
+                    {translate("nav.noMatches")}
                   </p>
                 )}
                 <button
@@ -219,36 +227,37 @@ export function AppShell({
                   type="button"
                   onClick={goToSearch}
                 >
-                  See all results for “{search.trim()}”
+                  {translate("nav.results", { value: search.trim() })}
                 </button>
               </div>
             )}
           </div>
           <div className="header-tools">
             <details ref={accountMenu} className="account-dropdown">
-              <summary>
+              <summary aria-label={translate("nav.account")}>
+                <span className="account-menu-icon"><Icon name="user" size={23} /></span>
                 {isAuthenticated && <HeaderAccountAvatar key={user?.userId} />}
                 <small>
-                  Hello,{" "}
+                  {translate("nav.hello")}{" "}
                   {isAuthenticated
-                    ? user?.displayName?.split(" ")[0] || "there"
-                    : "sign in"}
+                    ? user?.displayName?.split(" ")[0] || translate("nav.there")
+                    : translate("nav.signIn")}
                 </small>
                 <strong>
-                  Account <Icon name="chevron" size={14} />
+                  {translate("nav.accountTitle")} <Icon name="chevron" size={14} />
                 </strong>
               </summary>
               <div className="account-dropdown__menu">
                 {isAuthenticated ? (
                   <>
                     <button onClick={() => onNavigate(routes.profile)}>
-                      Your profile
+                      {translate("nav.profile")}
                     </button>
                     <button onClick={() => onNavigate(routes.addresses)}>
-                      Delivery addresses
+                      {translate("nav.addresses")}
                     </button>
                     <button onClick={() => onNavigate(routes.wishlists)}>
-                      Your wishlists
+                      {translate("nav.wishlists")}
                     </button>
                     <button
                       onClick={() => {
@@ -256,12 +265,12 @@ export function AppShell({
                         onNavigate(routes.signIn);
                       }}
                     >
-                      Sign out
+                      {translate("nav.signOut")}
                     </button>
                   </>
                 ) : (
                   <button onClick={() => onNavigate(routes.signIn)}>
-                    Sign in / Create account
+                    {translate("nav.createAccount")}
                   </button>
                 )}
               </div>
@@ -270,8 +279,8 @@ export function AppShell({
               className="header-orders"
               onClick={() => onNavigate(routes.orders)}
             >
-              <small>Purchases & returns</small>
-              <strong>Your orders</strong>
+              <small>{translate("nav.purchases")}</small>
+              <strong>{translate("nav.orders")}</strong>
             </button>
             <div className="header-notifications" ref={notificationMenu}>
               <button
@@ -287,7 +296,7 @@ export function AppShell({
                   setNotificationOpen((open) => !open);
                   setSearchOpen(false);
                 }}
-                aria-label={"Notifications, " + unreadCount + " unread"}
+                aria-label={translate("nav.notifications") + ", " + translate("nav.unread", { count: unreadCount })}
               >
                 <Icon name="bell" size={25} />
                 {unreadCount > 0 && (
@@ -300,12 +309,12 @@ export function AppShell({
                 <section
                   className="header-notification-panel"
                   id="header-notification-panel"
-                  aria-label="Recent notifications"
+                  aria-label={translate("nav.notifications")}
                 >
                   <div className="header-notification-panel__heading">
                     <div>
-                      <h2>Notifications</h2>
-                      <span>{unreadCount} unread</span>
+                      <h2>{translate("nav.notifications")}</h2>
+                      <span>{translate("nav.unread", { count: unreadCount })}</span>
                     </div>
                     <button
                       type="button"
@@ -313,12 +322,12 @@ export function AppShell({
                       onClick={markAllNotificationsRead}
                       disabled={!unreadCount || notificationBusy}
                     >
-                      {notificationBusy ? "Updating…" : "Mark all as read"}
+                      {notificationBusy ? translate("nav.updating") : translate("nav.markRead")}
                     </button>
                   </div>
                   {!notifications?.items?.length && (
                     <p className="header-notification-panel__empty">
-                      You’re all caught up.
+                      {translate("nav.caughtUp")}
                     </p>
                   )}
                   <div className="header-notification-panel__list">
@@ -354,7 +363,7 @@ export function AppShell({
                       onNavigate(routes.notifications);
                     }}
                   >
-                    View all notifications
+                    {translate("nav.viewNotifications")}
                   </button>
                 </section>
               )}
@@ -362,29 +371,47 @@ export function AppShell({
             <button
               className="header-cart"
               onClick={() => onNavigate(routes.cart)}
-              aria-label={"Shopping cart, " + cartCount + " items"}
+              aria-label={translate("nav.cartItems", { count: cartCount })}
             >
               <span>
                 <Icon name="cart" size={30} />
                 <b>{cartCount}</b>
               </span>
-              <strong>Cart</strong>
+              <strong>{translate("nav.cart")}</strong>
+            </button>
+            <button
+              type="button"
+              className="mobile-nav-toggle"
+              aria-label={translate("nav.menu")}
+              aria-expanded={navigationOpen}
+              aria-controls="market-navigation"
+              onClick={() => {
+                setNavigationOpen((open) => !open);
+                setNotificationOpen(false);
+                setSearchOpen(false);
+              }}
+            >
+              <Icon name={navigationOpen ? "close" : "menu"} size={24} />
             </button>
           </div>
         </div>
-        <nav className="market-nav" aria-label="Main navigation">
-          {link(routes.products, "All products")}
-          {link(routes.shops, "Local shops")}
-          {isAuthenticated && link(routes.wishlists, "Saved items")}
-          {link(routes.orders, "Orders & support")}
+        <nav
+          id="market-navigation"
+          className={"market-nav" + (navigationOpen ? " market-nav--open" : "")}
+          aria-label={translate("nav.main")}
+        >
+          {link(routes.products, translate("nav.products"))}
+          {link(routes.shops, translate("nav.shops"))}
+          {isAuthenticated && link(routes.wishlists, translate("nav.saved"))}
+          {link(routes.orders, translate("nav.support"))}
           {(isAdmin || isShopMember) &&
-            link(routes.management, isAdmin ? "Administration" : "Shop desk")}
+            link(routes.management, isAdmin ? translate("nav.admin") : translate("nav.desk"))}
           {isAdmin && (
             <>
-              {link(routes.adminProducts, "Products")}
-              {link(routes.adminInventory, "Inventory")}
-              {link(routes.adminUsers, "Users")}
-              {link(routes.adminReports, "Reports")}
+              {link(routes.adminProducts, translate("nav.productManagement"))}
+              {link(routes.adminInventory, translate("nav.inventory"))}
+              {link(routes.adminUsers, translate("nav.users"))}
+              {link(routes.adminReports, translate("nav.reports"))}
             </>
           )}
         </nav>
@@ -392,8 +419,8 @@ export function AppShell({
       <main className="page-container">{children}</main>
       <footer className="footer">
         <span>FreshCart</span>
-        <span>Fresh produce from local shops</span>
-        <span>© 2026</span>
+        <span>{translate("nav.footer")}</span>
+        <span>© {new Date().getFullYear()}</span>
       </footer>
     </div>
   );

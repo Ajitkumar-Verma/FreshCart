@@ -1,12 +1,14 @@
 using MappingConfiguration = AutoMapper.IConfigurationProvider;
 using FreshCart.Common.Configuration;
 using FreshCart.Common.Constants;
+using FreshCart.Common.Contracts;
 using FreshCart.Common.Localization;
 using FreshCart.Repository;
 using FreshCart.Service;
-using FreshCart.Api.Middleware;
 using FreshCart.Api.Constants;
+using FreshCart.Api.Middleware;
 using FreshCart.Api.Swagger;
+using FreshCart.Api.Validation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -103,7 +105,15 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
             .Select(error => error.ErrorMessage)
             .FirstOrDefault(message => !string.IsNullOrWhiteSpace(message));
 
-        var response = new FreshCart.Common.Contracts.ApiResponse<object?>(statusCode, false, AppErrorCodes.Validation, validationMessage ?? localizer.GetMessage(AppErrorCodes.Validation, language), null, context.HttpContext.TraceIdentifier, context.HttpContext.Request.Path);
+        var fallback = localizer.GetMessage(AppErrorCodes.Validation, language);
+        var fieldErrors = ModelStateErrors.Create(context.ModelState, fallback);
+        var response = new ValidationApiResponse(
+            statusCode,
+            AppErrorCodes.Validation,
+            validationMessage ?? fallback,
+            context.HttpContext.TraceIdentifier,
+            context.HttpContext.Request.Path,
+            fieldErrors);
 
         return new ObjectResult(response)
         {

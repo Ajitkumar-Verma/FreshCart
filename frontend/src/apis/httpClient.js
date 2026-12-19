@@ -155,6 +155,7 @@ async function request(path, options = {}, canRetry = true) {
       response.status,
       payload?.code,
       payload?.traceId,
+      payload?.errors || {},
     );
   return payload;
 }

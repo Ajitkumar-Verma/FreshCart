@@ -197,7 +197,7 @@ export function DeliveryPaymentForm({
           </button>
         </p>
         <FormField label="Payment method">
-          <select
+          <Select
             className="input"
             value={paymentMethod}
             onChange={(event) => setPaymentMethod(event.target.value)}
@@ -210,7 +210,7 @@ export function DeliveryPaymentForm({
               Pay online with Razorpay
               {!paymentAvailability?.razorpayAvailable ? " (unavailable)" : ""}
             </option>
-          </select>
+          </Select>
         </FormField>
         {!paymentAvailability?.razorpayAvailable && (
           <p className="muted">

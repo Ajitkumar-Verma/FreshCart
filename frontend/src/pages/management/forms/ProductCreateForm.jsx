@@ -1,3 +1,5 @@
+import { ValidatedForm } from "../../../components/ui/ValidatedForm";
+import { translate } from "../../../translations";
 import { Button } from "../../../components/ui/Button";
 import {
   FormField,
@@ -11,11 +13,12 @@ export function ProductCreateForm({
   form,
   setForm,
   shops,
+  errors,
 }) {
   return (
-    <form className="form-card" onSubmit={createProduct}>
-      <h3>New product</h3>
-      <FormField label="Shop">
+    <ValidatedForm className="form-card" onSubmit={createProduct} errors={errors}>
+      <h3>{translate("product.new")}</h3>
+      <FormField name="shopId" label={translate("product.shop")}>
         <Select
           required
           value={form.shopId}
@@ -32,11 +35,11 @@ export function ProductCreateForm({
         />
       </FormField>
       <FormField
-        label="Category"
+        name="categoryId" label={translate("product.category")}
         hint={
           categories.length
-            ? "Categories group similar products, such as Fruits or Vegetables."
-            : "No categories are available yet. A platform admin can add one from the Categories tab."
+            ? translate("product.categoryHint")
+            : translate("product.noCategories")
         }
       >
         <Select
@@ -54,7 +57,7 @@ export function ProductCreateForm({
             label: c.name,
           }))}
           placeholder={
-            categories.length ? "Choose a category" : "No categories available"
+            categories.length ? translate("product.chooseCategory") : translate("product.noCategoriesShort")
           }
         />
       </FormField>
@@ -66,7 +69,7 @@ export function ProductCreateForm({
         "unitPrice",
         "currencyCode",
       ].map((key) => (
-        <FormField key={key} label={key}>
+        <FormField key={key} name={key} label={translate("product." + key)}>
           <TextInput
             required
             value={form[key]}
@@ -83,7 +86,7 @@ export function ProductCreateForm({
           />
         </FormField>
       ))}
-      <FormField label="Description">
+      <FormField name="description" label={translate("product.description")}>
         <TextArea
           value={form.description}
           onChange={(e) =>
@@ -94,32 +97,32 @@ export function ProductCreateForm({
           }
         />
       </FormField>
-      <h4>Freshness and sourcing (optional)</h4>
-      <FormField label="Product origin">
+      <h4>{translate("product.sourcing")}</h4>
+      <FormField name="origin" label={translate("product.origin")}>
         <TextInput
           maxLength={120}
           value={form.origin || ""}
           onChange={(e) => setForm({ ...form, origin: e.target.value })}
-          placeholder="For example, Nashik, Maharashtra"
+          placeholder={translate("product.originExample")}
         />
       </FormField>
-      <FormField label="Season">
+      <FormField name="season" label={translate("product.season")}>
         <TextInput
           maxLength={80}
           value={form.season || ""}
           onChange={(e) => setForm({ ...form, season: e.target.value })}
-          placeholder="For example, winter harvest"
+          placeholder={translate("product.seasonExample")}
         />
       </FormField>
-      <FormField label="Grade or size">
+      <FormField name="grade" label={translate("product.grade")}>
         <TextInput
           maxLength={80}
           value={form.grade || ""}
           onChange={(e) => setForm({ ...form, grade: e.target.value })}
-          placeholder="For example, medium, Grade A"
+          placeholder={translate("product.gradeExample")}
         />
       </FormField>
-      <FormField label="Packed on">
+      <FormField name="packedOn" label={translate("product.packedOn")}>
         <TextInput
           type="date"
           max={new Date().toISOString().slice(0, 10)}
@@ -127,27 +130,27 @@ export function ProductCreateForm({
           onChange={(e) => setForm({ ...form, packedOn: e.target.value })}
         />
       </FormField>
-      <FormField label="Storage guidance">
+      <FormField name="storageInstructions" label={translate("product.storage")}>
         <TextArea
           maxLength={500}
           value={form.storageInstructions || ""}
           onChange={(e) =>
             setForm({ ...form, storageInstructions: e.target.value })
           }
-          placeholder="For example, keep refrigerated"
+          placeholder={translate("product.storageExample")}
         />
       </FormField>
-      <FormField label="Certification claim (seller provided)">
+      <FormField name="certificationName" label={translate("product.certification")}>
         <TextInput
           maxLength={120}
           value={form.certificationName || ""}
           onChange={(e) =>
             setForm({ ...form, certificationName: e.target.value })
           }
-          placeholder="Leave blank if not applicable"
+          placeholder={translate("product.optional")}
         />
       </FormField>
-      <FormField label="Certification reference">
+      <FormField name="certificationReference" label={translate("product.certificationReference")}>
         <TextInput
           maxLength={160}
           value={form.certificationReference || ""}
@@ -156,13 +159,10 @@ export function ProductCreateForm({
           }
         />
       </FormField>
-      <p className="muted">
-        Certification details are displayed as supplied by the shop; FreshCart
-        does not independently verify them.
-      </p>
+      <p className="muted">{translate("product.certificationNote")}</p>
       <Button type="submit" disabled={!categories.length}>
         Create product
       </Button>
-    </form>
+    </ValidatedForm>
   );
 }

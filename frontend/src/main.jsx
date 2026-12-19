@@ -9,6 +9,7 @@ import { CheckoutPage } from "./pages/CheckoutPage";
 import { directPurchase } from "./features/directPurchase";
 import { CartPage } from "./pages/CartPage";
 import { HomePage } from "./pages/HomePage";
+import { ErrorPage } from "./pages/ErrorPage";
 import { InvoicePage } from "./pages/InvoicePage";
 import { OrderSummaryPage } from "./pages/OrderSummaryPage";
 import { OrderDetailsPage } from "./pages/OrderDetailsPage";
@@ -48,6 +49,7 @@ import "./profile.css";
 import "./admin.css";
 import "./marketplace.css";
 import "./design-system.css";
+import "./storefront.css";
 
 class ErrorBoundary extends React.Component {
   state = { hasError: false };
@@ -57,22 +59,13 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError)
       return (
-        <section className="section narrow">
-          <p className="eyebrow">SOMETHING WENT WRONG</p>
-          <h1>We could not load this page.</h1>
-          <p className="muted">
-            Please try again or return to the FreshCart home page.
-          </p>
-          <button
-            className="button button--primary"
-            onClick={() => {
-              window.history.pushState({ route: routes.home }, "", "#home");
-              window.location.reload();
-            }}
-          >
-            Go home
-          </button>
-        </section>
+        <ErrorPage
+          onRetry={() => window.location.reload()}
+          onHome={() => {
+            window.location.hash = routes.home;
+            window.location.reload();
+          }}
+        />
       );
     return this.props.children;
   }
@@ -111,6 +104,7 @@ function App() {
   );
   const [signInRequest, setSignInRequest] = useState(() => signInFlow.read());
   const completingSignIn = useRef(false);
+  const failedRoute = useRef(routes.home);
   const isAuthenticated = Boolean(auth?.accessToken);
   const cartCount = useCartCount(isAuthenticated ? auth.userId : null);
   useEffect(() => {
@@ -176,6 +170,16 @@ function App() {
     window.history.pushState({ route: next }, "", "#" + next);
     setRoute(next);
   };
+  useEffect(() => {
+    const onLoadFailed = () => {
+      if (route === routes.error) return;
+      failedRoute.current = route;
+      navigate(routes.error);
+    };
+    window.addEventListener("freshcart:load-failed", onLoadFailed);
+    return () => window.removeEventListener("freshcart:load-failed", onLoadFailed);
+  }, [route]);
+
   const changeCatalogSearch = (value) => {
     setCatalogSearch(value);
     if (
@@ -274,6 +278,7 @@ function App() {
       />,
     );
   const pages = {
+    [routes.error]: <ErrorPage onRetry={() => navigate(failedRoute.current)} onHome={() => navigate(routes.home)} />,
     [routes.home]: <HomePage onNavigate={navigate} onBuyNow={buyNow} />,
     [routes.products]: (
       <ProductsPage

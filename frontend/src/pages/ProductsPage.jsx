@@ -1,11 +1,14 @@
-import { Pagination } from "../components/ui/Pagination";
-import { allApi } from "../apis/allApi";
-import { useEffect, useState } from "react";
-import { freshcartApi } from "../apis/freshcartApi";
+import { useState } from "react";
+import { customerApi } from "../apis/customerApi";
 import { FilterBar } from "../components/catalog/FilterBar";
 import { ProductCard } from "../components/catalog/ProductCard";
 import { Alert } from "../components/ui/Alert";
-import { customerApi } from "../apis/customerApi";
+import { Pagination } from "../components/ui/Pagination";
+import { apiRoutes } from "../constants/api";
+import { routes } from "../constants/routes";
+import { usePagedResource } from "../hooks/usePagedResource";
+import { useResource } from "../hooks/useResource";
+import { translate } from "../translations";
 
 export function ProductsPage({
   onNavigate,
@@ -16,12 +19,7 @@ export function ProductsPage({
   initialShopId = "",
   initialShopName = "",
 }) {
-  const [page, setPage] = useState(1),
-    [hasMore, setHasMore] = useState(false),
-    [loading, setLoading] = useState(true),
-    [revision, setRevision] = useState(0);
-  const [products, setProducts] = useState([]);
-  const [categories, setCategories] = useState([]);
+  const [page, setPage] = useState(1);
   const [filters, setFilters] = useState({
     categoryId: "",
     minimumPrice: "",
@@ -29,115 +27,77 @@ export function ProductsPage({
     availableOnly: false,
     shopId: initialShopId,
   });
-  const activeFilters = { ...filters, search: searchTerm };
-  const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
   const [addingId, setAddingId] = useState("");
+  const categories = useResource(apiRoutes.categories, { errorPage: false });
+  const query = { ...filters, query: searchTerm, pageSize: 8, page };
+  const products = usePagedResource(apiRoutes.productsPage, query, { delay: 250 });
+  const items = products.data?.items || [];
+
   const updateFilters = (change) => {
     const { search, ...otherFilters } = change;
     if (typeof search === "string") onSearchChange(search);
-    if (Object.keys(otherFilters).length)
-      setFilters((current) => ({ ...current, ...otherFilters }));
+    setFilters((current) => ({ ...current, ...otherFilters }));
     setPage(1);
   };
+
   const addToCart = async (product) => {
-    setError("");
+    setActionError("");
     setAddingId(product.productVariantId);
+
     try {
       await customerApi.addCartItem(product.productVariantId, { quantity: 1 });
     } catch (exception) {
-      setError(exception.message);
+      setActionError(exception.message);
     } finally {
       setAddingId("");
     }
   };
-  useEffect(() => {
-    freshcartApi
-      .listCategories()
-      .then((result) => setCategories(result.data || []))
-      .catch(() => {});
-  }, []);
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError("");
-    const timer = setTimeout(() => {
-      allApi.browse
-        .products({
-          ...activeFilters,
-          search: undefined,
-          query: searchTerm,
-          pageSize: 8,
-          page,
-        })
-        .then((result) => {
-          if (active) {
-            setProducts(result.data.items);
-            setHasMore(result.data.hasMore);
-          }
-        })
-        .catch((exception) => {
-          if (active) setError(exception.message);
-        })
-        .finally(() => {
-          if (active) setLoading(false);
-        });
-    }, 250);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [filters, searchTerm, page, revision]);
+
   return (
     <section className="section catalog-page">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">
-            {initialShopName ? "LOCAL SHOP" : "THE MARKET"}
-          </p>
-          <h1>
-            {initialShopName
-              ? `Fresh at ${initialShopName}.`
-              : "Fresh for today."}
-          </h1>
-          <p className="muted">Browse produce from trusted local shops.</p>
+          <p className="eyebrow">{translate(initialShopName ? "catalog.localShop" : "catalog.market")}</p>
+          <h1>{initialShopName ? translate("catalog.shopTitle", { name: initialShopName }) : translate("catalog.title")}</h1>
+          <p className="muted">{translate("catalog.description")}</p>
         </div>
       </div>
       <FilterBar
-        filters={activeFilters}
-        categories={categories}
+        filters={{ ...filters, search: searchTerm }}
+        categories={categories.data || []}
         onChange={updateFilters}
       />
-      {loading && <p role="status">Loading products…</p>}
-      {error && (
+      {products.loading && <p role="status">{translate("catalog.loading")}</p>}
+      {(actionError || products.error) && (
         <Alert type="error">
-          {error}{" "}
-          <button
-            className="text-button"
-            onClick={() => setRevision((value) => value + 1)}
-          >
-            Try again
-          </button>
+          {actionError || products.error.message}{" "}
+          {products.error && (
+            <button className="text-button" onClick={products.refresh}>
+              {translate("common.tryAgain")}
+            </button>
+          )}
         </Alert>
       )}
-      <div className="product-grid" aria-busy={loading}>
-        {products.map((product) => (
+      <div className="product-grid" aria-busy={products.loading}>
+        {items.map((product) => (
           <ProductCard
             key={product.productVariantId || product.id}
             product={product}
             onAdd={addToCart}
             onBuyNow={() => onBuyNow(product.productVariantId, 1)}
-            onView={() => onNavigate("product:" + product.productId)}
+            onView={() => onNavigate(routes.productPagePrefix + product.productId)}
             isAdding={addingId === product.productVariantId}
           />
         ))}
       </div>
-      {!loading && !products.length && !error && (
-        <div className="empty-state">No produce matched those filters.</div>
+      {!products.loading && !items.length && !products.error && (
+        <div className="empty-state">{translate("catalog.noMatches")}</div>
       )}
       <Pagination
         page={page}
-        hasMore={hasMore}
-        loading={loading}
+        hasMore={Boolean(products.data?.hasMore)}
+        loading={products.loading}
         onChange={setPage}
       />
     </section>

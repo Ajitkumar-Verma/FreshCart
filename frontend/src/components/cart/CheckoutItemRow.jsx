@@ -1,3 +1,4 @@
+import { Select } from "../ui/FormField";
 import { ProductImage } from "../catalog/ProductImage";
 import { money } from "../../utils/format";
 import { routes } from "../../constants/routes";
@@ -73,7 +74,7 @@ export function CheckoutItemRow({
         )}
         <fieldset className="substitution-choice" disabled={disabled}>
           <legend>If unavailable</legend>
-          <select
+          <Select
             className="input"
             aria-label={`Substitution preference for ${item.productName}`}
             value={substitutionPreference}
@@ -84,7 +85,7 @@ export function CheckoutItemRow({
             <option value={0}>Do not substitute</option>
             <option value={1}>Ask me before any alternative</option>
             <option value={2}>Show alternatives up to a price limit</option>
-          </select>
+          </Select>
           {substitutionPreference === 2 && (
             <label className="substitution-price">
               Maximum unit price{" "}

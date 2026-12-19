@@ -1,4 +1,5 @@
 export const routes = {
+  error: "error",
   managedOrderPrefix: "manage-order:",
   verifyEmail: "verify-email",
   signIn: "sign-in",

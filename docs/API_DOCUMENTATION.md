@@ -450,3 +450,9 @@ Email remains editable through PUT /api/users/{userId} (platform administrator) 
 - GET operations/export under either report base returns permission-checked, audited UTF-8 BOM text/csv. GET exports/sales returns audited sales CSV; shop scope also supports exports/products (top 100) and exports/stock (current snapshot). File success returns an attachment; errors retain the standard JSON envelope. Private no-store headers apply.
 
 See [loyalty policy and release checks](../src/docs/LOYALTY_AND_REWARDS.md) and [report definitions and release checks](../src/docs/OPERATIONAL_REPORTING.md). Publish the changed SSDT project before API startup. No database deployment or live sending was performed.
+
+### Field validation messages
+
+A request rejected during model validation returns HTTP 400 with the standard response envelope and an additional `errors` object. Each key is a camel-case request field name and each value is an array of localized messages. Request-wide binding failures can appear only in the summary message. Unexpected exception details are never returned as field messages.
+
+The web client reads `errors` through its shared API error handler. Forms using `ValidatedForm` can pass the resulting field messages to `FormField`.

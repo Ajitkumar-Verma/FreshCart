@@ -109,6 +109,7 @@ export function CatalogPanel({ shops, categories, onNavigate }) {
           >
             <ProductCreateForm
               categories={categories}
+              errors={action.fieldErrors}
               createProduct={createProduct}
               form={form}
               setForm={setForm}

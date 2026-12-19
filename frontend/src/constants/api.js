@@ -3,6 +3,7 @@ export const API_BASE_URL =
 
 export const apiRoutes = {
   products: "/api/products",
+  productsPage: "/api/products/page",
   categories: "/api/categories",
   shops: "/api/shops",
   cart: "/api/cart",
