@@ -1,38 +1,44 @@
 # FreshCart
 
-FreshCart is a multi-shop fresh-produce marketplace with a React/Vite frontend, an ASP.NET Core API, and a SQL Server database.
+FreshCart is a multi-shop fresh-produce marketplace: a React and Vite web client, an ASP.NET Core 8 API and a SQL Server database.
 
-- Customers browse the catalog, manage addresses and a cart, place orders, and request refunds.
-- Shop owners and authorized staff manage their shops’ catalog, stock, delivery setup, and orders.
-- Platform administrators approve shops and manage users, categories, reports, and refund settlement records.
+- Customers browse the catalog, manage addresses, wishlists and a cart, check out from one or more shops (cash on delivery or Razorpay), track orders, and request refunds, returns or support.
+- Shop owners and authorized staff manage their shops' catalog, stock, delivery coverage, coupons, loyalty and orders.
+- Platform administrators approve shops and manage accounts, categories, reports, refunds, disputes and moderation.
 
-## Start here
+## Repository layout
 
-Read the [application requirements and workflows](docs/APPLICATION_REQUIREMENTS.md) for current features, setup checklists, role-based workflows, and prioritized improvements with acceptance criteria.
-
-Read the [illustrated project tour](docs/PROJECT_TOUR.md) for the page map and a hands-on walkthrough from shop setup to delivery.
-
-Follow the [Windows setup and smoke checks](docs/GETTING_STARTED.md) to publish a local database and run the API and storefront. Swagger is available in Development at `http://localhost:5089/swagger`.
-
-## Project layout
-
-| Location | Responsibility |
+| Folder | Contents |
 | --- | --- |
-| [`frontend/`](frontend/) | React storefront and management screens |
-| [`src/FreshCart.Api/`](src/FreshCart.Api/) | HTTP endpoints, authentication, and application startup |
-| [`src/FreshCart.Common/`](src/FreshCart.Common/) | Shared models, API contracts, and infrastructure interfaces |
-| [`src/BusinessLayer/`](src/BusinessLayer/) | Service contracts and business rules |
-| [`src/DataLayer/`](src/DataLayer/) | Repository contracts, SQL Server access, and the SSDT database project |
+| [`FreshCart-API`](FreshCart-API/) | .NET 8 solution: API, business layer, data layer, shared model and the SQL Server (SSDT) database project |
+| [`FreshCart-UI`](FreshCart-UI/) | React web client (responsive, light and dark themes, English and French) |
+| [`doc`](doc/README.md) | Development guide: rules, architecture, standards, requirements, plans |
+| [`tools`](tools/) | Scripts: start the API, release verification, coding-standards check, frontend build and checks, demo data |
 
-The API targets .NET 8. Install the matching SDK/runtime and follow the [requirements implementation and deployment guide](docs/REQUIREMENTS_IMPLEMENTATION.md). [Microsoft .NET support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)
+## Run locally on Windows
 
-## Developer guides
+Create the database and configure the API as described in [Build and test](doc/BUILD_AND_TEST.md), then open two PowerShell terminals at the repository root:
 
-- [Architecture and shop access](docs/ARCHITECTURE.md)
-- [Architecture rules](docs/ARCHITECTURE_RULES.md)
-- [API and Swagger reference](docs/API_DOCUMENTATION.md)
-- [Authentication and local secrets](docs/AUTHENTICATION.md)
-- [Database source of truth](database/README.md)
-- [Project review and improvement priorities](docs/PROJECT_REVIEW.md)
+```powershell
+# Terminal 1: API (Swagger at http://localhost:5089/swagger)
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+dotnet run --project FreshCart-API/API/FreshCart.Api/FreshCart.Api.csproj --urls http://localhost:5089
+```
 
-- [Invoice, order tracking, and notification roadmap](docs/FEATURE_ROADMAP.md)
+```powershell
+# Terminal 2: web client at http://localhost:5173
+npm --prefix FreshCart-UI ci
+npm --prefix FreshCart-UI run dev
+```
+
+To load dummy demo accounts and data for testing, run `tools/Initialize-FreshCartDemo.ps1` (it needs `-ApiBaseUrl`, `-Server`, `-Database` and `-Password`) against a development database with the API running (see [Demo data](doc/BUILD_AND_TEST.md#demo-data)). `tools/Start-Api.ps1` still assumes the old folder layout; see the [migration plan](doc/MIGRATION_PLAN.md).
+
+## Documentation
+
+- [Development guide](doc/README.md): start here, then the [mandatory rules](doc/AI_RULES.md) and [architecture](doc/ARCHITECTURE.md)
+- [Build and test](doc/BUILD_AND_TEST.md): fresh database, configuration, build, run, verification, publishing
+- Standards: [API](doc/API_CODING_STANDARDS.md), [services](doc/SERVICE_STANDARDS.md), [unit of work](doc/UNIT_OF_WORK.md), [repositories](doc/REPOSITORY_STANDARDS.md), [SQL](doc/SQL_CODING_STANDARDS.md), [validation and errors](doc/VALIDATION_AND_ERRORS.md), [mapping](doc/MAPPING.md), [frontend](doc/FRONTEND_STANDARDS.md), [lists and pages](doc/DROPDOWNS_LISTS_PAGES_DESIGN.md)
+- [Requirement details](doc/REQUIREMENT_DETAILS.md), [Implementation plan](doc/IMPLEMENTATION_PLAN.md), [Migration plan](doc/MIGRATION_PLAN.md), [Pre-PR checklist](doc/PRE_PR_CHECKLIST.md)
+- [Development instructions](AGENTS.md)
+
+Text files use CRLF line endings; see the repository `.gitattributes`.

@@ -1,0 +1,115 @@
+import { useState } from "react";
+import { allApi } from "../../api/allApi";
+import { useAction } from "../../hooks/useAction";
+import { routes } from "../../config/routes";
+import { translate } from "../../translations/index.js";
+import { dateTime } from "../../utils/format";
+import { toast } from "../../utils/toast";
+import { Button } from "../Button";
+import { ConfirmDialog } from "../ConfirmDialog";
+import { EmptyState } from "../EmptyState";
+import { FormField, TextArea } from "../FormField";
+import { Icon } from "../Icon";
+import { Modal } from "../Modal";
+import { ValidatedForm } from "../ValidatedForm";
+
+function Stars({ rating }) {
+  const value = Math.round(Number(rating) || 0);
+  return (
+    <span className="stars" role="img" aria-label={translate("store.reviews.rating", { rating })}>
+      {[1, 2, 3, 4, 5].map((star) => (
+        <Icon key={star} name="star" size={16} className={star <= value ? "is-on" : ""} />
+      ))}
+    </span>
+  );
+}
+
+function ReportReviewDialog({ productId, review, onClose }) {
+  const action = useAction();
+  const [reason, setReason] = useState("");
+  const submit = async (event) => {
+    event.preventDefault();
+    if (await action.run(() => allApi.reviews.report(productId, review.id, { reason }), translate("store.reviews.reported"))) onClose();
+  };
+  return (
+    <Modal title={translate("store.reviews.reportTitle")} size="sm" onClose={onClose} busy={action.busy}>
+      <ValidatedForm errors={action.fieldErrors} onSubmit={submit}>
+        <FormField label={translate("store.reviews.reason")}>
+          <TextArea
+            name="reason"
+            required
+            minLength={10}
+            maxLength={500}
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+          />
+        </FormField>
+        <div className="modal__actions">
+          <Button variant="secondary" disabled={action.busy} onClick={onClose}>{translate("common.cancel")}</Button>
+          <Button type="submit" loading={action.busy}>{translate("store.reviews.send")}</Button>
+        </div>
+      </ValidatedForm>
+    </Modal>
+  );
+}
+
+/** Customer reviews with summary; report opens a form modal, deleting your own asks first. */
+export function ProductReviews({ productId, reviews, user, onNavigate, onRemoved }) {
+  const [reporting, setReporting] = useState(null);
+  const [deleting, setDeleting] = useState(null);
+  const average = reviews.length ? reviews.reduce((sum, review) => sum + Number(review.rating), 0) / reviews.length : 0;
+
+  return (
+    <section className="detail-card" aria-labelledby="reviews-title">
+      <div className="detail-card__heading">
+        <h2 id="reviews-title">{translate("store.reviews.title")}</h2>
+        {reviews.length > 0 && (
+          <span className="review-summary">
+            <Stars rating={average} />
+            <strong>{average.toFixed(1)}</strong>
+            <span className="muted">({reviews.length})</span>
+          </span>
+        )}
+      </div>
+      {reviews.length === 0 && <EmptyState icon="star" hint={translate("store.reviews.none")} />}
+      <div className="review-list">
+        {reviews.map((review) => (
+          <article className="review-row" key={review.id}>
+            <div className="review-row__head">
+              <Stars rating={review.rating} />
+              <small className="muted">{dateTime(review.createdOn)}</small>
+            </div>
+            <p>{review.comment || translate("store.reviews.noComment")}</p>
+            {user?.userId === review.userId ? (
+              <button type="button" className="text-button danger-text" onClick={() => setDeleting(review)}>
+                {translate("store.reviews.delete")}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => (user ? setReporting(review) : onNavigate(routes.signIn))}
+              >
+                {translate("store.reviews.report")}
+              </button>
+            )}
+          </article>
+        ))}
+      </div>
+      {reporting && <ReportReviewDialog productId={productId} review={reporting} onClose={() => setReporting(null)} />}
+      {deleting && (
+        <ConfirmDialog
+          title={translate("store.reviews.deleteTitle")}
+          message={translate("store.reviews.deleteMessage")}
+          confirmLabel={translate("store.reviews.delete")}
+          onClose={() => setDeleting(null)}
+          onConfirm={async () => {
+            await allApi.reviews.removeMine(productId, deleting.id);
+            onRemoved(deleting.id);
+            toast.success(translate("store.reviews.deleted"));
+          }}
+        />
+      )}
+    </section>
+  );
+}

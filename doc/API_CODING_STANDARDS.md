@@ -1,0 +1,172 @@
+# API coding standards
+
+Read with the [mandatory rules](AI_RULES.md). Covers controllers, routes, the endpoint groups, request and response models, status messages, constants, naming and logging.
+
+## Naming and layout
+
+- PascalCase for types, methods and properties; camelCase for parameters and locals; `_camelCase` for private fields.
+- Names say what a type does: `CategoryService`, `ICategoryRepository`, `CategoriesController`.
+- One type per file. A folder per feature in every project (`Catalog/`, `Orders/`, `Shopping/`, `Marketplace/`).
+- Order in a class: fields, constructor, public members, private members. Blank line between members.
+- Usings grouped: framework, packages, then `FreshCart.*`, then aliases.
+- Block-bodied methods (`{ return ...; }`).
+
+## Method spacing
+
+Apply to every controller, service and repository method. Use one blank line between distinct steps, including before an `if` block after setup, between validation and database work, and before a return after a call. Put one blank line between consecutive awaited calls. Do not insert a blank line after every statement.
+
+## Namespace aliases
+
+Alias model families, never single types:
+
+```csharp
+using DTOs = FreshCart.Common.Dto;
+using Entities = FreshCart.Common.Entities;
+using PostDTOs = FreshCart.Common.Requests.Post;
+using PutDTOs = FreshCart.Common.Requests.Put;
+using ResponseDTOs = FreshCart.Common.Responses;
+```
+
+Then write the feature folder at each use: `PostDTOs.Catalog.X`, `DTOs.Catalog.CategoryInput`, `ResponseDTOs.Get.Catalog.CategoryResponse`. Include only the aliases the file uses (`GetDTOs` and `DeleteDTOs` follow the same pattern). Controllers use `DTOs`, the request aliases and `ResponseDTOs`; they never alias `Entities`.
+
+## Controllers
+
+- Derive from `ApiControllerBase` (it takes `IErrorLocalizer` and `ILogger`); `[ApiController]` and `[Route(ApiRoutes.X)]` on the class. Route strings live in `ApiRoutes`.
+- State access on every action: `[AllowAnonymous]`, `[Authorize]` or `[Authorize(Roles = AppRoles.X)]`. The global fallback policy already requires an authenticated user.
+- Inject the feature service, `IErrorLocalizer`, `ILogger<T>` and `IMapper` with a primary constructor.
+- One HTTP verb attribute per action with its route constant.
+- Bind explicitly: `[FromBody]`, `[FromRoute]`, `[FromQuery]`, `[FromForm]`.
+- `[ProducesResponseType]` for every status the action can return, with `ApiResponse<T>` types.
+- Every action is `try` → `catch (AppException)` → `CreateErrorResponse`, `catch (Exception)` → `CreateInternalErrorResponse`.
+- Use `StatusCodes.StatusXxx` constants, never bare numbers.
+- Map the request (`Get`, `Post`, `Put` or `Delete` request class) to the service DTO in the controller with `mapper.Map<TRequest, TDto>`; a service never sees a request class. The service returns a DTO; map it to a `ResponseDTOs.Get...Response` in the controller. A controller never references `FreshCart.Common.Entities` and never returns an entity (the standards script rejects it). See [Mapping](MAPPING.md).
+- Read the actor id from the validated claims (`GetActorId()`), never from the request body.
+- Responses that carry private data set `Cache-Control: private, no-store` (`HttpResponsePolicy.PrivateNoStore`).
+- The password-recovery and authentication endpoints that need it use the rate-limit policy `PasswordPolicy.RateLimitPolicy`.
+- **No `CancellationToken` parameter** on actions, services or repositories. The only cancellation left is the host's `stoppingToken` in the background workers, the `/health/ready` timeout and the Razorpay HTTP timeouts. Some actions begin their `catch` list with `catch (OperationCanceledException) { throw; }`; it is allowed but not required.
+
+```csharp
+/// <summary>Returns active categories in display order.</summary>
+/// <response code="200">Returns active categories.</response>
+/// <response code="500">The server could not retrieve categories.</response>
+/// <returns>The operation result.</returns>
+[AllowAnonymous]
+[HttpGet]
+[ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ResponseDTOs.Get.Catalog.CategoryResponse>>), StatusCodes.Status200OK)]
+[ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+public async Task<IActionResult> GetAll()
+{
+    try
+    {
+        var serviceResult = await categories.GetAllAsync();
+        var response = mapper.Map<IReadOnlyList<DTOs.Catalog.Category>, IReadOnlyList<ResponseDTOs.Get.Catalog.CategoryResponse>>(serviceResult);
+
+        return CreateSuccessResponse(response);
+    }
+    catch (AppException exception)
+    {
+        return CreateErrorResponse(exception);
+    }
+    catch (Exception exception)
+    {
+        return CreateInternalErrorResponse(exception);
+    }
+}
+```
+
+`CreateInternalErrorResponse` logs the exception once with the trace id and returns a generic localized `500`. Never return `exception.Message` of an unexpected exception to the caller.
+
+## Lists
+
+Lists that can grow are paged, searched and sorted by the API:
+
+- Shared query model: `PageRequest` (`page` from 1, `pageSize` 1–`PagingPolicy.MaximumSize` (100), default 20, `query` up to 160 characters) plus the feature's own filters and an allowed `sort` and `direction`. An unknown sort, direction or page size is a `400`.
+- The answer carries `items`, `page`, `pageSize` and a way to tell there is more (`PageResult<T>.HasMore`, or a total count where the feature has one).
+- Paged search endpoints exist for products (`api/products/page`), the customer's orders (`api/orders/page`), administrator order search (`api/orders/search/page`) and shop member candidates (`.../memberships/candidates/page`). Other management lists still return whole arrays; see the [migration plan](MIGRATION_PLAN.md).
+- Pickers that need the full option list use a dedicated options endpoint, not a page.
+
+## Status codes and status messages
+
+Every JSON response uses the `ApiResponse<T>` envelope:
+
+```json
+{ "status": 200, "success": true, "code": null, "message": "…", "data": { }, "traceId": "…", "path": "/api/categories" }
+```
+
+`code` is an `AppErrorCodes` value on failures. A `400` from model validation returns `ValidationApiResponse`, which adds `errors` (camelCase field name → messages). Health endpoints and file downloads use their own bodies.
+
+| Outcome | Status | Thrown or returned by | Error code |
+| --- | --- | --- | --- |
+| Read or change succeeded | `200 OK` | `CreateSuccessResponse` | none |
+| Created | `201 Created` | `CreateSuccessResponse(data, StatusCodes.Status201Created)` | none |
+| Request shape invalid | `400` | model binding (DataAnnotations) | `validation_error`, with `errors` |
+| Business rule broken | `400` | `ValidationAppException` | the specific `AppErrorCodes` value |
+| Not signed in, bad credentials or session | `401` | authentication / `UnauthorizedAppException` | `unauthorized`, `invalid_credentials` |
+| Role or shop access not enough | `403` | `ForbiddenAppException` | `forbidden` |
+| Missing or not visible to the caller | `404` | `NotFoundAppException` | `not_found` |
+| Duplicate, stale or already-processed state | `409` | `ConflictAppException` | `conflict` or the specific code (`checkout_request_changed`, `checkout_in_progress`, `adjustment_already_open`) |
+| Payment or gateway not available | `503` and related | `PaymentUnavailableAppException`, `ServiceUnavailableAppException` | `payment_unavailable`, `payment_not_configured`, `application_not_ready` |
+| Rate limit | `429` | rate limiter | `PasswordPolicy.TooManyRequests` |
+| Anything else | `500` | `CreateInternalErrorResponse` / `ApiExceptionMiddleware` | `internal_error` |
+
+Messages are localized: `Accept-Language: fr` gives French; English is the default. See [Validation and errors](VALIDATION_AND_ERRORS.md).
+
+## Endpoint groups
+
+The route table is `FreshCart.Common/Constants/ApiRoutes.cs`; Swagger (Development, `/swagger`) lists the exact actions. Keep this table in step when a group is added.
+
+| Group | Route prefix | Access |
+| --- | --- | --- |
+| Authentication | `api/auth` (register, login, refresh, forgot, reset and change password, verify email), `api/superusers` (bootstrap and create administrators) | public; change password and superusers authenticated or bootstrap key |
+| Account | `api/account` (profile, picture, email verification, sessions), `api/addresses` | authenticated customer |
+| Catalog | `api/products` (+ `/page`, `/managed`, variants, images, reviews, tax), `api/categories`, `api/shops` | public reads; shop and administrator writes |
+| Shop setup | `api/shops/{shopId}/branches`, `.../branches/{branchId}/delivery-zones` and `delivery-slots`, `.../inventory`, `.../memberships`, `.../orders`, `.../returns`, `.../return-policy`, `.../loyalty`, `.../reports`, `.../support` | shop owner, active member or platform administrator, checked per shop |
+| Shopping | `api/cart`, `api/wishlists`, `api/coupons`, `api/product-alerts`, `api/shopping-preferences`, `api/loyalty`, `api/delivery-zones`, `api/delivery-slots`, `api/payments/options` | public reads; authenticated customer |
+| Orders | `api/orders` (checkout preview and checkout, Buy now under `direct/…`, payment, documents and invoices, reorder, disputes, returns, support, timeline, revision balance), `api/shipments/{shopOrderId}/substitutions` | customer owns the order; shop and administrator by scope |
+| Payments | `api/payments` (Razorpay webhook), `api/orders/{orderId}/payment/…` | gateway signature checked; customer or administrator |
+| Money back and moderation | `api/refunds`, `api/disputes`, `api/reviews/reports` | administrator |
+| Platform operations | `api/users`, `api/audit-logs`, `api/order-emails`, `api/reports/platform`, `api/readiness` | administrator |
+| Notifications | `api/notifications` | authenticated |
+| Health | `health/live`, `health/ready` | public |
+
+## Request models
+
+- Live in `FreshCart.Common/Requests/Get|Post|Put|Delete/<Feature>/`, one class per file, named after the thing.
+- Validated only with DataAnnotations; see [Validation and errors](VALIDATION_AND_ERRORS.md#dataannotations-on-request-models).
+- Optional values are nullable; ids are `Guid`; money is `decimal` in the shop's currency unless a model documents otherwise.
+- Classes with public get/set properties (no records, no `init`).
+- No entity types inside a request. File uploads use the API project's upload request classes (`ProfilePictureUpload`, `SupportAttachmentUpload`).
+
+## Response models
+
+- Live in `FreshCart.Common/Responses/Get/<Feature>/`.
+- Contain only what the caller needs: never password hashes, refresh token hashes, reset tickets or another customer's data. Shop-internal notes never reach customer responses.
+- Keep the current JSON property names; the frontend and exports depend on them.
+
+## Constants
+
+| Kind | Where | Example |
+| --- | --- | --- |
+| Stored procedure names | `FreshCart.Repository/StoredProcedures.cs` | `CatalogCategoryGetAll = "dbo.Category_GetAll"` |
+| Error and message codes | `FreshCart.Common/Constants/AppErrorCodes.cs` | `validation_error`, `checkout_request_changed` |
+| Field limits | `FreshCart.Common/Constants/ValidationLimits.cs`, `PagingPolicy.cs`, `PasswordPolicy.cs` | `PagingPolicy.MaximumSize` |
+| Roles | `AppRoles.cs`, `ShopMembershipRoles.cs` | `PlatformAdmin`, `Manager` |
+| Route prefixes | `ApiRoutes.cs` | `api/products` |
+| Workflow states | `OrderStatuses.cs`, `PaymentStatuses.cs`, `PaymentMethods.cs`, `RefundStatuses.cs`, `ReturnStates.cs`, `DisputeStatuses.cs`, `ReviewReportStatuses.cs` | |
+| Database connection | `DatabaseOptions.ConnectionName` | `ConnectionStrings:FreshCart` |
+
+Constants are `public const` in a `public static class`. No magic strings or numbers in controllers, services, repositories or procedures.
+
+## XML documentation
+
+- Document interfaces and their members (`<summary>`, `<param>`, `<returns>`, `<exception>` for thrown `AppException` types).
+- Document every controller action (Swagger reads it) including `<response code>` lines.
+- Document every private helper: what it does and which business rule it implements.
+- Say what happens and what is returned; do not repeat the method name.
+
+## Logging
+
+- Inject `ILogger<T>` into the class that logs (services and workers). Do not inject it into repositories.
+- Use structured placeholders, never string interpolation.
+- Never log passwords, access or refresh tokens, reset or verification links, SMTP or Razorpay credentials, connection strings, email addresses or whole request bodies.
+- Controllers do not log; `ApiControllerBase.CreateInternalErrorResponse` logs unexpected failures with the trace id once.

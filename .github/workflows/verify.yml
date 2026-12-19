@@ -21,10 +21,10 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: FreshCart-UI/package-lock.json
       - uses: microsoft/setup-msbuild@v3
       - name: Install frontend dependencies
-        run: npm ci --prefix frontend
+        run: npm ci --prefix FreshCart-UI
       - name: Prepare disposable SQL tooling
         run: |
           $vsWhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
@@ -36,6 +36,6 @@ jobs:
           sqllocaldb start MSSQLLocalDB
           if ($LASTEXITCODE -ne 0) { throw 'LocalDB startup failed.' }
       - name: Build and run existing release checks
-        run: ./src/scripts/Verify-Release.ps1 -Integration -AuditPackages -SqlPackage "$env:FRESHCART_SQLPACKAGE"
+        run: ./tools/Verify-Release.ps1 -Integration -AuditPackages -SqlPackage "$env:FRESHCART_SQLPACKAGE"
       - name: Audit production frontend dependencies
-        run: npm audit --omit=dev --prefix frontend
+        run: npm audit --omit=dev --prefix FreshCart-UI

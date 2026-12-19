@@ -1,0 +1,76 @@
+# FreshCart Requirement Details
+
+The single place for what FreshCart must do. Update the business objective, functional requirements or business conditions here when scope or rules change, in the same change as the code. Status: **Implemented**, **Configuration required** (needs deployment settings), **Partial**, **Proposed**. Source status is not deployment readiness: payments, email and the database need their own configuration.
+
+## Business objective
+
+FreshCart is a multi-shop marketplace for fresh produce and local goods. Customers buy from one or more local shops in one checkout; each shop manages its own catalog, stock, delivery coverage and fulfilment; the platform administrator approves shops and operates the marketplace.
+
+1. Help customers find products and shops quickly, with honest availability.
+2. Make totals, delivery choices, payment state and order progress clear.
+3. Give shop teams practical tools for catalog, stock, delivery capacity and orders.
+4. Give administrators the controls and records to operate a multi-shop marketplace.
+5. Protect accounts, payment flow, personal information and business records.
+
+## People and permissions
+
+| Person | Role | Access boundary |
+| --- | --- | --- |
+| Visitor | none | Browse products, categories, shops; sign-in is asked for cart, buy and account actions |
+| Customer | `Customer` | Own profile, addresses, wishlists, cart, orders, notifications, loyalty wallet, support cases |
+| Shop owner | `ShopOwner` | Shops and branches they own; team, catalog, stock, delivery, coupons, orders, reports, loyalty |
+| Shop staff | `ShopStaff` | Shop-scoped tasks of shops where they have an active membership |
+| Shop membership roles | `Staff`, `Manager` | Manager may also manage the team and GST settings; membership roles are separate from application roles |
+| Platform administrator | `PlatformAdmin` | Accounts, categories, shop approval, platform reports, customer-order lookup, COD receipts, refunds, disputes, moderation, audit |
+
+## Functional requirements
+
+| Id | Requirement | Status |
+| --- | --- | --- |
+| FR01 | Registration, sign-in with email and password, refresh with rotation, sign-out, change, forgot and reset password with expiring links, email verification, owned sessions that can be ended | Implemented; SMTP and trusted URLs required |
+| FR02 | Customer profile with contact details, profile picture, saved addresses with state or UT for GST, delivery instructions and a default address | Implemented |
+| FR03 | Public catalog: search and filter by category, shop, price and availability; product details with packs, images, reviews, GST information | Implemented |
+| FR04 | Cart and wishlists: quantities, saved lists, reorder, optional reminders, product restock and price-drop alerts, optional suggestions | Implemented |
+| FR05 | Checkout for cart and Buy now: address, per-shop branch, date and slot, one coupon or loyalty points, server quote, payment choice; idempotent request identity; stock and slot rechecked at purchase | Implemented |
+| FR06 | One customer order with one shop order per participating shop; separate fulfilment and status history with customer-safe notes | Implemented |
+| FR07 | Payments: cash on delivery (receipt confirmed by an administrator) and Razorpay with signature verification, webhook events, reconciliation and payment resume | Implemented; Razorpay keys required |
+| FR08 | Purchase documents: invoice with GST breakdown, PDF, numbered revisions, invoice history | Implemented |
+| FR09 | Substitution proposals and actual packed weights with customer approval, revised invoices, refunds or balance receipts | Implemented |
+| FR10 | Cancellation, refunds (recorded settlements), returns under a shop return policy, disputes, quality reports with private evidence | Implemented |
+| FR11 | Shipment tracking maintained by the shop; order timeline; notifications and queued order emails with retries | Implemented |
+| FR12 | Reviews of purchased items, review reports and moderation | Implemented |
+| FR13 | Order support cases with messages, attachments, close and reopen | Implemented |
+| FR14 | Loyalty: shop participation, earn after delivery, redeem at checkout, append-only ledger | Implemented |
+| FR15 | Shop setup: shops and branches, approval or suspension, platform fee, team memberships, readiness checklist | Implemented |
+| FR16 | Catalog management: products, variants, images, product freshness details, categories (administrator) | Implemented |
+| FR17 | Inventory: branch stock, adjustments, reorder levels, low-stock alerts | Implemented |
+| FR18 | Delivery configuration: zones by postal code, fees and minimum spend, recurring time slots with capacity | Implemented |
+| FR19 | GST: product HSN and rate, branch seller GSTIN and delivery SAC, prices inclusive of GST | Implemented |
+| FR20 | Coupons with scope, validity and usage limits; available offers shown at checkout | Implemented |
+| FR21 | Reports: shop and platform sales, popular products, low stock, operations and slot utilisation, CSV export | Implemented |
+| FR22 | Administration: users, platform administrators, order emails, audit log search | Implemented |
+| FR23 | Web client with one job per page (management as a sidebar layout with one screen per feature), modals for add, edit, delete and details, responsive and themed, English and French | Partial; browser verification at all widths, server paging of management lists and some forms are open, see [implementation plan](IMPLEMENTATION_PLAN.md) |
+| FR24 | Fresh database from the database project with reference seeds and optional dummy demo data | Implemented; demo data verification open |
+
+## Business conditions
+
+- Money amounts include GST; the server calculates totals, tax, delivery fee and discounts, and the final checkout repeats every check the preview made.
+- A customer reaches only their own data; a shop team reaches only the shops where they own or hold an active membership; internal shop notes never reach customers.
+- Order items snapshot price, tax and delivery details at purchase; later catalog changes do not alter them.
+- Refund amounts cannot exceed what remains refundable on the original payment; refund money is paid outside the system and recorded here.
+- Loyalty points are earned only after payment and delivery of every shipment, cannot be combined with a coupon, and are an append-only ledger.
+- Deletion is soft; financial history, audit logs and the loyalty ledger are never deleted.
+- Cash-on-delivery receipt is confirmed by an administrator; Razorpay orders are confirmed by verified signature or webhook.
+- Time is stored in UTC; reports state their date boundaries.
+
+## Engineering requirements
+
+| Id | Requirement |
+| --- | --- |
+| ENG01 | The code follows the [development guide](README.md) and the [mandatory rules](AI_RULES.md); gaps are listed in the [migration plan](MIGRATION_PLAN.md). |
+| ENG02 | A fresh database builds from `FreshCart.Database`; a source build never publishes a database or runs a data migration. |
+| ENG03 | Secrets and connection strings stay in user secrets, environment variables or a secret store. |
+| ENG04 | Every API message is localized in English and French; every web client string is a translation key in both languages. |
+| ENG05 | The web client works on phones, tablets and laptops, in light and dark themes, with 44 px touch targets and no horizontal scroll at 360 px. |
+| ENG06 | Files use CRLF line endings. |
+| ENG07 | Each service method opens its own unit of work and passes it to stateless repositories; services return DTOs and controllers never reference entities; there are no cancellation tokens outside the workers, the readiness check and the Razorpay timeouts. `tools/Test-CodingStandards.ps1` enforces this. |

@@ -1,0 +1,124 @@
+# Frontend standards
+
+Read with the [mandatory rules](AI_RULES.md). Covers the web client in `FreshCart-UI` (React 19, Vite): structure, design system, pages, modals, forms, dropdowns, empty data, errors, messages and text. The page map and the reasons behind these rules are in [Dropdowns, lists and pages](DROPDOWNS_LISTS_PAGES_DESIGN.md).
+
+## Layout
+
+Structure of `FreshCart-UI/src` (`App.jsx` chooses the layout, `AppRoutes.jsx` resolves the route to a page, `main.jsx` imports the four style files):
+
+| Folder | Holds |
+| --- | --- |
+| `api` | `httpClient.js` (fetch, envelope, errors, bearer token, language header), `ApiError.js`, `allApi.js` (the combined client) and one module per feature area (`accountApi`, `customerApi`, `shopApi`, `adminApi`, `operationsApi`, `loyaltyApi`, `taxApi`, `qualityApi`, `productAlertsApi`, `directPurchaseApi`, ...). API paths are built in these modules, never in pages |
+| `components` | Shared primitives, one per file: `Modal`, `ModalFormActions`, `ConfirmDialog`, `Select` (searchable), `DataTable`, `Pager`, `FilterPanel`, `DatePicker`, `DateTimePicker`, `ValidatedForm`, `FormField`, `FormValidation`, `FieldActionRow`, `EntityDetails`, `EmptyState`, `Alert`, `Toast`, `Spinner`, `Skeleton`, `StatusChip`, `ActionMenu`, `Avatar`, `Card`, `Button`, `Icon`, `PasswordInput`, `QuantityStepper`, `ThemeToggle`, `ErrorBoundary`. Feature components live in subfolders: `account`, `auth`, `cart`, `catalog`, `checkout`, `navigation`, `notifications`, `operations` (`EntityManager`, `PageHeader`, `KpiCard`, `BarChart`, report views) and `orders` |
+| `config` | `routes.js` (every route key and prefix), `managementNav.js` (management screens and sidebar groups), `layouts.js` (route to layout), `managementRoles.js`, `managementStates.js`, `commerce.js`, `lookup.js`, `gstStates.js`, `detailFields.js`, `quality.js`, `profilePicture.js`, `api.js` (base URL from `VITE_API_BASE_URL`) |
+| `context` | `AuthContext` (signed-in user, session restore, notices), `ThemeContext` (light, dark or device), `ToastContext` (toasts) |
+| `forms` | Every modal form, one component per file (`AddressForm`, `CategoryForm`, `CouponEditorForm`, `ShopEditorForm`, `StockAdjustmentForm`, ...); each is a `ValidatedForm` except the small `EnableShopDeskDialog` |
+| `hooks` | `useResource` (single reads), `usePagedResource` (server-paged lists), `useAction` (saves and field errors), `useFormAction`, `useFormSubmit`, `useFormValues`, `useHashRoute`, `useLookupSearch`, `useCatalogSearch`, `useNotifications`, `useProfile`, `useProfilePicture`, `useAddress`, `useCartCount` |
+| `layouts` | `PublicLayout` (sign-in pages), `StorefrontLayout` (header, search, cart, footer, bottom navigation), `AccountLayout` (profile, addresses, wishlists, rewards, notifications), `ManagementLayout` (sidebar for the shop desk and administration) |
+| `pages` | One page per job, in `public`, `storefront`, `checkout`, `account`, `orders`, `management` (one panel or page per management screen) and `errors` |
+| `styles` | `tokens.css` (design tokens, light and dark), `global.css` (reset, typography, layout), `components.css` (component rules), `pages.css` (page-level rules; legacy ones are being moved out, see the [migration plan](MIGRATION_PLAN.md)) |
+| `translations` | `en.json`, `fr.json` and `index.js` (`translate`); the two files hold the same keys. English and French only |
+| `utils` | Pure helpers (formatting, checkout and purchase selection, payment flow, toast, CSV, image crop, sign-in flow) |
+
+## Design system
+
+- Every colour, space, radius, shadow, font size and z-index is a token in `styles/tokens.css`; components never hard-code them. The dark theme only redefines tokens (`:root[data-theme='dark']`), never in `prefers-color-scheme` queries.
+- Visual language: soft surfaces and cards with rounded corners, layered soft or glass shadows, a fresh green brand palette with an accent, generous spacing, clear hierarchy, smooth short transitions that respect `prefers-reduced-motion`.
+- Status uses `StatusChip` colours consistently (success, warning, danger, info, neutral) for orders, payments, refunds, returns and shop status.
+- Icons come from `Icon`; images carry alt text and reserve space to avoid layout shift.
+- `ThemeContext` keeps the choice in `localStorage` and sets `data-theme` on `<html>` before the first render so the page does not flash.
+- Check every changed page in light and dark.
+
+## Mobile-first responsive design
+
+Most customers shop on a phone, so the phone layout is the base and wider screens add space.
+
+| Breakpoint | Width | Layout |
+| --- | --- | --- |
+| Base | below 640 px | Phone: one column, bottom or compact navigation, tables as cards, modals centred and scrollable |
+| `sm` | 640 px and up | Tablet: two-column forms and card grids, wider modals |
+| `lg` | 1024 px and up | Desktop and laptop: full header navigation, side panels, tables as tables, multi-column dashboards |
+
+- Write base styles for the phone and add `@media (min-width: 640px)` and `@media (min-width: 1024px)` rules; no `max-width` overrides that undo desktop styles.
+- Every tappable control (buttons, links in lists, tabs, `Select` options, checkboxes with their labels) is at least 44 x 44 px.
+- Inputs use the right `type`, `inputmode` and `autocomplete`; text inputs are at least 16 px so iOS does not zoom.
+- Respect safe areas (`viewport-fit=cover`, `env(safe-area-inset-*)`). `index.html` declares `width=device-width, initial-scale=1, viewport-fit=cover` and a `theme-color`.
+- `DataTable` shows each row as a card on narrow screens (label and value pairs) and as a table from 640 px. Give every column a header that reads well as a card label.
+- Tapping a card or row opens its details modal. Other row actions go in one `ActionMenu`; mark deletes `danger`; hide what the user may not do.
+- `Modal` is a dialog centred at every width, as tall as its content up to the screen less safe areas, its body scrolling; sizes `sm`, `md`, `lg` from 640 px. No bottom sheets.
+- List filters sit in `FilterPanel` (a **Filters** button with the count in use; closed by default).
+- A required field marks its label with an asterisk; date and time fields use `DatePicker` and `DateTimePicker`.
+- No horizontal page scroll at 360 px. Check every changed page at 360-414 px, 768 px and 1280 px.
+
+## Pages, routes and modals
+
+- **One job per page.** A page shows one feature: the product list, one order, the address book, the shop's inventory. Adding, editing, deleting and viewing details open in `Modal` over that page; deleting, cancelling, removing and other irreversible confirmations ask in `ConfirmDialog`. Never put every feature on one page.
+- Every route is a key or prefix in `config/routes.js` (for example `routes.orders`, `routes.orderDetailPrefix + id`); never write a route string in a page. The client uses hash routes read by `useHashRoute`; `AppRoutes.jsx` maps them to pages and `config/layouts.js` to layouts. The route and page table is in [Dropdowns, lists and pages](DROPDOWNS_LISTS_PAGES_DESIGN.md#3-one-job-per-page).
+- Management is one route and one screen per feature (`config/managementNav.js`) in a sidebar layout; do not add a feature as a tab inside another screen.
+- After a save: `action.run(call, successText)` shows a toast, the modal closes and the page refreshes. A notice that must survive navigation (password changed) lives in `AuthContext`.
+- Ids in routes are the API's GUIDs, always strings.
+- A page a signed-out visitor must return to after signing in carries a safe `returnTo` (an in-app path only).
+- The reset and verification pages read their token from the emailed URL and clear it from the address bar.
+
+## Loading data
+
+- Show a loading state (`Spinner` or `Skeleton`) on the first fetch and keep existing rows on screen during refreshes.
+- Read with `useResource(path)`. Do not call the client in a `useEffect` for page data.
+- Lists are paged, searched, filtered and sorted by the API; read them with `usePagedResource` and show `Pager`. Search is debounced; changing a filter returns to page 1. Never page or filter a list in the browser.
+- Pickers that need every option use the full options endpoint, not a page.
+- Private pictures (profile pictures, support attachments, invoices) load with the bearer token, never a plain `<img src>` to the API.
+
+## Empty data
+
+No rows: `<EmptyState hint={t('x.none')} />` shows **"No data available"** with the page's hint as a smaller second line. `DataTable` does this from its empty text; a filter with no matches shows "No matches". Never write ad-hoc empty texts.
+
+## Errors
+
+| Failure | Shown as |
+| --- | --- |
+| A page's first load fails (no connection, 403, 404, 5xx) | The error page (`routes.error`) with **Try again** and **Go to home** |
+| A page crashes while rendering | The same screen, through `ErrorBoundary` |
+| A form's save fails (business rule, no connection, 5xx) | The message inside that form, above its buttons; the form keeps what was typed |
+| The API rejects fields (400 with `errors`) | The message under each field |
+| An action without a form fails (delete, download, mark read) | A toast with the message |
+| Background refreshes (unread count, session refresh, lookups) fail | Nothing visible; an ended session sends the user to sign in with a notice |
+
+- Toasts are for the result of something the user did; they close after a few seconds, pause on hover and can be dismissed.
+- Users never see technical wording. No connection and 5xx map to translated generic messages; the client logs status and path to the console for developers.
+- `useAction` decides where a failure shows: an action started by a `ValidatedForm` submit reports to that form, so save handlers call `action.run` before their first `await`.
+
+## Forms and field messages
+
+- Every form that saves data is a `ValidatedForm` with `errors={action.fieldErrors}` from `useAction`. It sets `noValidate`, checks every named field on submit and shows each message under its field; `onSubmit` runs only when the form is valid.
+- Put each control inside `FormField` (label, control, message); a checkbox in its own checkbox field.
+- `name` is the API request property in camelCase so API messages land under the right field.
+- Keep HTML constraints (`required`, `minLength`, `maxLength`, `pattern`) in step with the request's DataAnnotations. Cross-field checks use the form's own message and the server still checks them.
+- Add, edit and delete forms live in `forms/` and open inside `Modal` (list screens get this from `EntityManager`); deletes confirm in `ConfirmDialog`.
+
+## Dropdowns
+
+- Every dropdown is `components/Select.jsx`: searchable (type to filter, accents ignored), keyboard operable, opens directly below its field. Never write a native `<select>` or `<datalist>` in a page.
+- It keeps a hidden native select so `name`, `value`, `onChange`, `required`, form reset and field messages work unchanged.
+- Options come from the API (categories, shops, branches, delivery slots, status lists, states) through hooks or the options endpoints; a list of option values is never written into a page. Large lists are searched on the server (`useLookupSearch`).
+- Code values the logic compares with (`ROLES`, order and payment states) come from `config` constants.
+
+## Authentication in the browser
+
+- The access token lives in memory; the refresh token is handled by the API contract in `httpClient` and rotated on refresh. A failed refresh clears the session and returns to sign-in. Parallel requests share one refresh.
+- After change or reset password every session is signed out.
+- Passwords are entered in a password input with a show and hide control; never log or store them.
+- Roles gate navigation (`Customer`, `ShopOwner`, `ShopStaff`, `PlatformAdmin`), but the API stays the authority.
+
+## Text and translations
+
+No user-facing text in code: every string is a key in `translations/en.json` and `fr.json`, read with `t('area.key')`. Add both languages in the same change. API messages arrive already localized (`httpClient` sends the chosen language as `Accept-Language`); show them as they are.
+
+## Build and check
+
+```powershell
+npm --prefix FreshCart-UI ci
+npm --prefix FreshCart-UI run build
+node tools/Test-Frontend.mjs
+```
+
+Check a change in a browser against an API on a disposable database: the page loads, an empty list shows "No data available", a modal form shows messages under its fields, dropdowns filter as you type, and the page works at phone, tablet and desktop widths in both themes. Files are CRLF.

@@ -1,0 +1,33 @@
+using DTOs = FreshCart.Common.Dto;
+using FreshCart.Common.Auth;
+
+namespace FreshCart.IService.Auth;
+/// <summary>Registration, login and refresh token rotation.</summary>
+public interface IAuthService
+{
+    /// <summary>Registers a customer, attempts welcome/verification emails after commit, and returns its signed access token.</summary>
+    /// <param name="request">Request.</param>
+    /// <returns>The operation result.</returns>
+    Task<DTOs.Auth.Authentication> RegisterAsync(DTOs.Auth.RegisterInput request);
+
+    /// <summary>Verifies credentials and returns a signed access token for an active account.</summary>
+    /// <param name="request">Request.</param>
+    /// <returns>The operation result.</returns>
+    Task<DTOs.Auth.Authentication> LoginAsync(DTOs.Auth.LoginInput request);
+
+    /// <summary>Rotates a valid refresh token and returns a new access and refresh token pair.</summary>
+    /// <param name="request">Request.</param>
+    /// <returns>The operation result.</returns>
+    Task<DTOs.Auth.Authentication> RefreshAsync(DTOs.Auth.RefreshTokenInput request);
+
+    /// <summary>Creates a platform administrator for an existing administrator and attempts account emails after commit.</summary>
+    /// <param name="request">Request.</param>
+    /// <returns>The operation result.</returns>
+    Task<DTOs.Auth.Authentication> CreatePlatformAdminAsync(DTOs.Auth.CreateSuperUserInput request);
+
+    /// <summary>Creates the first administrator once with the matching bootstrap secret and attempts account emails after commit.</summary>
+    /// <param name="request">Request.</param>
+    /// <param name="suppliedKey">Supplied Key.</param>
+    /// <returns>The operation result.</returns>
+    Task<DTOs.Auth.Authentication> BootstrapPlatformAdminAsync(DTOs.Auth.CreateSuperUserInput request, string? suppliedKey);
+}
