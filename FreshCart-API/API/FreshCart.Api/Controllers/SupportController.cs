@@ -4,7 +4,6 @@ using ResponseDTOs = FreshCart.Common.Responses;
 using PostDTOs = FreshCart.Common.Requests.Post;
 using PutDTOs = FreshCart.Common.Requests.Put;
 using System.Security.Claims;
-using FreshCart.Api.Requests;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -279,8 +278,8 @@ public sealed class SupportController(ISupportService support, IErrorLocalizer l
     /// <response code="500">Input, permission, case state or server failure.</response>
     /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.SupportAttachments)]
-    [Consumes("multipart/form-data")]
-    [RequestSizeLimit(SupportPolicy.MaximumFileBytes + 65536)]
+    [Consumes("application/json")]
+    [RequestSizeLimit(SupportPolicy.MaximumRequestBytes)]
     [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Support.SupportCaseDetailResponse>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
@@ -288,16 +287,14 @@ public sealed class SupportController(ISupportService support, IErrorLocalizer l
     [ProducesResponseType(typeof(ApiResponse<object>), 404)]
     [ProducesResponseType(typeof(ApiResponse<object>), 409)]
     [ProducesResponseType(typeof(ApiResponse<object>), 500)]
-    public async Task<IActionResult> Attach([FromRoute] Guid caseId, [FromRoute] Guid messageId, [FromForm] SupportAttachmentUpload request)
+    public async Task<IActionResult> Attach([FromRoute] Guid caseId, [FromRoute] Guid messageId, [FromBody] PostDTOs.Files.FileUploadRequest request)
     {
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
-            if (request.File is null)
-                throw new ValidationAppException();
-            await using var stream = request.File.OpenReadStream();
+            var file = mapper.Map<PostDTOs.Files.FileUploadRequest, DTOs.Files.FileContent>(request);
 
-            var details = await support.AttachAsync(caseId, messageId, stream, request.File.ContentType, Actor(), IsAdmin());
+            var details = await support.AttachAsync(caseId, messageId, file, Actor(), IsAdmin());
             var response = mapper.Map<DTOs.Support.SupportCaseDetail, ResponseDTOs.Get.Support.SupportCaseDetailResponse>(details);
 
             return CreateSuccessResponse(response);
@@ -312,10 +309,10 @@ public sealed class SupportController(ISupportService support, IErrorLocalizer l
         }
     }
 
-    /// <summary>Download within the authorized order support conversation.</summary>
+    /// <summary>Returns an attachment of the authorized order support conversation as a JSON file (name, content type, size and Base64 content).</summary>
     /// <param name="caseId">Bound request input.</param>
     /// <param name="attachmentId">Bound request input.</param>
-    /// <response code="200">Private attachment as an attachment response.</response>
+    /// <response code="200">The private attachment as a JSON file (name, content type, size and Base64 content).</response>
     /// <response code="400">Input, permission, case state or server failure.</response>
     /// <response code="401">Input, permission, case state or server failure.</response>
     /// <response code="403">Input, permission, case state or server failure.</response>
@@ -324,7 +321,7 @@ public sealed class SupportController(ISupportService support, IErrorLocalizer l
     /// <response code="500">Input, permission, case state or server failure.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.SupportDownload)]
-    [ProducesResponseType(typeof(FileContentResult), 200)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Files.FileContentResponse>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 403)]
@@ -337,9 +334,9 @@ public sealed class SupportController(ISupportService support, IErrorLocalizer l
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
             var file = await support.DownloadAsync(caseId, attachmentId, Actor(), IsAdmin());
-            Response.Headers.XContentTypeOptions = "nosniff";
+            var response = mapper.Map<DTOs.Files.FileContent, ResponseDTOs.Get.Files.FileContentResponse>(file);
 
-            return File(file.Bytes, file.ContentType, file.FileName);
+            return CreateSuccessResponse(response);
         }
         catch (AppException exception)
         {

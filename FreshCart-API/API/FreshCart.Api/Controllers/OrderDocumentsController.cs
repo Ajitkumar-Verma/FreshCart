@@ -58,15 +58,15 @@ public sealed class OrderDocumentsController(IOrderDocumentService documents, IE
         }
     }
 
-    /// <summary>Downloads a printable PDF purchase invoice.</summary>
+    /// <summary>Gets the printable PDF purchase invoice as JSON with Base64 content.</summary>
     /// <param name="orderId">Order identifier.</param>
-    /// <response code="200">PDF attachment.</response>
+    /// <response code="200">JSON with the Base64 PDF, its file name and content type.</response>
     /// <response code="401">Authentication is required.</response>
     /// <response code="404">The order is missing or inaccessible.</response>
     /// <response code="500">The PDF could not be generated.</response>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.OrderInvoicePdf)]
-    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK, HttpResponsePolicy.PdfContentType)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Files.FileContentResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
@@ -77,7 +77,7 @@ public sealed class OrderDocumentsController(IOrderDocumentService documents, IE
             var pdf = await documents.GetPdfAsync(orderId, ActorId(), User.IsInRole(AppRoles.PlatformAdmin));
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return File(pdf.Content, HttpResponsePolicy.PdfContentType, pdf.FileName);
+            return CreateSuccessResponse(mapper.Map<DTOs.Files.FileContent, ResponseDTOs.Get.Files.FileContentResponse>(pdf));
         }
         catch (OperationCanceledException)
         {

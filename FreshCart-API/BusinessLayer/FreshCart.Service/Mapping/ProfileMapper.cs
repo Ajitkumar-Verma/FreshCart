@@ -136,9 +136,21 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.DisplayName, options => options.MapFrom(source => source.DisplayName))
             .ForMember(destination => destination.PhoneNumber, options => options.MapFrom(source => source.PhoneNumber));
 
-        CreateMap<Entities.Auth.ProfilePicture, DTOs.Auth.ProfilePicture>(MemberList.Destination)
-            .ForMember(destination => destination.Content, options => options.MapFrom(source => source.Content))
-            .ForMember(destination => destination.ContentType, options => options.MapFrom(source => source.ContentType));
+        CreateMap<DTOs.Files.FileContent, ResponseDTOs.Get.Files.FileContentResponse>(MemberList.Destination)
+            .ForMember(destination => destination.FileName, options => options.MapFrom(source => source.FileName))
+            .ForMember(destination => destination.ContentType, options => options.MapFrom(source => source.ContentType))
+            .ForMember(destination => destination.Size, options => options.MapFrom(source => source.Content.LongLength))
+            .ForMember(destination => destination.ContentBase64, options => options.MapFrom(source => Convert.ToBase64String(source.Content)));
+
+        CreateMap<PostDTOs.Files.FileUploadRequest, DTOs.Files.FileContent>(MemberList.Destination)
+            .ForMember(destination => destination.FileName, options => options.MapFrom(source => source.FileName))
+            .ForMember(destination => destination.ContentType, options => options.MapFrom(source => source.ContentType))
+            .ForMember(destination => destination.Content, options => options.MapFrom(source => Convert.FromBase64String(source.ContentBase64)));
+
+        CreateMap<Entities.Auth.ProfilePicture, DTOs.Files.FileContent>(MemberList.Destination)
+            .ForMember(destination => destination.FileName, options => options.Ignore())
+            .ForMember(destination => destination.ContentType, options => options.MapFrom(source => source.ContentType))
+            .ForMember(destination => destination.Content, options => options.MapFrom(source => source.Content));
 
         CreateMap<PostDTOs.Auth.VerifyEmailRequest, DTOs.Auth.VerifyEmailInput>(MemberList.Destination)
             .ForMember(destination => destination.Email, options => options.MapFrom(source => source.Email))
@@ -352,6 +364,13 @@ public sealed class ProfileMapper : Profile
 
         CreateMap<PostDTOs.Catalog.CreateProductImageRequest, DTOs.Catalog.ProductImageInput>(MemberList.Destination)
             .ForMember(destination => destination.ImageUrl, options => options.MapFrom(source => source.ImageUrl))
+            .ForMember(destination => destination.AltText, options => options.MapFrom(source => source.AltText))
+            .ForMember(destination => destination.SortOrder, options => options.MapFrom(source => source.SortOrder));
+
+        CreateMap<PostDTOs.Catalog.ProductImageUploadRequest, DTOs.Catalog.ProductImageUpload>(MemberList.Destination)
+            .ForMember(destination => destination.FileName, options => options.MapFrom(source => source.FileName))
+            .ForMember(destination => destination.ContentType, options => options.MapFrom(source => source.ContentType))
+            .ForMember(destination => destination.Content, options => options.MapFrom(source => Convert.FromBase64String(source.ContentBase64)))
             .ForMember(destination => destination.AltText, options => options.MapFrom(source => source.AltText))
             .ForMember(destination => destination.SortOrder, options => options.MapFrom(source => source.SortOrder));
 
@@ -2582,13 +2601,10 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.Size, options => options.MapFrom(source => source.Size))
             .ForMember(destination => destination.CreatedOn, options => options.MapFrom(source => source.CreatedOn));
 
-        CreateMap<Entities.Support.SupportAttachmentFile, DTOs.Support.SupportAttachmentFile>(MemberList.Destination)
-            .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
-            .ForMember(destination => destination.CaseId, options => options.MapFrom(source => source.CaseId))
-            .ForMember(destination => destination.MessageId, options => options.MapFrom(source => source.MessageId))
+        CreateMap<Entities.Support.SupportAttachmentFile, DTOs.Files.FileContent>(MemberList.Destination)
             .ForMember(destination => destination.FileName, options => options.MapFrom(source => source.FileName))
             .ForMember(destination => destination.ContentType, options => options.MapFrom(source => source.ContentType))
-            .ForMember(destination => destination.Bytes, options => options.MapFrom(source => source.Bytes));
+            .ForMember(destination => destination.Content, options => options.MapFrom(source => source.Bytes));
 
         CreateMap<DTOs.Support.SupportCreateInput, Entities.Support.SupportCase>(MemberList.Destination)
             .ForMember(destination => destination.OrderItemId, options => options.Ignore())

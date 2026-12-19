@@ -1,6 +1,6 @@
 -- FreshCart demo (dummy test) data. NOT part of PostDeployment.sql: reference data only is deployed with the database.
 --
--- Loads three shops with branches, delivery zones and slots, 45 products with variants, stock (some low or out),
+-- Loads three shops with branches, delivery zones and slots, 45 products with variants, GST settings, stock (some low or out),
 -- coupons, loyalty programs, addresses, wishlists, orders in every status with payments, history and reviews.
 -- Catalog and order prices are in INR. Every row has a fixed GUID, so the script can be run any number of times.
 --
@@ -441,6 +441,36 @@ FROM #Coupon c LEFT JOIN #Shop s ON s.[No] = c.[ShopNo]
 WHERE NOT EXISTS (SELECT 1 FROM [dbo].[Coupons] x WHERE x.[Id] = c.[Id] OR x.[Code] = c.[Code]);
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- GST (demo values only, not tax advice): a rate and HSN code per product, a GSTIN and delivery SAC per branch.
+-- Prices include GST. Every demo branch sells from Maharashtra (state code 27), so Maharashtra deliveries split into CGST and SGST.
+-- The GSTINs are made-up values that only match the format the API accepts (27 + 5 letters + 4 digits + letter + 1Z + check character).
+-- ---------------------------------------------------------------------------------------------------------------
+CREATE TABLE #ProductTax ([Code] VARCHAR(20), [HsnCode] NVARCHAR(8), [GstRate] DECIMAL(5,2));
+INSERT #ProductTax ([Code], [HsnCode], [GstRate]) VALUES
+('TOMATO', N'0702', 0), ('ONION', N'0703', 0), ('POTATO', N'0701', 0), ('SPINACH', N'0709', 0), ('CAULI', N'0704', 0),
+('CARROT', N'0706', 0), ('BHINDI', N'0709', 0), ('CAPSI', N'0709', 0), ('CUCUM', N'0707', 0), ('CORIA', N'0709', 0),
+('BANANA', N'0803', 0), ('APPLE', N'0808', 0), ('MANGO', N'0804', 0), ('POMEG', N'0810', 0), ('GRAPES', N'0806', 0),
+('PAPAYA', N'0807', 0), ('WMELON', N'0807', 0), ('ORANGE', N'0805', 0),
+('MILKF', N'0401', 0), ('MILKT', N'0401', 0), ('CURD', N'0403', 5), ('PANEER', N'0406', 5), ('BUTTER', N'0405', 12), ('GHEE', N'0405', 12),
+('BREADW', N'1905', 0), ('BREADM', N'1905', 5), ('PAV', N'1905', 0), ('CROIS', N'1905', 18), ('MUFFIN', N'1905', 18),
+('CHAAS', N'0403', 5), ('COCONUT', N'2202', 12), ('COLDCOF', N'2202', 18),
+('BASMATI', N'1006', 5), ('TOOR', N'0713', 5), ('ATTA', N'1101', 5), ('MOONG', N'0713', 5),
+('TURMERIC', N'0910', 5), ('CHILLI', N'0904', 5), ('CUMIN', N'0909', 5), ('GARAMM', N'0910', 5), ('PEPPER', N'0904', 5),
+('BHUJIA', N'2106', 12), ('KHAKHRA', N'1905', 12), ('MAKHANA', N'2008', 12), ('TEA', N'0902', 5);
+
+INSERT [dbo].[ProductTaxSettings] ([ProductId], [HsnCode], [GstRate], [CreatedBy])
+SELECT p.[Id], t.[HsnCode], t.[GstRate], @Owner
+FROM #ProductTax t INNER JOIN #Product p ON p.[Code] = t.[Code]
+WHERE NOT EXISTS (SELECT 1 FROM [dbo].[ProductTaxSettings] x WHERE x.[ProductId] = p.[Id]);
+
+INSERT [dbo].[BranchTaxSettings] ([BranchId], [Gstin], [DeliveryGstRate], [DeliverySacCode], [UseUtgst], [CreatedBy])
+SELECT b.[Id], N'27FRSHC' + RIGHT('0000' + CONVERT(VARCHAR(4), b.[No]), 4) + CHAR(64 + b.[No]) + N'1Z5', 18, N'996812', 0, @Owner
+FROM #Branch b
+WHERE NOT EXISTS (SELECT 1 FROM [dbo].[BranchTaxSettings] x WHERE x.[BranchId] = b.[Id]);
+
+DROP TABLE #ProductTax;
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- Customer data: addresses, wishlists, notifications.
 -- ---------------------------------------------------------------------------------------------------------------
 INSERT [dbo].[Addresses] ([Id], [UserId], [Label], [RecipientName], [Phone], [AddressLine], [City], [PostalCode], [StateCode], [DeliveryInstructions], [IsDefault], [CreatedBy])
@@ -572,6 +602,6 @@ WHERE NOT EXISTS (SELECT 1 FROM [dbo].[Reviews] x WHERE x.[Id] = r.[Id] OR (x.[U
 
 COMMIT TRANSACTION;
 
-PRINT N'FreshCart demo data loaded: 3 shops, 4 branches, 45 products, 5 coupons, 7 orders. Running the script again changes nothing.';
+PRINT N'FreshCart demo data loaded: 3 shops, 4 branches, 45 products with GST settings, 5 coupons, 7 orders. Running the script again changes nothing.';
 
 DROP TABLE #Shop, #Branch, #Zone, #SlotTemplate, #Product, #Variant, #Coupon, #Address, #Order, #ShopOrder, #OrderLine, #Review, #Wishlist, #WishItem, #Note, #Stock, #Line, #OrderTotal;

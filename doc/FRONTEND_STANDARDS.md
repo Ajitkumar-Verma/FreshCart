@@ -46,6 +46,7 @@ Most customers shop on a phone, so the phone layout is the base and wider screen
 - `DataTable` shows each row as a card on narrow screens (label and value pairs) and as a table from 640 px. Give every column a header that reads well as a card label.
 - Tapping a card or row opens its details modal. Other row actions go in one `ActionMenu`; mark deletes `danger`; hide what the user may not do.
 - `Modal` is a dialog centred at every width, as tall as its content up to the screen less safe areas, its body scrolling; sizes `sm`, `md`, `lg` from 640 px. No bottom sheets.
+- **List header (one shared toolbar).** Every management list is a `DataTable` (through `EntityManager`) and gets its header from `DataTable`'s `data-grid__toolbar`; no screen builds its own. It holds the title with a subtle "x of y records" chip, then the controls: search, `FilterPanel` (**Filters** with the count badge), scope selects (`ScopeSelect`, label inside the trigger as a prefix such as "SHOP | All shops"; the full label stays the accessible name) and the primary Add button, all 40-44 px high and vertically centred. Layout follows the width of the card (container query): 1000 px and up one row (title left, controls right, Add last); from 640 px a title row, then a wrapping row with a full-width search and below it the selects, Filters and Add; below 640 px title, full-width search, Filters and select side by side, Add full width. Pass selects through `toolbar` and filters through `filters`; do not wrap controls in extra labels or rows. A server-searched list that is not a `DataTable` (customer order search) reuses the same `data-grid__toolbar` markup.
 - List filters sit in `FilterPanel` (a **Filters** button with the count in use; closed by default).
 - A required field marks its label with an asterisk; date and time fields use `DatePicker` and `DateTimePicker`.
 - No horizontal page scroll at 360 px. Check every changed page at 360-414 px, 768 px and 1280 px.
@@ -66,7 +67,11 @@ Most customers shop on a phone, so the phone layout is the base and wider screen
 - Read with `useResource(path)`. Do not call the client in a `useEffect` for page data.
 - Lists are paged, searched, filtered and sorted by the API; read them with `usePagedResource` and show `Pager`. Search is debounced; changing a filter returns to page 1. Never page or filter a list in the browser.
 - Pickers that need every option use the full options endpoint, not a page.
-- Private pictures (profile pictures, support attachments, invoices) load with the bearer token, never a plain `<img src>` to the API.
+- Private pictures (profile pictures, support attachments, invoices) load with the bearer token, never a plain `<img src>` to the API. They arrive as JSON files (`fileName`, `contentType`, `size`, `contentBase64`); show one with `fileObjectUrl(file)` and revoke the URL when finished. The profile picture is cached once per user (`utils/profilePictureCache.js`) so the header and profile page share one download.
+
+## Files
+
+Files are never sent or received as raw bytes, blobs or multipart forms. Every download is a JSON file read with `httpClient.get` and saved with `saveFile(response.data)`; every upload is `httpClient.post(path, await fileToUpload(browserFile))` (with the feature's extra fields next to the three file fields). Helpers live in `utils/fileContent.js`. Catalog photos in lists keep their `imageUrl`.
 
 ## Empty data
 
@@ -97,6 +102,10 @@ No rows: `<EmptyState hint={t('x.none')} />` shows **"No data available"** with 
 - One dialog per job: the address dialog is `AddressDialog` from `forms/AddressForm.jsx`. The address book and checkout both open it; its `onSaved(address)` receives the saved address (checkout reloads the list and selects it) and the dialog closes itself afterwards. Do not copy a form into another page.
 - A setting or confirmation that saves is a `ValidatedForm` too (a form with no fields still shows the API's message above its buttons). The only plain forms are search boxes that navigate (`HeaderSearch`, the home hero search); an inline edit that saves on blur (wish-list quantity) is not a form.
 - No `window.confirm`, `alert()`, native `<select>`, `<datalist>` or `<input type="date">`; use `ConfirmDialog`, toasts and alerts, `Select`, `DatePicker` and `DateTimePicker`.
+
+## Invoice page
+
+`InvoicePage` shows `OrderDocumentView` (the invoice as a document: header with title "Tax invoice" or "Invoice", facts, Billed to and Delivered to, one section per shop with items, GST summary and shop total, payment details, order summary) under a sticky bar with **Download PDF** (primary), **Print** and **Back to order**. Row logic lives in `utils/invoiceLines.js` and reads the stored snapshot only. The PDF comes from `allApi.orders.invoicePdf` as JSON with Base64 content and is saved with `saveFile`; a failed download shows a toast. The first load shows a sheet skeleton and a failure shows `EmptyState` with **Try again** (the page opts out of the error page). Tables become cards below 640 px. `@media print` applies only while `html.is-invoice-view` is set, prints the sheet alone on white in light colours and repeats table headers. All text is `inv.*` keys in the four languages.
 
 ## Dropdowns
 

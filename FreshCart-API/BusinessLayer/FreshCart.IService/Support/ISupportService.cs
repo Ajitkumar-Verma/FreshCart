@@ -58,12 +58,11 @@ public interface ISupportService
     /// <summary>Attaches a bounded, signature-checked PNG, JPEG or PDF privately to the actor's own message.</summary>
     /// <param name="caseId">Case Id.</param>
     /// <param name="messageId">Message Id.</param>
-    /// <param name="content">Content.</param>
-    /// <param name="contentType">Content Type.</param>
+    /// <param name="file">The decoded attachment: its declared media type and bytes.</param>
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="isAdmin">Is Admin.</param>
     /// <returns>The operation result.</returns>
-    Task<DTOs.Support.SupportCaseDetail> AttachAsync(Guid caseId, Guid messageId, Stream content, string contentType, Guid actorUserId, bool isAdmin);
+    Task<DTOs.Support.SupportCaseDetail> AttachAsync(Guid caseId, Guid messageId, DTOs.Files.FileContent file, Guid actorUserId, bool isAdmin);
 
     /// <summary>Downloads a private attachment only after checking the participant's access to its case.</summary>
     /// <param name="caseId">Case Id.</param>
@@ -71,5 +70,5 @@ public interface ISupportService
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="isAdmin">Is Admin.</param>
     /// <returns>The operation result.</returns>
-    Task<DTOs.Support.SupportAttachmentFile> DownloadAsync(Guid caseId, Guid attachmentId, Guid actorUserId, bool isAdmin);
+    Task<DTOs.Files.FileContent> DownloadAsync(Guid caseId, Guid attachmentId, Guid actorUserId, bool isAdmin);
 }

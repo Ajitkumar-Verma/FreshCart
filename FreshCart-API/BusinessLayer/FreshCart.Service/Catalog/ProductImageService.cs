@@ -15,7 +15,8 @@ public sealed class ProductImageService(
     ICoreServices coreServices,
     IProductImageRepository images,
     IProductRepository products,
-    IShopRepository shops) : ServiceBase(coreServices), IProductImageService
+    IShopRepository shops,
+    IProductImageStorage storage) : ServiceBase(coreServices), IProductImageService
 {
     public async Task<IReadOnlyList<DTOs.Catalog.ProductImage>> GetByProductAsync(Guid productId)
     {
@@ -47,6 +48,28 @@ public sealed class ProductImageService(
         catch
         {
             await unitOfWork.Rollback();
+            throw;
+        }
+    }
+
+    public async Task<DTOs.Catalog.ProductImage> UploadAsync(Guid productId, DTOs.Catalog.ProductImageUpload request, Guid actorUserId)
+    {
+        Guard.ThrowIf<ValidationAppException>(request.Content.Length == 0 || request.Content.Length > FileTransferPolicy.MaximumBytes, AppErrorCodes.Validation);
+
+        await using (var unitOfWork = await InitialiseUnitOfWork())
+        {
+            await EnsureProductAccessAsync(unitOfWork, productId, actorUserId);
+        }
+
+        await using var content = new MemoryStream(request.Content, writable: false);
+        var stored = await storage.StoreAsync(content, request.FileName, request.ContentType);
+        try
+        {
+            return await CreateAsync(productId, new DTOs.Catalog.ProductImageInput { ImageUrl = stored.Url, AltText = request.AltText, SortOrder = request.SortOrder }, actorUserId);
+        }
+        catch
+        {
+            await storage.DeleteAsync(stored.Url);
             throw;
         }
     }

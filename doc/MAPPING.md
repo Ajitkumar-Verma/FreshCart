@@ -15,6 +15,8 @@ stored procedure  -->  Entity  --service-->  DTO  (returned by the service)  --c
 | `Dto.<Feature>.X` | `Entities.<Feature>.X` | Service, when it builds an entity to write (`Mapper.Map<...>` or a private `Build...` helper that also sets the key and owned fields) |
 | `Entities.<Feature>.X` | `Dto.<Feature>.X` | Service, before it returns (`Mapper.Map<DTOs...>`) |
 | `Dto.<Feature>.X` | `Responses.Get.<Feature>.XResponse` | Controller |
+| `Requests.Post.Files.FileUploadRequest` (and feature upload requests such as `ProductImageUploadRequest`) | `Dto.Files.FileContent` (`Dto.Catalog.ProductImageUpload`) | Controller; the map decodes `ContentBase64` into `byte[]` (the request class already validated that it is Base64) |
+| `Dto.Files.FileContent` | `Responses.Get.Files.FileContentResponse` | Controller; the map encodes the bytes and sets `Size` |
 
 Service interfaces (`FreshCart.IService`) accept and return `Dto` types, so **controllers never reference `FreshCart.Common.Entities`**. The standards script rejects it. Repository interfaces (`FreshCart.IRepository`) accept and return entities only.
 

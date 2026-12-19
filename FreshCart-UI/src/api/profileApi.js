@@ -1,13 +1,10 @@
 import { httpClient } from "./httpClient";
 import { apiRoutes } from "../config/api";
+import { fileToUpload } from "../utils/fileContent";
 
 const picturePath = apiRoutes.profile + "/picture";
 export const profileApi = {
-  picture: () => httpClient.getAttachment(picturePath),
-  uploadPicture: (file) => {
-    const body = new FormData();
-    body.append("file", file);
-    return httpClient.postForm(picturePath, body);
-  },
+  picture: () => httpClient.get(picturePath, { suppressErrorToast: true }),
+  uploadPicture: async (file) => httpClient.post(picturePath, await fileToUpload(file)),
   removePicture: () => httpClient.delete(picturePath),
 };

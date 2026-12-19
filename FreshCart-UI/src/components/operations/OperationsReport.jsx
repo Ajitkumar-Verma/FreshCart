@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { operationsApi } from "../../api/operationsApi";
 import { formatLocale, translate } from "../../translations";
-import { dateTime, downloadBlob, money } from "../../utils/format";
+import { saveFile } from "../../utils/fileContent";
+import { dateTime, money } from "../../utils/format";
 import { Alert } from "../Alert";
 import { Button } from "../Button";
 import { DataTable } from "../DataTable";
@@ -37,7 +38,7 @@ export function OperationsReport({ shopId, from, to }) {
     setExporting(true);
     setError("");
     try {
-      downloadBlob(await operationsApi.export(shopId, from, to), `freshcart-operations-${from}-${to}.csv`);
+      saveFile((await operationsApi.export(shopId, from, to)).data);
     } catch (exception) {
       setError(exception.message);
     } finally {

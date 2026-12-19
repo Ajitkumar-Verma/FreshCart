@@ -32,6 +32,7 @@ Status: the design the FreshCart web client implements; what is still open (serv
 | Shop products, inventory, coupons, branches, zones, slots, shop orders, returns, support cases | their shop-scoped endpoints; these return whole arrays and the screen searches them (migration plan item 4) | search and status where the endpoint supports it | the endpoint's allowed sorts |
 | Notifications, refunds, disputes, review reports, order emails, audit logs, users | their endpoints | status, search, date range where supported | newest first |
 
+- Every management list shares one header (see the list header rule in [Frontend standards](FRONTEND_STANDARDS.md#mobile-first-responsive-design)): title and records chip, search, **Filters**, scope selects with the label inside the select and the primary Add button, in one aligned row on a wide card and wrapping on narrower ones.
 - Filters sit behind a **Filters** button that shows how many are in use; they update as fields change (search after a short pause) and go back to page 1; **Clear filters** restores the full list.
 - Each page answers items, page, page size and whether more exist; `Pager` shows previous and next.
 - No rows shows "No data available" with the page's hint; filters with no matches show "No matches".

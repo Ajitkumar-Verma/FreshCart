@@ -29,7 +29,7 @@ Counts come from the repository: 50 controllers and 207 API operations (Swagger 
 4. Users: two-layer access (role, then per-shop).
 5-9. Customer journey: browse, product, cart and checkout, payment and review, orders and invoice. Razorpay is supported but not configured in this demo.
 10. Account area.
-11-15. Shop desk: overview, catalog and stock, fulfilment, coupons and GST, reports and audit. Demo products have no GST rates saved.
+11-15. Shop desk: overview, catalog and stock, fulfilment, coupons and GST, reports and audit. Demo data carries sample GST rates and a demo GSTIN per branch (added to Seed/DemoData.sql).
 16-18. Phone layout, themes, four languages, shared form components.
 19-20. Architecture and the checkout transaction (Serializable, deadlock retry, idempotent request).
 21-24. Backend, frontend, database families and relationships.

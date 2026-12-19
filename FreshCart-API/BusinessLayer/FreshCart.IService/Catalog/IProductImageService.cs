@@ -16,6 +16,13 @@ public interface IProductImageService
     /// <returns>The operation result.</returns>
     Task<DTOs.Catalog.ProductImage> CreateAsync(Guid productId, DTOs.Catalog.ProductImageInput request, Guid actorUserId);
 
+    /// <summary>Stores an uploaded image file and attaches it to a product managed by the caller; the stored file is removed again when the attach fails.</summary>
+    /// <param name="productId">Product Id.</param>
+    /// <param name="request">The decoded image file with its alt text and gallery position.</param>
+    /// <param name="actorUserId">Actor User Id.</param>
+    /// <returns>The operation result.</returns>
+    Task<DTOs.Catalog.ProductImage> UploadAsync(Guid productId, DTOs.Catalog.ProductImageUpload request, Guid actorUserId);
+
     /// <summary>Updates image metadata for a product managed by the caller.</summary>
     /// <param name="productId">Product Id.</param>
     /// <param name="imageId">Image Id.</param>

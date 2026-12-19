@@ -180,6 +180,11 @@ public static class ValidationLimits
     public const int ShoppingWishlistReminderRepeatDaysMaximum = 365;
     public const int ShoppingWishlistReminderRepeatDaysMinimum = 1;
 
+    // File upload validation
+    public const int FilesFileNameMaximumLength = 255;
+    public const int FilesContentTypeMaximumLength = 100;
+    public const int FilesContentBase64MaximumLength = FileTransferPolicy.MaximumBase64Length;
+
     // Support validation
     public const int SupportQualityResolutionNoteMaximumLength = 1000;
     public const int SupportQualityResolutionNoteMinimumLength = 5;

@@ -2,8 +2,7 @@ import { useState } from "react";
 import { allApi } from "../../api/allApi";
 import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
-import { FieldActionRow } from "../../components/FieldActionRow";
-import { FormField, TextInput } from "../../components/FormField";
+import { Icon } from "../../components/Icon";
 import { Pager } from "../../components/Pager";
 import { StatusChip } from "../../components/StatusChip";
 import { orderStatusLabel, orderTone, paymentStatusLabel, paymentTone } from "../../components/orders/orderStatus";
@@ -24,23 +23,37 @@ export function AdminOrderPanel({ onNavigate }) {
   });
   return (
     <div className="management-panel">
-      <FieldActionRow>
-        <FormField label={translate("mgmt.orders.find")} hint={translate("mgmt.orders.findHint")}>
-          <TextInput
-            type="search"
-            maxLength={lookupPolicy.maximumQueryLength}
-            placeholder={translate("mgmt.orders.placeholder")}
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setPage(1);
-            }}
-          />
-        </FormField>
-        <Button variant="secondary" icon="refresh" onClick={results.refresh} disabled={results.loading || !results.canSearch}>
-          {translate("mgmt.common.refresh")}
-        </Button>
-      </FieldActionRow>
+      <div className="data-grid">
+        <div className="data-grid__toolbar">
+          <div className="data-grid__title">
+            <h3>{translate("mgmt.orders.find")}</h3>
+          </div>
+          <div className="data-grid__controls">
+            <label className="grid-search">
+              <span className="sr-only">{translate("mgmt.orders.find")}</span>
+              <Icon name="search" size={18} />
+              <input
+                className="input"
+                type="search"
+                maxLength={lookupPolicy.maximumQueryLength}
+                placeholder={translate("mgmt.orders.placeholder")}
+                aria-describedby="mgmt-orders-find-hint"
+                value={query}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+            <Button variant="secondary" icon="refresh" onClick={results.refresh} disabled={results.loading || !results.canSearch}>
+              {translate("mgmt.common.refresh")}
+            </Button>
+          </div>
+        </div>
+        <small className="field__hint" id="mgmt-orders-find-hint">
+          {translate("mgmt.orders.findHint")}
+        </small>
+      </div>
       {results.loading && <p role="status">{translate("mgmt.orders.searching")}</p>}
       {results.error && (
         <p className="field__error" role="alert">

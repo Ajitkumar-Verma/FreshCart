@@ -24,6 +24,7 @@ export function Select({
   onInvalid,
   id,
   disabled,
+  prefix,
   ...props
 }) {
   const generatedId = useId();
@@ -188,6 +189,7 @@ export function Select({
           }
         }}
       >
+        {prefix && <span className="search-select__prefix" aria-hidden="true">{prefix}</span>}
         <span className="search-select__value">{renderOption && current ? renderOption(current, label) : label}</span>
         <Icon name="chevron" size={18} />
       </button>

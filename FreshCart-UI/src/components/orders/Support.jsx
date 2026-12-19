@@ -5,7 +5,8 @@ import { qualityResolutions } from "../../config/quality";
 import { QualityIssueForm } from "../../forms/QualityIssueForm";
 import { useFormSubmit } from "../../hooks/useFormSubmit";
 import { translate } from "../../translations";
-import { dateTime, downloadBlob } from "../../utils/format";
+import { saveFile } from "../../utils/fileContent";
+import { dateTime } from "../../utils/format";
 import { toast } from "../../utils/toast";
 import { Alert } from "../Alert";
 import { Button } from "../Button";
@@ -243,7 +244,7 @@ function SupportThread({ id, onChanged }) {
                 key={attachment.id}
                 onClick={async () => {
                   try {
-                    downloadBlob(await allApi.support.download(id, attachment.id), attachment.fileName);
+                    saveFile((await allApi.support.download(id, attachment.id)).data);
                   } catch (exception) {
                     setError(exception.message);
                   }

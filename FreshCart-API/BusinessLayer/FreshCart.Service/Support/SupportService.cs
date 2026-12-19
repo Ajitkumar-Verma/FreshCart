@@ -214,26 +214,18 @@ public sealed class SupportService(
         }
     }
 
-    public async Task<DTOs.Support.SupportCaseDetail> AttachAsync(Guid caseId, Guid messageId, Stream content, string contentType, Guid actorUserId, bool isAdmin)
+    public async Task<DTOs.Support.SupportCaseDetail> AttachAsync(Guid caseId, Guid messageId, DTOs.Files.FileContent file, Guid actorUserId, bool isAdmin)
     {
+        // Check the bytes and signature before opening the serializable unit of work. Store no public URL or client-supplied filename.
+        var bytes = file.Content;
+        var contentType = file.ContentType.Trim();
+        Guard.ThrowIf<ValidationAppException>(bytes.Length == 0 || bytes.Length > SupportPolicy.MaximumFileBytes, SupportPolicy.InvalidAttachment);
+
+        var extension = FileExtension(bytes, contentType);
+
         await using var unitOfWork = await InitialiseUnitOfWork(IsolationLevel.Serializable);
         try
         {
-            // Authorize before reading the upload. Store no public URL or executable filename.
-            await EnsureCaseAsync(unitOfWork, caseId, actorUserId, isAdmin);
-
-            using var buffer = new MemoryStream();
-            var chunk = new byte[81920];
-            int count;
-            while ((count = await content.ReadAsync(chunk)) > 0)
-            {
-                Guard.ThrowIf<ValidationAppException>(buffer.Length + count > SupportPolicy.MaximumFileBytes, SupportPolicy.InvalidAttachment);
-
-                await buffer.WriteAsync(chunk.AsMemory(0, count));
-            }
-
-            var bytes = buffer.ToArray();
-            var extension = FileExtension(bytes, contentType);
             var attachment = new Entities.Support.SupportAttachmentFile
             {
                 Id = unitOfWork.GeneratePrimaryKey(),
@@ -268,7 +260,7 @@ public sealed class SupportService(
         }
     }
 
-    public async Task<DTOs.Support.SupportAttachmentFile> DownloadAsync(Guid caseId, Guid attachmentId, Guid actorUserId, bool isAdmin)
+    public async Task<DTOs.Files.FileContent> DownloadAsync(Guid caseId, Guid attachmentId, Guid actorUserId, bool isAdmin)
     {
         await using var unitOfWork = await InitialiseUnitOfWork();
 
@@ -277,7 +269,7 @@ public sealed class SupportService(
         var file = Guard.Found(await support.AttachmentGetAsync(unitOfWork, attachmentId));
         Guard.ThrowIf<NotFoundAppException>(file.CaseId != caseId, AppErrorCodes.NotFound);
 
-        return Mapper.Map<Entities.Support.SupportAttachmentFile, DTOs.Support.SupportAttachmentFile>(file);
+        return Mapper.Map<Entities.Support.SupportAttachmentFile, DTOs.Files.FileContent>(file);
     }
 
     /// <summary>Loads a support case with its messages and attachments inside the caller's unit of work.</summary>

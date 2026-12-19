@@ -11,11 +11,7 @@ export function ProductUploadForm({ productId, count, onSaved, onCancel }) {
   const [file, setFile] = useState(null);
   const [alt, setAlt] = useState("");
   const save = async () => {
-    const data = new FormData();
-    data.append("file", file);
-    data.append("altText", alt);
-    data.append("sortOrder", String(count));
-    const ok = await action.run(() => allApi.images.upload(productId, data), translate("mgmt.images.uploaded"));
+    const ok = await action.run(() => allApi.images.upload(productId, { file, altText: alt, sortOrder: count }), translate("mgmt.images.uploaded"));
     if (ok) onSaved();
   };
   return (

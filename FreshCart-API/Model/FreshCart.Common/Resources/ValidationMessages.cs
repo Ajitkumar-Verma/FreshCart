@@ -78,6 +78,14 @@ public static class ValidationMessages
         }
     }
 
+    public static string Base64
+    {
+        get
+        {
+            return Manager.GetString(FreshCart.Common.Constants.ValidationKeys.Base64, CultureInfo.CurrentUICulture) ?? throw new MissingManifestResourceException();
+        }
+    }
+
     public static string Compare
     {
         get

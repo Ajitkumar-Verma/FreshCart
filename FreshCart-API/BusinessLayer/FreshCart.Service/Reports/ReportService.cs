@@ -53,7 +53,7 @@ public sealed class ReportService(
         return Mapper.Map<IReadOnlyList<Entities.Reports.PopularProductReportItem>, IReadOnlyList<DTOs.Reports.PopularProductReportItem>>(await reports.GetPopularProductsAsync(unitOfWork, shopId, fromDate, toDate, take));
     }
 
-    public async Task<byte[]> ExportSummaryAsync(Guid? shopId, Guid actorUserId, bool isPlatformAdmin, string kind, DateTime fromDate, DateTime toDate)
+    public async Task<DTOs.Files.FileContent> ExportSummaryAsync(Guid? shopId, Guid actorUserId, bool isPlatformAdmin, string kind, DateTime fromDate, DateTime toDate)
     {
         ValidateRange(fromDate, toDate);
         Guard.ThrowIf<ValidationAppException>(kind is not (ReportExports.Sales or ReportExports.Products or ReportExports.Stock) || (!shopId.HasValue && kind != ReportExports.Sales), AppErrorCodes.Validation);
@@ -120,7 +120,12 @@ public sealed class ReportService(
 
             await unitOfWork.Save();
 
-            return content;
+            return new DTOs.Files.FileContent
+            {
+                FileName = $"freshcart-{kind}-{fromDate:yyyy-MM-dd}-{toDate:yyyy-MM-dd}.csv",
+                ContentType = ReportExports.CsvContentType,
+                Content = content
+            };
         }
         catch
         {
@@ -138,7 +143,7 @@ public sealed class ReportService(
         return Mapper.Map<Entities.Reports.OperationsReport, DTOs.Reports.OperationsReport>(await BuildOperationsReportAsync(unitOfWork, shopId, actorUserId, isPlatformAdmin, fromDate, toDate));
     }
 
-    public async Task<byte[]> ExportOperationsAsync(Guid? shopId, Guid actorUserId, bool isPlatformAdmin, DateTime fromDate, DateTime toDate)
+    public async Task<DTOs.Files.FileContent> ExportOperationsAsync(Guid? shopId, Guid actorUserId, bool isPlatformAdmin, DateTime fromDate, DateTime toDate)
     {
         ValidateRange(fromDate, toDate);
 
@@ -152,7 +157,12 @@ public sealed class ReportService(
 
             await unitOfWork.Save();
 
-            return content;
+            return new DTOs.Files.FileContent
+            {
+                FileName = $"freshcart-operations-{fromDate:yyyy-MM-dd}-{toDate:yyyy-MM-dd}.csv",
+                ContentType = ReportExports.CsvContentType,
+                Content = content
+            };
         }
         catch
         {

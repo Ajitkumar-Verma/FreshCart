@@ -92,15 +92,20 @@ try {
       return json({ userId: "test", accessToken: "new", refreshToken: "new-refresh" });
     }
     if (options.headers.Authorization === "Bearer old") return json(null, 401);
-    if (url.endsWith("/pdf")) return new Response("%PDF-test", { headers: { "Content-Type": "application/pdf" } });
+    if (url.endsWith("/pdf")) return json({ fileName: "FC-test.pdf", contentType: "application/pdf", size: 9, contentBase64: Buffer.from("%PDF-test").toString("base64") });
     return json({ ok: true });
   };
-  const [document, pdf] = await Promise.all([httpClient.get("/api/orders/test/invoice"), httpClient.getBlob("/api/orders/test/invoice/pdf")]);
+  const [document, pdf] = await Promise.all([httpClient.get("/api/orders/test/invoice"), httpClient.get("/api/orders/test/invoice/pdf")]);
   assert.equal(refreshes, 1, "Parallel page/PDF requests must share one refresh-token rotation");
   assert.equal(document.data.ok, true);
-  assert.equal(await pdf.text(), "%PDF-test");
+  assert.equal(pdf.data.fileName, "FC-test.pdf");
+  assert.equal(pdf.data.contentType, "application/pdf");
+  const pdfFiles = await server.ssrLoadModule("/src/utils/fileContent.js");
+  assert.equal(Buffer.from(pdfFiles.base64ToBytes(pdf.data.contentBase64)).toString(), "%PDF-test", "Base64 PDF content must round-trip");
+  assert.equal(await pdfFiles.fileToBlob(pdf.data).text(), "%PDF-test");
+  assert.equal(pdfFiles.fileToBlob(pdf.data).type, "application/pdf");
   globalThis.fetch = async () => json(null, 404);
-  await assert.rejects(httpClient.getBlob("/api/orders/other/invoice/pdf"), (error) => error.status === 404 && error.message === "Order unavailable");
+  await assert.rejects(httpClient.get("/api/orders/other/invoice/pdf"), (error) => error.status === 404 && error.message === "Order unavailable");
   globalThis.fetch = async (_url, options) => { assert.equal(options.headers.Authorization, undefined); return json({ message: "Generic recovery response" }); };
   const { accountApi } = await server.ssrLoadModule("/src/api/accountApi.js");
   await accountApi.forgotPassword("buyer@example.test");
@@ -116,9 +121,44 @@ try {
   const { money, localDate } = await server.ssrLoadModule("/src/utils/format.js");
   assert.match(money(410, "INR"), /410/);
   assert.match(localDate(), /^\d{4}-\d{2}-\d{2}$/);
+  globalThis.FileReader = class { readAsDataURL(file) { file.arrayBuffer().then((buffer) => { this.result = "data:" + file.type + ";base64," + Buffer.from(buffer).toString("base64"); this.onload(); }, (error) => { this.error = error; this.onerror(); }); } };
+  const { fileToUpload, base64ToBytes, fileToBlob } = await server.ssrLoadModule("/src/utils/fileContent.js");
+  const picture = new Blob([Uint8Array.from([137, 80, 78, 71])], { type: "image/png" });
+  picture.name = "avatar.png";
+  const upload = await fileToUpload(picture);
+  assert.deepEqual(upload, { fileName: "avatar.png", contentType: "image/png", contentBase64: "iVBORw==" });
+  assert.deepEqual([...base64ToBytes(upload.contentBase64)], [137, 80, 78, 71]);
+  assert.equal(fileToBlob({ contentBase64: "JVBERi0=", contentType: "application/pdf" }).type, "application/pdf");
+  authStorage.write({ userId: "test", accessToken: "token", refreshToken: "refresh" });
+  const sent = [];
+  globalThis.fetch = async (url, options) => {
+    sent.push({ url, method: options.method || "GET", type: options.headers["Content-Type"], body: options.body });
+    return json({ fileName: "report.csv", contentType: "text/csv; charset=utf-8", size: 3, contentBase64: "YSxi" });
+  };
+  const { profileApi } = await server.ssrLoadModule("/src/api/profileApi.js");
+  const { operationsApi } = await server.ssrLoadModule("/src/api/operationsApi.js");
+  const { allApi } = await server.ssrLoadModule("/src/api/allApi.js");
+  const { qualityApi } = await server.ssrLoadModule("/src/api/qualityApi.js");
+  await profileApi.uploadPicture(picture);
+  await allApi.support.attach("case", "message", picture);
+  await qualityApi.attach("case", "message", picture);
+  await allApi.images.upload("product", { file: picture, altText: "Fresh", sortOrder: 2 });
+  assert.equal(sent.length, 4);
+  for (const call of sent) {
+    assert.equal(call.method, "POST");
+    assert.equal(call.type, "application/json", "Uploads must be JSON bodies, not multipart forms: " + call.url);
+    assert.equal(typeof call.body, "string");
+    assert.equal(JSON.parse(call.body).contentBase64, "iVBORw==");
+  }
+  assert.deepEqual({ ...JSON.parse(sent[3].body), contentBase64: "" }, { fileName: "avatar.png", contentType: "image/png", contentBase64: "", altText: "Fresh", sortOrder: 2 });
+  for (const result of [await operationsApi.export("shop", "2025-01-01", "2025-01-31"), await allApi.support.download("case", "attachment"), await profileApi.picture()]) {
+    assert.equal(result.data.fileName, "report.csv", "Downloads arrive as JSON files");
+    assert.equal(new TextDecoder().decode(base64ToBytes(result.data.contentBase64)), "a,b");
+  }
+  assert.ok(sent.slice(4).every((call) => call.method === "GET" && call.type === undefined));
   const statics = staticChecks();
   console.log(`PASS (static): ${statics.languages.join("/")} catalogs share ${statics.keys} keys, ${statics.files} source files have no confirm(), alert(), native select or date input and every translate() key exists.`);
-  console.log("PASS: single refresh for parallel requests, authenticated PDF blobs, JSON download errors, anonymous recovery, session-expiry UI events, malformed storage and formatting.");
+  console.log("PASS: single refresh for parallel requests, authenticated Base64 PDF files, Base64 JSON file uploads and downloads, JSON download errors, anonymous recovery, session-expiry UI events, malformed storage and formatting.");
 } finally {
   globalThis.fetch = realFetch;
   await server.close();

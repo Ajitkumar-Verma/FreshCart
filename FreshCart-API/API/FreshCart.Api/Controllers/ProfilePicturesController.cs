@@ -1,5 +1,8 @@
+using AutoMapper;
+using DTOs = FreshCart.Common.Dto;
+using PostDTOs = FreshCart.Common.Requests.Post;
+using ResponseDTOs = FreshCart.Common.Responses;
 using FreshCart.Common.Constants;
-using FreshCart.Api.Requests;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Localization;
@@ -13,19 +16,20 @@ namespace FreshCart.Api.Controllers;
 /// <param name="pictures">Pictures.</param>
 /// <param name="localizer">Localizer.</param>
 /// <param name="logger">Logger.</param>
+/// <param name="mapper">Maps the upload request to the service file and the file to the JSON response.</param>
 [ApiController]
 [Authorize]
 [Route(ApiRoutes.Account + "/" + ApiRoutes.AccountProfilePicture)]
-public sealed class ProfilePicturesController(IProfilePictureService pictures, IErrorLocalizer localizer, ILogger<ProfilePicturesController> logger) : ApiControllerBase(localizer, logger)
+public sealed class ProfilePicturesController(IProfilePictureService pictures, IErrorLocalizer localizer, ILogger<ProfilePicturesController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
-    /// <summary>Downloads the current account's JPEG or PNG profile picture.</summary>
-    /// <response code="200">The private picture bytes.</response>
+    /// <summary>Returns the current account's JPEG or PNG profile picture as a JSON file (name, content type, size and Base64 content).</summary>
+    /// <response code="200">The private picture inside the JSON envelope.</response>
     /// <response code="401">Authentication is required.</response>
     /// <response code="404">No picture is available for this account.</response>
     /// <response code="500">The picture could not be read.</response>
     /// <returns>The operation result.</returns>
     [HttpGet]
-    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Files.FileContentResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
@@ -33,11 +37,12 @@ public sealed class ProfilePicturesController(IProfilePictureService pictures, I
     {
         try
         {
-            var picture = await pictures.GetAsync(GetActorId());
-            Response.Headers.CacheControl = HttpResponsePolicy.NoStore;
-            Response.Headers.XContentTypeOptions = HttpResponsePolicy.NoSniff;
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
 
-            return File(picture.Content, picture.ContentType);
+            var picture = await pictures.GetAsync(GetActorId());
+            var response = mapper.Map<DTOs.Files.FileContent, ResponseDTOs.Get.Files.FileContentResponse>(picture);
+
+            return CreateSuccessResponse(response);
         }
         catch (AppException exception)
         {
@@ -50,7 +55,7 @@ public sealed class ProfilePicturesController(IProfilePictureService pictures, I
     }
 
     /// <summary>Uploads a replacement JPEG or PNG for the current account.</summary>
-    /// <param name="request">The multipart image file, up to two megabytes.</param>
+    /// <param name="request">The JPEG or PNG as a file name, content type and Base64 content, up to two megabytes once decoded.</param>
     /// <response code="200">The picture was saved.</response>
     /// <response code="400">The file type, size or contents are invalid.</response>
     /// <response code="401">Authentication is required.</response>
@@ -58,20 +63,20 @@ public sealed class ProfilePicturesController(IProfilePictureService pictures, I
     /// <response code="500">The picture could not be saved.</response>
     /// <returns>The operation result.</returns>
     [HttpPost]
-    [Consumes("multipart/form-data")]
+    [Consumes("application/json")]
     [RequestSizeLimit(ProfilePicturePolicy.MaximumRequestBytes)]
-    [RequestFormLimits(MultipartBodyLengthLimit = ProfilePicturePolicy.MaximumRequestBytes)]
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Upload([FromForm] ProfilePictureUpload request)
+    public async Task<IActionResult> Upload([FromBody] PostDTOs.Files.FileUploadRequest request)
     {
         try
         {
-            await using var content = request.File.OpenReadStream();
-            await pictures.SetAsync(GetActorId(), content, request.File.ContentType);
+            var file = mapper.Map<PostDTOs.Files.FileUploadRequest, DTOs.Files.FileContent>(request);
+
+            await pictures.SetAsync(GetActorId(), file);
 
             return CreateSuccessResponse(true);
         }

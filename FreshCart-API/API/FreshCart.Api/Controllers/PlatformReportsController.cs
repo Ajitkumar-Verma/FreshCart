@@ -80,12 +80,12 @@ public sealed class PlatformReportsController(IReportService reports, IErrorLoca
         }
     }
 
-    /// <summary>Rechecks scope and audits a formula-safe operational CSV download; errors use the JSON envelope.</summary>
+    /// <summary>Rechecks scope and audits a formula-safe operational CSV export, returned as a JSON file (name, content type, size and Base64 content).</summary>
     /// <param name="fromDate">UTC start date, inclusive.</param>
     /// <param name="toDate">UTC end date, inclusive, within one year.</param>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.OperationalExport)]
-    [ProducesResponseType(typeof(byte[]), 200)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Files.FileContentResponse>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 403)]
@@ -95,9 +95,10 @@ public sealed class PlatformReportsController(IReportService reports, IErrorLoca
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
-            var content = await reports.ExportOperationsAsync(null, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), fromDate, toDate);
+            var file = await reports.ExportOperationsAsync(null, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), fromDate, toDate);
+            var response = mapper.Map<DTOs.Files.FileContent, ResponseDTOs.Get.Files.FileContentResponse>(file);
 
-            return File(content, "text/csv; charset=utf-8", $"freshcart-operations-{fromDate:yyyy-MM-dd}-{toDate:yyyy-MM-dd}.csv");
+            return CreateSuccessResponse(response);
         }
         catch (AppException exception)
         {
@@ -109,13 +110,13 @@ public sealed class PlatformReportsController(IReportService reports, IErrorLoca
         }
     }
 
-    /// <summary>Rechecks permissions and audits a server-generated sales, product or stock CSV export.</summary>
+    /// <summary>Rechecks permissions and audits a server-generated sales, product or stock CSV export, returned as a JSON file (name, content type, size and Base64 content).</summary>
     /// <param name="kind">sales.</param>
     /// <param name="fromDate">UTC start date inclusive.</param>
     /// <param name="toDate">UTC end date inclusive; ignored for current stock values.</param>
     /// <returns>The operation result.</returns>
     [HttpGet(ApiRoutes.SummaryExport)]
-    [ProducesResponseType(typeof(byte[]), 200)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Files.FileContentResponse>), 200)]
     [ProducesResponseType(typeof(ApiResponse<object>), 400)]
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 403)]
@@ -125,9 +126,10 @@ public sealed class PlatformReportsController(IReportService reports, IErrorLoca
         try
         {
             Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
-            var content = await reports.ExportSummaryAsync(null, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), kind, fromDate, toDate);
+            var file = await reports.ExportSummaryAsync(null, GetActorId(), User.IsInRole(AppRoles.PlatformAdmin), kind, fromDate, toDate);
+            var response = mapper.Map<DTOs.Files.FileContent, ResponseDTOs.Get.Files.FileContentResponse>(file);
 
-            return File(content, "text/csv; charset=utf-8", $"freshcart-{kind}-{fromDate:yyyy-MM-dd}-{toDate:yyyy-MM-dd}.csv");
+            return CreateSuccessResponse(response);
         }
         catch (AppException exception)
         {

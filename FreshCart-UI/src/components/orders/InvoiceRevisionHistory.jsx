@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { httpClient } from "../../api/httpClient";
+import { allApi } from "../../api/allApi";
 import { translate } from "../../translations";
-import { downloadBlob, money } from "../../utils/format";
+import { saveFile } from "../../utils/fileContent";
+import { money } from "../../utils/format";
 import { Alert } from "../Alert";
 import { Button } from "../Button";
 import { Modal } from "../Modal";
@@ -36,8 +37,7 @@ export function InvoiceRevisionHistory({ invoice }) {
                   setBusy(true);
                   setError("");
                   try {
-                    const blob = await httpClient.getBlob(`/api/orders/${invoice.orderId}/invoices/${version}/pdf`);
-                    downloadBlob(blob, `invoice-version-${version}.pdf`);
+                    saveFile(await allApi.orders.invoiceVersionPdf(invoice.orderId, version), `invoice-version-${version}.pdf`);
                   } catch (exception) {
                     setError(exception.message);
                   } finally {

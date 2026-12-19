@@ -33,6 +33,7 @@ public static class AppErrorCodes
     public const string NotFound = "not_found";
     public const string Conflict = "conflict";
     public const string InternalError = "internal_error";
+    public const string PayloadTooLarge = "payload_too_large";
     public const string EmailRequired = "email_required";
     public const string DisplayNameRequired = "display_name_required";
     public const string PasswordTooShort = "password_too_short";

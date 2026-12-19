@@ -1,18 +1,16 @@
 import { httpClient } from "./httpClient";
+import { fileToUpload } from "../utils/fileContent";
 const options = { suppressErrorToast: true };
 export const qualityApi = {
   order: (orderId) => httpClient.get(`/api/orders/${orderId}`, options),
   create: (orderId, body) =>
     httpClient.post(`/api/orders/${orderId}/support`, body, options),
-  attach: (caseId, messageId, file) => {
-    const form = new FormData();
-    form.append("file", file);
-    return httpClient.postForm(
+  attach: async (caseId, messageId, file) =>
+    httpClient.post(
       `/api/support/${caseId}/messages/${messageId}/attachments`,
-      form,
+      await fileToUpload(file),
       options,
-    );
-  },
+    ),
   resolve: (caseId, body) =>
     httpClient.put(`/api/support/${caseId}/quality-resolution`, body, options),
 };

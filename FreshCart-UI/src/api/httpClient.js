@@ -88,9 +88,7 @@ async function request(path, options = {}, canRetry = true) {
   const headers = {
     "Accept-Language": currentLanguage(),
     Accept: responseType === "blob" ? "application/pdf" : "application/json",
-    ...(fetchOptions.body && !(fetchOptions.body instanceof FormData)
-      ? { "Content-Type": "application/json" }
-      : {}),
+    ...(fetchOptions.body ? { "Content-Type": "application/json" } : {}),
     ...(fetchOptions.headers || {}),
   };
   if (auth?.accessToken) headers.Authorization = `Bearer ${auth.accessToken}`;
@@ -124,23 +122,6 @@ async function request(path, options = {}, canRetry = true) {
       });
     }
     throw new ApiError(signInMessages.expired, 401, "sign_in_required");
-  }
-  if (responseType === "csv" && response.ok) {
-    if (!response.headers.get("content-type")?.includes("text/csv"))
-      throw new ApiError(
-        translate("error.csvInvalid"),
-        response.status,
-      );
-    return response.blob();
-  }
-  if (responseType === "attachment" && response.ok) {
-    const type = response.headers.get("content-type")?.split(";")[0];
-    if (!["image/png", "image/jpeg", "application/pdf"].includes(type))
-      throw new ApiError(
-        translate("error.attachmentUnsupported"),
-        response.status,
-      );
-    return response.blob();
   }
   if (responseType === "blob" && response.ok) {
     if (!response.headers.get("content-type")?.includes("application/pdf"))
@@ -187,8 +168,6 @@ async function call(path, options = {}) {
 
 export const httpClient = {
   get: (path, options) => call(path, options),
-  getAttachment: (path) => call(path, { responseType: "attachment" }),
-  getBlob: (path) => call(path, { responseType: "blob" }),
   post: (path, body, options) =>
     call(path, { ...options, method: "POST", body: JSON.stringify(body) }),
   put: (path, body, options) =>
@@ -196,6 +175,4 @@ export const httpClient = {
   patch: (path, body) =>
     call(path, { method: "PATCH", body: JSON.stringify(body) }),
   delete: (path, options) => call(path, { ...options, method: "DELETE" }),
-  postForm: (path, body, options) =>
-    call(path, { ...options, method: "POST", body }),
 };

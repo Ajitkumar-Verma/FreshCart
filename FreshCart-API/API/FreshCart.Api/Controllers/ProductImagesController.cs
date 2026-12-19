@@ -16,13 +16,12 @@ using System.Security.Claims;
 namespace FreshCart.Api.Controllers;
 /// <summary>Manages image URL metadata for products.</summary>
 /// <param name="images">Images.</param>
-/// <param name="storage">Storage.</param>
 /// <param name="localizer">Localizer.</param>
 /// <param name="logger">Logger.</param>
 /// <param name="mapper">Projects explicit input and response contracts.</param>
 [ApiController]
 [Route(ApiRoutes.ProductImages)]
-public sealed class ProductImagesController(IProductImageService images, IProductImageStorage storage, IErrorLocalizer localizer, ILogger<ProductImagesController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
+public sealed class ProductImagesController(IProductImageService images, IErrorLocalizer localizer, ILogger<ProductImagesController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
     /// <summary>Lists visible image metadata for a public product.</summary>
     /// <param name="productId">Product GUID.</param>
@@ -91,11 +90,9 @@ public sealed class ProductImagesController(IProductImageService images, IProduc
         }
     }
 
-    /// <summary>Uploads an image file to local storage and attaches it to a managed product.</summary>
+    /// <summary>Uploads an image file, sent as Base64 inside a JSON body, to local storage and attaches it to a managed product.</summary>
     /// <param name="productId">Product GUID.</param>
-    /// <param name="file">PNG, JPEG, GIF, or WebP image file, up to 5 MiB.</param>
-    /// <param name="altText">Optional accessible image description.</param>
-    /// <param name="sortOrder">Non-negative position within the product gallery.</param>
+    /// <param name="request">PNG, JPEG, GIF, or WebP image as file name, content type and Base64 content (up to 5 MiB decoded), with optional alt text and the gallery position.</param>
     /// <response code="201">Image uploaded and attached.</response>
     /// <response code="400">Unsupported image or invalid upload details.</response>
     /// <response code="401">Authentication required.</response>
@@ -105,40 +102,34 @@ public sealed class ProductImagesController(IProductImageService images, IProduc
     /// <returns>The operation result.</returns>
     [HttpPost(ApiRoutes.ProductImageUpload)]
     [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
-    [Consumes("multipart/form-data")]
-    [RequestSizeLimit(5 * 1024 * 1024 + 64 * 1024)]
+    [Consumes("application/json")]
+    [RequestSizeLimit(FileTransferPolicy.MaximumRequestBytes)]
     [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Catalog.ProductImageResponse>), StatusCodes.Status201Created)]
-    public async Task<IActionResult> Upload(Guid productId, IFormFile file, [FromForm] string? altText, [FromForm] int sortOrder)
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Upload(Guid productId, [FromBody] PostDTOs.Catalog.ProductImageUploadRequest request)
     {
-        if (file is null || file.Length <= 0 || file.Length > 5 * 1024 * 1024 || sortOrder < 0 || altText?.Length > 250)
-            return CreateErrorResponse(new ValidationAppException());
-        DTOs.Catalog.StoredProductImage? stored = null;
         try
         {
-            await using var stream = file.OpenReadStream();
-            stored = await storage.StoreAsync(stream, file.FileName, file.ContentType);
-            var image = await images.CreateAsync(productId, new DTOs.Catalog.ProductImageInput { ImageUrl = stored.Url, AltText = altText, SortOrder = sortOrder }, GetActorId());
+            var requestDto = mapper.Map<PostDTOs.Catalog.ProductImageUploadRequest, DTOs.Catalog.ProductImageUpload>(request);
+
+            var image = await images.UploadAsync(productId, requestDto, GetActorId());
 
             return StatusCode(StatusCodes.Status201Created, CreateSuccessEnvelope(mapper.Map<DTOs.Catalog.ProductImage, ResponseDTOs.Get.Catalog.ProductImageResponse>(image), StatusCodes.Status201Created));
         }
         catch (OperationCanceledException)
         {
-            if (stored is not null)
-                await storage.DeleteAsync(stored.Url);
             throw;
         }
         catch (AppException exception)
         {
-            if (stored is not null)
-                await storage.DeleteAsync(stored.Url);
-
             return CreateErrorResponse(exception);
         }
         catch (Exception exception)
         {
-            if (stored is not null)
-                await storage.DeleteAsync(stored.Url);
-
             return CreateInternalErrorResponse(exception);
         }
     }

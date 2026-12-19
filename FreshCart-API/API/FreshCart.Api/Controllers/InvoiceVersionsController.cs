@@ -1,3 +1,6 @@
+using AutoMapper;
+using DTOs = FreshCart.Common.Dto;
+using ResponseDTOs = FreshCart.Common.Responses;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
@@ -12,16 +15,17 @@ namespace FreshCart.Api.Controllers;
 /// <param name="documents">Documents.</param>
 /// <param name="localizer">Localizer.</param>
 /// <param name="logger">Logger.</param>
+/// <param name="mapper">Projects explicit response contracts.</param>
 [ApiController, Authorize]
 [Route(ApiRoutes.InvoiceVersionPdf)]
-public sealed class InvoiceVersionsController(IOrderDocumentService documents, IErrorLocalizer localizer, ILogger<InvoiceVersionsController> logger) : ApiControllerBase(localizer, logger)
+public sealed class InvoiceVersionsController(IOrderDocumentService documents, IErrorLocalizer localizer, ILogger<InvoiceVersionsController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
-    /// <summary>Downloads an immutable invoice version.</summary>
+    /// <summary>Gets an immutable invoice version as JSON with Base64 PDF content.</summary>
     /// <param name="orderId">Owned order or administrator scope.</param>
     /// <param name="revisionNumber">Zero for original, otherwise the revision number.</param>
     /// <returns>The operation result.</returns>
     [HttpGet]
-    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Files.FileContentResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
@@ -34,7 +38,9 @@ public sealed class InvoiceVersionsController(IOrderDocumentService documents, I
                 throw new UnauthorizedAppException();
             var pdf = await documents.GetVersionPdfAsync(orderId, revisionNumber, actor, User.IsInRole(AppRoles.PlatformAdmin));
 
-            return File(pdf.Content, "application/pdf", pdf.FileName);
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Files.FileContent, ResponseDTOs.Get.Files.FileContentResponse>(pdf));
         }
         catch (OperationCanceledException)
         {

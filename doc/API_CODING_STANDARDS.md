@@ -93,7 +93,7 @@ Every JSON response uses the `ApiResponse<T>` envelope:
 { "status": 200, "success": true, "code": null, "message": "…", "data": { }, "traceId": "…", "path": "/api/categories" }
 ```
 
-`code` is an `AppErrorCodes` value on failures. A `400` from model validation returns `ValidationApiResponse`, which adds `errors` (camelCase field name → messages). Health endpoints and file downloads use their own bodies.
+`code` is an `AppErrorCodes` value on failures. A `400` from model validation returns `ValidationApiResponse`, which adds `errors` (camelCase field name → messages). Health endpoints use their own bodies. Files travel inside the envelope as Base64 JSON (see [File responses and uploads](#file-responses-and-uploads)).
 
 | Outcome | Status | Thrown or returned by | Error code |
 | --- | --- | --- | --- |
@@ -135,13 +135,31 @@ The route table is `FreshCart.Common/Constants/ApiRoutes.cs`; Swagger (Developme
 - Validated only with DataAnnotations; see [Validation and errors](VALIDATION_AND_ERRORS.md#dataannotations-on-request-models).
 - Optional values are nullable; ids are `Guid`; money is `decimal` in the shop's currency unless a model documents otherwise.
 - Classes with public get/set properties (no records, no `init`).
-- No entity types inside a request. File uploads use the API project's upload request classes (`ProfilePictureUpload`, `SupportAttachmentUpload`).
+- No entity types inside a request. File uploads are JSON requests: `Requests.Post.Files.FileUploadRequest` (`fileName`, `contentType`, `contentBase64`) or a feature request that carries the same three fields plus its own (`ProductImageUploadRequest` adds `altText` and `sortOrder`). No `IFormFile` or `[FromForm]`.
 
 ## Response models
 
 - Live in `FreshCart.Common/Responses/Get/<Feature>/`.
 - Contain only what the caller needs: never password hashes, refresh token hashes, reset tickets or another customer's data. Shop-internal notes never reach customer responses.
 - Keep the current JSON property names; the frontend and exports depend on them.
+
+## File responses and uploads
+
+Files (PDF, images, CSV and any other attachment) never travel as raw downloads or multipart uploads. Both directions use JSON, so every file response and every upload has the `ApiResponse<T>` envelope, the localized error messages and the validation `errors` map.
+
+| Direction | Contract | Fields |
+| --- | --- | --- |
+| Response | `Responses.Get.Files.FileContentResponse` inside `ApiResponse<T>` | `fileName`, `contentType`, `size` (decoded bytes), `contentBase64` (standard alphabet, with padding) |
+| Request | `Requests.Post.Files.FileUploadRequest` (or a feature request with the same fields) | `fileName`, `contentType`, `contentBase64` |
+| Service | `DTOs.Files.FileContent` | `FileName`, `ContentType`, `byte[] Content` |
+
+- A service returns `DTOs.Files.FileContent` (it names the file, for example the CSV exports and `profile-picture.png`); the controller maps it with `mapper.Map<DTOs.Files.FileContent, ResponseDTOs.Get.Files.FileContentResponse>`. Responses that carry private data set `Cache-Control: private, no-store`.
+- The controller maps the upload request to the service DTO with AutoMapper. The Base64 decode happens in that map; the request class has already been validated (`[Required]`, `[MaxLength(ValidationLimits.FilesContentBase64MaximumLength)]` and `[Base64Content]`, which answers a `400 validation_error` with the field under `errors.contentBase64` for text that is not valid Base64). The service therefore only sees bytes and checks the business rules: the allowed media types, the decoded size limit and the file signature (magic bytes). A declared media type is never trusted without the signature check, and a client file name is never used as a storage name.
+- Size limits: the decoded limit belongs to the feature (profile picture 2 MiB, support attachment 5 MiB, product image 5 MiB, `FileTransferPolicy.MaximumBytes`). Base64 adds about one third, so each upload action sets its own `[RequestSizeLimit]` (`ProfilePicturePolicy.MaximumRequestBytes`, `SupportPolicy.MaximumRequestBytes`, `FileTransferPolicy.MaximumRequestBytes`: the Base64 length plus `FileTransferPolicy.EnvelopeBytes` for the other JSON fields). Do not raise a global limit. A body over the action limit is refused by Kestrel with 413 before the action runs.
+- A service that stores the file opens its unit of work after the file has been validated, not before. When it also writes a file outside the database (`ProductImageService.UploadAsync`), it deletes the stored file again if the database write fails.
+- Catalog and product photos shown in lists and cards keep their `imageUrl` fields; only private or generated files (invoices, exports, profile pictures, support attachments) and uploads use this contract.
+- Swagger: `[Consumes("application/json")]`, `ApiResponse<FileContentResponse>` on `200` downloads, and the `400`, `401`, `403`, `404` and `500` envelopes.
+- The web client decodes with `utils/fileContent.js` (`saveFile`, `fileObjectUrl`, `fileToBlob`) and encodes a browser `File` with `fileToUpload`; see [Frontend standards](FRONTEND_STANDARDS.md#files).
 
 ## Constants
 

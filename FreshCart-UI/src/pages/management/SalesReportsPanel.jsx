@@ -13,7 +13,8 @@ import { KpiCard } from "../../components/operations/KpiCard";
 import { ScopeSelect } from "../../components/operations/ScopeSelect";
 import { ValidatedForm } from "../../components/ValidatedForm";
 import { formatLocale, translate } from "../../translations";
-import { downloadBlob, localDate } from "../../utils/format";
+import { saveFile } from "../../utils/fileContent";
+import { localDate } from "../../utils/format";
 
 const amount = (value) => Number(value || 0).toLocaleString(formatLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -63,10 +64,7 @@ export function SalesReportsPanel({ shops, isAdmin }) {
     setExporting(true);
     setError("");
     try {
-      downloadBlob(
-        await operationsApi.export(report.shopId, report.from, report.to, "exports/" + kind),
-        `freshcart-${kind}-${report.from}-${report.to}.csv`,
-      );
+      saveFile((await operationsApi.export(report.shopId, report.from, report.to, "exports/" + kind)).data);
     } catch (exception) {
       setError(exception.message);
     } finally {

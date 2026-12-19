@@ -1,25 +1,25 @@
 import { useEffect, useState } from "react";
-import { profileApi } from "../api/profileApi";
+import { loadProfilePicture } from "../utils/profilePictureCache";
+import { profileEvents } from "../utils/profileEvents";
 
 export function useProfilePicture(profile) {
   const [picture, setPicture] = useState(null);
+  const [revision, setRevision] = useState(0);
+  const userId = profile?.id;
+  const hasPicture = Boolean(profile?.hasProfilePicture);
+  useEffect(() => profileEvents.subscribe(() => setRevision((value) => value + 1)), []);
   useEffect(() => {
-    let active = true,
-      url;
-    setPicture(null);
-    if (profile?.hasProfilePicture)
-      profileApi
-        .picture()
-        .then((blob) => {
-          if (!active) return;
-          url = URL.createObjectURL(blob);
-          setPicture(url);
-        })
-        .catch(() => {});
+    let active = true;
+    if (!userId || !hasPicture) {
+      setPicture(null);
+      return undefined;
+    }
+    loadProfilePicture(userId).then((url) => {
+      if (active) setPicture(url);
+    });
     return () => {
       active = false;
-      if (url) URL.revokeObjectURL(url);
     };
-  }, [profile]);
+  }, [userId, hasPicture, revision]);
   return picture;
 }

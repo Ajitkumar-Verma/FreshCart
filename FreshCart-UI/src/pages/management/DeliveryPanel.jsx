@@ -4,7 +4,6 @@ import { EmptyState } from "../../components/EmptyState";
 import { EntityManager } from "../../components/operations/EntityManager";
 import { ScopeSelect } from "../../components/operations/ScopeSelect";
 import { ActiveChip, activeText } from "../../components/operations/StatusBadges";
-import { Select } from "../../components/Select";
 import { DeliverySlotForm } from "../../forms/DeliverySlotForm";
 import { DeliveryZoneForm } from "../../forms/DeliveryZoneForm";
 import { money } from "../../utils/format";
@@ -86,16 +85,13 @@ export function DeliveryPanel({ shops, kind = "zones" }) {
   const toolbar = (
     <>
       <ScopeSelect shops={shops} value={shopId} onChange={setShopId} />
-      <div className="scope-field">
-        <span className="field__label" id="mgmt-branch-label">{translate("mgmt.scope.branch")}</span>
-        <Select
-          aria-labelledby="mgmt-branch-label"
-          value={branchId}
-          onChange={(event) => setBranchId(event.target.value)}
-          options={branches.map((branch) => ({ value: branch.id, label: branch.name }))}
-          placeholder={translate("mgmt.scope.chooseBranch")}
-        />
-      </div>
+      <ScopeSelect
+        label={translate("mgmt.scope.branch")}
+        shops={branches}
+        value={branchId}
+        onChange={setBranchId}
+        placeholder={translate("mgmt.scope.chooseBranch")}
+      />
     </>
   );
   return (

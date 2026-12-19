@@ -16,7 +16,7 @@ Describes the structure of `FreshCart-API`; the web client is described in [Fron
 
 | Project | Path (under `FreshCart-API/`) | Responsibility |
 | --- | --- | --- |
-| `FreshCart.Api` | `API/FreshCart.Api` | Controllers, `Program.cs`, `ApiControllerBase`, middleware (`ApiExceptionMiddleware`, `ApiAuditLogMiddleware`), model-state error mapping (`Validation/ModelStateErrors.cs`), upload request classes, Swagger filter, development error logger |
+| `FreshCart.Api` | `API/FreshCart.Api` | Controllers, `Program.cs`, `ApiControllerBase`, middleware (`ApiExceptionMiddleware`, `ApiAuditLogMiddleware`), model-state error mapping (`Validation/ModelStateErrors.cs`), Swagger filter, development error logger |
 | `FreshCart.IService` | `BusinessLayer/FreshCart.IService` | Service interfaces per feature, XML documented |
 | `FreshCart.Service` | `BusinessLayer/FreshCart.Service` | Service implementations per feature, `Common/ServiceBase.cs`, `ICoreServices.cs` and `CoreServices.cs`, `Mapping/ProfileMapper.cs`, order PDF rendering, the Razorpay gateway, SMTP sender, background workers, `DependencyInjection.cs` |
 | `FreshCart.IRepository` | `DataLayer/FreshCart.IRepository` | Repository interfaces per feature, XML documented |

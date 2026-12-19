@@ -1,4 +1,5 @@
 import { httpClient } from "./httpClient";
+import { fileToUpload } from "../utils/fileContent";
 
 export const allApi = {
   browse: {
@@ -35,18 +36,13 @@ export const allApi = {
     reply: (id, body) => httpClient.post(`/api/support/${id}/messages`, body),
     status: (id, status) =>
       httpClient.put(`/api/support/${id}/status`, { status }),
-    attach: (id, messageId, file) => {
-      const form = new FormData();
-      form.append("file", file);
-      return httpClient.postForm(
+    attach: async (id, messageId, file) =>
+      httpClient.post(
         `/api/support/${id}/messages/${messageId}/attachments`,
-        form,
-      );
-    },
-    download: (id, attachmentId) =>
-      httpClient.getAttachment(
-        `/api/support/${id}/attachments/${attachmentId}`,
+        await fileToUpload(file),
       ),
+    download: (id, attachmentId) =>
+      httpClient.get(`/api/support/${id}/attachments/${attachmentId}`),
   },
   returns: {
     policy: (shopId) => httpClient.get(`/api/shops/${shopId}/return-policy`),
@@ -195,7 +191,8 @@ export const allApi = {
     preview: (body, options) =>
       httpClient.post("/api/orders/checkout/preview", body, options),
     invoice: (id) => httpClient.get(`/api/orders/${id}/invoice`),
-    invoicePdf: (id) => httpClient.getBlob(`/api/orders/${id}/invoice/pdf`),
+    invoicePdf: (id) => httpClient.get(`/api/orders/${id}/invoice/pdf`).then((result) => result.data),
+    invoiceVersionPdf: (id, version) => httpClient.get(`/api/orders/${id}/invoices/${version}/pdf`).then((result) => result.data),
     list: () => httpClient.get("/api/orders"),
     get: (id) => httpClient.get(`/api/orders/${id}`),
     checkout: (body, options) =>
@@ -258,8 +255,12 @@ export const allApi = {
     update: (pid, id, body) =>
       httpClient.put(`/api/products/${pid}/images/${id}`, body),
     remove: (pid, id) => httpClient.delete(`/api/products/${pid}/images/${id}`),
-    upload: (id, body) =>
-      httpClient.postForm(`/api/products/${id}/images/upload`, body),
+    upload: async (id, { file, altText, sortOrder }) =>
+      httpClient.post(`/api/products/${id}/images/upload`, {
+        ...(await fileToUpload(file)),
+        altText,
+        sortOrder,
+      }),
   },
   moderation: {
     pendingRefunds: () => httpClient.get("/api/refunds/pending"),

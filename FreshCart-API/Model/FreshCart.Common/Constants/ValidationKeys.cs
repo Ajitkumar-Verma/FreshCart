@@ -11,4 +11,5 @@ public static class ValidationKeys
     public const string Phone = "Phone";
     public const string Url = "Url";
     public const string Compare = "Compare";
+    public const string Base64 = "Base64";
 }

@@ -27,7 +27,7 @@ public sealed class OrderDocumentService(
 )
     : ServiceBase(coreServices), IOrderDocumentService
 {
-    public async Task<DTOs.Orders.OrderPdf> GetVersionPdfAsync(Guid orderId, int revisionNumber, Guid actorUserId, bool isPlatformAdmin)
+    public async Task<DTOs.Files.FileContent> GetVersionPdfAsync(Guid orderId, int revisionNumber, Guid actorUserId, bool isPlatformAdmin)
     {
         await using var unitOfWork = await InitialiseUnitOfWork();
 
@@ -37,10 +37,11 @@ public sealed class OrderDocumentService(
         var json = Guard.Found(await documents.GetVersionAsync(unitOfWork, orderId, revisionNumber));
         var document = JsonSerializer.Deserialize<Entities.Orders.OrderDocument>(json) ?? throw new InvalidOperationException("Invalid invoice version.");
 
-        return new DTOs.Orders.OrderPdf
+        return new DTOs.Files.FileContent
         {
             FileName = document.DocumentNumber + ".pdf",
-            Content = OrderPdfRenderer.Render(document, localizer)
+            ContentType = HttpResponsePolicy.PdfContentType,
+            Content = OrderPdfRenderer.Render(document, localizer, Clock.GetUtcNow().UtcDateTime)
         };
     }
 
@@ -97,16 +98,17 @@ public sealed class OrderDocumentService(
         return Mapper.Map<DTOs.Orders.OrderDocument>(document);
     }
 
-    public async Task<DTOs.Orders.OrderPdf> GetPdfAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin)
+    public async Task<DTOs.Files.FileContent> GetPdfAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin)
     {
         await using var unitOfWork = await InitialiseUnitOfWork();
 
         var document = await LoadAsync(unitOfWork, orderId, actorUserId, isPlatformAdmin);
 
-        return new DTOs.Orders.OrderPdf
+        return new DTOs.Files.FileContent
         {
             FileName = $"{document.DocumentNumber}.pdf",
-            Content = OrderPdfRenderer.Render(document, localizer)
+            ContentType = HttpResponsePolicy.PdfContentType,
+            Content = OrderPdfRenderer.Render(document, localizer, Clock.GetUtcNow().UtcDateTime)
         };
     }
 

@@ -11,7 +11,7 @@ public interface IOrderDocumentService
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="isPlatformAdmin">Is Platform Admin.</param>
     /// <returns>The operation result.</returns>
-    Task<DTOs.Orders.OrderPdf> GetVersionPdfAsync(Guid orderId, int revisionNumber, Guid actorUserId, bool isPlatformAdmin);
+    Task<DTOs.Files.FileContent> GetVersionPdfAsync(Guid orderId, int revisionNumber, Guid actorUserId, bool isPlatformAdmin);
 
     /// <summary>Saves immutable checkout details inside the caller's transaction.</summary>
     /// <param name="unitOfWork">The unit of work whose connection and transaction the call joins.</param>
@@ -43,5 +43,5 @@ public interface IOrderDocumentService
     /// <param name="actorUserId">Actor User Id.</param>
     /// <param name="isPlatformAdmin">Is Platform Admin.</param>
     /// <returns>The operation result.</returns>
-    Task<DTOs.Orders.OrderPdf> GetPdfAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin);
+    Task<DTOs.Files.FileContent> GetPdfAsync(Guid orderId, Guid actorUserId, bool isPlatformAdmin);
 }

@@ -20,5 +20,6 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Orders\Fonts\NotoSans-Regular.ttf" />
+    <EmbeddedResource Include="Orders\Fonts\NotoSans-Bold.ttf" />
   </ItemGroup>
 </Project>

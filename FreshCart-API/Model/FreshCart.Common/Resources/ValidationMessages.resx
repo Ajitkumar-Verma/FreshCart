@@ -14,4 +14,5 @@
   <data name="Phone" xml:space="preserve"><value>Enter a valid phone number for {0}.</value></data>
   <data name="Url" xml:space="preserve"><value>Enter a valid URL for {0}.</value></data>
   <data name="Compare" xml:space="preserve"><value>{0} must match {1}.</value></data>
+  <data name="Base64" xml:space="preserve"><value>{0} must be valid Base64 text.</value></data>
 </root>
