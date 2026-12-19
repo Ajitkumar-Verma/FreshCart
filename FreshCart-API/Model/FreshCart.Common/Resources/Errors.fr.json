@@ -18,6 +18,8 @@
   "order_adjustment_title": "Mise à jour de la commande FreshCart {0}",
   "order_adjustment_body": "Commande {0} : {1}.",
   "validation_error": "La requête contient des données invalides.",
+  "invalid_sort": "Le tri demandé n'est pas disponible pour cette liste.",
+  "invalid_sort_direction": "Le sens du tri doit être asc ou desc.",
   "unauthorized": "Une authentification est requise.",
   "forbidden": "Vous n’êtes pas autorisé à effectuer cette action.",
   "not_found": "La ressource demandée est introuvable.",

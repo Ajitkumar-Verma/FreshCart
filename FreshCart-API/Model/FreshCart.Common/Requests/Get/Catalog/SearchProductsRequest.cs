@@ -4,18 +4,9 @@ using FreshCart.Common.Constants;
 
 namespace FreshCart.Common.Requests.Get.Catalog;
 
-/// <summary>Dedicated input contract for ProductPageRequest.</summary>
-public sealed class SearchProductsRequest
+/// <summary>Query string of the storefront product page: page, pageSize, query, sort (name, shop, category, price, createdOn), direction (asc, desc) and the catalog filters.</summary>
+public sealed class SearchProductsRequest : SortablePageRequest
 {
-    [Range(ValidationLimits.CatalogProductPagePageMinimum, PagingPolicy.MaximumPage, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Range)]
-    public int Page { get; set; } = ContractDefaults.InitialPage;
-
-    [Range(ValidationLimits.CatalogProductPagePageSizeMinimum, PagingPolicy.MaximumSize, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Range)]
-    public int PageSize { get; set; } = PagingPolicy.DefaultSize;
-
-    [MaxLength(PagingPolicy.MaximumQueryLength, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.MaxLength)]
-    public string? Query { get; set; }
-
     public Guid? ShopId { get; set; }
 
     public Guid? CategoryId { get; set; }

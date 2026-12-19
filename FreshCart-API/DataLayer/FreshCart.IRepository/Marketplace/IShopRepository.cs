@@ -1,6 +1,7 @@
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Marketplace;
 using FreshCart.Common.Persistence;
+using FreshCart.Common.Contracts;
 
 namespace FreshCart.IRepository.Marketplace;
 public interface IShopRepository
@@ -78,4 +79,18 @@ public interface IShopRepository
     /// <param name="actorUserId">Actor User Id.</param>
     /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
     Task<bool> SoftDeleteAsync(IUnitOfWork unitOfWork, Guid shopId, Guid actorUserId);
+
+    /// <summary>Returns one page of active approved shops for storefront discovery and the total number of matches.</summary>
+    /// <param name="unitOfWork">Connection and transaction of the operation.</param>
+    /// <param name="page">The checked paging, search and sort values.</param>
+    /// <returns>The page; <c>TotalCount</c> is 0 when the page is past the last row.</returns>
+    Task<PageResult<Entities.Marketplace.ShopPageRecord>> GetApprovedPageAsync(IUnitOfWork unitOfWork, PageArguments page);
+
+    /// <summary>Returns one page of the shops the user owns, is assigned to manage or administers, searched by name or slug.</summary>
+    /// <param name="unitOfWork">The unit of work whose connection and transaction the call joins.</param>
+    /// <param name="page">The checked paging, search and sort values.</param>
+    /// <param name="userId">userId.</param>
+    /// <param name="status">status.</param>
+    /// <returns>The page rows with the total number of matches.</returns>
+    Task<PageResult<Entities.Marketplace.ManagedShopPageRecord>> GetManagedPageAsync(IUnitOfWork unitOfWork, PageArguments page, Guid userId, byte? status);
 }

@@ -12,11 +12,31 @@ import { OperationsReport } from "../../components/operations/OperationsReport";
 import { KpiCard } from "../../components/operations/KpiCard";
 import { ScopeSelect } from "../../components/operations/ScopeSelect";
 import { ValidatedForm } from "../../components/ValidatedForm";
+import { useListQuery } from "../../hooks/useListQuery";
 import { formatLocale, translate } from "../../translations";
 import { saveFile } from "../../utils/fileContent";
 import { localDate } from "../../utils/format";
 
 const amount = (value) => Number(value || 0).toLocaleString(formatLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Stock rows at or below their reorder level for one shop: paged, searched and sorted by the API. */
+function LowStockTable({ shopId, branchName }) {
+  const list = useListQuery(shopId ? `/api/shops/${shopId}/inventory/low-stock/page` : null);
+  return (
+    <DataTable
+      title={translate("mgmt.reports.lowStock")}
+      items={list.items}
+      server={list.server}
+      emptyHint={translate("mgmt.reports.lowStockNone")}
+      columns={[
+        { key: "name", sortKey: "name", label: translate("mgmt.inventory.product"), value: (i) => i.productName || i.sku },
+        { key: "branch", sortKey: "branch", label: translate("mgmt.scope.branch"), value: branchName },
+        { key: "left", sortKey: "onHand", label: translate("mgmt.inventory.onHand"), value: (i) => i.quantityOnHand },
+        { key: "threshold", sortKey: "reorderLevel", label: translate("mgmt.inventory.reorder"), value: (i) => i.reorderLevel },
+      ]}
+    />
+  );
+}
 
 export function SalesReportsPanel({ shops, isAdmin }) {
   const [shopId, setShopId] = useState("");
@@ -35,17 +55,16 @@ export function SalesReportsPanel({ shops, isAdmin }) {
     try {
       const start = `${from}T00:00:00Z`;
       const end = `${to}T23:59:59.999Z`;
-      const [sales, products, inventory, branches] = await Promise.all([
+      const [sales, products, branches] = await Promise.all([
         shopId ? shopApi.salesReport(shopId, start, end) : adminApi.platformSales(start, end),
         shopId ? shopApi.popularProducts(shopId, start, end) : Promise.resolve({ data: [] }),
-        shopId ? shopApi.lowStock(shopId) : Promise.resolve({ data: [] }),
         shopId ? allApi.branches.list(shopId) : Promise.resolve({ data: [] }),
       ]);
       setReport({
         shopId,
         sales: sales.data,
         products: products.data || [],
-        inventory: inventory.data || [],
+        stamp: Date.now(),
         branches: branches.data || [],
         from,
         to,
@@ -141,17 +160,7 @@ export function SalesReportsPanel({ shops, isAdmin }) {
               { key: "total", label: translate("mgmt.reports.salesTotal"), value: (p) => `${amount(p.salesTotal)} ${p.currencyCode || ""}`.trim() },
             ]}
           />
-          <DataTable
-            title={translate("mgmt.reports.lowStock")}
-            items={report.inventory}
-            emptyHint={translate("mgmt.reports.lowStockNone")}
-            columns={[
-              { key: "name", label: translate("mgmt.inventory.product"), value: (i) => i.productName || i.sku },
-              { key: "branch", label: translate("mgmt.scope.branch"), value: branchName },
-              { key: "left", label: translate("mgmt.inventory.onHand"), value: (i) => i.quantityOnHand },
-              { key: "threshold", label: translate("mgmt.inventory.reorder"), value: (i) => i.reorderLevel },
-            ]}
-          />
+          <LowStockTable key={`${report.shopId}-${report.stamp}`} shopId={report.shopId} branchName={branchName} />
           <OperationsReport shopId={report.shopId} from={report.from} to={report.to} />
         </>
       )}

@@ -20,4 +20,6 @@ public sealed class RefundRecordResponse
     public string? GatewayReference { get; set; }
 
     public DateTime CreatedOn { get; set; }
+
+    public string OrderNumber { get; set; } = string.Empty;
 }

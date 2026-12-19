@@ -2,6 +2,7 @@ using AutoMapper;
 using DeleteDTOs = FreshCart.Common.Requests.Delete;
 using ResponseDTOs = FreshCart.Common.Responses;
 using DTOs = FreshCart.Common.Dto;
+using GetDTOs = FreshCart.Common.Requests.Get;
 using PostDTOs = FreshCart.Common.Requests.Post;
 using PutDTOs = FreshCart.Common.Requests.Put;
 using FreshCart.Common.Auth;
@@ -43,6 +44,42 @@ public sealed class UsersController(IUserManagementService users, IErrorLocalize
             var usersResult = await users.GetAllAsync();
 
             return CreateSuccessResponse(mapper.Map<IReadOnlyList<DTOs.Auth.ManagedUser>, IReadOnlyList<ResponseDTOs.Get.Auth.ManagedUserResponse>>(usersResult));
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
+    }
+
+    /// <summary>Pages active user accounts and their roles with server-side search and sorting.</summary>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (name, email or phone), sort (name, email, phone, roles, createdOn) and direction (asc or desc).</param>
+    /// <response code="200">Returns one page of user accounts with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort or direction is invalid.</response>
+    /// <response code="401">The caller is not authenticated.</response>
+    /// <response code="403">The caller is not a platform administrator.</response>
+    /// <response code="500">The server could not retrieve users.</response>
+    /// <returns>The operation result.</returns>
+    [HttpGet(ApiRoutes.UserPage)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Auth.ManagedUserResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetPage([FromQuery] GetDTOs.Auth.SearchUsersRequest request)
+    {
+        try
+        {
+            var requestDto = mapper.Map<GetDTOs.Auth.SearchUsersRequest, DTOs.Auth.UserPageInput>(request);
+
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
+            var usersResult = await users.GetPageAsync(requestDto);
+
+            return CreateSuccessResponse(mapper.Map<PageResult<DTOs.Auth.ManagedUser>, PageResult<ResponseDTOs.Get.Auth.ManagedUserResponse>>(usersResult));
         }
         catch (AppException exception)
         {

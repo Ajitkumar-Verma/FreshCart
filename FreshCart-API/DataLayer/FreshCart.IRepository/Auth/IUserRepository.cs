@@ -1,6 +1,7 @@
 using FreshCart.Common.Persistence;
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Auth;
+using FreshCart.Common.Contracts;
 
 namespace FreshCart.IRepository.Auth;
 public interface IUserRepository
@@ -68,6 +69,13 @@ public interface IUserRepository
     /// <param name="unitOfWork">Connection and transaction owner.</param>
     /// <returns>The operation result.</returns>
     Task<IReadOnlyList<Entities.Auth.ManagedUserRecord>> GetAllManagedUsersAsync(IUnitOfWork unitOfWork);
+
+    /// <summary>Returns one page of active user accounts with their role names and the total number of matches.</summary>
+    /// <param name="unitOfWork">Connection and transaction owner.</param>
+    /// <param name="page">The checked paging, search (name, email or phone) and sort values.</param>
+    /// <param name="roleName">Only accounts holding this role, or null for every role.</param>
+    /// <returns>The page; <c>TotalCount</c> is 0 when the page is past the last row.</returns>
+    Task<PageResult<Entities.Auth.ManagedUserPageRecord>> GetManagedUserPageAsync(IUnitOfWork unitOfWork, PageArguments page, string? roleName);
 
     /// <summary>Returns one active user account by identifier.</summary>
     /// <param name="unitOfWork">Connection and transaction owner.</param>

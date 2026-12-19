@@ -1,10 +1,14 @@
+import { useState } from "react";
 import { AccountPageLayout } from "../../components/account/AccountPageLayout";
 import { Alert } from "../../components/Alert";
 import { Button } from "../../components/Button";
 import { DataTable } from "../../components/DataTable";
+import { FilterPanel } from "../../components/FilterPanel";
+import { FormField, Select } from "../../components/FormField";
 import { Icon } from "../../components/Icon";
 import { Skeleton } from "../../components/Skeleton";
 import { routes } from "../../config/routes";
+import { useListQuery } from "../../hooks/useListQuery";
 import { useResource } from "../../hooks/useResource";
 import { translate } from "../../translations";
 import { dateTime } from "../../utils/format";
@@ -18,7 +22,9 @@ const levels = [
 ];
 
 export function RewardsPage({ onNavigate }) {
+  const [type, setType] = useState("");
   const resource = useResource("/api/loyalty", { errorPage: true });
+  const history = useListQuery("/api/loyalty/ledger/page", { filters: { type }, sort: "createdOn", direction: "desc" });
   const wallet = resource.data;
   const entries = wallet?.entries || [];
   const earned = entries.filter((entry) => entry.points > 0).reduce((sum, entry) => sum + entry.points, 0);
@@ -33,7 +39,7 @@ export function RewardsPage({ onNavigate }) {
       title={translate("acct.rewards.title")}
       subtitle={translate("acct.rewards.subtitle")}
       actions={
-        <Button variant="secondary" icon="refresh" loading={resource.loading && Boolean(wallet)} onClick={resource.refresh}>
+        <Button variant="secondary" icon="refresh" loading={(resource.loading && Boolean(wallet)) || history.loading} onClick={() => { resource.refresh(); history.reload(); }}>
           {translate("acct.rewards.refresh")}
         </Button>
       }
@@ -79,13 +85,29 @@ export function RewardsPage({ onNavigate }) {
 
       <DataTable
         title={translate("acct.rewards.history")}
-        items={entries}
-        loading={resource.loading && !wallet}
+        items={history.items}
+        server={history.server}
         emptyHint={translate("acct.rewards.empty")}
+        filters={
+          <FilterPanel count={type ? 1 : 0}>
+            <FormField label={translate("acct.rewards.type")}>
+              <Select
+                value={type}
+                placeholder={translate("acct.rewards.typeAll")}
+                onChange={(event) => setType(event.target.value)}
+                options={[
+                  { value: "earned", label: translate("acct.rewards.typeEarned") },
+                  { value: "used", label: translate("acct.rewards.typeUsed") },
+                ]}
+              />
+            </FormField>
+          </FilterPanel>
+        }
         columns={[
-          { key: "date", label: translate("acct.rewards.date"), value: (item) => dateTime(item.createdOn) },
+          { key: "date", sortKey: "createdOn", label: translate("acct.rewards.date"), value: (item) => dateTime(item.createdOn) },
           {
             key: "order",
+            sortKey: "order",
             label: translate("acct.rewards.order"),
             value: (item) => item.orderNumber,
             render: (item) => (
@@ -97,6 +119,7 @@ export function RewardsPage({ onNavigate }) {
           { key: "description", label: translate("acct.rewards.activity"), value: (item) => item.description },
           {
             key: "points",
+            sortKey: "points",
             label: translate("acct.rewards.points"),
             value: (item) => item.points,
             render: (item) => (

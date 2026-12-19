@@ -1,5 +1,6 @@
 using DTOs = FreshCart.Common.Dto;
 using FreshCart.Common.Auth;
+using FreshCart.Common.Contracts;
 
 namespace FreshCart.IService.Auth;
 /// <summary>Platform administration of user accounts and their roles.</summary>
@@ -8,6 +9,12 @@ public interface IUserManagementService
     /// <summary>Returns all active accounts, including their assigned roles.</summary>
     /// <returns>The operation result.</returns>
     Task<IReadOnlyList<DTOs.Auth.ManagedUser>> GetAllAsync();
+
+    /// <summary>Returns one page of active accounts with their roles, searched on name, email and phone and sorted by an allowed key.</summary>
+    /// <param name="request">Page, page size, query, sort and direction.</param>
+    /// <returns>The page with the total number of matching accounts.</returns>
+    /// <exception cref="FreshCart.Common.Exceptions.ValidationAppException">The paging values, the sort key or the direction are not allowed.</exception>
+    Task<PageResult<DTOs.Auth.ManagedUser>> GetPageAsync(DTOs.Auth.UserPageInput request);
 
     /// <summary>Returns one active account or raises a not-found application error.</summary>
     /// <param name="userId">User Id.</param>

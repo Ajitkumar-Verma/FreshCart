@@ -26,6 +26,9 @@ public static class ValidationLimits
     public const int AuthVerifyEmailEmailMaximumLength = 256;
     public const int AuthVerifyEmailTokenMaximumLength = 8000;
 
+    // Audit validation
+    public const int AuditLogFilterMaximumLength = 120;
+
     // Catalog validation
     public const int CatalogCategoryNameMaximumLength = 100;
     public const int CatalogCategorySlugMaximumLength = 120;
@@ -119,6 +122,10 @@ public static class ValidationLimits
     public const int OrdersOrderPagePageSizeMinimum = 1;
     public const int OrdersOrderPageStatusMaximum = 6;
     public const int OrdersOrderPageStatusMinimum = 0;
+    public const int OrdersOrderEmailPageStatusMaximum = 3;
+    public const int OrdersOrderEmailPageStatusMinimum = 0;
+    public const int OrdersReturnPageStatusMaximum = 4;
+    public const int OrdersReturnPageStatusMinimum = 0;
     public const int OrdersOrderStatusCustomerNoteMaximumLength = 300;
     public const int OrdersOrderStatusNoteMaximumLength = 500;
     public const int OrdersRazorpayVerificationRazorpayOrderIdMaximumLength = 80;

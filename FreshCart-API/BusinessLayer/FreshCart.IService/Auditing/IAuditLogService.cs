@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using DTOs = FreshCart.Common.Dto;
 namespace FreshCart.IService.Auditing;
 /// <summary>Reads and records audit log entries.</summary>
@@ -21,4 +22,9 @@ public interface IAuditLogService
     /// <param name="details">Details.</param>
     /// <returns>The operation result.</returns>
     Task RecordAsync(Guid actorUserId, string action, string entityName, string entityId, string details);
+
+    /// <summary>Pages audit history with the account, entity, action and date filters, a search and sorting.</summary>
+    /// <param name="request">The validated-by-service page request.</param>
+    /// <returns>The page of rows with the total number of matches.</returns>
+    Task<PageResult<DTOs.Auditing.AuditLogEntry>> GetPageAsync(DTOs.Auditing.AuditLogPageInput request);
 }

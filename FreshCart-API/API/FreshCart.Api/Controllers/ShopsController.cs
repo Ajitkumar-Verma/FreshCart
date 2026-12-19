@@ -13,6 +13,7 @@ using FreshCart.IService.Marketplace;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using GetDTOs = FreshCart.Common.Requests.Get;
 
 namespace FreshCart.Api.Controllers;
 /// <summary>Provides storefront shop discovery and shop-owner administration.</summary>
@@ -343,5 +344,79 @@ public sealed class ShopsController(IShopService shops, IErrorLocalizer localize
         var subject = User.FindFirstValue(TokenClaimNames.Subject);
 
         return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
+    }
+
+    /// <summary>Pages active approved shops for storefront discovery with server-side search and sorting.</summary>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (name or description), sort (name, createdOn) and direction (asc or desc).</param>
+    /// <response code="200">One page of approved shops with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort, direction or a filter is invalid.</response>
+    /// <response code="500">The server could not retrieve the page.</response>
+    /// <returns>The operation result.</returns>
+    [AllowAnonymous]
+    [HttpGet(ApiRoutes.ShopsApprovedPage)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Marketplace.ShopResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetApprovedPage([FromQuery] SortablePageRequest request)
+    {
+        try
+        {
+            var serviceResult = await shops.GetApprovedPageAsync(request);
+
+            return CreateSuccessResponse(mapper.Map<PageResult<DTOs.Marketplace.Shop>, PageResult<ResponseDTOs.Get.Marketplace.ShopResponse>>(serviceResult));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
+    }
+
+    /// <summary>Pages the shops the authenticated user owns, manages or administers with server-side search, status filter and sorting.</summary>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (name or slug), sort (name, slug, status), direction (asc or desc) and status (0 pending, 1 approved, 2 suspended).</param>
+    /// <response code="200">Returns one page of managed shops with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort, direction or a filter is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">A shop-owner, shop-staff or platform-administrator role is required.</response>
+    /// <response code="500">The server could not retrieve shops.</response>
+    /// <returns>The operation result.</returns>
+    [HttpGet(ApiRoutes.ShopsMinePage)]
+    [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Marketplace.ShopResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetManagedPage([FromQuery] GetDTOs.Marketplace.SearchManagedShopsRequest request)
+    {
+        try
+        {
+            var requestDto = mapper.Map<GetDTOs.Marketplace.SearchManagedShopsRequest, DTOs.Marketplace.ManagedShopPageInput>(request);
+
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
+            var serviceResult = await shops.GetManagedPageAsync(requestDto, GetActorId());
+
+            return CreateSuccessResponse(mapper.Map<PageResult<DTOs.Marketplace.Shop>, PageResult<ResponseDTOs.Get.Marketplace.ShopResponse>>(serviceResult));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 }

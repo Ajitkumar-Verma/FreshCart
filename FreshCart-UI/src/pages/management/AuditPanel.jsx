@@ -8,28 +8,13 @@ import { ValidatedForm } from "../../components/ValidatedForm";
 import { translate } from "../../translations";
 import { dateTime } from "../../utils/format";
 
-const defaults = { actorUserId: "", entityName: "", action: "", fromDate: "", toDate: "", take: "100" };
+const defaults = { actorUserId: "", entityName: "", action: "", fromDate: "", toDate: "" };
 
 export function AuditPanel() {
   const [draft, setDraft] = useState(defaults);
   const [applied, setApplied] = useState(defaults);
-  const [items, setItems] = useState([]);
   const [users, setUsers] = useState([]);
-  const [busy, setBusy] = useState(false);
-  const load = async (filters) => {
-    setBusy(true);
-    try {
-      const { data } = await allApi.moderation.auditLogs(filters);
-      setItems(data || []);
-      setApplied(filters);
-    } catch {
-      setItems([]);
-    } finally {
-      setBusy(false);
-    }
-  };
   useEffect(() => {
-    load(defaults);
     let active = true;
     allApi.users
       .list()
@@ -51,15 +36,17 @@ export function AuditPanel() {
     <EntityManager
       title={translate("mgmt.audit.title")}
       entity={translate("mgmt.audit.entity")}
-      items={items}
-      loading={busy}
+      pagedPath="/api/audit-logs/page"
+      pagedFilters={applied}
+      defaultSort="date"
+      defaultDirection="desc"
       emptyHint={translate("mgmt.audit.none")}
       label={record}
       columns={[
-        { key: "record", label: translate("mgmt.audit.record"), value: record },
-        { key: "actor", label: translate("mgmt.audit.account"), value: actor },
-        { key: "action", label: translate("mgmt.audit.action"), value: (entry) => entry.action },
-        { key: "date", label: translate("mgmt.audit.date"), value: (entry) => dateTime(entry.createdOn) },
+        { key: "record", sortKey: "record", label: translate("mgmt.audit.record"), value: record },
+        { key: "actor", sortKey: "actor", label: translate("mgmt.audit.account"), value: actor },
+        { key: "action", sortKey: "action", label: translate("mgmt.audit.action"), value: (entry) => entry.action },
+        { key: "date", sortKey: "date", label: translate("mgmt.audit.date"), value: (entry) => dateTime(entry.createdOn) },
       ]}
       detailFields={[
         { label: "Record", value: record },
@@ -73,7 +60,7 @@ export function AuditPanel() {
             className="form-grid"
             onSubmit={(event) => {
               event.preventDefault();
-              load({ ...draft });
+              setApplied({ ...draft });
             }}
           >
             <FormField label={translate("mgmt.audit.account")}>
@@ -95,28 +82,23 @@ export function AuditPanel() {
             <FormField label={translate("mgmt.audit.to")}>
               <DatePicker min={draft.fromDate || undefined} {...field("toDate")} />
             </FormField>
-            <FormField label={translate("mgmt.audit.take")}>
-              <TextInput required type="number" inputMode="numeric" min="1" max="200" {...field("take")} />
-            </FormField>
             <div className="modal__actions">
               <Button
                 variant="secondary"
-                disabled={busy}
                 onClick={() => {
                   setDraft(defaults);
-                  load(defaults);
+                  setApplied(defaults);
                 }}
               >
                 {translate("mgmt.common.reset")}
               </Button>
-              <Button type="submit" loading={busy}>
+              <Button type="submit">
                 {translate("mgmt.common.apply")}
               </Button>
             </div>
           </ValidatedForm>
         </FilterPanel>
       }
-      onChanged={() => load(applied)}
     />
   );
 }

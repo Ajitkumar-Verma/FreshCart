@@ -1,5 +1,7 @@
+using FreshCart.Common.Entities.Paging;
+
 namespace FreshCart.Common.Entities.Reviews;
-public sealed class ProductReview
+public sealed class ProductReview : PagedRecord
 {
     public Guid Id { get; set; }
 

@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using Entities = FreshCart.Common.Entities;
 using Dapper;
 using FreshCart.Common.Persistence;
@@ -34,6 +35,11 @@ public sealed class DisputeRepository : IDisputeRepository
                 CreatedBy = actorUserId
             }
         );
+    }
+
+    public Task<PageResult<Entities.Orders.DisputePageRecord>> GetPendingPageAsync(IUnitOfWork unitOfWork, PageArguments page)
+    {
+        return PagedStoredProcedure.QueryAsync<Entities.Orders.DisputePageRecord>(unitOfWork, StoredProcedures.DisputeGetPendingPage, page);
     }
 
     public async Task<IReadOnlyList<Entities.Orders.OrderDispute>> GetPendingAsync(IUnitOfWork unitOfWork)

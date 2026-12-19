@@ -54,7 +54,7 @@ Fixed enum-like lookup tables may use an `INT` key. Editable dropdown values bel
 - A write reports success with an `@Succeeded BIT OUTPUT` parameter set from `@@ROWCOUNT`, which `StoredProcedureExecution` reads. The service reads the changed row through a separate read procedure.
 - Every read and update filters live rows (`IsDeleted = @IsDeleted`).
 - Soft delete is an `UPDATE` setting `IsDeleted`, `DeletedBy`, `DeletedAt`; the service checks child references first.
-- Paged reads take search, sort, direction, offset and page size; sort with `CASE` on an allowed list plus a deterministic tie-break (the `Id`); never dynamic SQL. The count is a separate read.
+- Paged reads are one procedure `<Entity>_GetPage` taking `@Query`, the feature's filters, `@Skip`, `@Take`, `@SortBy` and `@SortDescending`; they return the page rows with `TotalCount = COUNT(*) OVER ()` on each row, sort with `CASE` on the allowed keys plus a deterministic tie-break (`InternalId`), and never use dynamic SQL. See [Paged read template](#paged-read-template).
 - Shop-scoped reads and writes take the shop id and check it in the `WHERE`; access checks themselves are procedures (`Shop_CanManage`, `Shop_CanManageMemberships`) called by the service.
 - Procedures never grant or change permissions; permissions live in `Security`.
 
@@ -83,6 +83,52 @@ BEGIN
 END
 ```
 
+## Paged read template
+
+`dbo.Auth_UserGetPage` is the reference (`Stored Procedures/Auth_UserGetPage.sql`). Copy the shape:
+
+```sql
+CREATE PROCEDURE dbo.<Entity>_GetPage
+(
+    @Query NVARCHAR (160),
+    @RoleName NVARCHAR (256) = NULL,   -- the feature's own filters, NULL means no filter
+    @Skip INT,
+    @Take INT,
+    @SortBy NVARCHAR (40),             -- an allowed key; the service has already validated it
+    @SortDescending BIT
+)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @IsDeleted BIT = 0;
+    DECLARE @Ascending BIT = 0;
+    DECLARE @Descending BIT = 1;
+
+    WITH Matched
+    AS (SELECT row.Id, row.InternalId, row.Name, row.CreatedOn
+        FROM   dbo.<Table> AS row
+        WHERE  row.IsDeleted = @IsDeleted
+               AND (@Query = N'' OR CHARINDEX(@Query, row.Name) > 0)
+               AND (@RoleName IS NULL OR ...))
+    SELECT   Id, Name, CreatedOn,
+             COUNT(*) OVER () AS TotalCount
+    FROM     Matched
+    ORDER BY CASE WHEN @SortDescending = @Ascending  THEN CASE @SortBy WHEN N'name' THEN Name END END ASC,
+             CASE WHEN @SortDescending = @Descending THEN CASE @SortBy WHEN N'name' THEN Name END END DESC,
+             CASE WHEN @SortDescending = @Ascending  THEN CASE @SortBy WHEN N'createdOn' THEN CreatedOn END END ASC,
+             CASE WHEN @SortDescending = @Descending THEN CASE @SortBy WHEN N'createdOn' THEN CreatedOn END END DESC,
+             InternalId DESC
+    OFFSET @Skip ROWS FETCH NEXT @Take ROWS ONLY;
+END
+```
+
+- One `CASE` pair (ascending, descending) per **data type**: never mix text, numbers and dates inside one `CASE`, SQL Server would convert them to one type. Add a pair per type that the list sorts on.
+- The tie-break is last and always the same direction as the default order, so pages never overlap or skip rows.
+- Search uses `CHARINDEX` on bounded columns (name, email, number), never a leading-wildcard `LIKE` on large text; the query is trimmed by the service and an empty query means no search.
+- A to-many value shown in the list (roles) is a `STRING_AGG ... WITHIN GROUP (ORDER BY ...)` subquery in the CTE, so the page needs no second query.
+- Keep `IsDeleted` and the same scope checks (owner, shop, membership) as the unpaged procedure. `TotalCount` is 0 when the page is past the last row (no row to carry it); the client then returns to page 1.
+
 ## The current schema
 
 | Area | Tables |
@@ -108,5 +154,6 @@ Views: `OrderDocumentCurrent`, `ProductAlertState`. User-defined type: `OrderIte
 ## Verification
 
 - Build the project (`FreshCart-API/Database/FreshCart.Database/FreshCart.Database.sqlproj`) with the MSBuild of a Visual Studio installation that has SSDT (`dotnet build` cannot build it); the build is a schema check only.
+- Apply one new or changed procedure to a disposable copy without publishing: restore a backup of a LocalDB database under a new name (`RESTORE DATABASE <scratch> FROM DISK = ... WITH MOVE ...`), run the procedure file with `sqlcmd -S "(localdb)\MSSQLLocalDB" -E -C -I -d <scratch> -i <file>` (`-I` keeps `QUOTED_IDENTIFIER` on) and point the API's `ConnectionStrings__FreshCart` at the scratch database; drop it afterwards.
 - Publish to a disposable database (LocalDB) and check `System_SchemaReadiness`, the seed counts, and the changed workflow through the API.
 - Do not publish to a shared or production database from a development session.

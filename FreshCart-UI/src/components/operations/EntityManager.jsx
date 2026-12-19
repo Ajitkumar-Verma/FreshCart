@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useListQuery } from "../../hooks/useListQuery";
 import { translate } from "../../translations";
 import { toast } from "../../utils/toast";
 import { ConfirmDialog } from "../ConfirmDialog";
@@ -10,12 +11,24 @@ import { Modal } from "../Modal";
  * One management list: DataTable (cards on phones) with search, a primary Add button, and one ActionMenu per row
  * (View details, Edit, extra actions, Delete). Add, Edit, View and extra actions open in a Modal, deletes ask
  * in a ConfirmDialog. Forms are render props that receive the record (null when adding) and a `done` callback.
+ *
+ * Server mode: pass `pagedPath` (a paged route such as "/api/users/page") instead of `items`/`loading`. The manager then
+ * owns page, page size, search, sort and the rows through `useListQuery`, and every save, delete and extra action
+ * reloads the page. `pagedFilters` is a plain object of the feature's own query values (sent when not empty; a change
+ * returns to page 1), `defaultSort`/`defaultDirection` the order before a header is clicked, `reloadRef` a ref the parent
+ * can use to reload the list (`reloadRef.current()`). Columns declare `sortKey` (the API's sort key) to be sortable.
+ * `filters` is still the Filters button element of the toolbar.
  */
 export function EntityManager({
   title,
-  items,
+  items = [],
   columns,
   loading = false,
+  pagedPath,
+  pagedFilters,
+  defaultSort,
+  defaultDirection,
+  reloadRef,
   emptyHint,
   label,
   entity = "",
@@ -40,19 +53,26 @@ export function EntityManager({
   onChanged,
 }) {
   const [dialog, setDialog] = useState(null);
+  const list = useListQuery(pagedPath || null, { filters: pagedFilters, sort: defaultSort, direction: defaultDirection });
+  if (reloadRef) reloadRef.current = list.reload;
+  const changed = async () => {
+    if (pagedPath) list.reload();
+    await onChanged?.();
+  };
   const close = () => setDialog(null);
   const done = async () => {
     close();
-    await onChanged?.();
+    await changed();
   };
   const name = (item) => label(item) || entity;
   return (
     <div className="management-panel entity-manager">
       <DataTable
         title={title}
-        items={items}
+        items={pagedPath ? list.items : items}
         columns={columns}
-        loading={loading}
+        loading={pagedPath ? list.loading : loading}
+        server={pagedPath ? list.server : undefined}
         emptyHint={emptyHint}
         filters={filters}
         toolbarActions={toolbar}
@@ -79,7 +99,7 @@ export function EntityManager({
       {dialog?.type === "view" && (
         <Modal title={name(dialog.item)} size={renderView ? viewSize : "md"} onClose={close}>
           {renderView ? (
-            renderView(dialog.item, close, onChanged)
+            renderView(dialog.item, close, changed)
           ) : (
             <EntityDetails item={{ ...dialog.item, ...context }} fields={detailFields} />
           )}
@@ -112,7 +132,7 @@ export function EntityManager({
           onConfirm={async () => {
             await onDelete(dialog.item);
             toast.success(deletedText);
-            await onChanged?.();
+            await changed();
           }}
         />
       )}

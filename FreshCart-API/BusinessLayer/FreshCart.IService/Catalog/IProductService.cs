@@ -1,5 +1,6 @@
 using DTOs = FreshCart.Common.Dto;
 using FreshCart.Common.Persistence;
+using FreshCart.Common.Contracts;
 
 namespace FreshCart.IService.Catalog;
 /// <summary>Reads and manages products and their variants.</summary>
@@ -30,6 +31,13 @@ public interface IProductService
     /// <param name="actorUserId">Actor User Id.</param>
     /// <returns>The operation result.</returns>
     Task<IReadOnlyList<DTOs.Catalog.Product>> GetManagedAsync(Guid actorUserId);
+
+    /// <summary>Returns one page of non-deleted products, including inactive ones, from the shops the actor may manage, searched and sorted by an allowed key.</summary>
+    /// <param name="request">Page, page size, query, sort, direction and the optional shop filter.</param>
+    /// <param name="actorUserId">Actor User Id.</param>
+    /// <returns>The page with the total number of matching products.</returns>
+    /// <exception cref="FreshCart.Common.Exceptions.ValidationAppException">The paging values, the sort key or the direction are not allowed.</exception>
+    Task<PageResult<DTOs.Catalog.Product>> GetManagedPageAsync(DTOs.Catalog.ManagedProductPageInput request, Guid actorUserId);
 
     /// <summary>Returns one product from its manager-facing view after verifying shop ownership.</summary>
     /// <param name="productId">Product Id.</param>

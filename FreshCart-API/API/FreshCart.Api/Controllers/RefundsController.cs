@@ -93,6 +93,42 @@ public sealed class RefundsController(IRefundService refunds, IErrorLocalizer lo
         }
     }
 
+    /// <summary>Pages the refund requests awaiting settlement with server-side search and sorting.</summary>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (order number or reason), sort (order, reason, amount, createdOn) and direction (asc or desc).</param>
+    /// <response code="200">Returns one page of pending refund requests with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort, direction or filter is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">Platform administrator role is required.</response>
+    /// <response code="500">The pending refund requests could not be retrieved.</response>
+    /// <returns>The operation result.</returns>
+    [HttpGet(ApiRoutes.RefundsPendingPage)]
+    [Authorize(Roles = AppRoles.PlatformAdmin)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Orders.RefundRecordResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetPendingPage([FromQuery] SortablePageRequest request)
+    {
+        try
+        {
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
+            var serviceResult = await refunds.GetPendingPageAsync(request);
+            var response = mapper.Map<PageResult<DTOs.Orders.RefundRecord>, PageResult<ResponseDTOs.Get.Orders.RefundRecordResponse>>(serviceResult);
+
+            return CreateSuccessResponse(response);
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
+    }
+
     /// <summary>Lists refund requests awaiting settlement.</summary>
     /// <response code="200">Returns pending refund requests.</response>
     /// <response code="401">Authentication is required.</response>

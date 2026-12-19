@@ -3,6 +3,7 @@ using Dapper;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Catalog;
 using System.Data;
+using FreshCart.Common.Contracts;
 
 namespace FreshCart.Repository.Catalog;
 /// <summary>SQL Server implementation using Dapper and stored procedures only.</summary>
@@ -47,6 +48,11 @@ public class ProductRepository : IProductRepository
             },
             transaction: unitOfWork.Transaction,
             commandType: CommandType.StoredProcedure)).AsList();
+    }
+
+    public Task<PageResult<Entities.Catalog.Product>> GetManagedPageAsync(IUnitOfWork unitOfWork, PageArguments page, Guid actorUserId, Guid? shopId)
+    {
+        return PagedStoredProcedure.QueryAsync<Entities.Catalog.Product>(unitOfWork, StoredProcedures.CatalogProductGetManagedPage, page, new { ActorUserId = actorUserId, ShopId = shopId });
     }
 
     public async Task<Entities.Catalog.Product?> GetForManagementAsync(IUnitOfWork unitOfWork, Guid productId)

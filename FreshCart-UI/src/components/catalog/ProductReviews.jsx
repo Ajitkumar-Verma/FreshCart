@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { allApi } from "../../api/allApi";
 import { useAction } from "../../hooks/useAction";
 import { routes } from "../../config/routes";
@@ -11,6 +11,8 @@ import { EmptyState } from "../EmptyState";
 import { FormField, TextArea } from "../FormField";
 import { Icon } from "../Icon";
 import { Modal } from "../Modal";
+import { Pager } from "../Pager";
+import { Select } from "../Select";
 import { ValidatedForm } from "../ValidatedForm";
 
 function Stars({ rating }) {
@@ -53,25 +55,62 @@ function ReportReviewDialog({ productId, review, onClose }) {
   );
 }
 
-/** Customer reviews with summary; report opens a form modal, deleting your own asks first. */
-export function ProductReviews({ productId, reviews, user, onNavigate, onRemoved }) {
+const reviewPageSize = 5;
+const reviewSorts = {
+  newest: { sort: "createdOn", direction: "desc" },
+  highest: { sort: "rating", direction: "desc" },
+  lowest: { sort: "rating", direction: "asc" },
+};
+
+/** Customer reviews, paged by the API (summary, sort and a pager); report opens a form modal, deleting your own asks first. */
+export function ProductReviews({ productId, user, onNavigate }) {
   const [reporting, setReporting] = useState(null);
   const [deleting, setDeleting] = useState(null);
-  const average = reviews.length ? reviews.reduce((sum, review) => sum + Number(review.rating), 0) / reviews.length : 0;
+  const [order, setOrder] = useState("newest");
+  const [page, setPage] = useState(1);
+  const [state, setState] = useState({ items: [], totalCount: 0, hasMore: false, loading: true });
+  const [summary, setSummary] = useState({ reviewCount: 0, averageRating: 0 });
+  const load = useCallback(async () => {
+    setState((current) => ({ ...current, loading: true }));
+    try {
+      const result = (await allApi.reviews.page(productId, { page, pageSize: reviewPageSize, ...reviewSorts[order] })).data;
+      setState({ items: result?.items || [], totalCount: result?.totalCount || 0, hasMore: Boolean(result?.hasMore), loading: false });
+      setSummary((await allApi.reviews.summary(productId)).data || { reviewCount: 0, averageRating: 0 });
+    } catch {
+      setState((current) => ({ ...current, loading: false }));
+    }
+  }, [productId, page, order]);
+  useEffect(() => {
+    load();
+  }, [load]);
+  const reviews = state.items;
+  const average = Number(summary.averageRating) || 0;
 
   return (
     <section className="detail-card" aria-labelledby="reviews-title">
       <div className="detail-card__heading">
         <h2 id="reviews-title">{translate("store.reviews.title")}</h2>
-        {reviews.length > 0 && (
+        {summary.reviewCount > 0 && (
           <span className="review-summary">
             <Stars rating={average} />
             <strong>{average.toFixed(1)}</strong>
-            <span className="muted">({reviews.length})</span>
+            <span className="muted">({summary.reviewCount})</span>
           </span>
         )}
       </div>
-      {reviews.length === 0 && <EmptyState icon="star" hint={translate("store.reviews.none")} />}
+      {state.totalCount > 1 && (
+        <Select
+          prefix={translate("store.reviews.sortBy")}
+          aria-label={translate("store.reviews.sortBy")}
+          value={order}
+          onChange={(event) => {
+            setOrder(event.target.value);
+            setPage(1);
+          }}
+          options={Object.keys(reviewSorts).map((key) => ({ value: key, label: translate("store.reviews.sort." + key) }))}
+        />
+      )}
+      {!state.loading && reviews.length === 0 && <EmptyState icon="star" hint={translate("store.reviews.none")} />}
       <div className="review-list">
         {reviews.map((review) => (
           <article className="review-row" key={review.id}>
@@ -96,6 +135,9 @@ export function ProductReviews({ productId, reviews, user, onNavigate, onRemoved
           </article>
         ))}
       </div>
+      {(state.hasMore || page > 1) && (
+        <Pager page={page} totalPages={Math.max(1, Math.ceil(state.totalCount / reviewPageSize))} hasMore={state.hasMore} loading={state.loading} onChange={setPage} />
+      )}
       {reporting && <ReportReviewDialog productId={productId} review={reporting} onClose={() => setReporting(null)} />}
       {deleting && (
         <ConfirmDialog
@@ -105,7 +147,8 @@ export function ProductReviews({ productId, reviews, user, onNavigate, onRemoved
           onClose={() => setDeleting(null)}
           onConfirm={async () => {
             await allApi.reviews.removeMine(productId, deleting.id);
-            onRemoved(deleting.id);
+            if (reviews.length === 1 && page > 1) setPage(page - 1);
+            else load();
             toast.success(translate("store.reviews.deleted"));
           }}
         />

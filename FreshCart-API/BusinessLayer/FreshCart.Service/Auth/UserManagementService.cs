@@ -4,6 +4,7 @@ using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Auth;
 using FreshCart.Common.Constants;
+using FreshCart.Common.Contracts;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Auth;
@@ -22,6 +23,7 @@ public sealed class UserManagementService(
     : ServiceBase(coreServices), IUserManagementService
 {
     private static readonly string[] AssignableRoles = [AppRoles.Customer, AppRoles.ShopOwner, AppRoles.ShopStaff];
+    private static readonly string[] AppRoleNames = [AppRoles.Customer, AppRoles.ShopOwner, AppRoles.ShopStaff, AppRoles.PlatformAdmin];
 
     public async Task<IReadOnlyList<DTOs.Auth.ManagedUser>> GetAllAsync()
     {
@@ -33,6 +35,23 @@ public sealed class UserManagementService(
         var rolesByUser = assignments.GroupBy(assignment => assignment.UserId).ToDictionary(group => group.Key, group => (IReadOnlyList<string>)group.Select(item => item.RoleName).Distinct().Order().ToArray());
 
         return records.Select(record => BuildManagedUser(record, rolesByUser.GetValueOrDefault(record.Id, Array.Empty<string>()))).ToArray();
+    }
+
+    public async Task<PageResult<DTOs.Auth.ManagedUser>> GetPageAsync(DTOs.Auth.UserPageInput request)
+    {
+        var page = PageArguments.From(request, ListSortKeys.Users);
+        var roleName = Guard.OptionalTrimmed(request.Role);
+        if (roleName is not null)
+        {
+            roleName = AppRoleNames.FirstOrDefault(role => role.Equals(roleName, StringComparison.OrdinalIgnoreCase));
+            Guard.ThrowIf<ValidationAppException>(roleName is null, AppErrorCodes.Validation);
+        }
+
+        await using var unitOfWork = await InitialiseUnitOfWork();
+
+        var rows = await users.GetManagedUserPageAsync(unitOfWork, page, roleName);
+
+        return rows.Map(BuildManagedUser);
     }
 
     public async Task<DTOs.Auth.ManagedUser> GetByIdAsync(Guid userId)
@@ -209,6 +228,17 @@ public sealed class UserManagementService(
         var roleName = AssignableRoles.FirstOrDefault(role => role.Equals(requestedRole.Trim(), StringComparison.OrdinalIgnoreCase));
 
         return Guard.ThrowIfNull<ValidationAppException, string>(roleName, AppErrorCodes.RoleAssignmentNotAllowed);
+    }
+
+    /// <summary>Maps a listed account and splits its comma-separated role names.</summary>
+    /// <param name="user">The listed account.</param>
+    /// <returns>The account with its roles in name order.</returns>
+    private DTOs.Auth.ManagedUser BuildManagedUser(Entities.Auth.ManagedUserPageRecord user)
+    {
+        var dto = Mapper.Map<DTOs.Auth.ManagedUser>(user);
+        dto.Roles = user.RoleNames.Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+        return dto;
     }
 
     /// <summary>Maps a managed user record and attaches its roles.</summary>

@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Marketplace;
 using FreshCart.Common.Persistence;
@@ -39,4 +40,12 @@ public interface IShopBranchRepository
     /// <param name="actorUserId">Actor User Id.</param>
     /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
     Task<bool> SoftDeleteAsync(IUnitOfWork unitOfWork, Guid shopId, Guid branchId, Guid actorUserId);
+
+    /// <summary>Returns one page of the shop's branches, active or not, searched by name, city, address or postal code.</summary>
+    /// <param name="unitOfWork">The unit of work whose connection and transaction the call joins.</param>
+    /// <param name="page">The checked paging, search and sort values.</param>
+    /// <param name="shopId">shopId.</param>
+    /// <param name="isActive">isActive.</param>
+    /// <returns>The page rows with the total number of matches.</returns>
+    Task<PageResult<Entities.Marketplace.ShopBranchPageRecord>> GetManagedPageAsync(IUnitOfWork unitOfWork, PageArguments page, Guid shopId, bool? isActive);
 }

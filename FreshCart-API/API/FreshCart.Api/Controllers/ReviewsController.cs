@@ -51,6 +51,63 @@ public sealed class ReviewsController(IReviewService reviews, IErrorLocalizer lo
         }
     }
 
+    /// <summary>Pages public reviews for a product with server-side search and sorting.</summary>
+    /// <param name="productId">Product GUID.</param>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (comment text), sort (createdOn, rating) and direction (asc or desc); the default is newest first.</param>
+    /// <response code="200">Returns one page of published reviews with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort or direction is invalid.</response>
+    /// <response code="500">Reviews could not be retrieved.</response>
+    /// <returns>The operation result.</returns>
+    [HttpGet(ApiRoutes.ProductReviewPage)]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Reviews.ProductReviewResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetPageByProduct([FromRoute] Guid productId, [FromQuery] SortablePageRequest request)
+    {
+        try
+        {
+            var details = await reviews.GetPageByProductAsync(productId, request);
+
+            return CreateSuccessResponse(mapper.Map<PageResult<DTOs.Reviews.ProductReview>, PageResult<ResponseDTOs.Get.Reviews.ProductReviewResponse>>(details));
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
+    }
+
+    /// <summary>Returns the number and average rating of the published reviews of a product.</summary>
+    /// <param name="productId">Product GUID.</param>
+    /// <response code="200">Returns the review count and average rating.</response>
+    /// <response code="500">The summary could not be retrieved.</response>
+    /// <returns>The operation result.</returns>
+    [HttpGet(ApiRoutes.ProductReviewSummary)]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(ApiResponse<ResponseDTOs.Get.Reviews.ProductReviewSummaryResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetSummary([FromRoute] Guid productId)
+    {
+        try
+        {
+            var details = await reviews.GetSummaryAsync(productId);
+
+            return CreateSuccessResponse(mapper.Map<DTOs.Reviews.ProductReviewSummary, ResponseDTOs.Get.Reviews.ProductReviewSummaryResponse>(details));
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
+    }
+
     /// <summary>Creates or updates a review for an item from a delivered order.</summary>
     /// <param name="productId">Product GUID.</param>
     /// <param name="orderItemId">Purchased order item GUID.</param>

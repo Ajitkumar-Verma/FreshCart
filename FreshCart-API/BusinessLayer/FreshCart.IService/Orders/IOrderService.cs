@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using DTOs = FreshCart.Common.Dto;
 
 namespace FreshCart.IService.Orders;
@@ -112,6 +113,13 @@ public interface IOrderService
     /// <param name="actorUserId">Actor User Id.</param>
     /// <returns>The operation result.</returns>
     Task<IReadOnlyList<DTOs.Orders.ShopOrderSummary>> GetShopOrdersAsync(Guid shopId, Guid actorUserId);
+
+    /// <summary>Pages the orders assigned to one shop with server-side search, status filter and sorting.</summary>
+    /// <param name="shopId">Shop Id.</param>
+    /// <param name="request">Page, page size, search text, sort key, direction and filters.</param>
+    /// <param name="actorUserId">Actor User Id.</param>
+    /// <returns>One page of records with the total number of matches.</returns>
+    Task<PageResult<DTOs.Orders.ShopOrderSummary>> GetShopOrderPageAsync(Guid shopId, DTOs.Orders.ShopOrderPageInput request, Guid actorUserId);
 
     /// <summary>Updates a shop order, records history and queues customer updates; repeating the current state creates no event.</summary>
     /// <param name="shopId">Shop Id.</param>

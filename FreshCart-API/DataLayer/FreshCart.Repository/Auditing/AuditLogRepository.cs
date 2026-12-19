@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using Dapper;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Auditing;
@@ -40,5 +41,10 @@ public sealed class AuditLogRepository : IAuditLogRepository
             },
             transaction: unitOfWork.Transaction,
             commandType: CommandType.StoredProcedure)).AsList();
+    }
+
+    public Task<PageResult<Entities.Auditing.AuditLogPageRecord>> GetPageAsync(IUnitOfWork unitOfWork, PageArguments page, Guid? actorUserId, string? entityName, string? action, DateTime? fromDate, DateTime? toDate)
+    {
+        return PagedStoredProcedure.QueryAsync<Entities.Auditing.AuditLogPageRecord>(unitOfWork, StoredProcedures.AuditingGetPage, page, new { ActorUserId = actorUserId, EntityName = entityName, Action = action, FromDate = fromDate, ToDate = toDate });
     }
 }

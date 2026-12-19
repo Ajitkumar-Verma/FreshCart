@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using System.Data;
 using FreshCart.Service.Common;
 using DTOs = FreshCart.Common.Dto;
@@ -31,6 +32,19 @@ public sealed class SupportService(
         Guard.Found(await orders.GetByIdAsync(unitOfWork, orderId, isAdmin ? null : actorUserId));
 
         return Mapper.Map<IReadOnlyList<Entities.Support.SupportCase>, IReadOnlyList<DTOs.Support.SupportCase>>(await support.ByOrderAsync(unitOfWork, orderId));
+    }
+
+    public async Task<PageResult<DTOs.Support.SupportCase>> GetShopPageAsync(Guid shopId, DTOs.Support.SupportCasePageInput request, Guid actorUserId)
+    {
+        var page = PageArguments.From(request, ListSortKeys.ShopSupportCases);
+
+        await using var unitOfWork = await InitialiseUnitOfWork();
+
+        Guard.ThrowIfNot<ForbiddenAppException>(await shops.CanManageAsync(unitOfWork, shopId, actorUserId), AppErrorCodes.Forbidden);
+
+        var rows = await support.ShopPageAsync(unitOfWork, page, shopId, request.Status);
+
+        return rows.Map(row => Mapper.Map<Entities.Support.SupportCasePageRecord, DTOs.Support.SupportCase>(row));
     }
 
     public async Task<IReadOnlyList<DTOs.Support.SupportCase>> GetShopAsync(Guid shopId, Guid actorUserId)

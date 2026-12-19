@@ -1,5 +1,6 @@
 using FreshCart.Common.Persistence;
 using Entities = FreshCart.Common.Entities;
+using FreshCart.Common.Contracts;
 namespace FreshCart.IRepository.Reviews;
 public interface IReviewRepository
 {
@@ -8,6 +9,13 @@ public interface IReviewRepository
     /// <param name="productId">Product Id.</param>
     /// <returns>The operation result.</returns>
     Task<IReadOnlyList<Entities.Reviews.ProductReview>> GetByProductAsync(IUnitOfWork unitOfWork, Guid productId);
+
+    /// <summary>Returns one page of the published reviews of a product with the total number of matches.</summary>
+    /// <param name="unitOfWork">The unit of work whose connection and transaction the call joins.</param>
+    /// <param name="page">The checked page, query and sort values.</param>
+    /// <param name="productId">Product Id.</param>
+    /// <returns>The page; <c>TotalCount</c> is 0 when the page is past the last row.</returns>
+    Task<PageResult<Entities.Reviews.ProductReview>> GetPageByProductAsync(IUnitOfWork unitOfWork, PageArguments page, Guid productId);
 
     /// <summary>Finds the review for a user and purchased order item.</summary>
     /// <param name="unitOfWork">Connection and transaction owner.</param>
@@ -40,6 +48,18 @@ public interface IReviewRepository
     /// <param name="unitOfWork">Connection and transaction owner.</param>
     /// <returns>The operation result.</returns>
     Task<IReadOnlyList<Entities.Reviews.ProductReviewReport>> GetPendingReportsAsync(IUnitOfWork unitOfWork);
+
+    /// <summary>Returns one page of the review reports waiting for a decision with the total number of matches.</summary>
+    /// <param name="unitOfWork">The unit of work whose connection and transaction the call joins.</param>
+    /// <param name="page">The checked page, query and sort values.</param>
+    /// <returns>The page; <c>TotalCount</c> is 0 when the page is past the last row.</returns>
+    Task<PageResult<Entities.Reviews.ProductReviewReport>> GetPendingReportPageAsync(IUnitOfWork unitOfWork, PageArguments page);
+
+    /// <summary>Returns the number and average rating of the published reviews of a product.</summary>
+    /// <param name="unitOfWork">The unit of work whose connection and transaction the call joins.</param>
+    /// <param name="productId">Product Id.</param>
+    /// <returns>The summary; zero reviews give an average of 0.</returns>
+    Task<Entities.Reviews.ProductReviewSummary> GetSummaryAsync(IUnitOfWork unitOfWork, Guid productId);
 
     /// <summary>Updates a pending report and returns it when the transition succeeds.</summary>
     /// <param name="unitOfWork">Connection and transaction owner.</param>

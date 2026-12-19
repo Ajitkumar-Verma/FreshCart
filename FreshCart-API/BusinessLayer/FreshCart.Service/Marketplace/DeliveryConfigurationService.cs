@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using System.Data;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
@@ -287,5 +288,29 @@ public sealed class DeliveryConfigurationService(
         }
 
         return Guard.Found(await delivery.GetZoneByIdAsync(unitOfWork, zone.ShopBranchId, zone.Id));
+    }
+
+    public async Task<PageResult<DTOs.Marketplace.DeliveryZone>> GetZonePageAsync(Guid shopId, Guid branchId, DTOs.Validation.ActivePageInput request, Guid actorUserId)
+    {
+        var page = PageArguments.From(request, ListSortKeys.DeliveryZones);
+        await using var unitOfWork = await InitialiseUnitOfWork();
+
+        await EnsureBranchAccessAsync(unitOfWork, shopId, branchId, actorUserId);
+
+        var rows = await delivery.GetZonePageAsync(unitOfWork, page, branchId, request.IsActive);
+
+        return rows.Map(row => Mapper.Map<DTOs.Marketplace.DeliveryZone>(row));
+    }
+
+    public async Task<PageResult<DTOs.Marketplace.DeliverySlot>> GetSlotPageAsync(Guid shopId, Guid branchId, DTOs.Validation.ActivePageInput request, Guid actorUserId)
+    {
+        var page = PageArguments.From(request, ListSortKeys.DeliverySlots);
+        await using var unitOfWork = await InitialiseUnitOfWork();
+
+        await EnsureBranchAccessAsync(unitOfWork, shopId, branchId, actorUserId);
+
+        var rows = await delivery.GetSlotPageAsync(unitOfWork, page, branchId, request.IsActive);
+
+        return rows.Map(row => Mapper.Map<DTOs.Marketplace.DeliverySlot>(row));
     }
 }

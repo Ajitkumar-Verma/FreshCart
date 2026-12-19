@@ -8,6 +8,7 @@ using FreshCart.Common.Validation;
 using FreshCart.IRepository.Catalog;
 using FreshCart.IService.Catalog;
 using FreshCart.Service.Common;
+using FreshCart.Common.Contracts;
 
 namespace FreshCart.Service.Catalog;
 public sealed class CategoryService(ICoreServices coreServices, ICategoryRepository categories) : ServiceBase(coreServices), ICategoryService
@@ -28,6 +29,17 @@ public sealed class CategoryService(ICoreServices coreServices, ICategoryReposit
         var result = await categories.GetAllForManagementAsync(unitOfWork);
 
         return Mapper.Map<IReadOnlyList<DTOs.Catalog.Category>>(result);
+    }
+
+    public async Task<PageResult<DTOs.Catalog.Category>> GetManagementPageAsync(SortablePageRequest request)
+    {
+        var page = PageArguments.From(request, ListSortKeys.Categories);
+
+        await using var unitOfWork = await InitialiseUnitOfWork();
+
+        var rows = await categories.GetManagementPageAsync(unitOfWork, page);
+
+        return rows.Map(Mapper.Map<DTOs.Catalog.Category>);
     }
 
     public async Task<DTOs.Catalog.Category> GetByIdAsync(Guid categoryId)

@@ -1,3 +1,4 @@
+using GetDTOs = FreshCart.Common.Requests.Get;
 using AutoMapper;
 using DeleteDTOs = FreshCart.Common.Requests.Delete;
 using DTOs = FreshCart.Common.Dto;
@@ -223,5 +224,47 @@ public sealed class ShopBranchesController(IShopBranchService branches, IErrorLo
         var subject = User.FindFirstValue(TokenClaimNames.Subject);
 
         return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
+    }
+
+    /// <summary>Pages the branches of a shop, active or not, for a user who manages it, with search, status filter and sorting.</summary>
+    /// <param name="shopId">GUID of the shop.</param>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (name, city, address or postal code), sort (name, city, address, postalCode, isActive), direction (asc or desc) and isActive.</param>
+    /// <response code="200">Returns one page of branches with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort, direction or a filter is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">The caller cannot manage this shop.</response>
+    /// <response code="500">The server could not retrieve branches.</response>
+    /// <returns>The operation result.</returns>
+    [HttpGet(ApiRoutes.ShopBranchPage)]
+    [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.ShopStaff + "," + AppRoles.PlatformAdmin)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Marketplace.ShopBranchResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetManagedPage([FromRoute] Guid shopId, [FromQuery] GetDTOs.Validation.SearchActiveRequest request)
+    {
+        try
+        {
+            var requestDto = mapper.Map<GetDTOs.Validation.SearchActiveRequest, DTOs.Validation.ActivePageInput>(request);
+
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
+            var serviceResult = await branches.GetManagedPageAsync(shopId, requestDto, GetActorId());
+
+            return CreateSuccessResponse(mapper.Map<PageResult<DTOs.Marketplace.ShopBranch>, PageResult<ResponseDTOs.Get.Marketplace.ShopBranchResponse>>(serviceResult));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 }

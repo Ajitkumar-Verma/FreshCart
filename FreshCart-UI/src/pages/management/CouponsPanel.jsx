@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { allApi } from "../../api/allApi";
 import { EntityManager } from "../../components/operations/EntityManager";
 import { ActiveChip, activeText } from "../../components/operations/StatusBadges";
@@ -9,42 +9,26 @@ import { dateTime, money } from "../../utils/format";
 import { translate } from "../../translations";
 
 export function CouponsPanel({ shops, isAdmin }) {
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState("");
-  const load = async () => {
-    setLoading(true);
-    try {
-      const result = await (isAdmin ? allApi.coupons.list() : allApi.coupons.managed());
-      setItems(result.data || []);
-    } catch {
-      setItems([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-  useEffect(() => {
-    load();
-  }, []);
   const discount = (coupon) =>
     coupon.discountType === discountTypes.percentage ? coupon.discountValue + "%" : money(coupon.discountValue);
-  const shown = status === "" ? items : items.filter((coupon) => String(coupon.isActive) === status);
   return (
     <EntityManager
       title={translate("mgmt.coupons.title")}
       entity={translate("mgmt.coupons.entity")}
       addLabel={translate("mgmt.coupons.add")}
-      items={shown}
-      loading={loading}
+      pagedPath={isAdmin ? "/api/coupons/page" : "/api/coupons/managed/page"}
+      pagedFilters={{ isActive: status }}
       emptyHint={translate("mgmt.coupons.none")}
       label={(coupon) => coupon.code}
       columns={[
-        { key: "code", label: translate("mgmt.coupons.code"), value: (c) => c.code },
-        { key: "discount", label: translate("mgmt.coupons.discount"), value: discount },
-        { key: "minimumOrder", label: translate("mgmt.coupons.minimum"), value: (c) => money(c.minimumOrder) },
-        { key: "endsAt", label: translate("mgmt.coupons.ends"), value: (c) => (c.endsAt ? dateTime(c.endsAt) : "") },
+        { key: "code", sortKey: "code", label: translate("mgmt.coupons.code"), value: (c) => c.code },
+        { key: "discount", sortKey: "discount", label: translate("mgmt.coupons.discount"), value: discount },
+        { key: "minimumOrder", sortKey: "minimumOrder", label: translate("mgmt.coupons.minimum"), value: (c) => money(c.minimumOrder) },
+        { key: "endsAt", sortKey: "endsAt", label: translate("mgmt.coupons.ends"), value: (c) => (c.endsAt ? dateTime(c.endsAt) : "") },
         {
           key: "isActive",
+          sortKey: "isActive",
           label: translate("mgmt.common.statusFilter"),
           value: (c) => activeText(c.isActive),
           render: (c) => <ActiveChip active={c.isActive} />,
@@ -74,7 +58,6 @@ export function CouponsPanel({ shops, isAdmin }) {
       )}
       onDelete={(coupon) => allApi.coupons.remove(coupon.id)}
       deleteMessage={(coupon) => translate("mgmt.coupons.deleteMessage", { name: coupon.code })}
-      onChanged={load}
     />
   );
 }

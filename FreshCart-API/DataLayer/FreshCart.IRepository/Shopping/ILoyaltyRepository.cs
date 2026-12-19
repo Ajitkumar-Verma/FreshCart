@@ -1,5 +1,6 @@
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Persistence;
+using FreshCart.Common.Contracts;
 
 namespace FreshCart.IRepository.Shopping;
 public interface ILoyaltyRepository
@@ -72,4 +73,12 @@ public interface ILoyaltyRepository
     /// <param name="actorUserId">Actor User Id.</param>
     /// <returns>The operation result.</returns>
     Task UpdateShopAsync(IUnitOfWork unitOfWork, Guid shopId, bool enabled, Guid actorUserId);
+
+    /// <summary>Returns one page of the signed-in customer's reward points history and the total number of matches.</summary>
+    /// <param name="unitOfWork">Connection and transaction of the operation.</param>
+    /// <param name="userId">Owner of the ledger.</param>
+    /// <param name="page">The checked paging, search and sort values.</param>
+    /// <param name="entryType"><c>earned</c> (points above 0), <c>used</c> (points below 0) or null for both.</param>
+    /// <returns>The page; <c>TotalCount</c> is 0 when the page is past the last row.</returns>
+    Task<PageResult<Entities.Shopping.LoyaltyLedgerPageRecord>> GetLedgerPageAsync(IUnitOfWork unitOfWork, Guid userId, PageArguments page, string? entryType);
 }

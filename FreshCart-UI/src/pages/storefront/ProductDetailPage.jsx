@@ -41,7 +41,6 @@ export function ProductDetailPage({ productId, onNavigate, onBuyNow }) {
   const [variantId, setVariantId] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [images, setImages] = useState([]);
-  const [reviews, setReviews] = useState([]);
   const [lists, setLists] = useState([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -57,15 +56,13 @@ export function ProductDetailPage({ productId, onNavigate, onBuyNow }) {
       allApi.products.get(productId),
       allApi.variants.list(productId),
       allApi.images.list(productId),
-      allApi.reviews.list(productId),
     ])
-      .then(([detail, options, gallery, ratings]) => {
+      .then(([detail, options, gallery]) => {
         if (!active) return;
         setProduct(detail.data);
         setVariants(options.data || []);
         setVariantId(detail.data.productVariantId);
         setImages(gallery.data || []);
-        setReviews(ratings.data || []);
       })
       .catch((exception) => {
         if (active) setError(exception.message);
@@ -226,10 +223,8 @@ export function ProductDetailPage({ productId, onNavigate, onBuyNow }) {
           <ProductFacts product={product} />
           <ProductReviews
             productId={productId}
-            reviews={reviews}
             user={user}
             onNavigate={onNavigate}
-            onRemoved={(id) => setReviews((current) => current.filter((item) => item.id !== id))}
           />
         </>
       )}

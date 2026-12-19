@@ -1,5 +1,6 @@
 using DTOs = FreshCart.Common.Dto;
 using FreshCart.Common.Persistence;
+using FreshCart.Common.Contracts;
 namespace FreshCart.IService.Shopping;
 /// <summary>Maintains the append-only reward points ledger and shop participation.</summary>
 public interface ILoyaltyService
@@ -68,4 +69,11 @@ public interface ILoyaltyService
     /// <summary>Reconciles a bounded batch of due reward orders.</summary>
     /// <returns>The operation result.</returns>
     Task ProcessDueAsync();
+
+    /// <summary>Pages the signed-in customer's reward points history with server-side search, an earned or used filter, and sorting.</summary>
+    /// <param name="userId">Owner of the ledger.</param>
+    /// <param name="request">Page, page size, query, sort, direction and filters.</param>
+    /// <returns>One page of ledger entries with the total number of matches.</returns>
+    /// <exception cref="FreshCart.Common.Exceptions.ValidationAppException">The paging values, the sort key, the direction or a filter are not allowed.</exception>
+    Task<PageResult<DTOs.Shopping.LoyaltyEntry>> GetLedgerPageAsync(Guid userId, DTOs.Shopping.LoyaltyLedgerPageInput request);
 }

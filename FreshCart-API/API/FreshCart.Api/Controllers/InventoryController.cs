@@ -1,3 +1,4 @@
+using GetDTOs = FreshCart.Common.Requests.Get;
 using AutoMapper;
 using DTOs = FreshCart.Common.Dto;
 using ResponseDTOs = FreshCart.Common.Responses;
@@ -90,6 +91,41 @@ public sealed class InventoryController(IInventoryService inventory, IErrorLocal
         catch (OperationCanceledException)
         {
             throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
+    }
+
+    /// <summary>Pages current inventory for a shop's branches with server-side search, low-stock filter and sorting.</summary>
+    /// <param name="shopId">Shop GUID.</param>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (product, pack or branch), sort (product, branch, onHand, reorderLevel, status), direction (asc or desc) and lowStockOnly.</param>
+    /// <response code="200">Returns one page of inventory rows with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort or direction is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">The caller cannot manage the shop.</response>
+    /// <response code="500">The inventory could not be read.</response>
+    /// <returns>The operation result.</returns>
+    [HttpGet(ApiRoutes.ShopInventoryPage)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Inventory.InventoryItemResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetPage([FromRoute] Guid shopId, [FromQuery] GetDTOs.Inventory.SearchInventoryRequest request)
+    {
+        try
+        {
+            var requestDto = mapper.Map<GetDTOs.Inventory.SearchInventoryRequest, DTOs.Inventory.InventoryPageInput>(request);
+
+            var serviceResult = await inventory.GetPageAsync(shopId, requestDto, GetActorId());
+
+            return CreateSuccessResponse(mapper.Map<PageResult<DTOs.Inventory.InventoryItem>, PageResult<ResponseDTOs.Get.Inventory.InventoryItemResponse>>(serviceResult));
         }
         catch (AppException exception)
         {
@@ -226,5 +262,44 @@ public sealed class InventoryController(IInventoryService inventory, IErrorLocal
         var subject = User.FindFirstValue(TokenClaimNames.Subject);
 
         return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
+    }
+
+    /// <summary>Pages stock rows at or below their configured reorder levels with search and sorting.</summary>
+    /// <param name="shopId">Shop GUID.</param>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (product, unit or branch name), sort (name, branch, onHand, reorderLevel) and direction (asc or desc).</param>
+    /// <response code="200">Returns one page of low-stock inventory rows with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort, direction or a filter is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">The caller cannot manage the shop.</response>
+    /// <response code="500">The low-stock list could not be retrieved.</response>
+    /// <returns>The operation result.</returns>
+    [HttpGet(ApiRoutes.ShopInventoryLowStockPage)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Inventory.InventoryItemResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetLowStockPage([FromRoute] Guid shopId, [FromQuery] SortablePageRequest request)
+    {
+        try
+        {
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
+            var serviceResult = await inventory.GetLowStockPageAsync(shopId, request, GetActorId());
+
+            return CreateSuccessResponse(mapper.Map<PageResult<DTOs.Inventory.InventoryItem>, PageResult<ResponseDTOs.Get.Inventory.InventoryItemResponse>>(serviceResult));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 }

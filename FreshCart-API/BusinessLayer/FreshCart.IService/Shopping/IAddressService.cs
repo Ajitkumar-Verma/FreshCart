@@ -1,4 +1,5 @@
 using DTOs = FreshCart.Common.Dto;
+using FreshCart.Common.Contracts;
 namespace FreshCart.IService.Shopping;
 /// <summary>Manages a customer's saved delivery addresses.</summary>
 public interface IAddressService
@@ -38,4 +39,11 @@ public interface IAddressService
     /// <param name="addressId">Address Id.</param>
     /// <returns>The operation result.</returns>
     Task<DTOs.Shopping.Address> SetDefaultAsync(Guid userId, Guid addressId);
+
+    /// <summary>Pages the signed-in user's active delivery addresses with server-side search and sorting.</summary>
+    /// <param name="userId">Owner of the addresses.</param>
+    /// <param name="request">Page, page size, query, sort, direction.</param>
+    /// <returns>One page of addresses with the total number of matches.</returns>
+    /// <exception cref="FreshCart.Common.Exceptions.ValidationAppException">The paging values, the sort key, the direction or a filter are not allowed.</exception>
+    Task<PageResult<DTOs.Shopping.Address>> GetPageAsync(Guid userId, SortablePageRequest request);
 }

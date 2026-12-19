@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using FreshCart.Common.Contracts;
 
 namespace FreshCart.Common.Dto.Catalog;
-public sealed class ProductPageInput : PageRequest
+public sealed class ProductPageInput : SortablePageRequest
 {
     public Guid? ShopId { get; set; }
 

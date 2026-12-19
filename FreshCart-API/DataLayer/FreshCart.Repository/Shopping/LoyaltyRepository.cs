@@ -3,6 +3,7 @@ using System.Data;
 using Dapper;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Shopping;
+using FreshCart.Common.Contracts;
 
 namespace FreshCart.Repository.Shopping;
 
@@ -141,5 +142,10 @@ public class LoyaltyRepository : ILoyaltyRepository
             },
             transaction: unitOfWork.Transaction,
             commandType: CommandType.StoredProcedure);
+    }
+
+    public Task<PageResult<Entities.Shopping.LoyaltyLedgerPageRecord>> GetLedgerPageAsync(IUnitOfWork unitOfWork, Guid userId, PageArguments page, string? entryType)
+    {
+        return PagedStoredProcedure.QueryAsync<Entities.Shopping.LoyaltyLedgerPageRecord>(unitOfWork, StoredProcedures.LoyaltyLedgerGetPage, page, new { UserId = userId, EntryType = entryType });
     }
 }

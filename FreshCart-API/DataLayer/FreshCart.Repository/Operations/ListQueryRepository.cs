@@ -11,53 +11,24 @@ using FreshCart.IRepository.Operations;
 namespace FreshCart.Repository.Operations;
 public sealed class ListQueryRepository : IListQueryRepository
 {
-    public Task<PageResult<Entities.Orders.OrderLookupResult>> OrdersAsync(IUnitOfWork unitOfWork, DTOs.Orders.OrderPageInput request, bool isPlatformAdmin)
+    public Task<PageResult<Entities.Orders.OrderLookupPageRecord>> OrdersAsync(IUnitOfWork unitOfWork, PageArguments page, byte? status)
     {
-        return ReadAsync<Entities.Orders.OrderLookupResult>(unitOfWork, StoredProcedures.ListingOrders, new
-        {
-            Status = request.Status,
-            Query = request.Query ?? string.Empty,
-            Skip = (request.Page - 1) * request.PageSize,
-            Take = request.PageSize + 1
-        }, request);
+        return PagedStoredProcedure.QueryAsync<Entities.Orders.OrderLookupPageRecord>(unitOfWork, StoredProcedures.ListingOrders, page, new { Status = status });
     }
 
-    public Task<PageResult<Entities.Orders.OrderSummary>> MineAsync(IUnitOfWork unitOfWork, DTOs.Orders.OrderPageInput request, Guid userId)
+    public Task<PageResult<Entities.Orders.OrderSummaryPageRecord>> MineAsync(IUnitOfWork unitOfWork, PageArguments page, Guid userId, byte? status, DateOnly? from, DateOnly? to)
     {
-        return ReadAsync<Entities.Orders.OrderSummary>(unitOfWork, StoredProcedures.ListingMine, new
-        {
-            Status = request.Status,
-            UserId = userId,
-            Query = request.Query ?? string.Empty,
-            Skip = (request.Page - 1) * request.PageSize,
-            Take = request.PageSize + 1
-        }, request);
+        return PagedStoredProcedure.QueryAsync<Entities.Orders.OrderSummaryPageRecord>(unitOfWork, StoredProcedures.ListingMine, page, new { UserId = userId, Status = status, From = from, To = to });
     }
 
-    public Task<PageResult<Entities.Catalog.Product>> ProductsAsync(IUnitOfWork unitOfWork, DTOs.Catalog.ProductPageInput request)
+    public Task<PageResult<Entities.Catalog.Product>> ProductsAsync(IUnitOfWork unitOfWork, PageArguments page, DTOs.Catalog.ProductPageInput request)
     {
-        return ReadAsync<Entities.Catalog.Product>(unitOfWork, StoredProcedures.ListingProducts, new
-        {
-            request.ShopId,
-            request.CategoryId,
-            Search = request.Query,
-            request.MinimumPrice,
-            request.MaximumPrice,
-            request.AvailableOnly,
-            Skip = (request.Page - 1) * request.PageSize,
-            Take = request.PageSize + 1
-        }, request);
+        return PagedStoredProcedure.QueryAsync<Entities.Catalog.Product>(unitOfWork, StoredProcedures.ListingProducts, page, new { request.ShopId, request.CategoryId, request.MinimumPrice, request.MaximumPrice, request.AvailableOnly });
     }
 
-    public Task<PageResult<Entities.Marketplace.ShopMemberCandidate>> CandidatesAsync(IUnitOfWork unitOfWork, Guid shopId, PageRequest request, Guid actorUserId)
+    public Task<PageResult<Entities.Marketplace.ShopMemberCandidate>> CandidatesAsync(IUnitOfWork unitOfWork, PageArguments page, Guid shopId)
     {
-        return ReadAsync<Entities.Marketplace.ShopMemberCandidate>(unitOfWork, StoredProcedures.ListingCandidates, new
-        {
-            ShopId = shopId,
-            Query = request.Query ?? string.Empty,
-            Skip = (request.Page - 1) * request.PageSize,
-            Take = request.PageSize + 1
-        }, request);
+        return PagedStoredProcedure.QueryAsync<Entities.Marketplace.ShopMemberCandidate>(unitOfWork, StoredProcedures.ListingCandidates, page, new { ShopId = shopId });
     }
 
     private static async Task<PageResult<T>> ReadAsync<T>(IUnitOfWork unitOfWork, string procedure, object parameters, PageRequest request)

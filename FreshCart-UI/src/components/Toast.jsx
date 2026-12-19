@@ -3,7 +3,8 @@ import { translate } from "../translations";
 import { Icon } from "./Icon";
 
 const icons = { success: "success", error: "alert", warning: "alert", info: "info" };
-const duration = 4500;
+/** Every message closes by itself after 3 seconds; hovering pauses it. */
+const duration = 3000;
 
 export function Toast({ item, onClose }) {
   const [paused, setPaused] = useState(false);

@@ -22,4 +22,6 @@ public class ShopOrderSummary
     public DateTime CreatedOn { get; set; }
 
     public DateOnly? DeliveryDate { get; set; }
+
+    public string? BranchName { get; set; }
 }

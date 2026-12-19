@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
 namespace FreshCart.IService.Support;
@@ -24,6 +25,13 @@ public interface ISupportService
     /// <param name="actorUserId">Actor User Id.</param>
     /// <returns>The operation result.</returns>
     Task<IReadOnlyList<DTOs.Support.SupportCase>> GetShopAsync(Guid shopId, Guid actorUserId);
+
+    /// <summary>Pages the cases assigned to shipments of a shop the actor may operate with server-side search, status filter and sorting.</summary>
+    /// <param name="shopId">Shop Id.</param>
+    /// <param name="request">Page, page size, search text, sort key, direction and filters.</param>
+    /// <param name="actorUserId">Actor User Id.</param>
+    /// <returns>One page of records with the total number of matches.</returns>
+    Task<PageResult<DTOs.Support.SupportCase>> GetShopPageAsync(Guid shopId, DTOs.Support.SupportCasePageInput request, Guid actorUserId);
 
     /// <summary>Creates a purchaser-owned order or shipment case with its first attributed message atomically.</summary>
     /// <param name="orderId">Order Id.</param>

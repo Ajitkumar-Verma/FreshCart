@@ -1,53 +1,33 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Alert } from "../../components/Alert";
 import { Button } from "../../components/Button";
+import { CardListControls, CardListFooter } from "../../components/CardListControls";
 import { EmptyState } from "../../components/EmptyState";
 import { FilterPanel } from "../../components/FilterPanel";
 import { DatePicker, FormField, Select } from "../../components/FormField";
-import { Icon } from "../../components/Icon";
 import { OrderCard } from "../../components/orders/OrderCard";
 import { orderStatusLabel } from "../../components/orders/orderStatus";
-import { Pager } from "../../components/Pager";
 import { Skeleton } from "../../components/Skeleton";
 import { orderStates } from "../../config/commerce";
 import { routes } from "../../config/routes";
-import { usePagedResource } from "../../hooks/usePagedResource";
+import { useListQuery } from "../../hooks/useListQuery";
 import { translate } from "../../translations";
 
-const day = (value) => new Date(String(value).slice(0, 10) + "T00:00:00").getTime();
-
+/** The customer's orders: search, status and date filters, sort and paging are all done by the API (api/orders/page). */
 export function OrdersPage({ onNavigate }) {
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-
-  // Search waits for a short pause and any filter change returns to page 1.
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setQuery(search.trim());
-      setPage(1);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [search]);
-
-  const resource = usePagedResource("/api/orders/page", { page, query, status }, { errorPage: true });
-  const data = resource.data;
-  const orders = (data?.items || []).filter(
-    (order) => (!from || day(order.createdOn) >= day(from)) && (!to || day(order.createdOn) <= day(to)),
-  );
+  const list = useListQuery("/api/orders/page", { filters: { status, from, to } });
+  const orders = list.items;
   const filterCount = (status !== "" ? 1 : 0) + (from ? 1 : 0) + (to ? 1 : 0);
-  const filtered = Boolean(query) || filterCount > 0;
-  const first = resource.loading && !data;
+  const filtered = Boolean(list.query.trim()) || filterCount > 0;
+  const first = list.loading && !orders.length && !list.error;
   const clear = () => {
     setStatus("");
     setFrom("");
     setTo("");
-    setSearch("");
-    setQuery("");
-    setPage(1);
+    list.setQuery("");
   };
 
   return (
@@ -59,51 +39,48 @@ export function OrdersPage({ onNavigate }) {
           <p className="muted">{translate("acct.ord.subtitle")}</p>
         </div>
         <div className="acct-head__actions">
-          <Button variant="secondary" icon="refresh" loading={resource.loading && Boolean(data)} onClick={resource.refresh}>
+          <Button variant="secondary" icon="refresh" loading={list.loading && orders.length > 0} onClick={list.reload}>
             {translate("acct.ord.refresh")}
           </Button>
         </div>
       </header>
 
-      <div className="ord-toolbar">
-        <div className="grid-search">
-          <Icon name="search" size={18} />
-          <input
-            className="input"
-            type="search"
-            maxLength={160}
-            value={search}
-            placeholder={translate("acct.ord.searchPlaceholder")}
-            aria-label={translate("acct.ord.search")}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </div>
-        <FilterPanel count={filterCount}>
-          <FormField label={translate("acct.ord.status")}>
-            <Select
-              value={status}
-              placeholder={translate("acct.ord.allStatuses")}
-              options={orderStates.map((value) => ({ value, label: orderStatusLabel(value) }))}
-              onChange={(event) => {
-                setStatus(event.target.value);
-                setPage(1);
-              }}
-            />
-          </FormField>
-          <div className="form-grid">
-            <FormField label={translate("acct.ord.from")}>
-              <DatePicker value={from} max={to || undefined} onChange={(event) => setFrom(event.target.value)} />
+      {(list.totalCount > 0 || filtered) && (
+        <CardListControls
+          list={list}
+          title={translate("nav.orders")}
+          sorts={[
+            { value: "createdOn", label: translate("mgmt.queue.created") },
+            { value: "number", label: translate("mgmt.shopOrders.order") },
+            { value: "status", label: translate("acct.ord.status") },
+            { value: "payment", label: translate("acct.ord.payment") },
+            { value: "total", label: translate("acct.ord.total") },
+          ]}
+        >
+          <FilterPanel count={filterCount}>
+            <FormField label={translate("acct.ord.status")}>
+              <Select
+                value={status}
+                placeholder={translate("acct.ord.allStatuses")}
+                options={orderStates.map((value) => ({ value, label: orderStatusLabel(value) }))}
+                onChange={(event) => setStatus(event.target.value)}
+              />
             </FormField>
-            <FormField label={translate("acct.ord.to")}>
-              <DatePicker value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} />
-            </FormField>
-          </div>
-          <p className="muted">{translate("acct.ord.dateHint")}</p>
-          <Button variant="secondary" disabled={!filtered} onClick={clear}>{translate("acct.ord.clear")}</Button>
-        </FilterPanel>
-      </div>
+            <div className="form-grid">
+              <FormField label={translate("acct.ord.from")}>
+                <DatePicker value={from} max={to || undefined} onChange={(event) => setFrom(event.target.value)} />
+              </FormField>
+              <FormField label={translate("acct.ord.to")}>
+                <DatePicker value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} />
+              </FormField>
+            </div>
+            <p className="muted">{translate("acct.ord.dateHint")}</p>
+            <Button variant="secondary" disabled={!filtered} onClick={clear}>{translate("acct.ord.clear")}</Button>
+          </FilterPanel>
+        </CardListControls>
+      )}
 
-      {resource.error && !data && <Alert type="error">{resource.error.message}</Alert>}
+      {list.error && !orders.length && <Alert type="error">{list.error.message}</Alert>}
       {first && (
         <div className="ord-list" aria-busy="true">
           {[0, 1, 2].map((index) => <Skeleton key={index} height={260} radius="18px" />)}
@@ -127,7 +104,7 @@ export function OrdersPage({ onNavigate }) {
           <OrderCard key={order.id} order={order} onNavigate={onNavigate} />
         ))}
       </div>
-      <Pager page={page} hasMore={Boolean(data?.hasMore)} loading={resource.loading} onChange={setPage} />
+      <CardListFooter list={list} />
     </section>
   );
 }

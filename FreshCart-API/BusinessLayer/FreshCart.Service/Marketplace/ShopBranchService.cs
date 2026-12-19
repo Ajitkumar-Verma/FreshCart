@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using System.Data;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
@@ -142,5 +143,17 @@ public sealed class ShopBranchService(ICoreServices coreServices, IShopBranchRep
         Guard.ThrowIfNot<ConflictAppException>(changed, AppErrorCodes.Conflict);
 
         return Guard.Found(await branches.GetByIdAsync(unitOfWork, branch.ShopId, branch.Id));
+    }
+
+    public async Task<PageResult<DTOs.Marketplace.ShopBranch>> GetManagedPageAsync(Guid shopId, DTOs.Validation.ActivePageInput request, Guid actorUserId)
+    {
+        var page = PageArguments.From(request, ListSortKeys.ShopBranches);
+        await using var unitOfWork = await InitialiseUnitOfWork();
+
+        await EnsureCanManageAsync(unitOfWork, shopId, actorUserId);
+
+        var rows = await branches.GetManagedPageAsync(unitOfWork, page, shopId, request.IsActive);
+
+        return rows.Map(row => Mapper.Map<DTOs.Marketplace.ShopBranch>(row));
     }
 }

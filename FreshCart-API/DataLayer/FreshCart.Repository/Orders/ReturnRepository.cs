@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using Entities = FreshCart.Common.Entities;
 using Dapper;
 using System.Data;
@@ -99,6 +100,11 @@ public sealed class ReturnRepository : IReturnRepository
             },
             transaction: unitOfWork.Transaction,
             commandType: CommandType.StoredProcedure)).AsList();
+    }
+
+    public Task<PageResult<Entities.Orders.ReturnPageRecord>> GetShopPageAsync(IUnitOfWork unitOfWork, PageArguments page, Guid shopId, byte? status)
+    {
+        return PagedStoredProcedure.QueryAsync<Entities.Orders.ReturnPageRecord>(unitOfWork, StoredProcedures.ReturnGetShopPage, page, new { ShopId = shopId, Status = status });
     }
 
     public async Task<IReadOnlyList<Entities.Orders.ReturnRecord>> GetByShopAsync(IUnitOfWork unitOfWork, Guid shopId)

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { allApi } from "../../api/allApi";
 import { EmptyState } from "../../components/EmptyState";
 import { EntityManager } from "../../components/operations/EntityManager";
 import { ScopeSelect } from "../../components/operations/ScopeSelect";
@@ -10,36 +9,19 @@ import { translate } from "../../translations";
 
 export function BranchesPanel({ shops }) {
   const [shopId, setShopId] = useState("");
-  const [branches, setBranches] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState("");
   useEffect(() => {
     setShopId((current) => (shops.some((shop) => shop.id === current) ? current : shops[0]?.id || ""));
   }, [shops]);
-  const load = async () => {
-    if (!shopId) return setBranches([]);
-    setLoading(true);
-    try {
-      setBranches((await allApi.branches.list(shopId)).data || []);
-    } catch {
-      setBranches([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-  useEffect(() => {
-    setBranches([]);
-    load();
-  }, [shopId]);
   if (!shops.length) return <EmptyState hint={translate("mgmt.scope.noShops")} icon="store" />;
-  const shown = status === "" ? branches : branches.filter((branch) => String(branch.isActive) === status);
   return (
     <EntityManager
+      key={shopId}
       title={translate("mgmt.branches.title")}
       entity={translate("mgmt.branches.entity")}
       addLabel={translate("mgmt.branches.add")}
-      items={shown}
-      loading={loading}
+      pagedPath={shopId ? `/api/shops/${shopId}/branches/page` : null}
+      pagedFilters={{ isActive: status }}
       emptyHint={translate("mgmt.branches.none")}
       label={(branch) => branch.name}
       toolbar={<ScopeSelect shops={shops} value={shopId} onChange={setShopId} />}
@@ -54,12 +36,13 @@ export function BranchesPanel({ shops }) {
         />
       }
       columns={[
-        { key: "name", label: translate("mgmt.branches.name"), value: (branch) => branch.name },
-        { key: "city", label: translate("mgmt.branches.city"), value: (branch) => branch.city },
-        { key: "address", label: translate("mgmt.branches.address"), value: (branch) => branch.addressLine },
-        { key: "postalCode", label: translate("mgmt.branches.postalCode"), value: (branch) => branch.postalCode },
+        { key: "name", sortKey: "name", label: translate("mgmt.branches.name"), value: (branch) => branch.name },
+        { key: "city", sortKey: "city", label: translate("mgmt.branches.city"), value: (branch) => branch.city },
+        { key: "address", sortKey: "address", label: translate("mgmt.branches.address"), value: (branch) => branch.addressLine },
+        { key: "postalCode", sortKey: "postalCode", label: translate("mgmt.branches.postalCode"), value: (branch) => branch.postalCode },
         {
           key: "isActive",
+          sortKey: "isActive",
           label: translate("mgmt.common.statusFilter"),
           value: (branch) => activeText(branch.isActive),
           render: (branch) => <ActiveChip active={branch.isActive} />,
@@ -72,7 +55,6 @@ export function BranchesPanel({ shops }) {
       deleteLabel={translate("mgmt.common.deactivate")}
       deletedText={translate("mgmt.common.deactivated")}
       deleteMessage={(branch) => translate("mgmt.branches.deleteMessage", { name: branch.name })}
-      onChanged={load}
     />
   );
 }

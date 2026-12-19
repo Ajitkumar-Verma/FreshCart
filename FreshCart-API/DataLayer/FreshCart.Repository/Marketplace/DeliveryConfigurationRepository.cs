@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using Entities = FreshCart.Common.Entities;
 using Dapper;
 using FreshCart.Common.Marketplace;
@@ -184,5 +185,15 @@ public class DeliveryConfigurationRepository : IDeliveryConfigurationRepository
                 DeletedBy = actorUserId
             }
         );
+    }
+
+    public Task<PageResult<Entities.Marketplace.DeliveryZonePageRecord>> GetZonePageAsync(IUnitOfWork unitOfWork, PageArguments page, Guid branchId, bool? isActive)
+    {
+        return PagedStoredProcedure.QueryAsync<Entities.Marketplace.DeliveryZonePageRecord>(unitOfWork, StoredProcedures.MarketplaceDeliveryZoneGetPage, page, new { ShopBranchId = branchId, IsActive = isActive });
+    }
+
+    public Task<PageResult<Entities.Marketplace.DeliverySlotPageRecord>> GetSlotPageAsync(IUnitOfWork unitOfWork, PageArguments page, Guid branchId, bool? isActive)
+    {
+        return PagedStoredProcedure.QueryAsync<Entities.Marketplace.DeliverySlotPageRecord>(unitOfWork, StoredProcedures.MarketplaceDeliverySlotGetPage, page, new { ShopBranchId = branchId, IsActive = isActive });
     }
 }

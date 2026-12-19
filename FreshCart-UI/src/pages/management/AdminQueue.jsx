@@ -6,6 +6,13 @@ import { RefundSettlementForm } from "../../forms/RefundSettlementForm";
 import { translate } from "../../translations";
 import { dateTime, money } from "../../utils/format";
 
+// Refunds and disputes grow, so the API pages, searches and sorts them; each kind names its paged route.
+const pagedPaths = {
+  refunds: "/api/refunds/pending/page",
+  disputes: "/api/disputes/pending/page",
+  reviews: "/api/reviews/reports/pending/page",
+};
+
 const loaders = {
   refunds: () => allApi.moderation.pendingRefunds(),
   disputes: () => allApi.moderation.pendingDisputes(),
@@ -15,8 +22,9 @@ const loaders = {
 /** Pending refunds, disputes or reported reviews (`kind`) waiting for an administrator decision. */
 export function AdminQueue({ kind }) {
   const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!pagedPaths[kind]);
   const load = async () => {
+    if (pagedPaths[kind]) return;
     setLoading(true);
     try {
       setItems((await loaders[kind]()).data || []);
@@ -30,23 +38,26 @@ export function AdminQueue({ kind }) {
     setItems([]);
     load();
   }, [kind]);
+  const sortable = Boolean(pagedPaths[kind]);
   const refunds = kind === "refunds";
   const summary = (item) => item.reason || item.message || item.comment || translate("mgmt.queue.request");
   return (
     <EntityManager
+      key={kind}
       title={translate("mgmt.queue." + kind)}
       entity={translate("mgmt.queue.entity")}
+      pagedPath={pagedPaths[kind]}
       items={items}
       loading={loading}
       emptyHint={translate("mgmt.queue.none")}
       label={summary}
       columns={[
-        { key: "order", label: translate("mgmt.queue.order"), value: (item) => item.orderNumber },
-        { key: "summary", label: translate(refunds ? "mgmt.queue.reason" : "mgmt.queue.details"), value: summary },
+        { key: "order", sortKey: sortable && kind !== "reviews" ? "order" : undefined, label: translate("mgmt.queue.order"), value: (item) => item.orderNumber },
+        { key: "summary", sortKey: sortable ? "reason" : undefined, label: translate(refunds ? "mgmt.queue.reason" : "mgmt.queue.details"), value: summary },
         ...(refunds
-          ? [{ key: "amount", label: translate("mgmt.queue.amount"), value: (item) => (item.amount != null ? money(item.amount, item.currencyCode) : "") }]
+          ? [{ key: "amount", sortKey: sortable ? "amount" : undefined, label: translate("mgmt.queue.amount"), value: (item) => (item.amount != null ? money(item.amount, item.currencyCode) : "") }]
           : []),
-        { key: "created", label: translate("mgmt.queue.created"), value: (item) => (item.createdOn ? dateTime(item.createdOn) : "") },
+        { key: "created", sortKey: sortable ? "createdOn" : undefined, label: translate("mgmt.queue.created"), value: (item) => (item.createdOn ? dateTime(item.createdOn) : "") },
       ]}
       detailFields={[
         { label: "Order", value: (item) => item.orderNumber },

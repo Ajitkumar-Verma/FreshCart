@@ -33,6 +33,7 @@ export const freshcartApi = {
   login: async (body) => {
     const result = await httpClient.post(apiRoutes.login, body, {
       anonymous: true,
+      suppressErrorToast: true,
     });
     authStorage.write(result.data);
     return result;
@@ -41,7 +42,7 @@ export const freshcartApi = {
     const result = await httpClient.post(
       apiRoutes.register,
       { ...body, phoneNumber: body.phoneNumber?.trim() || null },
-      { anonymous: true },
+      { anonymous: true, suppressErrorToast: true },
     );
     authStorage.write(result.data);
     return result;

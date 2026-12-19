@@ -1,5 +1,7 @@
+using FreshCart.Common.Entities.Paging;
+
 namespace FreshCart.Common.Entities.Marketplace;
-public sealed class ShopMemberCandidate
+public sealed class ShopMemberCandidate : PagedRecord
 {
     public string ApplicationRoles { get; set; } = string.Empty;
 

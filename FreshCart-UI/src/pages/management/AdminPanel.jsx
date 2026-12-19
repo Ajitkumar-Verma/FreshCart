@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { adminApi } from "../../api/adminApi";
 import { EntityManager } from "../../components/operations/EntityManager";
 import { FilterPanel } from "../../components/FilterPanel";
@@ -13,39 +13,26 @@ import { hasShopDeskRole } from "../../utils/shopAccess";
 const rolesText = (user) => (user.roles?.length ? user.roles.map(roleText).join(", ") : roleText("Customer"));
 
 export function AdminPanel() {
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [accessUser, setAccessUser] = useState(null);
   const [role, setRole] = useState("");
-  const load = async () => {
-    try {
-      setUsers((await adminApi.users()).data || []);
-    } catch {
-      setUsers([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-  useEffect(() => {
-    load();
-  }, []);
-  const shown = role ? users.filter((user) => (user.roles?.length ? user.roles : ["Customer"]).includes(role)) : users;
+  const reload = useRef(null);
   return (
     <>
-      {accessUser && <EnableShopDeskDialog user={accessUser} onEnabled={load} onClose={() => setAccessUser(null)} />}
+      {accessUser && <EnableShopDeskDialog user={accessUser} onEnabled={() => reload.current?.()} onClose={() => setAccessUser(null)} />}
       <EntityManager
         title={translate("mgmt.users.title")}
         entity={translate("mgmt.users.entity")}
         addLabel={translate("mgmt.users.add")}
-        items={shown}
-        loading={loading}
+        pagedPath="/api/users/page"
+        pagedFilters={{ role }}
+        reloadRef={reload}
         emptyHint={translate("mgmt.users.none")}
         label={(user) => user.displayName || user.email}
         columns={[
-          { key: "name", label: translate("mgmt.users.displayName"), value: (u) => u.displayName },
-          { key: "email", label: translate("mgmt.users.email"), value: (u) => u.email },
-          { key: "roles", label: translate("mgmt.users.role"), value: rolesText },
-          { key: "phone", label: translate("mgmt.users.phone"), value: (u) => u.phoneNumber || "—" },
+          { key: "name", sortKey: "name", label: translate("mgmt.users.displayName"), value: (u) => u.displayName },
+          { key: "email", sortKey: "email", label: translate("mgmt.users.email"), value: (u) => u.email },
+          { key: "roles", sortKey: "roles", label: translate("mgmt.users.role"), value: rolesText },
+          { key: "phone", sortKey: "phone", label: translate("mgmt.users.phone"), value: (u) => u.phoneNumber || "—" },
         ]}
         detailFields={[
           { label: "Name", value: (u) => u.displayName },
@@ -84,7 +71,6 @@ export function AdminPanel() {
         deleteLabel={translate("mgmt.common.deactivate")}
         deletedText={translate("mgmt.users.deactivated")}
         deleteMessage={(user) => translate("mgmt.users.deactivateMessage", { name: user.displayName || user.email })}
-        onChanged={load}
       />
     </>
   );

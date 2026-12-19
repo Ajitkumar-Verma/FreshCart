@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using Entities = FreshCart.Common.Entities;
 using Dapper;
 using FreshCart.Common.Constants;
@@ -266,6 +267,11 @@ public class OrderRepository : IOrderRepository
             },
             transaction: unitOfWork.Transaction,
             commandType: CommandType.StoredProcedure);
+    }
+
+    public Task<PageResult<Entities.Orders.ShopOrderPageRecord>> GetShopOrderPageAsync(IUnitOfWork unitOfWork, PageArguments page, Guid shopId, byte? status)
+    {
+        return PagedStoredProcedure.QueryAsync<Entities.Orders.ShopOrderPageRecord>(unitOfWork, StoredProcedures.ShopOrderGetPage, page, new { ShopId = shopId, Status = status });
     }
 
     public async Task<IReadOnlyList<Entities.Orders.ShopOrderSummary>> GetShopOrdersAsync(IUnitOfWork unitOfWork, Guid shopId)

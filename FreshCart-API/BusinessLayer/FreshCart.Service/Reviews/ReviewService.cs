@@ -8,6 +8,7 @@ using FreshCart.Common.Constants;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Reviews;
 using FreshCart.IService.Reviews;
+using FreshCart.Common.Contracts;
 
 namespace FreshCart.Service.Reviews;
 public sealed class ReviewService(ICoreServices coreServices, IReviewRepository reviews) : ServiceBase(coreServices), IReviewService
@@ -17,6 +18,24 @@ public sealed class ReviewService(ICoreServices coreServices, IReviewRepository 
         await using var unitOfWork = await InitialiseUnitOfWork();
 
         return Mapper.Map<IReadOnlyList<Entities.Reviews.ProductReview>, IReadOnlyList<DTOs.Reviews.ProductReview>>(await reviews.GetByProductAsync(unitOfWork, productId));
+    }
+
+    public async Task<PageResult<DTOs.Reviews.ProductReview>> GetPageByProductAsync(Guid productId, SortablePageRequest request)
+    {
+        var page = PageArguments.From(request, ListSortKeys.Reviews);
+
+        await using var unitOfWork = await InitialiseUnitOfWork();
+
+        var rows = await reviews.GetPageByProductAsync(unitOfWork, page, productId);
+
+        return rows.Map(Mapper.Map<DTOs.Reviews.ProductReview>);
+    }
+
+    public async Task<DTOs.Reviews.ProductReviewSummary> GetSummaryAsync(Guid productId)
+    {
+        await using var unitOfWork = await InitialiseUnitOfWork();
+
+        return Mapper.Map<DTOs.Reviews.ProductReviewSummary>(await reviews.GetSummaryAsync(unitOfWork, productId));
     }
 
     public async Task<DTOs.Reviews.ProductReview> SubmitAsync(Guid productId, Guid orderItemId, DTOs.Reviews.ProductReviewInput request, Guid actorUserId)
@@ -100,6 +119,17 @@ public sealed class ReviewService(ICoreServices coreServices, IReviewRepository 
         await using var unitOfWork = await InitialiseUnitOfWork();
 
         return Mapper.Map<IReadOnlyList<Entities.Reviews.ProductReviewReport>, IReadOnlyList<DTOs.Reviews.ProductReviewReport>>(await reviews.GetPendingReportsAsync(unitOfWork));
+    }
+
+    public async Task<PageResult<DTOs.Reviews.ProductReviewReport>> GetPendingReportPageAsync(SortablePageRequest request)
+    {
+        var page = PageArguments.From(request, ListSortKeys.ReviewReports);
+
+        await using var unitOfWork = await InitialiseUnitOfWork();
+
+        var rows = await reviews.GetPendingReportPageAsync(unitOfWork, page);
+
+        return rows.Map(Mapper.Map<DTOs.Reviews.ProductReviewReport>);
     }
 
     public async Task<DTOs.Reviews.ProductReviewReport> ResolveReportAsync(Guid reportId, DTOs.Reviews.ReviewReportResolutionInput request, Guid actorUserId)

@@ -12,6 +12,7 @@ using FreshCart.IService.Shopping;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using GetDTOs = FreshCart.Common.Requests.Get;
 
 namespace FreshCart.Api.Controllers;
 /// <summary>Manages favorites and named wishlists for the authenticated user.</summary>
@@ -317,5 +318,80 @@ public sealed class WishlistsController(IWishlistService wishlists, IErrorLocali
         var subject = User.FindFirstValue(TokenClaimNames.Subject);
 
         return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
+    }
+
+    /// <summary>Pages the signed-in user's wishlists with server-side search and sorting.</summary>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (name), sort (createdOn, name, reminderOn) and direction (asc or desc).</param>
+    /// <response code="200">One page of wishlists with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort, direction or a filter is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="500">The server could not retrieve the page.</response>
+    /// <returns>The operation result.</returns>
+    [HttpGet(ApiRoutes.WishlistPage)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Shopping.WishlistResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetPage([FromQuery] SortablePageRequest request)
+    {
+        try
+        {
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
+            var serviceResult = await wishlists.GetPageAsync(GetActorId(), request);
+
+            return CreateSuccessResponse(mapper.Map<PageResult<DTOs.Shopping.Wishlist>, PageResult<ResponseDTOs.Get.Shopping.WishlistResponse>>(serviceResult));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
+    }
+
+    /// <summary>Pages the currently visible products saved in one of the signed-in user's wishlists with server-side search and sorting.</summary>
+    /// <param name="wishlistId">GUID of the wishlist.</param>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (product name), sort (addedAt, name, price) and direction (asc or desc).</param>
+    /// <response code="200">One page of saved products with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort, direction or a filter is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="404">The wishlist does not exist for this user.</response>
+    /// <response code="500">The server could not retrieve the page.</response>
+    /// <returns>The operation result.</returns>
+    [HttpGet(ApiRoutes.WishlistItemsPage)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Shopping.WishlistItemResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetItemsPage([FromRoute] Guid wishlistId, [FromQuery] SortablePageRequest request)
+    {
+        try
+        {
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
+            var serviceResult = await wishlists.GetItemsPageAsync(GetActorId(), wishlistId, request);
+
+            return CreateSuccessResponse(mapper.Map<PageResult<DTOs.Shopping.WishlistItem>, PageResult<ResponseDTOs.Get.Shopping.WishlistItemResponse>>(serviceResult));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 }

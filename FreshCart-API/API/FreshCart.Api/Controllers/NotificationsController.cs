@@ -12,6 +12,7 @@ using FreshCart.IService.Notifications;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using GetDTOs = FreshCart.Common.Requests.Get;
 
 namespace FreshCart.Api.Controllers;
 /// <summary>Manages notifications for the authenticated user.</summary>
@@ -122,5 +123,43 @@ public sealed class NotificationsController(INotificationService notifications, 
         var subject = User.FindFirstValue(TokenClaimNames.Subject);
 
         return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
+    }
+
+    /// <summary>Pages the signed-in user's active notifications with server-side search, read and type filters, and sorting.</summary>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (title or message), sort (createdOn, title), direction (asc or desc), unread (true for unread only), kind (order or product) and since (a date, UTC; notifications created on or after it).</param>
+    /// <response code="200">One page of notifications with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort, direction or a filter is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="500">The server could not retrieve the page.</response>
+    /// <returns>The operation result.</returns>
+    [HttpGet(ApiRoutes.NotificationPage)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Notifications.UserNotificationResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetPage([FromQuery] GetDTOs.Notifications.SearchNotificationsRequest request)
+    {
+        try
+        {
+            var requestDto = mapper.Map<GetDTOs.Notifications.SearchNotificationsRequest, DTOs.Notifications.NotificationPageInput>(request);
+
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
+            var serviceResult = await notifications.GetPageAsync(GetActorId(), requestDto);
+
+            return CreateSuccessResponse(mapper.Map<PageResult<DTOs.Notifications.UserNotification>, PageResult<ResponseDTOs.Get.Notifications.UserNotificationResponse>>(serviceResult));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 }

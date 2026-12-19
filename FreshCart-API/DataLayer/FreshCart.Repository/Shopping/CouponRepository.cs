@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using Entities = FreshCart.Common.Entities;
 using Dapper;
 using FreshCart.Common.Persistence;
@@ -100,5 +101,10 @@ public class CouponRepository : ICouponRepository
                 CouponId = couponId,
                 DeletedBy = actorUserId
             });
+    }
+
+    public Task<PageResult<Entities.Shopping.CouponPageRecord>> GetPageAsync(IUnitOfWork unitOfWork, PageArguments page, Guid? managedByUserId, bool? isActive)
+    {
+        return PagedStoredProcedure.QueryAsync<Entities.Shopping.CouponPageRecord>(unitOfWork, StoredProcedures.CouponsGetPage, page, new { ManagedByUserId = managedByUserId, IsActive = isActive });
     }
 }

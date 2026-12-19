@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using DTOs = FreshCart.Common.Dto;
 using FreshCart.Common.Marketplace;
 
@@ -79,4 +80,20 @@ public interface IDeliveryConfigurationService
     /// <param name="actorUserId">Actor User Id.</param>
     /// <returns>The operation result.</returns>
     Task DeleteSlotAsync(Guid shopId, Guid branchId, Guid slotId, Guid actorUserId);
+
+    /// <summary>Pages the delivery zones of a managed branch with search, status filter and sorting.</summary>
+    /// <param name="shopId">shopId.</param>
+    /// <param name="branchId">branchId.</param>
+    /// <param name="request">The validated-by-service page request.</param>
+    /// <param name="actorUserId">The acting user.</param>
+    /// <returns>The page of rows with the total number of matches.</returns>
+    Task<PageResult<DTOs.Marketplace.DeliveryZone>> GetZonePageAsync(Guid shopId, Guid branchId, DTOs.Validation.ActivePageInput request, Guid actorUserId);
+
+    /// <summary>Pages the delivery slots of a managed branch with search, status filter and sorting.</summary>
+    /// <param name="shopId">shopId.</param>
+    /// <param name="branchId">branchId.</param>
+    /// <param name="request">The validated-by-service page request.</param>
+    /// <param name="actorUserId">The acting user.</param>
+    /// <returns>The page of rows with the total number of matches.</returns>
+    Task<PageResult<DTOs.Marketplace.DeliverySlot>> GetSlotPageAsync(Guid shopId, Guid branchId, DTOs.Validation.ActivePageInput request, Guid actorUserId);
 }

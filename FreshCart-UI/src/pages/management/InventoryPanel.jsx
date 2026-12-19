@@ -15,7 +15,6 @@ const low = (item) => Number(quantity(item)) <= Number(item.reorderLevel || 0);
 
 export function InventoryPanel({ shops }) {
   const [shopId, setShopId] = useState("");
-  const [items, setItems] = useState([]);
   const [branches, setBranches] = useState([]);
   const [variants, setVariants] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -27,8 +26,7 @@ export function InventoryPanel({ shops }) {
     if (!shopId) return;
     setLoading(true);
     try {
-      const [stock, branchList, productList] = await Promise.all([
-        allApi.inventory.list(shopId),
+      const [branchList, productList] = await Promise.all([
         allApi.branches.list(shopId),
         allApi.products.list(`shopId=${encodeURIComponent(shopId)}`),
       ]);
@@ -39,17 +37,15 @@ export function InventoryPanel({ shops }) {
           return (result.data || []).map((variant) => ({ ...variant, productName: product.name }));
         }),
       );
-      setItems(stock.data || []);
       setBranches(branchList.data || []);
       setVariants(groups.flat());
     } catch {
-      setItems([]);
+      setVariants([]);
     } finally {
       setLoading(false);
     }
   };
   useEffect(() => {
-    setItems([]);
     setBranches([]);
     setVariants([]);
     load();
@@ -57,14 +53,15 @@ export function InventoryPanel({ shops }) {
   if (!shops.length) return <EmptyState hint={translate("mgmt.scope.noShops")} icon="store" />;
   const branchName = (item) => branches.find((branch) => branch.id === item.shopBranchId)?.name || translate("mgmt.inventory.dispatchBranch");
   const name = (item) => item.productName || item.variantName;
-  const shown = filter === "low" ? items.filter(low) : items;
   return (
     <EntityManager
       title={translate("mgmt.inventory.title")}
       entity={translate("mgmt.inventory.entity")}
       addLabel={translate("mgmt.inventory.add")}
-      items={shown}
-      loading={loading}
+      pagedPath={shopId ? `/api/shops/${shopId}/inventory/page` : undefined}
+      pagedFilters={{ lowStockOnly: filter === "low" }}
+      defaultSort="product"
+      defaultDirection="asc"
       emptyHint={
         !branches.length && shopId && !loading
           ? translate("mgmt.scope.noBranches")
@@ -82,12 +79,13 @@ export function InventoryPanel({ shops }) {
         />
       }
       columns={[
-        { key: "product", label: translate("mgmt.inventory.product"), value: name },
-        { key: "branch", label: translate("mgmt.scope.branch"), value: branchName },
-        { key: "onHand", label: translate("mgmt.inventory.onHand"), value: quantity },
-        { key: "reorder", label: translate("mgmt.inventory.reorder"), value: (item) => item.reorderLevel },
+        { key: "product", sortKey: "product", label: translate("mgmt.inventory.product"), value: name },
+        { key: "branch", sortKey: "branch", label: translate("mgmt.scope.branch"), value: branchName },
+        { key: "onHand", sortKey: "onHand", label: translate("mgmt.inventory.onHand"), value: quantity },
+        { key: "reorder", sortKey: "reorderLevel", label: translate("mgmt.inventory.reorder"), value: (item) => item.reorderLevel },
         {
           key: "state",
+          sortKey: "status",
           label: translate("mgmt.common.statusFilter"),
           value: (item) => translate(low(item) ? "mgmt.inventory.low" : "mgmt.inventory.ok"),
           render: (item) => (
@@ -119,7 +117,6 @@ export function InventoryPanel({ shops }) {
           render: (item, done, close) => <InventoryThreshold shopId={shopId} item={item} onSaved={done} onCancel={close} />,
         },
       ]}
-      onChanged={load}
     />
   );
 }

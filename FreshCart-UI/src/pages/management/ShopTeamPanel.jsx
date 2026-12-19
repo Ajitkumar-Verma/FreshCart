@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { allApi } from "../../api/allApi";
 import { EmptyState } from "../../components/EmptyState";
 import { StatusChip } from "../../components/StatusChip";
@@ -11,49 +11,35 @@ import { translate } from "../../translations";
 
 export function ShopTeamPanel({ shops, isAdmin = false }) {
   const [shopId, setShopId] = useState("");
-  const [members, setMembers] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [accessUser, setAccessUser] = useState(null);
+  const reload = useRef(null);
   useEffect(() => {
     setShopId((current) => (shops.some((shop) => shop.id === current) ? current : shops[0]?.id || ""));
   }, [shops]);
-  const load = async () => {
-    if (!shopId) return setMembers([]);
-    setLoading(true);
-    try {
-      setMembers((await allApi.memberships.list(shopId)).data || []);
-    } catch {
-      setMembers([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-  useEffect(() => {
-    setMembers([]);
-    load();
-  }, [shopId]);
   if (!shops.length) return <EmptyState hint={translate("mgmt.scope.noShops")} icon="store" />;
   const name = (member) => member.userDisplayName || member.userEmail;
   const access = (member) => translate(member.canUseShopDesk ? "mgmt.status.enabled" : "mgmt.status.roleRequired");
   return (
     <>
-      {accessUser && <EnableShopDeskDialog user={accessUser} onEnabled={load} onClose={() => setAccessUser(null)} />}
+      {accessUser && <EnableShopDeskDialog user={accessUser} onEnabled={() => reload.current?.()} onClose={() => setAccessUser(null)} />}
       <p className="muted">{translate("mgmt.team.intro")}</p>
       <EntityManager
+        key={shopId}
         title={translate("mgmt.team.title")}
         entity={translate("mgmt.team.entity")}
         addLabel={translate("mgmt.team.addMember")}
-        items={members}
-        loading={loading}
+        pagedPath={shopId ? `/api/shops/${shopId}/memberships/page` : null}
+        reloadRef={reload}
         emptyHint={translate("mgmt.team.none")}
         label={name}
         toolbar={<ScopeSelect shops={shops} value={shopId} onChange={setShopId} />}
         columns={[
-          { key: "name", label: translate("mgmt.users.displayName"), value: name },
-          { key: "email", label: translate("mgmt.users.email"), value: (m) => m.userEmail },
-          { key: "role", label: translate("mgmt.team.role"), value: (m) => roleText(m.roleName) },
+          { key: "name", sortKey: "name", label: translate("mgmt.users.displayName"), value: name },
+          { key: "email", sortKey: "email", label: translate("mgmt.users.email"), value: (m) => m.userEmail },
+          { key: "role", sortKey: "role", label: translate("mgmt.team.role"), value: (m) => roleText(m.roleName) },
           {
             key: "access",
+            sortKey: "access",
             label: translate("mgmt.team.access"),
             value: access,
             render: (m) => <StatusChip tone={m.canUseShopDesk ? "success" : "warning"}>{access(m)}</StatusChip>,
@@ -80,7 +66,6 @@ export function ShopTeamPanel({ shops, isAdmin = false }) {
         deletedText={translate("mgmt.team.removed")}
         deleteLabel={translate("mgmt.team.remove")}
         deleteMessage={(member) => translate("mgmt.team.removeMessage", { name: name(member) })}
-        onChanged={load}
       />
     </>
   );

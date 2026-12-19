@@ -4,16 +4,19 @@ import { authStorage } from "../../api/freshcartApi";
 import { qualityResolutions } from "../../config/quality";
 import { QualityIssueForm } from "../../forms/QualityIssueForm";
 import { useFormSubmit } from "../../hooks/useFormSubmit";
+import { useListQuery } from "../../hooks/useListQuery";
 import { translate } from "../../translations";
 import { saveFile } from "../../utils/fileContent";
 import { dateTime } from "../../utils/format";
 import { toast } from "../../utils/toast";
 import { Alert } from "../Alert";
 import { Button } from "../Button";
+import { CardListControls, CardListFooter } from "../CardListControls";
 import { EmptyState } from "../EmptyState";
 import { FormField, Select, TextArea, TextInput } from "../FormField";
 import { Modal } from "../Modal";
 import { ModalFormActions } from "../ModalFormActions";
+import { StatusFilter } from "../operations/StatusFilter";
 import { Skeleton } from "../Skeleton";
 import { StatusChip } from "../StatusChip";
 import { ValidatedForm } from "../ValidatedForm";
@@ -78,16 +81,27 @@ function SupportCaseForm({ orderId, shipments, onSaved, onCancel }) {
 }
 
 function SupportCases({ orderId, shopId, shipments = [], allowCreate = false }) {
-  const [cases, setCases] = useState([]),
+  const [orderCases, setCases] = useState([]),
     [selected, setSelected] = useState(""),
     [dialog, setDialog] = useState(""),
-    [error, setError] = useState(""),
-    [loading, setLoading] = useState(true);
+    [orderError, setError] = useState(""),
+    [orderLoading, setLoading] = useState(!shopId),
+    [status, setStatus] = useState("");
+  // A shop's cases grow, so the API searches, filters, sorts and pages them; one order's cases are a short list.
+  const paged = useListQuery(shopId ? "/api/shops/" + shopId + "/support/page" : null, { filters: { status }, errorPage: false });
+  const cases = shopId ? paged.items : orderCases;
+  const loading = shopId ? paged.loading : orderLoading;
+  const error = shopId ? paged.error?.message || "" : orderError;
+  const narrowed = shopId && (Boolean(paged.query) || status !== "");
   const load = async () => {
+    if (shopId) {
+      paged.reload();
+      return;
+    }
     setLoading(true);
     setError("");
     try {
-      const result = await (shopId ? allApi.support.shop(shopId) : allApi.support.order(orderId));
+      const result = await allApi.support.order(orderId);
       setCases(result.data);
     } catch (exception) {
       setError(exception.message);
@@ -96,7 +110,7 @@ function SupportCases({ orderId, shopId, shipments = [], allowCreate = false }) 
     }
   };
   useEffect(() => {
-    load();
+    if (!shopId) load();
   }, [orderId, shopId]);
   return (
     <section className="stack">
@@ -109,9 +123,32 @@ function SupportCases({ orderId, shopId, shipments = [], allowCreate = false }) 
           </>
         )}
       </div>
+      {shopId && (paged.totalCount > 0 || narrowed) && (
+        <CardListControls
+          list={paged}
+          title={translate("acct.support.shopTitle")}
+          sorts={[
+            { value: "createdOn", label: translate("mgmt.queue.created") },
+            { value: "subject", label: translate("acct.support.subject") },
+            { value: "order", label: translate("mgmt.queue.order") },
+            { value: "status", label: translate("mgmt.shopOrders.status") },
+          ]}
+        >
+          <StatusFilter
+            value={status}
+            onChange={setStatus}
+            options={[
+              { value: "0", label: translate("acct.support.open") },
+              { value: "1", label: translate("acct.support.closed") },
+            ]}
+          />
+        </CardListControls>
+      )}
       {loading && !cases.length && <Skeleton height={72} />}
       {error && <Alert type="error">{error}</Alert>}
-      {!loading && !cases.length && !error && <EmptyState icon="inbox" hint={translate("acct.support.none")} />}
+      {!loading && !cases.length && !error && (
+        <EmptyState icon={narrowed ? "search" : "inbox"} hint={translate(narrowed ? "table.noMatches" : "acct.support.none")} />
+      )}
       {cases.map((item) => (
         <button type="button" className="card ord-case" key={item.id} onClick={() => setSelected(item.id)}>
           <span className="ord-case__top">
@@ -127,6 +164,7 @@ function SupportCases({ orderId, shopId, shipments = [], allowCreate = false }) 
           )}
         </button>
       ))}
+      {shopId && <CardListFooter list={paged} />}
       {selected && (
         <Modal title={cases.find((item) => item.id === selected)?.subject || translate("acct.support.conversation")} onClose={() => setSelected("")}>
           <SupportThread key={selected} id={selected} onChanged={load} />

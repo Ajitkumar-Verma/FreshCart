@@ -4,6 +4,7 @@ using FreshCart.Common.Notifications;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Notifications;
 using System.Data;
+using FreshCart.Common.Contracts;
 
 namespace FreshCart.Repository.Notifications;
 public sealed class NotificationRepository : INotificationRepository
@@ -57,5 +58,10 @@ public sealed class NotificationRepository : INotificationRepository
             },
             transaction: unitOfWork.Transaction,
             commandType: CommandType.StoredProcedure);
+    }
+
+    public Task<PageResult<Entities.Notifications.UserNotificationPageRecord>> GetPageAsync(IUnitOfWork unitOfWork, Guid userId, PageArguments page, bool unreadOnly, string? kind, DateTime? since)
+    {
+        return PagedStoredProcedure.QueryAsync<Entities.Notifications.UserNotificationPageRecord>(unitOfWork, StoredProcedures.NotificationsGetPage, page, new { UserId = userId, UnreadOnly = unreadOnly, Kind = kind, Since = since });
     }
 }

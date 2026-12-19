@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { allApi } from "../../api/allApi";
 import { AccountPageLayout } from "../../components/account/AccountPageLayout";
 import { Alert } from "../../components/Alert";
 import { Button } from "../../components/Button";
+import { CardListControls, CardListFooter } from "../../components/CardListControls";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { EmptyState } from "../../components/EmptyState";
 import { DatePicker, FormField, Select } from "../../components/FormField";
@@ -10,6 +11,7 @@ import { FilterPanel } from "../../components/FilterPanel";
 import { NotificationCard } from "../../components/notifications/NotificationCard";
 import { Skeleton } from "../../components/Skeleton";
 import { routes } from "../../config/routes";
+import { useListQuery } from "../../hooks/useListQuery";
 import { translate } from "../../translations";
 import { toast } from "../../utils/toast";
 
@@ -34,6 +36,16 @@ export function NotificationsPage({ notifications, onNavigate }) {
     [kind, setKind] = useState(""),
     [since, setSince] = useState("");
   const pending = useRef(false);
+  const list = useListQuery("/api/notifications/page", {
+    filters: { unread: tab === "unread" ? true : "", kind, since },
+    sort: "createdOn",
+    direction: "desc",
+    errorPage: false,
+  });
+  const reload = () => {
+    notifications.refresh();
+    list.reload();
+  };
 
   const act = async (item) => {
     if (item.readAt) return true;
@@ -42,6 +54,7 @@ export function NotificationsPage({ notifications, onNavigate }) {
     setBusy(item.id);
     try {
       await notifications.markRead(item.id);
+      list.reload();
       return true;
     } catch {
       return false;
@@ -58,6 +71,7 @@ export function NotificationsPage({ notifications, onNavigate }) {
     try {
       await Promise.all(unread.map((item) => notifications.markRead(item.id)));
       toast.success(translate("acct.notes.allRead"));
+      list.reload();
     } catch {
       /* The shared toast reports the failure. */
     } finally {
@@ -66,21 +80,18 @@ export function NotificationsPage({ notifications, onNavigate }) {
     }
   };
 
-  const visible = useMemo(
-    () =>
-      notifications.items.filter(
-        (item) =>
-          (tab === "all" || !item.readAt) &&
-          (!kind || (kind === "product") === Boolean(item.productId)) &&
-          (!since || dayStart(asUtc(item.createdOn)) >= dayStart(since + "T00:00:00")),
-      ),
-    [notifications.items, tab, kind, since],
-  );
-  const groups = ["today", "yesterday", "week", "older"]
-    .map((key) => [key, visible.filter((item) => groupKey(item.createdOn) === key)])
-    .filter(([, items]) => items.length);
+  // The timeline groups apply to the default date order; other sort orders show one flat list.
+  const grouped = list.sort === "createdOn";
+  const groups = grouped
+    ? ["today", "yesterday", "week", "older"]
+        .map((key) => [key, list.items.filter((item) => groupKey(item.createdOn) === key)])
+        .filter(([, items]) => items.length)
+    : list.items.length
+      ? [["all", list.items]]
+      : [];
   const filterCount = (kind ? 1 : 0) + (since ? 1 : 0);
-  const first = notifications.loading && !notifications.items.length;
+  const first = list.loading && !list.items.length && !list.error;
+  const narrowed = Boolean(list.query || tab === "unread" || filterCount);
 
   return (
     <AccountPageLayout
@@ -89,7 +100,7 @@ export function NotificationsPage({ notifications, onNavigate }) {
       subtitle={translate("nav.unread", { count: notifications.unread })}
       actions={
         <>
-          <Button variant="secondary" icon="refresh" loading={notifications.loading && !first} disabled={Boolean(busy)} onClick={notifications.refresh}>
+          <Button variant="secondary" icon="refresh" loading={list.loading && !first} disabled={Boolean(busy)} onClick={reload}>
             {translate("acct.notes.refresh")}
           </Button>
           <Button icon="check" loading={busy === "all"} disabled={!notifications.unread || Boolean(busy)} onClick={markAll}>
@@ -98,6 +109,14 @@ export function NotificationsPage({ notifications, onNavigate }) {
         </>
       }
     >
+      <CardListControls
+        list={list}
+        title={translate("nav.notifications")}
+        sorts={[
+          { value: "createdOn", label: translate("acct.notes.sortDate") },
+          { value: "title", label: translate("acct.notes.sortTitle") },
+        ]}
+      />
       <div className="acct-toolbar">
         <div className="tabs" role="tablist" aria-label={translate("acct.notes.show")}>
           {[["all", "acct.notes.all"], ["unread", "acct.notes.unreadOnly"]].map(([key, label]) => (
@@ -127,18 +146,18 @@ export function NotificationsPage({ notifications, onNavigate }) {
         </FilterPanel>
       </div>
 
-      {notifications.error && <Alert type="error">{notifications.error}</Alert>}
+      {list.error && <Alert type="error">{list.error.message}</Alert>}
       {first && <Skeleton height={120} radius="18px" />}
-      {!first && !visible.length && (
+      {!first && !list.error && !list.items.length && (
         <EmptyState
           icon="bell"
-          title={notifications.items.length ? translate("table.noMatches") : translate("common.noData")}
-          hint={notifications.items.length ? undefined : translate("acct.notes.empty")}
+          title={narrowed ? translate("table.noMatches") : translate("common.noData")}
+          hint={narrowed ? undefined : translate("acct.notes.empty")}
         />
       )}
       {groups.map(([key, items]) => (
-        <section className="acct-timeline" key={key} aria-labelledby={"acct-group-" + key}>
-          <h2 id={"acct-group-" + key}>{translate("acct.notes.group." + key)}</h2>
+        <section className="acct-timeline" key={key} aria-labelledby={grouped ? "acct-group-" + key : undefined}>
+          {grouped && <h2 id={"acct-group-" + key}>{translate("acct.notes.group." + key)}</h2>}
           <ol>
             {items.map((item) => (
               <NotificationCard
@@ -158,6 +177,8 @@ export function NotificationsPage({ notifications, onNavigate }) {
         </section>
       ))}
 
+      <CardListFooter list={list} />
+
       {deleting && (
         <ConfirmDialog
           title={translate("acct.notes.deleteTitle")}
@@ -166,7 +187,7 @@ export function NotificationsPage({ notifications, onNavigate }) {
           onClose={() => setDeleting(null)}
           onConfirm={async () => {
             await allApi.notifications.remove(deleting.id);
-            await notifications.refresh();
+            reload();
           }}
         />
       )}

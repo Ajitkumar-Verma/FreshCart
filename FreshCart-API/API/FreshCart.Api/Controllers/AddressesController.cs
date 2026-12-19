@@ -12,6 +12,7 @@ using FreshCart.IService.Shopping;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using GetDTOs = FreshCart.Common.Requests.Get;
 
 namespace FreshCart.Api.Controllers;
 /// <summary>Manages delivery addresses for the authenticated customer.</summary>
@@ -221,5 +222,41 @@ public sealed class AddressesController(IAddressService addresses, IErrorLocaliz
         var subject = User.FindFirstValue(TokenClaimNames.Subject);
 
         return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
+    }
+
+    /// <summary>Pages the signed-in user's active delivery addresses with server-side search and sorting.</summary>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (label, recipient, street, city, postal code or phone), sort (default, label, recipient, city, postalCode) and direction (asc or desc).</param>
+    /// <response code="200">One page of addresses with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort, direction or a filter is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="500">The server could not retrieve the page.</response>
+    /// <returns>The operation result.</returns>
+    [HttpGet(ApiRoutes.AddressPage)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Shopping.AddressResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetPage([FromQuery] SortablePageRequest request)
+    {
+        try
+        {
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
+            var serviceResult = await addresses.GetPageAsync(GetActorId(), request);
+
+            return CreateSuccessResponse(mapper.Map<PageResult<DTOs.Shopping.Address>, PageResult<ResponseDTOs.Get.Shopping.AddressResponse>>(serviceResult));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 }

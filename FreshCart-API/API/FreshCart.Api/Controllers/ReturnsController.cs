@@ -1,4 +1,5 @@
 using AutoMapper;
+using GetDTOs = FreshCart.Common.Requests.Get;
 using DTOs = FreshCart.Common.Dto;
 using ResponseDTOs = FreshCart.Common.Responses;
 using PostDTOs = FreshCart.Common.Requests.Post;
@@ -175,6 +176,45 @@ public sealed class ReturnsController(IReturnService returns, IErrorLocalizer lo
 
             var serviceResult = await returns.RequestAsync(orderId, requestDto, actor);
             var response = mapper.Map<DTOs.Orders.ReturnRecord, ResponseDTOs.Get.Orders.ReturnRecordResponse>(serviceResult);
+
+            return CreateSuccessResponse(response);
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
+    }
+
+    /// <summary>Pages the return requests of an authorized shop with server-side search, status filter and sorting.</summary>
+    /// <param name="shopId">Shop GUID.</param>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (order number, product or reason), sort (order, product, quantity, refund, status, createdOn), direction (asc or desc) and status (0 to 4).</param>
+    /// <response code="200">Returns one page of return requests with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort, direction or filter is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">The caller cannot manage this shop.</response>
+    /// <response code="500">The return requests could not be retrieved.</response>
+    /// <returns>The operation result.</returns>
+    [HttpGet(ApiRoutes.ShopReturnPage)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Orders.ReturnRecordResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ShopPage([FromRoute] Guid shopId, [FromQuery] GetDTOs.Orders.SearchShopReturnsRequest request)
+    {
+        try
+        {
+            var requestDto = mapper.Map<GetDTOs.Orders.SearchShopReturnsRequest, DTOs.Orders.ReturnPageInput>(request);
+
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+            var actor = Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var id) ? id : throw new UnauthorizedAppException();
+
+            var serviceResult = await returns.GetShopPageAsync(shopId, requestDto, actor);
+            var response = mapper.Map<PageResult<DTOs.Orders.ReturnRecord>, PageResult<ResponseDTOs.Get.Orders.ReturnRecordResponse>>(serviceResult);
 
             return CreateSuccessResponse(response);
         }

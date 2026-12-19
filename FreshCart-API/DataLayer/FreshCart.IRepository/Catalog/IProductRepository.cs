@@ -1,5 +1,6 @@
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Persistence;
+using FreshCart.Common.Contracts;
 
 namespace FreshCart.IRepository.Catalog;
 public interface IProductRepository
@@ -26,6 +27,14 @@ public interface IProductRepository
     /// <param name="shopId">Shop Id.</param>
     /// <returns>The operation result.</returns>
     Task<IReadOnlyList<Entities.Catalog.Product>> GetManagedByShopAsync(IUnitOfWork unitOfWork, Guid shopId);
+
+    /// <summary>Returns one page of non-deleted products, including inactive ones, in every shop the actor manages, with the total number of matches.</summary>
+    /// <param name="unitOfWork">The unit of work whose connection and transaction the call joins.</param>
+    /// <param name="page">The checked page, query and sort values.</param>
+    /// <param name="actorUserId">The signed-in account; only shops it owns, belongs to or administers are read.</param>
+    /// <param name="shopId">Only products of this shop, or null for every managed shop.</param>
+    /// <returns>The page; <c>TotalCount</c> is 0 when the page is past the last row.</returns>
+    Task<PageResult<Entities.Catalog.Product>> GetManagedPageAsync(IUnitOfWork unitOfWork, PageArguments page, Guid actorUserId, Guid? shopId);
 
     /// <summary>Returns a product and default variant without storefront approval filters for owner management.</summary>
     /// <param name="unitOfWork">The unit of work whose connection and transaction the call joins.</param>

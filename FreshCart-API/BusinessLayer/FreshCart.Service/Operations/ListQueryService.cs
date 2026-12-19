@@ -22,41 +22,47 @@ public sealed class ListQueryService(
     {
         Guard.ThrowIfNot<ForbiddenAppException>(isPlatformAdmin, AppErrorCodes.Forbidden);
 
-        Validate(request);
+        var page = PageArguments.From(request, ListSortKeys.OrderSearch);
 
         await using var unitOfWork = await InitialiseUnitOfWork();
 
-        return Mapper.Map<PageResult<Entities.Orders.OrderLookupResult>, PageResult<DTOs.Orders.OrderLookupResult>>(await lists.OrdersAsync(unitOfWork, request, isPlatformAdmin));
+        var rows = await lists.OrdersAsync(unitOfWork, page, request.Status);
+
+        return rows.Map(row => Mapper.Map<Entities.Orders.OrderLookupPageRecord, DTOs.Orders.OrderLookupResult>(row));
     }
 
     public async Task<PageResult<DTOs.Orders.OrderSummary>> MineAsync(DTOs.Orders.OrderPageInput request, Guid userId)
     {
-        Validate(request);
+        Guard.ThrowIf<ValidationAppException>(request.From > request.To, AppErrorCodes.Validation);
+
+        var page = PageArguments.From(request, ListSortKeys.MyOrders);
 
         await using var unitOfWork = await InitialiseUnitOfWork();
 
-        return Mapper.Map<PageResult<Entities.Orders.OrderSummary>, PageResult<DTOs.Orders.OrderSummary>>(await lists.MineAsync(unitOfWork, request, userId));
+        var rows = await lists.MineAsync(unitOfWork, page, userId, request.Status, request.From, request.To);
+
+        return rows.Map(row => Mapper.Map<Entities.Orders.OrderSummaryPageRecord, DTOs.Orders.OrderSummary>(row));
     }
 
     public async Task<PageResult<DTOs.Catalog.Product>> ProductsAsync(DTOs.Catalog.ProductPageInput request)
     {
-        Validate(request);
+        var page = PageArguments.From(request, ListSortKeys.Products);
         Guard.ThrowIf<ValidationAppException>(request.MinimumPrice > request.MaximumPrice, AppErrorCodes.Validation);
 
         await using var unitOfWork = await InitialiseUnitOfWork();
 
-        return Mapper.Map<PageResult<Entities.Catalog.Product>, PageResult<DTOs.Catalog.Product>>(await lists.ProductsAsync(unitOfWork, request));
+        return (await lists.ProductsAsync(unitOfWork, page, request)).Map(Mapper.Map<DTOs.Catalog.Product>);
     }
 
-    public async Task<PageResult<DTOs.Marketplace.ShopMemberCandidate>> CandidatesAsync(Guid shopId, PageRequest request, Guid actorUserId)
+    public async Task<PageResult<DTOs.Marketplace.ShopMemberCandidate>> CandidatesAsync(Guid shopId, SortablePageRequest request, Guid actorUserId)
     {
         await using var unitOfWork = await InitialiseUnitOfWork();
 
         Guard.ThrowIfNot<ForbiddenAppException>(await shops.CanManageMembershipsAsync(unitOfWork, shopId, actorUserId), AppErrorCodes.Forbidden);
 
-        Validate(request);
+        var page = PageArguments.From(request, ListSortKeys.Candidates);
 
-        return Mapper.Map<PageResult<Entities.Marketplace.ShopMemberCandidate>, PageResult<DTOs.Marketplace.ShopMemberCandidate>>(await lists.CandidatesAsync(unitOfWork, shopId, request, actorUserId));
+        return (await lists.CandidatesAsync(unitOfWork, page, shopId)).Map(Mapper.Map<DTOs.Marketplace.ShopMemberCandidate>);
     }
 
     /// <summary>Checks the paging rules and trims the search query.</summary>

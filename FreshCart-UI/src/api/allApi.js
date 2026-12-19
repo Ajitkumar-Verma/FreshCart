@@ -219,6 +219,8 @@ export const allApi = {
     removeMine: (productId, reviewId) =>
       httpClient.delete(`/api/products/${productId}/reviews/mine/${reviewId}`),
     list: (id) => httpClient.get(`/api/products/${id}/reviews`),
+    page: (id, query) => httpClient.get(`/api/products/${id}/reviews/page?${new URLSearchParams(query)}`),
+    summary: (id) => httpClient.get(`/api/products/${id}/reviews/summary`),
     save: (productId, itemId, body) =>
       httpClient.put(
         `/api/products/${productId}/reviews/order-items/${itemId}`,

@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Persistence;
 namespace FreshCart.IRepository.Shopping;
@@ -45,4 +46,12 @@ public interface ICouponRepository
     /// <param name="actorUserId">Actor User Id.</param>
     /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
     Task<bool> SoftDeleteAsync(IUnitOfWork unitOfWork, Guid couponId, Guid actorUserId);
+
+    /// <summary>Returns one page of coupons searched by code; with a user, only coupons of shops that user manages, otherwise all coupons.</summary>
+    /// <param name="unitOfWork">The unit of work whose connection and transaction the call joins.</param>
+    /// <param name="page">The checked paging, search and sort values.</param>
+    /// <param name="managedByUserId">managedByUserId.</param>
+    /// <param name="isActive">isActive.</param>
+    /// <returns>The page rows with the total number of matches.</returns>
+    Task<PageResult<Entities.Shopping.CouponPageRecord>> GetPageAsync(IUnitOfWork unitOfWork, PageArguments page, Guid? managedByUserId, bool? isActive);
 }

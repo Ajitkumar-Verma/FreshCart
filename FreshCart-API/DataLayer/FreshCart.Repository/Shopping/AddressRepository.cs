@@ -4,6 +4,7 @@ using Dapper;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Shopping;
 using System.Data;
+using FreshCart.Common.Contracts;
 
 namespace FreshCart.Repository.Shopping;
 
@@ -102,5 +103,10 @@ public class AddressRepository : IAddressRepository
                 AddressId = addressId,
                 DeletedBy = userId
             });
+    }
+
+    public Task<PageResult<Entities.Shopping.AddressPageRecord>> GetPageAsync(IUnitOfWork unitOfWork, Guid userId, PageArguments page)
+    {
+        return PagedStoredProcedure.QueryAsync<Entities.Shopping.AddressPageRecord>(unitOfWork, StoredProcedures.ShoppingAddressGetPage, page, new { UserId = userId });
     }
 }

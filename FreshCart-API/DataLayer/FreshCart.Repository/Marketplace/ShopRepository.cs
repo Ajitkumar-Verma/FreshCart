@@ -4,6 +4,7 @@ using FreshCart.Common.Marketplace;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Marketplace;
 using System.Data;
+using FreshCart.Common.Contracts;
 
 namespace FreshCart.Repository.Marketplace;
 public class ShopRepository : IShopRepository
@@ -150,5 +151,15 @@ public class ShopRepository : IShopRepository
                 DeletedBy = actorUserId
             }
         );
+    }
+
+    public Task<PageResult<Entities.Marketplace.ShopPageRecord>> GetApprovedPageAsync(IUnitOfWork unitOfWork, PageArguments page)
+    {
+        return PagedStoredProcedure.QueryAsync<Entities.Marketplace.ShopPageRecord>(unitOfWork, StoredProcedures.MarketplaceShopGetApprovedPage, page);
+    }
+
+    public Task<PageResult<Entities.Marketplace.ManagedShopPageRecord>> GetManagedPageAsync(IUnitOfWork unitOfWork, PageArguments page, Guid userId, byte? status)
+    {
+        return PagedStoredProcedure.QueryAsync<Entities.Marketplace.ManagedShopPageRecord>(unitOfWork, StoredProcedures.MarketplaceShopGetManagedPage, page, new { UserId = userId, Status = status });
     }
 }

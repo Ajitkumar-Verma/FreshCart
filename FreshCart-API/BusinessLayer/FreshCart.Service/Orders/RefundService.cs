@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using System.Data;
 using FreshCart.Service.Common;
 using FreshCart.Common.Validation;
@@ -69,6 +70,17 @@ public sealed class RefundService(
             await unitOfWork.Rollback();
             throw;
         }
+    }
+
+    public async Task<PageResult<DTOs.Orders.RefundRecord>> GetPendingPageAsync(SortablePageRequest request)
+    {
+        var page = PageArguments.From(request, ListSortKeys.PendingRefunds);
+
+        await using var unitOfWork = await InitialiseUnitOfWork();
+
+        var rows = await refunds.GetPendingPageAsync(unitOfWork, page);
+
+        return rows.Map(row => Mapper.Map<Entities.Orders.RefundPageRecord, DTOs.Orders.RefundRecord>(row));
     }
 
     public async Task<IReadOnlyList<DTOs.Orders.RefundRecord>> GetPendingAsync()

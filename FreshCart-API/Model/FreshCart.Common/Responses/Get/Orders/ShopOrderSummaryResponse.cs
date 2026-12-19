@@ -24,4 +24,6 @@ public sealed class ShopOrderSummaryResponse
     public DateTime CreatedOn { get; set; }
 
     public DateOnly? DeliveryDate { get; set; }
+
+    public string? BranchName { get; set; }
 }

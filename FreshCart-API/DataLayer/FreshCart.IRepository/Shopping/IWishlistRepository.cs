@@ -1,5 +1,6 @@
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Persistence;
+using FreshCart.Common.Contracts;
 namespace FreshCart.IRepository.Shopping;
 public interface IWishlistRepository
 {
@@ -103,4 +104,18 @@ public interface IWishlistRepository
     /// <param name="userId">User Id.</param>
     /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
     Task<bool> SoftDeleteItemAsync(IUnitOfWork unitOfWork, Guid wishlistId, Guid productId, Guid userId);
+
+    /// <summary>Returns one page of the signed-in user's wishlists and the total number of matches.</summary>
+    /// <param name="unitOfWork">Connection and transaction of the operation.</param>
+    /// <param name="userId">Owner of the wishlists.</param>
+    /// <param name="page">The checked paging, search and sort values.</param>
+    /// <returns>The page; <c>TotalCount</c> is 0 when the page is past the last row.</returns>
+    Task<PageResult<Entities.Shopping.WishlistPageRecord>> GetPageAsync(IUnitOfWork unitOfWork, Guid userId, PageArguments page);
+
+    /// <summary>Returns one page of the currently visible products saved in one of the signed-in user's wishlists and the total number of matches.</summary>
+    /// <param name="unitOfWork">Connection and transaction of the operation.</param>
+    /// <param name="wishlistId">Wishlist whose products are paged.</param>
+    /// <param name="page">The checked paging, search and sort values.</param>
+    /// <returns>The page; <c>TotalCount</c> is 0 when the page is past the last row.</returns>
+    Task<PageResult<Entities.Shopping.WishlistItemPageRecord>> GetItemsPageAsync(IUnitOfWork unitOfWork, Guid wishlistId, PageArguments page);
 }

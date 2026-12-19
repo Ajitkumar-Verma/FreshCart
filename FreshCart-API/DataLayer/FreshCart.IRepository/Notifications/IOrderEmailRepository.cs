@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using FreshCart.Common.Persistence;
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Notifications;
@@ -47,6 +48,13 @@ public interface IOrderEmailRepository
     /// <param name="take">Take.</param>
     /// <returns>The operation result.</returns>
     Task<IReadOnlyList<Entities.Notifications.OrderEmail>> GetRecentAsync(IUnitOfWork unitOfWork, int take);
+
+    /// <summary>Pages the order emails of the outbox; search, filters, order and one page come from one procedure that also counts the matches.</summary>
+    /// <param name="unitOfWork">The unit of work whose connection and transaction the call joins.</param>
+    /// <param name="page">Validated page, search text and sort.</param>
+    /// <param name="status">Status filter, or null for every status.</param>
+    /// <returns>One page of rows with the total match count.</returns>
+    Task<PageResult<Entities.Notifications.OrderEmailPageRecord>> GetPageAsync(IUnitOfWork unitOfWork, PageArguments page, byte? status);
 
     /// <summary>Reads OrderEmail through its dedicated lookup procedure.</summary>
     /// <param name="unitOfWork">Connection and transaction of the operation.</param>

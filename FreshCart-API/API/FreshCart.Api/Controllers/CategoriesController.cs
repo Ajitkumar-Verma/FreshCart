@@ -82,6 +82,39 @@ public sealed class CategoriesController(ICategoryService categories, IErrorLoca
         }
     }
 
+    /// <summary>Pages active and inactive categories for platform administration with server-side search and sorting.</summary>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (name or slug), sort (name, slug, order, status) and direction (asc or desc).</param>
+    /// <response code="200">Returns one page of categories with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort or direction is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">Platform administrator access is required.</response>
+    /// <response code="500">The server could not retrieve categories.</response>
+    /// <returns>The operation result.</returns>
+    [Authorize(Roles = AppRoles.PlatformAdmin)]
+    [HttpGet(ApiRoutes.CategoryManagementPage)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Catalog.CategoryResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetManagementPage([FromQuery] SortablePageRequest request)
+    {
+        try
+        {
+            var serviceResult = await categories.GetManagementPageAsync(request);
+
+            return CreateSuccessResponse(mapper.Map<PageResult<DTOs.Catalog.Category>, PageResult<ResponseDTOs.Get.Catalog.CategoryResponse>>(serviceResult));
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
+    }
+
     /// <summary>Returns one active category by identifier.</summary>
     /// <param name="categoryId">GUID of the category to retrieve.</param>
     /// <response code="200">Returns the requested category.</response>

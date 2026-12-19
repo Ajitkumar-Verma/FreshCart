@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using DTOs = FreshCart.Common.Dto;
 using FreshCart.Common.Notifications;
 using FreshCart.Common.Persistence;
@@ -34,6 +35,11 @@ public interface IOrderNotificationService
     /// <summary>Returns the latest delivery attempts for administrator monitoring.</summary>
     /// <returns>The operation result.</returns>
     Task<IReadOnlyList<DTOs.Notifications.OrderEmail>> GetRecentAsync();
+
+    /// <summary>Pages the order emails with server-side search, status filter and sorting.</summary>
+    /// <param name="request">Page, page size, search text, sort key, direction and filters.</param>
+    /// <returns>One page of records with the total number of matches.</returns>
+    Task<PageResult<DTOs.Notifications.OrderEmail>> GetPageAsync(DTOs.Notifications.OrderEmailPageInput request);
 
     /// <summary>Requeues a failed customer email without changing its order notification or inbox entry.</summary>
     /// <param name="emailId">Email Id.</param>

@@ -3,6 +3,7 @@ using Dapper;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Inventory;
 using System.Data;
+using FreshCart.Common.Contracts;
 
 namespace FreshCart.Repository.Inventory;
 public class InventoryRepository : IInventoryRepository
@@ -31,6 +32,11 @@ public class InventoryRepository : IInventoryRepository
             },
             transaction: unitOfWork.Transaction,
             commandType: CommandType.StoredProcedure)).AsList();
+    }
+
+    public Task<PageResult<Entities.Inventory.InventoryItem>> GetPageAsync(IUnitOfWork unitOfWork, PageArguments page, Guid shopId, bool lowStockOnly)
+    {
+        return PagedStoredProcedure.QueryAsync<Entities.Inventory.InventoryItem>(unitOfWork, StoredProcedures.InventoryGetPage, page, new { ShopId = shopId, LowStockOnly = lowStockOnly });
     }
 
     public async Task<Entities.Inventory.InventoryItem?> GetByIdAsync(IUnitOfWork unitOfWork, Guid inventoryId)
@@ -114,5 +120,10 @@ public class InventoryRepository : IInventoryRepository
             },
             transaction: unitOfWork.Transaction,
             commandType: CommandType.StoredProcedure);
+    }
+
+    public Task<PageResult<Entities.Inventory.LowStockPageRecord>> GetLowStockPageAsync(IUnitOfWork unitOfWork, PageArguments page, Guid shopId)
+    {
+        return PagedStoredProcedure.QueryAsync<Entities.Inventory.LowStockPageRecord>(unitOfWork, StoredProcedures.InventoryGetLowStockPage, page, new { ShopId = shopId });
     }
 }

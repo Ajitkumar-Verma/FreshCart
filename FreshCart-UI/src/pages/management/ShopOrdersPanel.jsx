@@ -13,7 +13,7 @@ import { Spinner } from "../../components/Spinner";
 import { orderStates } from "../../config/commerce";
 import { OrderStatusForm } from "../../forms/OrderStatusForm";
 import { translate } from "../../translations";
-import { dateOnly, money } from "../../utils/format";
+import { dateOnly, dateTime, money } from "../../utils/format";
 
 function substitutionText(item, currency) {
   if (item.substitutionPreference === 1) return translate("mgmt.shopOrders.subAsk");
@@ -117,40 +117,19 @@ function ShipmentDetails({ shopId, order, branchName, isAdmin, onOpenCustomer, o
 
 export function ShopOrdersPanel({ shops, isAdmin, onOpenCustomer }) {
   const [shopId, setShopId] = useState("");
-  const [orders, setOrders] = useState([]);
-  const [branches, setBranches] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState("");
   useEffect(() => {
     setShopId((current) => (shops.some((shop) => shop.id === current) ? current : shops[0]?.id || ""));
   }, [shops]);
-  const load = async () => {
-    if (!shopId) return;
-    setLoading(true);
-    try {
-      const [list, locations] = await Promise.all([allApi.shopOrders.list(shopId), allApi.branches.list(shopId)]);
-      setOrders(list.data || []);
-      setBranches(locations.data || []);
-    } catch {
-      setOrders([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-  useEffect(() => {
-    setOrders([]);
-    setBranches([]);
-    load();
-  }, [shopId]);
   if (!shops.length) return <EmptyState hint={translate("mgmt.scope.noShops")} icon="store" />;
-  const branchName = (order) => branches.find((branch) => branch.id === order.shopBranchId)?.name || translate("mgmt.inventory.dispatchBranch");
-  const shown = status === "" ? orders : orders.filter((order) => String(order.status) === status);
+  const branchName = (order) => order.branchName || translate("mgmt.inventory.dispatchBranch");
   return (
     <EntityManager
+      key={shopId}
       title={translate("mgmt.shopOrders.title")}
       entity={translate("mgmt.shopOrders.entity")}
-      items={shown}
-      loading={loading}
+      pagedPath={shopId ? "/api/shops/" + shopId + "/orders/page" : undefined}
+      pagedFilters={{ status }}
       emptyHint={translate("mgmt.shopOrders.none")}
       label={(order) => order.orderNumber}
       toolbar={<ScopeSelect shops={shops} value={shopId} onChange={setShopId} />}
@@ -162,16 +141,18 @@ export function ShopOrdersPanel({ shops, isAdmin, onOpenCustomer }) {
         />
       }
       columns={[
-        { key: "orderNumber", label: translate("mgmt.shopOrders.order"), value: (o) => o.orderNumber },
+        { key: "orderNumber", sortKey: "order", label: translate("mgmt.shopOrders.order"), value: (o) => o.orderNumber },
         {
           key: "status",
+          sortKey: "status",
           label: translate("mgmt.shopOrders.status"),
           value: (o) => orderStatusLabel(o.status),
           render: (o) => <StatusChip tone={orderTone[o.status] || "neutral"}>{orderStatusLabel(o.status)}</StatusChip>,
         },
-        { key: "delivery", label: translate("mgmt.shopOrders.delivery"), value: (o) => dateOnly(o.deliveryDate) },
-        { key: "branch", label: translate("mgmt.scope.branch"), value: branchName },
-        { key: "total", label: translate("mgmt.shopOrders.total"), value: (o) => money(o.shopOrderTotal) },
+        { key: "delivery", sortKey: "delivery", label: translate("mgmt.shopOrders.delivery"), value: (o) => dateOnly(o.deliveryDate) },
+        { key: "branch", sortKey: "branch", label: translate("mgmt.scope.branch"), value: branchName },
+        { key: "total", sortKey: "total", label: translate("mgmt.shopOrders.total"), value: (o) => money(o.shopOrderTotal) },
+        { key: "created", sortKey: "createdOn", label: translate("mgmt.queue.created"), value: (o) => dateTime(o.createdOn) },
       ]}
       viewSize="lg"
       renderView={(order, close, changed) => (
@@ -188,7 +169,6 @@ export function ShopOrdersPanel({ shops, isAdmin, onOpenCustomer }) {
       rowActions={(order) => [
         ...(isAdmin ? [{ label: translate("mgmt.shopOrders.customerOrder"), onClick: () => onOpenCustomer(order.orderId) }] : []),
       ]}
-      onChanged={load}
     />
   );
 }

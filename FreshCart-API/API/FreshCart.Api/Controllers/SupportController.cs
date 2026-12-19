@@ -1,4 +1,5 @@
 using AutoMapper;
+using GetDTOs = FreshCart.Common.Requests.Get;
 using DTOs = FreshCart.Common.Dto;
 using ResponseDTOs = FreshCart.Common.Responses;
 using PostDTOs = FreshCart.Common.Requests.Post;
@@ -48,6 +49,44 @@ public sealed class SupportController(ISupportService support, IErrorLocalizer l
 
             var details = await support.GetOrderAsync(orderId, Actor(), IsAdmin());
             var response = mapper.Map<IReadOnlyList<DTOs.Support.SupportCase>, IReadOnlyList<ResponseDTOs.Get.Support.SupportCaseResponse>>(details);
+
+            return CreateSuccessResponse(response);
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
+    }
+
+    /// <summary>Pages the support cases assigned to shipments of a shop the actor may operate with server-side search, status filter and sorting.</summary>
+    /// <param name="shopId">Shop GUID.</param>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (subject, order number or product), sort (subject, order, status, createdOn), direction (asc or desc) and status (0 open, 1 closed).</param>
+    /// <response code="200">Returns one page of support cases with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort, direction or filter is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">The caller cannot manage this shop.</response>
+    /// <response code="500">The support cases could not be retrieved.</response>
+    /// <returns>The operation result.</returns>
+    [HttpGet(ApiRoutes.SupportShopCasePage)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Support.SupportCaseResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ShopCasePage([FromRoute] Guid shopId, [FromQuery] GetDTOs.Support.SearchSupportCasesRequest request)
+    {
+        try
+        {
+            var requestDto = mapper.Map<GetDTOs.Support.SearchSupportCasesRequest, DTOs.Support.SupportCasePageInput>(request);
+
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
+            var serviceResult = await support.GetShopPageAsync(shopId, requestDto, Actor());
+            var response = mapper.Map<PageResult<DTOs.Support.SupportCase>, PageResult<ResponseDTOs.Get.Support.SupportCaseResponse>>(serviceResult);
 
             return CreateSuccessResponse(response);
         }

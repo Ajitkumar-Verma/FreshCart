@@ -47,6 +47,38 @@ public sealed class ReviewReportsController(IReviewService reviews, IErrorLocali
         }
     }
 
+    /// <summary>Pages review reports that need platform administrator attention with server-side search and sorting.</summary>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (report reason), sort (createdOn, reason) and direction (asc or desc); the default is oldest first.</param>
+    /// <response code="200">Returns one page of pending review reports with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort or direction is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">Platform administrator access is required.</response>
+    /// <response code="500">The reports could not be retrieved.</response>
+    /// <returns>The operation result.</returns>
+    [HttpGet(ApiRoutes.ReviewReportsPendingPage)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Reviews.ProductReviewReportResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetPendingPage([FromQuery] SortablePageRequest request)
+    {
+        try
+        {
+            var details = await reviews.GetPendingReportPageAsync(request);
+
+            return CreateSuccessResponse(mapper.Map<PageResult<DTOs.Reviews.ProductReviewReport>, PageResult<ResponseDTOs.Get.Reviews.ProductReviewReportResponse>>(details));
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
+    }
+
     /// <summary>Records a platform decision on a review report.</summary>
     /// <param name="reportId">Review report GUID.</param>
     /// <param name="request">Resolved or dismissed status and optional note.</param>

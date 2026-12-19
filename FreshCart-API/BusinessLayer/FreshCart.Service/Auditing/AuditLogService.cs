@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using FreshCart.Common.Constants;
 using FreshCart.Common.Exceptions;
 using FreshCart.Common.Validation;
@@ -34,5 +35,17 @@ public sealed class AuditLogService(ICoreServices coreServices, IAuditLogReposit
             await unitOfWork.Rollback();
             throw;
         }
+    }
+
+    public async Task<PageResult<DTOs.Auditing.AuditLogEntry>> GetPageAsync(DTOs.Auditing.AuditLogPageInput request)
+    {
+        var page = PageArguments.From(request, ListSortKeys.AuditLogs);
+        Guard.ThrowIf<ValidationAppException>(request.FromDate.HasValue && request.ToDate.HasValue && request.FromDate > request.ToDate, AppErrorCodes.Validation);
+
+        await using var unitOfWork = await InitialiseUnitOfWork();
+
+        var rows = await auditLogs.GetPageAsync(unitOfWork, page, request.ActorUserId, Guard.OptionalTrimmed(request.EntityName), Guard.OptionalTrimmed(request.Action), request.FromDate, request.ToDate);
+
+        return rows.Map(row => Mapper.Map<DTOs.Auditing.AuditLogEntry>(row));
     }
 }

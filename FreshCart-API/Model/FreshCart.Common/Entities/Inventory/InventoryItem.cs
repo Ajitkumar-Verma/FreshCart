@@ -1,5 +1,7 @@
+using FreshCart.Common.Entities.Paging;
+
 namespace FreshCart.Common.Entities.Inventory;
-public sealed class InventoryItem
+public sealed class InventoryItem : PagedRecord
 {
     public Guid Id { get; set; }
 

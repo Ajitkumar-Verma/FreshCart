@@ -74,6 +74,31 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.UpdatedOn, options => options.MapFrom(source => source.UpdatedOn))
             .ForMember(destination => destination.Roles, options => options.Ignore());
 
+        CreateMap<Entities.Auth.ManagedUserPageRecord, DTOs.Auth.ManagedUser>(MemberList.Destination)
+            .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
+            .ForMember(destination => destination.HasProfilePicture, options => options.MapFrom(source => source.HasProfilePicture))
+            .ForMember(destination => destination.Email, options => options.MapFrom(source => source.Email))
+            .ForMember(destination => destination.DisplayName, options => options.MapFrom(source => source.DisplayName))
+            .ForMember(destination => destination.PhoneNumber, options => options.MapFrom(source => source.PhoneNumber))
+            .ForMember(destination => destination.CreatedOn, options => options.MapFrom(source => source.CreatedOn))
+            .ForMember(destination => destination.UpdatedOn, options => options.MapFrom(source => source.UpdatedOn))
+            .ForMember(destination => destination.Roles, options => options.Ignore());
+
+        CreateMap<GetDTOs.Auth.SearchUsersRequest, DTOs.Auth.UserPageInput>(MemberList.Destination)
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.Query, options => options.MapFrom(source => source.Query))
+            .ForMember(destination => destination.Sort, options => options.MapFrom(source => source.Sort))
+            .ForMember(destination => destination.Direction, options => options.MapFrom(source => source.Direction))
+            .ForMember(destination => destination.Role, options => options.MapFrom(source => source.Role));
+
+        CreateMap<PageResult<DTOs.Auth.ManagedUser>, PageResult<ResponseDTOs.Get.Auth.ManagedUserResponse>>(MemberList.Destination)
+            .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
+
         CreateMap<DTOs.Auth.ManagedUser, ResponseDTOs.Get.Auth.ManagedUserResponse>(MemberList.Destination)
             .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
             .ForMember(destination => destination.HasProfilePicture, options => options.MapFrom(source => source.HasProfilePicture))
@@ -331,19 +356,75 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.CategoryId, options => options.MapFrom(source => source.CategoryId))
             .ForMember(destination => destination.MinimumPrice, options => options.MapFrom(source => source.MinimumPrice))
             .ForMember(destination => destination.MaximumPrice, options => options.MapFrom(source => source.MaximumPrice))
-            .ForMember(destination => destination.AvailableOnly, options => options.MapFrom(source => source.AvailableOnly));
+            .ForMember(destination => destination.AvailableOnly, options => options.MapFrom(source => source.AvailableOnly))
+            .ForMember(destination => destination.Sort, options => options.MapFrom(source => source.Sort))
+            .ForMember(destination => destination.Direction, options => options.MapFrom(source => source.Direction));
+
+        CreateMap<GetDTOs.Catalog.SearchManagedProductsRequest, DTOs.Catalog.ManagedProductPageInput>(MemberList.Destination)
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.Query, options => options.MapFrom(source => source.Query))
+            .ForMember(destination => destination.Sort, options => options.MapFrom(source => source.Sort))
+            .ForMember(destination => destination.Direction, options => options.MapFrom(source => source.Direction))
+            .ForMember(destination => destination.ShopId, options => options.MapFrom(source => source.ShopId));
+
+        CreateMap<GetDTOs.Inventory.SearchInventoryRequest, DTOs.Inventory.InventoryPageInput>(MemberList.Destination)
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.Query, options => options.MapFrom(source => source.Query))
+            .ForMember(destination => destination.Sort, options => options.MapFrom(source => source.Sort))
+            .ForMember(destination => destination.Direction, options => options.MapFrom(source => source.Direction))
+            .ForMember(destination => destination.LowStockOnly, options => options.MapFrom(source => source.LowStockOnly));
+
+        CreateMap<PageResult<DTOs.Catalog.Category>, PageResult<ResponseDTOs.Get.Catalog.CategoryResponse>>(MemberList.Destination)
+            .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
+
+        CreateMap<PageResult<DTOs.Inventory.InventoryItem>, PageResult<ResponseDTOs.Get.Inventory.InventoryItemResponse>>(MemberList.Destination)
+            .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
+
+        CreateMap<PageResult<DTOs.Reviews.ProductReview>, PageResult<ResponseDTOs.Get.Reviews.ProductReviewResponse>>(MemberList.Destination)
+            .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
+
+        CreateMap<PageResult<DTOs.Reviews.ProductReviewReport>, PageResult<ResponseDTOs.Get.Reviews.ProductReviewReportResponse>>(MemberList.Destination)
+            .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
+
+        CreateMap<Entities.Reviews.ProductReviewSummary, DTOs.Reviews.ProductReviewSummary>(MemberList.Destination)
+            .ForMember(destination => destination.ReviewCount, options => options.MapFrom(source => source.ReviewCount))
+            .ForMember(destination => destination.AverageRating, options => options.MapFrom(source => source.AverageRating));
+
+        CreateMap<DTOs.Reviews.ProductReviewSummary, ResponseDTOs.Get.Reviews.ProductReviewSummaryResponse>(MemberList.Destination)
+            .ForMember(destination => destination.ReviewCount, options => options.MapFrom(source => source.ReviewCount))
+            .ForMember(destination => destination.AverageRating, options => options.MapFrom(source => source.AverageRating));
 
         CreateMap<PageResult<Entities.Catalog.Product>, PageResult<DTOs.Catalog.Product>>(MemberList.Destination)
             .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
             .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
             .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
-            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore));
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
 
         CreateMap<PageResult<DTOs.Catalog.Product>, PageResult<ResponseDTOs.Get.Catalog.ProductResponse>>(MemberList.Destination)
             .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
             .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
             .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
-            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore));
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
 
         CreateMap<PostDTOs.Catalog.CreateCategoryRequest, DTOs.Catalog.CategoryInput>(MemberList.Destination)
             .ForMember(destination => destination.Name, options => options.MapFrom(source => source.Name))
@@ -471,7 +552,8 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.ParentCategoryId, options => options.MapFrom(source => source.ParentCategoryId))
             .ForMember(destination => destination.IsActive, options => options.MapFrom(source => source.IsActive))
             .ForMember(destination => destination.SortOrder, options => options.MapFrom(source => source.SortOrder))
-            .ForMember(destination => destination.IsDeleted, options => options.Ignore());
+            .ForMember(destination => destination.IsDeleted, options => options.Ignore())
+            .ForMember(destination => destination.TotalCount, options => options.Ignore());
 
         CreateMap<DeleteDTOs.Catalog.DeleteProductVariantRequest, DTOs.Catalog.DeleteProductVariantInput>(MemberList.Destination)
             .ForMember(destination => destination.ProductId, options => options.MapFrom(source => source.ProductId))
@@ -538,6 +620,157 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.UserId, options => options.MapFrom(source => source.UserId))
             .ForMember(destination => destination.DisplayName, options => options.MapFrom(source => source.DisplayName))
             .ForMember(destination => destination.Email, options => options.MapFrom(source => source.Email));
+
+        CreateMap<Entities.Marketplace.ManagedShopPageRecord, DTOs.Marketplace.Shop>(MemberList.Destination)
+            .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
+            .ForMember(destination => destination.Name, options => options.MapFrom(source => source.Name))
+            .ForMember(destination => destination.Slug, options => options.MapFrom(source => source.Slug))
+            .ForMember(destination => destination.Description, options => options.MapFrom(source => source.Description))
+            .ForMember(destination => destination.OwnerUserId, options => options.MapFrom(source => source.OwnerUserId))
+            .ForMember(destination => destination.Status, options => options.MapFrom(source => source.Status))
+            .ForMember(destination => destination.PlatformFeePercent, options => options.MapFrom(source => source.PlatformFeePercent));
+
+        CreateMap<GetDTOs.Marketplace.SearchManagedShopsRequest, DTOs.Marketplace.ManagedShopPageInput>(MemberList.Destination)
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.Query, options => options.MapFrom(source => source.Query))
+            .ForMember(destination => destination.Sort, options => options.MapFrom(source => source.Sort))
+            .ForMember(destination => destination.Direction, options => options.MapFrom(source => source.Direction))
+            .ForMember(destination => destination.Status, options => options.MapFrom(source => source.Status));
+
+        CreateMap<Entities.Marketplace.ShopBranchPageRecord, DTOs.Marketplace.ShopBranch>(MemberList.Destination)
+            .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
+            .ForMember(destination => destination.ShopId, options => options.MapFrom(source => source.ShopId))
+            .ForMember(destination => destination.Name, options => options.MapFrom(source => source.Name))
+            .ForMember(destination => destination.AddressLine, options => options.MapFrom(source => source.AddressLine))
+            .ForMember(destination => destination.City, options => options.MapFrom(source => source.City))
+            .ForMember(destination => destination.PostalCode, options => options.MapFrom(source => source.PostalCode))
+            .ForMember(destination => destination.Latitude, options => options.MapFrom(source => source.Latitude))
+            .ForMember(destination => destination.Longitude, options => options.MapFrom(source => source.Longitude))
+            .ForMember(destination => destination.IsActive, options => options.MapFrom(source => source.IsActive));
+
+        CreateMap<PageResult<DTOs.Marketplace.ShopBranch>, PageResult<ResponseDTOs.Get.Marketplace.ShopBranchResponse>>(MemberList.Destination)
+            .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
+
+        CreateMap<Entities.Marketplace.ShopMembershipPageRecord, DTOs.Marketplace.ShopMembership>(MemberList.Destination)
+            .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
+            .ForMember(destination => destination.ShopId, options => options.MapFrom(source => source.ShopId))
+            .ForMember(destination => destination.ApplicationRoles, options => options.MapFrom(source => source.ApplicationRoles))
+            .ForMember(destination => destination.CanUseShopDesk, options => options.MapFrom(source => source.CanUseShopDesk))
+            .ForMember(destination => destination.UserId, options => options.MapFrom(source => source.UserId))
+            .ForMember(destination => destination.UserDisplayName, options => options.MapFrom(source => source.UserDisplayName))
+            .ForMember(destination => destination.UserEmail, options => options.MapFrom(source => source.UserEmail))
+            .ForMember(destination => destination.RoleName, options => options.MapFrom(source => source.RoleName))
+            .ForMember(destination => destination.IsActive, options => options.MapFrom(source => source.IsActive));
+
+        CreateMap<PageResult<DTOs.Marketplace.ShopMembership>, PageResult<ResponseDTOs.Get.Marketplace.ShopMembershipResponse>>(MemberList.Destination)
+            .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
+
+        CreateMap<Entities.Marketplace.DeliveryZonePageRecord, DTOs.Marketplace.DeliveryZone>(MemberList.Destination)
+            .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
+            .ForMember(destination => destination.ShopBranchId, options => options.MapFrom(source => source.ShopBranchId))
+            .ForMember(destination => destination.Name, options => options.MapFrom(source => source.Name))
+            .ForMember(destination => destination.PostalCode, options => options.MapFrom(source => source.PostalCode))
+            .ForMember(destination => destination.DeliveryFee, options => options.MapFrom(source => source.DeliveryFee))
+            .ForMember(destination => destination.MinimumOrder, options => options.MapFrom(source => source.MinimumOrder))
+            .ForMember(destination => destination.IsActive, options => options.MapFrom(source => source.IsActive));
+
+        CreateMap<PageResult<DTOs.Marketplace.DeliveryZone>, PageResult<ResponseDTOs.Get.Marketplace.DeliveryZoneResponse>>(MemberList.Destination)
+            .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
+
+        CreateMap<Entities.Marketplace.DeliverySlotPageRecord, DTOs.Marketplace.DeliverySlot>(MemberList.Destination)
+            .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
+            .ForMember(destination => destination.ShopBranchId, options => options.MapFrom(source => source.ShopBranchId))
+            .ForMember(destination => destination.StartsAt, options => options.MapFrom(source => source.StartsAt))
+            .ForMember(destination => destination.EndsAt, options => options.MapFrom(source => source.EndsAt))
+            .ForMember(destination => destination.Capacity, options => options.MapFrom(source => source.Capacity))
+            .ForMember(destination => destination.IsActive, options => options.MapFrom(source => source.IsActive));
+
+        CreateMap<PageResult<DTOs.Marketplace.DeliverySlot>, PageResult<ResponseDTOs.Get.Marketplace.DeliverySlotResponse>>(MemberList.Destination)
+            .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
+
+        CreateMap<Entities.Shopping.CouponPageRecord, DTOs.Shopping.Coupon>(MemberList.Destination)
+            .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
+            .ForMember(destination => destination.ShopId, options => options.MapFrom(source => source.ShopId))
+            .ForMember(destination => destination.Code, options => options.MapFrom(source => source.Code))
+            .ForMember(destination => destination.DiscountType, options => options.MapFrom(source => source.DiscountType))
+            .ForMember(destination => destination.DiscountValue, options => options.MapFrom(source => source.DiscountValue))
+            .ForMember(destination => destination.MinimumOrder, options => options.MapFrom(source => source.MinimumOrder))
+            .ForMember(destination => destination.StartsAt, options => options.MapFrom(source => source.StartsAt))
+            .ForMember(destination => destination.EndsAt, options => options.MapFrom(source => source.EndsAt))
+            .ForMember(destination => destination.UsageLimit, options => options.MapFrom(source => source.UsageLimit))
+            .ForMember(destination => destination.IsActive, options => options.MapFrom(source => source.IsActive));
+
+        CreateMap<PageResult<DTOs.Shopping.Coupon>, PageResult<ResponseDTOs.Get.Shopping.CouponResponse>>(MemberList.Destination)
+            .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
+
+        CreateMap<Entities.Auditing.AuditLogPageRecord, DTOs.Auditing.AuditLogEntry>(MemberList.Destination)
+            .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
+            .ForMember(destination => destination.ActorUserId, options => options.MapFrom(source => source.ActorUserId))
+            .ForMember(destination => destination.ActorName, options => options.MapFrom(source => source.ActorName))
+            .ForMember(destination => destination.EntityDisplayName, options => options.MapFrom(source => source.EntityDisplayName))
+            .ForMember(destination => destination.Action, options => options.MapFrom(source => source.Action))
+            .ForMember(destination => destination.EntityName, options => options.MapFrom(source => source.EntityName))
+            .ForMember(destination => destination.EntityId, options => options.MapFrom(source => source.EntityId))
+            .ForMember(destination => destination.Details, options => options.MapFrom(source => source.Details))
+            .ForMember(destination => destination.CreatedOn, options => options.MapFrom(source => source.CreatedOn));
+
+        CreateMap<GetDTOs.Auditing.SearchAuditLogsRequest, DTOs.Auditing.AuditLogPageInput>(MemberList.Destination)
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.Query, options => options.MapFrom(source => source.Query))
+            .ForMember(destination => destination.Sort, options => options.MapFrom(source => source.Sort))
+            .ForMember(destination => destination.Direction, options => options.MapFrom(source => source.Direction))
+            .ForMember(destination => destination.ActorUserId, options => options.MapFrom(source => source.ActorUserId))
+            .ForMember(destination => destination.EntityName, options => options.MapFrom(source => source.EntityName))
+            .ForMember(destination => destination.Action, options => options.MapFrom(source => source.Action))
+            .ForMember(destination => destination.FromDate, options => options.MapFrom(source => source.FromDate))
+            .ForMember(destination => destination.ToDate, options => options.MapFrom(source => source.ToDate));
+
+        CreateMap<PageResult<DTOs.Auditing.AuditLogEntry>, PageResult<ResponseDTOs.Get.Auditing.AuditLogEntryResponse>>(MemberList.Destination)
+            .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
+
+        CreateMap<Entities.Inventory.LowStockPageRecord, DTOs.Inventory.InventoryItem>(MemberList.Destination)
+            .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
+            .ForMember(destination => destination.ShopBranchId, options => options.MapFrom(source => source.ShopBranchId))
+            .ForMember(destination => destination.ProductVariantId, options => options.MapFrom(source => source.ProductVariantId))
+            .ForMember(destination => destination.ProductName, options => options.MapFrom(source => source.ProductName))
+            .ForMember(destination => destination.VariantName, options => options.MapFrom(source => source.VariantName))
+            .ForMember(destination => destination.QuantityOnHand, options => options.MapFrom(source => source.QuantityOnHand))
+            .ForMember(destination => destination.ReorderLevel, options => options.MapFrom(source => source.ReorderLevel))
+            .ForMember(destination => destination.IsLowStock, options => options.MapFrom(source => source.IsLowStock));
+
+        CreateMap<GetDTOs.Validation.SearchActiveRequest, DTOs.Validation.ActivePageInput>(MemberList.Destination)
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.Query, options => options.MapFrom(source => source.Query))
+            .ForMember(destination => destination.Sort, options => options.MapFrom(source => source.Sort))
+            .ForMember(destination => destination.Direction, options => options.MapFrom(source => source.Direction))
+            .ForMember(destination => destination.IsActive, options => options.MapFrom(source => source.IsActive));
 
         CreateMap<Entities.Marketplace.DeliveryZone, DTOs.Marketplace.DeliveryZone>(MemberList.Destination)
             .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
@@ -637,6 +870,22 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.RoleName, options => options.MapFrom(source => source.RoleName))
             .ForMember(destination => destination.IsActive, options => options.MapFrom(source => source.IsActive));
 
+        CreateMap<Entities.Marketplace.ShopPageRecord, DTOs.Marketplace.Shop>(MemberList.Destination)
+            .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
+            .ForMember(destination => destination.Name, options => options.MapFrom(source => source.Name))
+            .ForMember(destination => destination.Slug, options => options.MapFrom(source => source.Slug))
+            .ForMember(destination => destination.Description, options => options.MapFrom(source => source.Description))
+            .ForMember(destination => destination.OwnerUserId, options => options.MapFrom(source => source.OwnerUserId))
+            .ForMember(destination => destination.Status, options => options.MapFrom(source => source.Status))
+            .ForMember(destination => destination.PlatformFeePercent, options => options.MapFrom(source => source.PlatformFeePercent));
+
+        CreateMap<PageResult<DTOs.Marketplace.Shop>, PageResult<ResponseDTOs.Get.Marketplace.ShopResponse>>(MemberList.Destination)
+            .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
+
         CreateMap<Entities.Marketplace.Shop, DTOs.Marketplace.Shop>(MemberList.Destination)
             .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
             .ForMember(destination => destination.Name, options => options.MapFrom(source => source.Name))
@@ -659,13 +908,15 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
             .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
             .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
-            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore));
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
 
         CreateMap<PageResult<DTOs.Marketplace.ShopMemberCandidate>, PageResult<ResponseDTOs.Get.Marketplace.ShopMemberCandidateResponse>>(MemberList.Destination)
             .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
             .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
             .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
-            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore));
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
 
         CreateMap<PostDTOs.Marketplace.CreateDeliveryZoneRequest, DTOs.Marketplace.DeliveryZoneInput>(MemberList.Destination)
             .ForMember(destination => destination.Name, options => options.MapFrom(source => source.Name))
@@ -794,6 +1045,31 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.SlotId, options => options.MapFrom(source => source.SlotId));
 
         // Notifications mappings
+        CreateMap<Entities.Notifications.UserNotificationPageRecord, DTOs.Notifications.UserNotification>(MemberList.Destination)
+            .ForMember(destination => destination.ProductId, options => options.MapFrom(source => source.ProductId))
+            .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
+            .ForMember(destination => destination.Title, options => options.MapFrom(source => source.Title))
+            .ForMember(destination => destination.Message, options => options.MapFrom(source => source.Message))
+            .ForMember(destination => destination.ReadAt, options => options.MapFrom(source => source.ReadAt))
+            .ForMember(destination => destination.CreatedOn, options => options.MapFrom(source => source.CreatedOn));
+
+        CreateMap<GetDTOs.Notifications.SearchNotificationsRequest, DTOs.Notifications.NotificationPageInput>(MemberList.Destination)
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.Query, options => options.MapFrom(source => source.Query))
+            .ForMember(destination => destination.Sort, options => options.MapFrom(source => source.Sort))
+            .ForMember(destination => destination.Direction, options => options.MapFrom(source => source.Direction))
+            .ForMember(destination => destination.Unread, options => options.MapFrom(source => source.Unread))
+            .ForMember(destination => destination.Kind, options => options.MapFrom(source => source.Kind))
+            .ForMember(destination => destination.Since, options => options.MapFrom(source => source.Since));
+
+        CreateMap<PageResult<DTOs.Notifications.UserNotification>, PageResult<ResponseDTOs.Get.Notifications.UserNotificationResponse>>(MemberList.Destination)
+            .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
+
         CreateMap<Entities.Notifications.UserNotification, DTOs.Notifications.UserNotification>(MemberList.Destination)
             .ForMember(destination => destination.ProductId, options => options.MapFrom(source => source.ProductId))
             .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
@@ -811,6 +1087,22 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.CreatedOn, options => options.MapFrom(source => source.CreatedOn));
 
         CreateMap<Entities.Notifications.OrderEmail, DTOs.Notifications.OrderEmail>(MemberList.Destination)
+            .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
+            .ForMember(destination => destination.OrderId, options => options.MapFrom(source => source.OrderId))
+            .ForMember(destination => destination.UserId, options => options.MapFrom(source => source.UserId))
+            .ForMember(destination => destination.Recipient, options => options.MapFrom(source => source.Recipient))
+            .ForMember(destination => destination.Title, options => options.MapFrom(source => source.Title))
+            .ForMember(destination => destination.Message, options => options.MapFrom(source => source.Message))
+            .ForMember(destination => destination.Status, options => options.MapFrom(source => source.Status))
+            .ForMember(destination => destination.Attempts, options => options.MapFrom(source => source.Attempts))
+            .ForMember(destination => destination.ManualRetryCount, options => options.MapFrom(source => source.ManualRetryCount))
+            .ForMember(destination => destination.LastManualRetryByDisplayName, options => options.MapFrom(source => source.LastManualRetryByDisplayName))
+            .ForMember(destination => destination.LastManualRetryOn, options => options.MapFrom(source => source.LastManualRetryOn))
+            .ForMember(destination => destination.LeaseToken, options => options.MapFrom(source => source.LeaseToken))
+            .ForMember(destination => destination.CreatedOn, options => options.MapFrom(source => source.CreatedOn))
+            .ForMember(destination => destination.SentAt, options => options.MapFrom(source => source.SentAt));
+
+        CreateMap<Entities.Notifications.OrderEmailPageRecord, DTOs.Notifications.OrderEmail>(MemberList.Destination)
             .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
             .ForMember(destination => destination.OrderId, options => options.MapFrom(source => source.OrderId))
             .ForMember(destination => destination.UserId, options => options.MapFrom(source => source.UserId))
@@ -899,6 +1191,26 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.RazorpayOrderId, options => options.MapFrom(source => source.RazorpayOrderId))
             .ForMember(destination => destination.RazorpayKeyId, options => options.MapFrom(source => source.RazorpayKeyId));
 
+        CreateMap<Entities.Orders.OrderSummaryPageRecord, DTOs.Orders.OrderSummary>(MemberList.Destination)
+            .ForMember(destination => destination.UserId, options => options.MapFrom(source => source.UserId))
+            .ForMember(destination => destination.RewardsRedeemed, options => options.MapFrom(source => source.RewardsRedeemed))
+            .ForMember(destination => destination.RewardsEligible, options => options.MapFrom(source => source.RewardsEligible))
+            .ForMember(destination => destination.IncludedGstAmount, options => options.MapFrom(source => source.IncludedGstAmount))
+            .ForMember(destination => destination.PaymentMethod, options => options.MapFrom(source => source.PaymentMethod))
+            .ForMember(destination => destination.CheckoutRequestId, options => options.MapFrom(source => source.CheckoutRequestId))
+            .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
+            .ForMember(destination => destination.OrderNumber, options => options.MapFrom(source => source.OrderNumber))
+            .ForMember(destination => destination.OrderStatus, options => options.MapFrom(source => source.OrderStatus))
+            .ForMember(destination => destination.PaymentStatus, options => options.MapFrom(source => source.PaymentStatus))
+            .ForMember(destination => destination.Subtotal, options => options.MapFrom(source => source.Subtotal))
+            .ForMember(destination => destination.DeliveryFee, options => options.MapFrom(source => source.DeliveryFee))
+            .ForMember(destination => destination.DiscountAmount, options => options.MapFrom(source => source.DiscountAmount))
+            .ForMember(destination => destination.GrandTotal, options => options.MapFrom(source => source.GrandTotal))
+            .ForMember(destination => destination.CurrencyCode, options => options.MapFrom(source => source.CurrencyCode))
+            .ForMember(destination => destination.CreatedOn, options => options.MapFrom(source => source.CreatedOn))
+            .ForMember(destination => destination.RazorpayOrderId, options => options.MapFrom(source => source.RazorpayOrderId))
+            .ForMember(destination => destination.RazorpayKeyId, options => options.MapFrom(source => source.RazorpayKeyId));
+
         CreateMap<DTOs.Orders.OrderSummary, ResponseDTOs.Get.Orders.OrderSummaryResponse>(MemberList.Destination)
             .ForMember(destination => destination.RewardsRedeemed, options => options.MapFrom(source => source.RewardsRedeemed))
             .ForMember(destination => destination.RewardsEligible, options => options.MapFrom(source => source.RewardsEligible))
@@ -919,6 +1231,30 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.RazorpayKeyId, options => options.MapFrom(source => source.RazorpayKeyId));
 
         CreateMap<Entities.Orders.OrderLookupResult, DTOs.Orders.OrderLookupResult>(MemberList.Destination)
+            .ForMember(destination => destination.UserId, options => options.MapFrom(source => source.UserId))
+            .ForMember(destination => destination.RewardsRedeemed, options => options.MapFrom(source => source.RewardsRedeemed))
+            .ForMember(destination => destination.RewardsEligible, options => options.MapFrom(source => source.RewardsEligible))
+            .ForMember(destination => destination.IncludedGstAmount, options => options.MapFrom(source => source.IncludedGstAmount))
+            .ForMember(destination => destination.PaymentMethod, options => options.MapFrom(source => source.PaymentMethod))
+            .ForMember(destination => destination.CheckoutRequestId, options => options.MapFrom(source => source.CheckoutRequestId))
+            .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
+            .ForMember(destination => destination.OrderNumber, options => options.MapFrom(source => source.OrderNumber))
+            .ForMember(destination => destination.OrderStatus, options => options.MapFrom(source => source.OrderStatus))
+            .ForMember(destination => destination.PaymentStatus, options => options.MapFrom(source => source.PaymentStatus))
+            .ForMember(destination => destination.Subtotal, options => options.MapFrom(source => source.Subtotal))
+            .ForMember(destination => destination.DeliveryFee, options => options.MapFrom(source => source.DeliveryFee))
+            .ForMember(destination => destination.DiscountAmount, options => options.MapFrom(source => source.DiscountAmount))
+            .ForMember(destination => destination.GrandTotal, options => options.MapFrom(source => source.GrandTotal))
+            .ForMember(destination => destination.CurrencyCode, options => options.MapFrom(source => source.CurrencyCode))
+            .ForMember(destination => destination.CreatedOn, options => options.MapFrom(source => source.CreatedOn))
+            .ForMember(destination => destination.RazorpayOrderId, options => options.MapFrom(source => source.RazorpayOrderId))
+            .ForMember(destination => destination.RazorpayKeyId, options => options.MapFrom(source => source.RazorpayKeyId))
+            .ForMember(destination => destination.CustomerName, options => options.MapFrom(source => source.CustomerName))
+            .ForMember(destination => destination.CustomerEmail, options => options.MapFrom(source => source.CustomerEmail))
+            .ForMember(destination => destination.ProductName, options => options.MapFrom(source => source.ProductName))
+            .ForMember(destination => destination.ItemCount, options => options.MapFrom(source => source.ItemCount));
+
+        CreateMap<Entities.Orders.OrderLookupPageRecord, DTOs.Orders.OrderLookupResult>(MemberList.Destination)
             .ForMember(destination => destination.UserId, options => options.MapFrom(source => source.UserId))
             .ForMember(destination => destination.RewardsRedeemed, options => options.MapFrom(source => source.RewardsRedeemed))
             .ForMember(destination => destination.RewardsEligible, options => options.MapFrom(source => source.RewardsEligible))
@@ -973,7 +1309,19 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.Status, options => options.MapFrom(source => source.Status))
             .ForMember(destination => destination.Resolution, options => options.MapFrom(source => source.Resolution))
             .ForMember(destination => destination.CreatedOn, options => options.MapFrom(source => source.CreatedOn))
-            .ForMember(destination => destination.ResolvedOn, options => options.MapFrom(source => source.ResolvedOn));
+            .ForMember(destination => destination.ResolvedOn, options => options.MapFrom(source => source.ResolvedOn))
+            .ForMember(destination => destination.OrderNumber, options => options.MapFrom(source => source.OrderNumber));
+
+        CreateMap<Entities.Orders.DisputePageRecord, DTOs.Orders.OrderDispute>(MemberList.Destination)
+            .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
+            .ForMember(destination => destination.OrderId, options => options.MapFrom(source => source.OrderId))
+            .ForMember(destination => destination.RaisedByUserId, options => options.MapFrom(source => source.RaisedByUserId))
+            .ForMember(destination => destination.Reason, options => options.MapFrom(source => source.Reason))
+            .ForMember(destination => destination.Status, options => options.MapFrom(source => source.Status))
+            .ForMember(destination => destination.Resolution, options => options.MapFrom(source => source.Resolution))
+            .ForMember(destination => destination.CreatedOn, options => options.MapFrom(source => source.CreatedOn))
+            .ForMember(destination => destination.ResolvedOn, options => options.MapFrom(source => source.ResolvedOn))
+            .ForMember(destination => destination.OrderNumber, options => options.MapFrom(source => source.OrderNumber));
 
         CreateMap<DTOs.Orders.OrderDispute, ResponseDTOs.Get.Orders.OrderDisputeResponse>(MemberList.Destination)
             .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
@@ -983,7 +1331,8 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.Status, options => options.MapFrom(source => source.Status))
             .ForMember(destination => destination.Resolution, options => options.MapFrom(source => source.Resolution))
             .ForMember(destination => destination.CreatedOn, options => options.MapFrom(source => source.CreatedOn))
-            .ForMember(destination => destination.ResolvedOn, options => options.MapFrom(source => source.ResolvedOn));
+            .ForMember(destination => destination.ResolvedOn, options => options.MapFrom(source => source.ResolvedOn))
+            .ForMember(destination => destination.OrderNumber, options => options.MapFrom(source => source.OrderNumber));
 
         CreateMap<Entities.Orders.OrderDocument, DTOs.Orders.OrderDocument>(MemberList.Destination)
             .ForMember(destination => destination.RevisionNumber, options => options.MapFrom(source => source.RevisionNumber))
@@ -1241,7 +1590,22 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.ShopOrderTotal, options => options.MapFrom(source => source.ShopOrderTotal))
             .ForMember(destination => destination.DeliveryInstructions, options => options.MapFrom(source => source.DeliveryInstructions))
             .ForMember(destination => destination.CreatedOn, options => options.MapFrom(source => source.CreatedOn))
-            .ForMember(destination => destination.DeliveryDate, options => options.MapFrom(source => source.DeliveryDate));
+            .ForMember(destination => destination.DeliveryDate, options => options.MapFrom(source => source.DeliveryDate))
+            .ForMember(destination => destination.BranchName, options => options.MapFrom(source => source.BranchName));
+
+        CreateMap<Entities.Orders.ShopOrderPageRecord, DTOs.Orders.ShopOrderSummary>(MemberList.Destination)
+            .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
+            .ForMember(destination => destination.OrderId, options => options.MapFrom(source => source.OrderId))
+            .ForMember(destination => destination.ShopId, options => options.MapFrom(source => source.ShopId))
+            .ForMember(destination => destination.ShopBranchId, options => options.MapFrom(source => source.ShopBranchId))
+            .ForMember(destination => destination.Status, options => options.MapFrom(source => source.Status))
+            .ForMember(destination => destination.DeliveryFee, options => options.MapFrom(source => source.DeliveryFee))
+            .ForMember(destination => destination.OrderNumber, options => options.MapFrom(source => source.OrderNumber))
+            .ForMember(destination => destination.ShopOrderTotal, options => options.MapFrom(source => source.ShopOrderTotal))
+            .ForMember(destination => destination.DeliveryInstructions, options => options.MapFrom(source => source.DeliveryInstructions))
+            .ForMember(destination => destination.CreatedOn, options => options.MapFrom(source => source.CreatedOn))
+            .ForMember(destination => destination.DeliveryDate, options => options.MapFrom(source => source.DeliveryDate))
+            .ForMember(destination => destination.BranchName, options => options.MapFrom(source => source.BranchName));
 
         CreateMap<DTOs.Orders.ShopOrderSummary, ResponseDTOs.Get.Orders.ShopOrderSummaryResponse>(MemberList.Destination)
             .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
@@ -1254,7 +1618,8 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.ShopOrderTotal, options => options.MapFrom(source => source.ShopOrderTotal))
             .ForMember(destination => destination.DeliveryInstructions, options => options.MapFrom(source => source.DeliveryInstructions))
             .ForMember(destination => destination.CreatedOn, options => options.MapFrom(source => source.CreatedOn))
-            .ForMember(destination => destination.DeliveryDate, options => options.MapFrom(source => source.DeliveryDate));
+            .ForMember(destination => destination.DeliveryDate, options => options.MapFrom(source => source.DeliveryDate))
+            .ForMember(destination => destination.BranchName, options => options.MapFrom(source => source.BranchName));
 
         CreateMap<Entities.Orders.ReorderResult, DTOs.Orders.ReorderResult>(MemberList.Destination)
             .ForMember(destination => destination.Cart, options => options.MapFrom(source => source.Cart))
@@ -1321,7 +1686,20 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.Reason, options => options.MapFrom(source => source.Reason))
             .ForMember(destination => destination.Status, options => options.MapFrom(source => source.Status))
             .ForMember(destination => destination.GatewayReference, options => options.MapFrom(source => source.GatewayReference))
-            .ForMember(destination => destination.CreatedOn, options => options.MapFrom(source => source.CreatedOn));
+            .ForMember(destination => destination.CreatedOn, options => options.MapFrom(source => source.CreatedOn))
+            .ForMember(destination => destination.OrderNumber, options => options.MapFrom(source => source.OrderNumber));
+
+        CreateMap<Entities.Orders.RefundPageRecord, DTOs.Orders.RefundRecord>(MemberList.Destination)
+            .ForMember(destination => destination.SourceKind, options => options.MapFrom(source => source.SourceKind))
+            .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
+            .ForMember(destination => destination.PaymentId, options => options.MapFrom(source => source.PaymentId))
+            .ForMember(destination => destination.OrderId, options => options.MapFrom(source => source.OrderId))
+            .ForMember(destination => destination.Amount, options => options.MapFrom(source => source.Amount))
+            .ForMember(destination => destination.Reason, options => options.MapFrom(source => source.Reason))
+            .ForMember(destination => destination.Status, options => options.MapFrom(source => source.Status))
+            .ForMember(destination => destination.GatewayReference, options => options.MapFrom(source => source.GatewayReference))
+            .ForMember(destination => destination.CreatedOn, options => options.MapFrom(source => source.CreatedOn))
+            .ForMember(destination => destination.OrderNumber, options => options.MapFrom(source => source.OrderNumber));
 
         CreateMap<DTOs.Orders.RefundRecord, ResponseDTOs.Get.Orders.RefundRecordResponse>(MemberList.Destination)
             .ForMember(destination => destination.SourceKind, options => options.MapFrom(source => source.SourceKind))
@@ -1332,7 +1710,8 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.Reason, options => options.MapFrom(source => source.Reason))
             .ForMember(destination => destination.Status, options => options.MapFrom(source => source.Status))
             .ForMember(destination => destination.GatewayReference, options => options.MapFrom(source => source.GatewayReference))
-            .ForMember(destination => destination.CreatedOn, options => options.MapFrom(source => source.CreatedOn));
+            .ForMember(destination => destination.CreatedOn, options => options.MapFrom(source => source.CreatedOn))
+            .ForMember(destination => destination.OrderNumber, options => options.MapFrom(source => source.OrderNumber));
 
         CreateMap<Entities.Orders.ReturnPolicy, DTOs.Orders.ReturnPolicy>(MemberList.Destination)
             .ForMember(destination => destination.CanEdit, options => options.MapFrom(source => source.CanEdit))
@@ -1361,6 +1740,24 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.EligibleItems, options => options.MapFrom(source => source.EligibleItems));
 
         CreateMap<Entities.Orders.ReturnRecord, DTOs.Orders.ReturnRecord>(MemberList.Destination)
+            .ForMember(destination => destination.CurrencyCode, options => options.MapFrom(source => source.CurrencyCode))
+            .ForMember(destination => destination.History, options => options.MapFrom(source => source.History))
+            .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
+            .ForMember(destination => destination.OrderId, options => options.MapFrom(source => source.OrderId))
+            .ForMember(destination => destination.ShopOrderId, options => options.MapFrom(source => source.ShopOrderId))
+            .ForMember(destination => destination.OrderItemId, options => options.MapFrom(source => source.OrderItemId))
+            .ForMember(destination => destination.ShopId, options => options.MapFrom(source => source.ShopId))
+            .ForMember(destination => destination.OrderNumber, options => options.MapFrom(source => source.OrderNumber))
+            .ForMember(destination => destination.ProductName, options => options.MapFrom(source => source.ProductName))
+            .ForMember(destination => destination.Quantity, options => options.MapFrom(source => source.Quantity))
+            .ForMember(destination => destination.EstimatedRefund, options => options.MapFrom(source => source.EstimatedRefund))
+            .ForMember(destination => destination.Reason, options => options.MapFrom(source => source.Reason))
+            .ForMember(destination => destination.Status, options => options.MapFrom(source => source.Status))
+            .ForMember(destination => destination.Note, options => options.MapFrom(source => source.Note))
+            .ForMember(destination => destination.RefundId, options => options.MapFrom(source => source.RefundId))
+            .ForMember(destination => destination.CreatedOn, options => options.MapFrom(source => source.CreatedOn));
+
+        CreateMap<Entities.Orders.ReturnPageRecord, DTOs.Orders.ReturnRecord>(MemberList.Destination)
             .ForMember(destination => destination.CurrencyCode, options => options.MapFrom(source => source.CurrencyCode))
             .ForMember(destination => destination.History, options => options.MapFrom(source => source.History))
             .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
@@ -1450,37 +1847,123 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
             .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
             .ForMember(destination => destination.Query, options => options.MapFrom(source => source.Query))
-            .ForMember(destination => destination.Status, options => options.MapFrom(source => source.Status));
+            .ForMember(destination => destination.Status, options => options.MapFrom(source => source.Status))
+            .ForMember(destination => destination.Sort, options => options.MapFrom(source => source.Sort))
+            .ForMember(destination => destination.Direction, options => options.MapFrom(source => source.Direction))
+            .ForMember(destination => destination.From, options => options.MapFrom(source => source.From))
+            .ForMember(destination => destination.To, options => options.MapFrom(source => source.To));
 
         CreateMap<PageResult<Entities.Orders.OrderSummary>, PageResult<DTOs.Orders.OrderSummary>>(MemberList.Destination)
             .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
             .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
             .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
-            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore));
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
 
         CreateMap<PageResult<DTOs.Orders.OrderSummary>, PageResult<ResponseDTOs.Get.Orders.OrderSummaryResponse>>(MemberList.Destination)
             .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
             .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
             .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
-            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore));
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
 
         CreateMap<GetDTOs.Orders.SearchOrdersRequest, DTOs.Orders.OrderPageInput>(MemberList.Destination)
             .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
             .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
             .ForMember(destination => destination.Query, options => options.MapFrom(source => source.Query))
-            .ForMember(destination => destination.Status, options => options.MapFrom(source => source.Status));
+            .ForMember(destination => destination.Status, options => options.MapFrom(source => source.Status))
+            .ForMember(destination => destination.Sort, options => options.MapFrom(source => source.Sort))
+            .ForMember(destination => destination.Direction, options => options.MapFrom(source => source.Direction))
+            .ForMember(destination => destination.From, options => options.Ignore())
+            .ForMember(destination => destination.To, options => options.Ignore());
 
         CreateMap<PageResult<Entities.Orders.OrderLookupResult>, PageResult<DTOs.Orders.OrderLookupResult>>(MemberList.Destination)
             .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
             .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
             .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
-            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore));
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
 
         CreateMap<PageResult<DTOs.Orders.OrderLookupResult>, PageResult<ResponseDTOs.Get.Orders.OrderLookupResultResponse>>(MemberList.Destination)
             .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
             .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
             .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
-            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore));
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
+
+        CreateMap<GetDTOs.Orders.SearchShopOrdersRequest, DTOs.Orders.ShopOrderPageInput>(MemberList.Destination)
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.Query, options => options.MapFrom(source => source.Query))
+            .ForMember(destination => destination.Sort, options => options.MapFrom(source => source.Sort))
+            .ForMember(destination => destination.Direction, options => options.MapFrom(source => source.Direction))
+            .ForMember(destination => destination.Status, options => options.MapFrom(source => source.Status));
+
+        CreateMap<PageResult<DTOs.Orders.ShopOrderSummary>, PageResult<ResponseDTOs.Get.Orders.ShopOrderSummaryResponse>>(MemberList.Destination)
+            .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
+
+        CreateMap<GetDTOs.Notifications.SearchOrderEmailsRequest, DTOs.Notifications.OrderEmailPageInput>(MemberList.Destination)
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.Query, options => options.MapFrom(source => source.Query))
+            .ForMember(destination => destination.Sort, options => options.MapFrom(source => source.Sort))
+            .ForMember(destination => destination.Direction, options => options.MapFrom(source => source.Direction))
+            .ForMember(destination => destination.Status, options => options.MapFrom(source => source.Status));
+
+        CreateMap<PageResult<DTOs.Notifications.OrderEmail>, PageResult<ResponseDTOs.Get.Notifications.OrderEmailResponse>>(MemberList.Destination)
+            .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
+
+        CreateMap<PageResult<DTOs.Orders.RefundRecord>, PageResult<ResponseDTOs.Get.Orders.RefundRecordResponse>>(MemberList.Destination)
+            .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
+
+        CreateMap<PageResult<DTOs.Orders.OrderDispute>, PageResult<ResponseDTOs.Get.Orders.OrderDisputeResponse>>(MemberList.Destination)
+            .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
+
+        CreateMap<GetDTOs.Orders.SearchShopReturnsRequest, DTOs.Orders.ReturnPageInput>(MemberList.Destination)
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.Query, options => options.MapFrom(source => source.Query))
+            .ForMember(destination => destination.Sort, options => options.MapFrom(source => source.Sort))
+            .ForMember(destination => destination.Direction, options => options.MapFrom(source => source.Direction))
+            .ForMember(destination => destination.Status, options => options.MapFrom(source => source.Status));
+
+        CreateMap<PageResult<DTOs.Orders.ReturnRecord>, PageResult<ResponseDTOs.Get.Orders.ReturnRecordResponse>>(MemberList.Destination)
+            .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
+
+        CreateMap<GetDTOs.Support.SearchSupportCasesRequest, DTOs.Support.SupportCasePageInput>(MemberList.Destination)
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.Query, options => options.MapFrom(source => source.Query))
+            .ForMember(destination => destination.Sort, options => options.MapFrom(source => source.Sort))
+            .ForMember(destination => destination.Direction, options => options.MapFrom(source => source.Direction))
+            .ForMember(destination => destination.Status, options => options.MapFrom(source => source.Status));
+
+        CreateMap<PageResult<DTOs.Support.SupportCase>, PageResult<ResponseDTOs.Get.Support.SupportCaseResponse>>(MemberList.Destination)
+            .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
 
         CreateMap<GetDTOs.Orders.GetDirectOffersRequest, DTOs.Orders.DirectPurchaseInput>(MemberList.Destination)
             .ForMember(destination => destination.ProductVariantId, options => options.MapFrom(source => source.ProductVariantId))
@@ -1725,7 +2208,8 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.Resolution, options => options.Ignore())
             .ForMember(destination => destination.CreatedOn, options => options.Ignore())
             .ForMember(destination => destination.ResolvedOn, options => options.Ignore())
-            .ForMember(destination => destination.Reason, options => options.MapFrom(source => source.Reason));
+            .ForMember(destination => destination.Reason, options => options.MapFrom(source => source.Reason))
+            .ForMember(destination => destination.OrderNumber, options => options.Ignore());
 
         CreateMap<DTOs.Orders.RefundInput, Entities.Orders.RefundRecord>(MemberList.Destination)
             .ForMember(destination => destination.SourceKind, options => options.Ignore())
@@ -1736,7 +2220,8 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.GatewayReference, options => options.Ignore())
             .ForMember(destination => destination.CreatedOn, options => options.Ignore())
             .ForMember(destination => destination.Amount, options => options.MapFrom(source => source.Amount))
-            .ForMember(destination => destination.Reason, options => options.MapFrom(source => source.Reason));
+            .ForMember(destination => destination.Reason, options => options.MapFrom(source => source.Reason))
+            .ForMember(destination => destination.OrderNumber, options => options.Ignore());
 
         CreateMap<DTOs.Orders.ReturnCreateInput, Entities.Orders.ReturnRecord>(MemberList.Destination)
             .ForMember(destination => destination.CurrencyCode, options => options.Ignore())
@@ -2120,7 +2605,8 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.Rating, options => options.MapFrom(source => source.Rating))
             .ForMember(destination => destination.Comment, options => options.MapFrom(source => source.Comment))
             .ForMember(destination => destination.IsPublished, options => options.Ignore())
-            .ForMember(destination => destination.CreatedOn, options => options.Ignore());
+            .ForMember(destination => destination.CreatedOn, options => options.Ignore())
+            .ForMember(destination => destination.TotalCount, options => options.Ignore());
 
         CreateMap<DTOs.Reviews.ReviewReportInput, Entities.Reviews.ProductReviewReport>(MemberList.Destination)
             .ForMember(destination => destination.Id, options => options.Ignore())
@@ -2130,7 +2616,8 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.Status, options => options.Ignore())
             .ForMember(destination => destination.Resolution, options => options.Ignore())
             .ForMember(destination => destination.CreatedOn, options => options.Ignore())
-            .ForMember(destination => destination.ReviewedOn, options => options.Ignore());
+            .ForMember(destination => destination.ReviewedOn, options => options.Ignore())
+            .ForMember(destination => destination.TotalCount, options => options.Ignore());
 
         CreateMap<PutDTOs.Reviews.ResolveReviewReportRequest, DTOs.Reviews.ReviewReportResolutionInput>(MemberList.Destination)
             .ForMember(destination => destination.Status, options => options.MapFrom(source => source.Status))
@@ -2156,6 +2643,30 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.CreatedOn, options => options.MapFrom(source => source.CreatedOn))
             .ForMember(destination => destination.Description, options => options.Ignore());
 
+        CreateMap<Entities.Shopping.LoyaltyLedgerPageRecord, DTOs.Shopping.LoyaltyEntry>(MemberList.Destination)
+            .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
+            .ForMember(destination => destination.OrderId, options => options.MapFrom(source => source.OrderId))
+            .ForMember(destination => destination.OrderNumber, options => options.MapFrom(source => source.OrderNumber))
+            .ForMember(destination => destination.Kind, options => options.MapFrom(source => source.Kind))
+            .ForMember(destination => destination.Points, options => options.MapFrom(source => source.Points))
+            .ForMember(destination => destination.CreatedOn, options => options.MapFrom(source => source.CreatedOn))
+            .ForMember(destination => destination.Description, options => options.Ignore());
+
+        CreateMap<GetDTOs.Shopping.SearchLoyaltyLedgerRequest, DTOs.Shopping.LoyaltyLedgerPageInput>(MemberList.Destination)
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.Query, options => options.MapFrom(source => source.Query))
+            .ForMember(destination => destination.Sort, options => options.MapFrom(source => source.Sort))
+            .ForMember(destination => destination.Direction, options => options.MapFrom(source => source.Direction))
+            .ForMember(destination => destination.Type, options => options.MapFrom(source => source.Type));
+
+        CreateMap<PageResult<DTOs.Shopping.LoyaltyEntry>, PageResult<ResponseDTOs.Get.Shopping.LoyaltyEntryResponse>>(MemberList.Destination)
+            .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
+
         CreateMap<DTOs.Shopping.LoyaltyEntry, ResponseDTOs.Get.Shopping.LoyaltyEntryResponse>(MemberList.Destination)
             .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
             .ForMember(destination => destination.OrderId, options => options.MapFrom(source => source.OrderId))
@@ -2164,6 +2675,25 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.Points, options => options.MapFrom(source => source.Points))
             .ForMember(destination => destination.Description, options => options.MapFrom(source => source.Description))
             .ForMember(destination => destination.CreatedOn, options => options.MapFrom(source => source.CreatedOn));
+
+        CreateMap<Entities.Shopping.AddressPageRecord, DTOs.Shopping.Address>(MemberList.Destination)
+            .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
+            .ForMember(destination => destination.Label, options => options.MapFrom(source => source.Label))
+            .ForMember(destination => destination.RecipientName, options => options.MapFrom(source => source.RecipientName))
+            .ForMember(destination => destination.Phone, options => options.MapFrom(source => source.Phone))
+            .ForMember(destination => destination.AddressLine, options => options.MapFrom(source => source.AddressLine))
+            .ForMember(destination => destination.City, options => options.MapFrom(source => source.City))
+            .ForMember(destination => destination.PostalCode, options => options.MapFrom(source => source.PostalCode))
+            .ForMember(destination => destination.StateCode, options => options.MapFrom(source => source.StateCode))
+            .ForMember(destination => destination.DeliveryInstructions, options => options.MapFrom(source => source.DeliveryInstructions))
+            .ForMember(destination => destination.IsDefault, options => options.MapFrom(source => source.IsDefault));
+
+        CreateMap<PageResult<DTOs.Shopping.Address>, PageResult<ResponseDTOs.Get.Shopping.AddressResponse>>(MemberList.Destination)
+            .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
 
         CreateMap<Entities.Shopping.Address, DTOs.Shopping.Address>(MemberList.Destination)
             .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
@@ -2361,6 +2891,19 @@ public sealed class ProfileMapper : Profile
         CreateMap<DTOs.Shopping.ShoppingPreference, ResponseDTOs.Get.Shopping.ShoppingPreferenceResponse>(MemberList.Destination)
             .ForMember(destination => destination.RecommendationsEnabled, options => options.MapFrom(source => source.RecommendationsEnabled));
 
+        CreateMap<Entities.Shopping.WishlistPageRecord, DTOs.Shopping.Wishlist>(MemberList.Destination)
+            .ForMember(destination => destination.ReminderOn, options => options.MapFrom(source => source.ReminderOn))
+            .ForMember(destination => destination.RepeatDays, options => options.MapFrom(source => source.RepeatDays))
+            .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
+            .ForMember(destination => destination.Name, options => options.MapFrom(source => source.Name));
+
+        CreateMap<PageResult<DTOs.Shopping.Wishlist>, PageResult<ResponseDTOs.Get.Shopping.WishlistResponse>>(MemberList.Destination)
+            .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
+
         CreateMap<Entities.Shopping.Wishlist, DTOs.Shopping.Wishlist>(MemberList.Destination)
             .ForMember(destination => destination.ReminderOn, options => options.MapFrom(source => source.ReminderOn))
             .ForMember(destination => destination.RepeatDays, options => options.MapFrom(source => source.RepeatDays))
@@ -2372,6 +2915,24 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.RepeatDays, options => options.MapFrom(source => source.RepeatDays))
             .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
             .ForMember(destination => destination.Name, options => options.MapFrom(source => source.Name));
+
+        CreateMap<Entities.Shopping.WishlistItemPageRecord, DTOs.Shopping.WishlistItem>(MemberList.Destination)
+            .ForMember(destination => destination.IsAvailable, options => options.MapFrom(source => source.IsAvailable))
+            .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
+            .ForMember(destination => destination.ProductId, options => options.MapFrom(source => source.ProductId))
+            .ForMember(destination => destination.ProductVariantId, options => options.MapFrom(source => source.ProductVariantId))
+            .ForMember(destination => destination.Quantity, options => options.MapFrom(source => source.Quantity))
+            .ForMember(destination => destination.ProductName, options => options.MapFrom(source => source.ProductName))
+            .ForMember(destination => destination.ShopId, options => options.MapFrom(source => source.ShopId))
+            .ForMember(destination => destination.Price, options => options.MapFrom(source => source.Price))
+            .ForMember(destination => destination.CurrencyCode, options => options.MapFrom(source => source.CurrencyCode));
+
+        CreateMap<PageResult<DTOs.Shopping.WishlistItem>, PageResult<ResponseDTOs.Get.Shopping.WishlistItemResponse>>(MemberList.Destination)
+            .ForMember(destination => destination.Items, options => options.MapFrom(source => source.Items))
+            .ForMember(destination => destination.Page, options => options.MapFrom(source => source.Page))
+            .ForMember(destination => destination.PageSize, options => options.MapFrom(source => source.PageSize))
+            .ForMember(destination => destination.HasMore, options => options.MapFrom(source => source.HasMore))
+            .ForMember(destination => destination.TotalCount, options => options.MapFrom(source => source.TotalCount));
 
         CreateMap<Entities.Shopping.WishlistItem, DTOs.Shopping.WishlistItem>(MemberList.Destination)
             .ForMember(destination => destination.IsAvailable, options => options.MapFrom(source => source.IsAvailable))
@@ -2523,6 +3084,28 @@ public sealed class ProfileMapper : Profile
             .ForMember(destination => destination.Attachments, options => options.MapFrom(source => source.Attachments));
 
         CreateMap<Entities.Support.SupportCase, DTOs.Support.SupportCase>(MemberList.Destination)
+            .ForMember(destination => destination.OrderItemId, options => options.MapFrom(source => source.OrderItemId))
+            .ForMember(destination => destination.IssueType, options => options.MapFrom(source => source.IssueType))
+            .ForMember(destination => destination.AffectedQuantity, options => options.MapFrom(source => source.AffectedQuantity))
+            .ForMember(destination => destination.ProductName, options => options.MapFrom(source => source.ProductName))
+            .ForMember(destination => destination.UnitName, options => options.MapFrom(source => source.UnitName))
+            .ForMember(destination => destination.Resolution, options => options.MapFrom(source => source.Resolution))
+            .ForMember(destination => destination.ResolutionNote, options => options.MapFrom(source => source.ResolutionNote))
+            .ForMember(destination => destination.ResolvedOn, options => options.MapFrom(source => source.ResolvedOn))
+            .ForMember(destination => destination.CanResolve, options => options.MapFrom(source => source.CanResolve))
+            .ForMember(destination => destination.Id, options => options.MapFrom(source => source.Id))
+            .ForMember(destination => destination.OrderId, options => options.MapFrom(source => source.OrderId))
+            .ForMember(destination => destination.ShopOrderId, options => options.MapFrom(source => source.ShopOrderId))
+            .ForMember(destination => destination.ShopId, options => options.MapFrom(source => source.ShopId))
+            .ForMember(destination => destination.CustomerUserId, options => options.MapFrom(source => source.CustomerUserId))
+            .ForMember(destination => destination.OrderNumber, options => options.MapFrom(source => source.OrderNumber))
+            .ForMember(destination => destination.ShopName, options => options.MapFrom(source => source.ShopName))
+            .ForMember(destination => destination.Subject, options => options.MapFrom(source => source.Subject))
+            .ForMember(destination => destination.Status, options => options.MapFrom(source => source.Status))
+            .ForMember(destination => destination.CreatedOn, options => options.MapFrom(source => source.CreatedOn))
+            .ForMember(destination => destination.UpdatedOn, options => options.MapFrom(source => source.UpdatedOn));
+
+        CreateMap<Entities.Support.SupportCasePageRecord, DTOs.Support.SupportCase>(MemberList.Destination)
             .ForMember(destination => destination.OrderItemId, options => options.MapFrom(source => source.OrderItemId))
             .ForMember(destination => destination.IssueType, options => options.MapFrom(source => source.IssueType))
             .ForMember(destination => destination.AffectedQuantity, options => options.MapFrom(source => source.AffectedQuantity))

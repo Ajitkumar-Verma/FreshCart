@@ -1,5 +1,6 @@
 using DTOs = FreshCart.Common.Dto;
 using FreshCart.Common.Marketplace;
+using FreshCart.Common.Contracts;
 
 namespace FreshCart.IService.Marketplace;
 /// <summary>Reads and manages shops.</summary>
@@ -52,4 +53,16 @@ public interface IShopService
     /// <param name="actorUserId">Actor User Id.</param>
     /// <returns>The operation result.</returns>
     Task DeleteAsync(Guid shopId, Guid actorUserId);
+
+    /// <summary>Pages active approved shops for storefront discovery with server-side search and sorting.</summary>
+    /// <param name="request">Page, page size, query, sort, direction.</param>
+    /// <returns>One page of approved shops with the total number of matches.</returns>
+    /// <exception cref="FreshCart.Common.Exceptions.ValidationAppException">The paging values, the sort key, the direction or a filter are not allowed.</exception>
+    Task<PageResult<DTOs.Marketplace.Shop>> GetApprovedPageAsync(SortablePageRequest request);
+
+    /// <summary>Pages the shops the user owns, manages or administers with search, status filter and sorting.</summary>
+    /// <param name="request">The validated-by-service page request.</param>
+    /// <param name="actorUserId">The acting user.</param>
+    /// <returns>The page of rows with the total number of matches.</returns>
+    Task<PageResult<DTOs.Marketplace.Shop>> GetManagedPageAsync(DTOs.Marketplace.ManagedShopPageInput request, Guid actorUserId);
 }

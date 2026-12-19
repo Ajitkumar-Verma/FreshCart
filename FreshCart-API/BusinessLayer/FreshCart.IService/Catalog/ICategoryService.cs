@@ -1,4 +1,5 @@
 using DTOs = FreshCart.Common.Dto;
+using FreshCart.Common.Contracts;
 
 namespace FreshCart.IService.Catalog;
 /// <summary>Reads and manages product categories.</summary>
@@ -11,6 +12,12 @@ public interface ICategoryService
     /// <summary>Returns active and inactive categories for the admin catalog.</summary>
     /// <returns>The operation result.</returns>
     Task<IReadOnlyList<DTOs.Catalog.Category>> GetAllForManagementAsync();
+
+    /// <summary>Returns one page of categories for the admin catalog, including inactive and soft-deleted ones, searched and sorted by an allowed key.</summary>
+    /// <param name="request">Page, page size, query, sort and direction.</param>
+    /// <returns>The page with the total number of matching categories.</returns>
+    /// <exception cref="FreshCart.Common.Exceptions.ValidationAppException">The paging values, the sort key or the direction are not allowed.</exception>
+    Task<PageResult<DTOs.Catalog.Category>> GetManagementPageAsync(SortablePageRequest request);
 
     /// <summary>Returns one active category by its identifier or raises not found.</summary>
     /// <param name="categoryId">Category Id.</param>

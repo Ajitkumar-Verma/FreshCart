@@ -6,7 +6,7 @@ Apply to every change under `FreshCart-API`, `FreshCart-UI` and `tools`. Read wi
 
 1. **Business logic lives in services.** Services own business rules, ownership and role checks, shop access, checkout and payment decisions, refund and return workflows, and transactions. Controllers adapt HTTP. Stored procedures read or write data only.
 2. **Controllers stay thin.** Bind the request, map it to a DTO, call one service method, return the envelope. No repository calls, no business `if`s. See [API coding standards](API_CODING_STANDARDS.md).
-3. **One responsibility per stored procedure.** One focused read, or one write to one table. A read that needs several tables or a count calls several procedures from the repository. No business workflows or messages in SQL. See [SQL coding standards](SQL_CODING_STANDARDS.md).
+3. **One responsibility per stored procedure.** One focused read, or one write to one table. A read that needs several tables calls several procedures from the repository; a paged list is one procedure whose rows carry the total count. No business workflows or messages in SQL. See [SQL coding standards](SQL_CODING_STANDARDS.md).
 4. **No partial classes.** When a class grows, extract a focused collaborator (as `RazorpayGateway`, `OrderPdfRenderer` and `InvoiceRevisionCalculator` are).
 5. **Inject feature dependencies directly.** Register a feature's own interfaces in the project's `DependencyInjection.cs`. A service takes `ICoreServices` first and its own collaborators after it; never add a feature member to `ICoreServices` or `ServiceBase`.
 
@@ -54,7 +54,7 @@ Apply to every change under `FreshCart-API`, `FreshCart-UI` and `tools`. Read wi
 ## Lists and pages
 
 32. **One job per page; add, edit, delete and view details in a modal.** Every feature has its own route; its records open in `Modal` and deletions confirm in `ConfirmDialog`. See [Dropdowns, lists and pages](DROPDOWNS_LISTS_PAGES_DESIGN.md).
-33. **Lists that can grow are paged, searched and sorted by the API** (`page`, `pageSize`, `query` or the feature's filters, `sort`, `direction`), never in the browser.
+33. **Lists that can grow are paged, searched and sorted by the API** (`page`, `pageSize`, `query` or the feature's filters, `sort`, `direction`, answered as `PageResult<T>` with `totalCount`), never in the browser. Follow [How to add a paged list](API_CODING_STANDARDS.md#how-to-add-a-paged-list).
 
 ## Frontend
 

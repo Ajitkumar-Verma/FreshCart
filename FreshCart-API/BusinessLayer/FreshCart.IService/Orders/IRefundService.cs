@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using DTOs = FreshCart.Common.Dto;
 
 namespace FreshCart.IService.Orders;
@@ -20,6 +21,11 @@ public interface IRefundService
     /// <summary>Lists refund requests awaiting platform settlement.</summary>
     /// <returns>The operation result.</returns>
     Task<IReadOnlyList<DTOs.Orders.RefundRecord>> GetPendingAsync();
+
+    /// <summary>Pages the refunds waiting for an administrator decision with server-side search and sorting.</summary>
+    /// <param name="request">Page, page size, search text, sort key, direction and filters.</param>
+    /// <returns>One page of records with the total number of matches.</returns>
+    Task<PageResult<DTOs.Orders.RefundRecord>> GetPendingPageAsync(SortablePageRequest request);
 
     /// <summary>Records an administrator's completed or rejected external refund action.</summary>
     /// <param name="refundId">Refund Id.</param>

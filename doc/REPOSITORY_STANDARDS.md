@@ -107,7 +107,7 @@ User-defined table types live in `Database/FreshCart.Database/UserDefinedTypes` 
 
 ## Paging, counts and parents with children
 
-- Paged reads take search, sort, direction, offset and page size and return one page; the count is a separate procedure, not a second result set.
+- Paged reads take search, sort, direction, offset and page size and return one page from one procedure, `PageResult<Entity>`; the total count is the `TotalCount` column (`COUNT(*) OVER ()`) of the rows, read from the first row. See [SQL coding standards](SQL_CODING_STANDARDS.md#paged-read-template) and [How to add a paged list](API_CODING_STANDARDS.md#how-to-add-a-paged-list).
 - Load a parent with one procedure and its children with their own procedure keyed by the parent id; assemble the aggregate in the service, never with a multi-result-set procedure.
 
 ## Registration

@@ -1,15 +1,18 @@
 import { useEffect, useState } from "react";
 import { allApi } from "../../api/allApi";
 import { useFormSubmit } from "../../hooks/useFormSubmit";
+import { useListQuery } from "../../hooks/useListQuery";
 import { translate } from "../../translations";
 import { dateTime, money } from "../../utils/format";
 import { toast } from "../../utils/toast";
 import { Alert } from "../Alert";
 import { Button } from "../Button";
+import { CardListControls, CardListFooter } from "../CardListControls";
 import { EmptyState } from "../EmptyState";
 import { Checkbox, FormField, MultiSelect, Select, TextArea, TextInput } from "../FormField";
 import { Modal } from "../Modal";
 import { ModalFormActions } from "../ModalFormActions";
+import { StatusFilter } from "../operations/StatusFilter";
 import { Skeleton } from "../Skeleton";
 import { StatusChip } from "../StatusChip";
 import { ValidatedForm } from "../ValidatedForm";
@@ -193,7 +196,9 @@ export function ShopReturnsPanel({ shops }) {
   const [shopId, setShopId] = useState(shops[0]?.id || "");
   const [policy, setPolicy] = useState(blankPolicy);
   const [products, setProducts] = useState([]);
-  const [requests, setRequests] = useState([]);
+  const [status, setStatus] = useState("");
+  // The shop's return requests are searched, filtered, sorted and paged by the API.
+  const requests = useListQuery(shopId ? "/api/shops/" + shopId + "/returns/page" : null, { filters: { status }, errorPage: false });
   const [notes, setNotes] = useState({});
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -211,19 +216,16 @@ export function ShopReturnsPanel({ shops }) {
     let active = true;
     setError("");
     setPolicy(blankPolicy);
-    setRequests([]);
     setProducts([]);
     setLoading(Boolean(shopId));
     if (shopId)
       Promise.all([
         allApi.returns.policy(shopId),
-        allApi.returns.shop(shopId),
         allApi.products.list(`shopId=${encodeURIComponent(shopId)}`),
       ])
-        .then(([p, r, catalog]) => {
+        .then(([p, catalog]) => {
           if (active) {
             setPolicy(p.data);
-            setRequests(r.data || []);
             setProducts([
               ...new Map(
                 (catalog.data || []).map((item) => [item.productId, item]),
@@ -250,6 +252,7 @@ export function ShopReturnsPanel({ shops }) {
       await operation();
       setMessage(success);
       setRevision((value) => value + 1);
+      requests.reload();
     } catch (exception) {
       setError(exception.message);
       setFieldErrors(exception.fieldErrors || {});
@@ -364,7 +367,23 @@ export function ShopReturnsPanel({ shops }) {
         </ValidatedForm>
       )}
       <h3>{translate("acct.returns.requests")}</h3>
-      {requests.map((item) => (
+      {shopId && (requests.totalCount > 0 || requests.query || status !== "") && (
+        <CardListControls
+          list={requests}
+          title={translate("acct.returns.requests")}
+          sorts={[
+            { value: "createdOn", label: translate("mgmt.queue.created") },
+            { value: "order", label: translate("mgmt.queue.order") },
+            { value: "product", label: translate("acct.returns.product") },
+            { value: "quantity", label: translate("acct.returns.quantity") },
+            { value: "refund", label: translate("acct.returns.refundAmount") },
+            { value: "status", label: translate("mgmt.shopOrders.status") },
+          ]}
+        >
+          <StatusFilter value={status} onChange={setStatus} options={[0, 1, 2, 3, 4].map((index) => ({ value: String(index), label: translate("acct.returns.status." + index) }))} />
+        </CardListControls>
+      )}
+      {requests.items.map((item) => (
         <ReturnRow key={item.id} item={item}>
           <p>{translate("acct.ord.number", { number: item.orderNumber })}</p>
           {[0, 1].includes(item.status) && (
@@ -424,9 +443,10 @@ export function ShopReturnsPanel({ shops }) {
           )}
         </ReturnRow>
       ))}
-      {!loading && !requests.length && (
-        <p className="muted">{translate("acct.returns.noneShop")}</p>
+      {!loading && !requests.loading && !requests.items.length && (
+        <p className="muted">{translate(requests.query || status !== "" ? "table.noMatches" : "acct.returns.noneShop")}</p>
       )}
+      {shopId && <CardListFooter list={requests} />}
     </div>
   );
 }

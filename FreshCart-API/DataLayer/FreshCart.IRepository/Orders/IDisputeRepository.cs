@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using FreshCart.Common.Persistence;
 using Entities = FreshCart.Common.Entities;
 
@@ -22,6 +23,12 @@ public interface IDisputeRepository
     /// <param name="unitOfWork">Connection and transaction of the operation.</param>
     /// <returns>The operation result.</returns>
     Task<IReadOnlyList<Entities.Orders.OrderDispute>> GetPendingAsync(IUnitOfWork unitOfWork);
+
+    /// <summary>Pages the disputes waiting for an administrator decision; search, filters, order and one page come from one procedure that also counts the matches.</summary>
+    /// <param name="unitOfWork">The unit of work whose connection and transaction the call joins.</param>
+    /// <param name="page">Validated page, search text and sort.</param>
+    /// <returns>One page of rows with the total match count.</returns>
+    Task<PageResult<Entities.Orders.DisputePageRecord>> GetPendingPageAsync(IUnitOfWork unitOfWork, PageArguments page);
 
     /// <summary>Updates a pending dispute and returns it when the transition succeeds.</summary>
     /// <param name="unitOfWork">Connection and transaction of the operation.</param>

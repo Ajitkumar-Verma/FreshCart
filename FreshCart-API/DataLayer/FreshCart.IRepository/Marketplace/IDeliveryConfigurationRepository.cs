@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Marketplace;
 using FreshCart.Common.Persistence;
@@ -87,4 +88,20 @@ public interface IDeliveryConfigurationRepository
     /// <param name="actorUserId">Actor User Id.</param>
     /// <returns>True when the write succeeds; false when its ownership, state or concurrency predicate does not match.</returns>
     Task<bool> SoftDeleteSlotAsync(IUnitOfWork unitOfWork, Guid branchId, Guid slotId, Guid actorUserId);
+
+    /// <summary>Returns one page of the delivery zones of a branch, searched by name or postal code.</summary>
+    /// <param name="unitOfWork">The unit of work whose connection and transaction the call joins.</param>
+    /// <param name="page">The checked paging, search and sort values.</param>
+    /// <param name="branchId">branchId.</param>
+    /// <param name="isActive">isActive.</param>
+    /// <returns>The page rows with the total number of matches.</returns>
+    Task<PageResult<Entities.Marketplace.DeliveryZonePageRecord>> GetZonePageAsync(IUnitOfWork unitOfWork, PageArguments page, Guid branchId, bool? isActive);
+
+    /// <summary>Returns one page of the delivery slots of a branch, searched by start or end time.</summary>
+    /// <param name="unitOfWork">The unit of work whose connection and transaction the call joins.</param>
+    /// <param name="page">The checked paging, search and sort values.</param>
+    /// <param name="branchId">branchId.</param>
+    /// <param name="isActive">isActive.</param>
+    /// <returns>The page rows with the total number of matches.</returns>
+    Task<PageResult<Entities.Marketplace.DeliverySlotPageRecord>> GetSlotPageAsync(IUnitOfWork unitOfWork, PageArguments page, Guid branchId, bool? isActive);
 }

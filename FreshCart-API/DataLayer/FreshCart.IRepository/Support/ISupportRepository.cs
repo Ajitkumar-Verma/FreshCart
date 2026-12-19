@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using FreshCart.Common.Persistence;
 using Entities = FreshCart.Common.Entities;
 namespace FreshCart.IRepository.Support;
@@ -30,6 +31,14 @@ public interface ISupportRepository
     /// <param name="shopId">Shop Id.</param>
     /// <returns>The operation result.</returns>
     Task<IReadOnlyList<Entities.Support.SupportCase>> ByShopAsync(IUnitOfWork unitOfWork, Guid shopId);
+
+    /// <summary>Pages the support cases of one shop already authorized by the service; search, filters, order and one page come from one procedure that also counts the matches.</summary>
+    /// <param name="unitOfWork">The unit of work whose connection and transaction the call joins.</param>
+    /// <param name="page">Validated page, search text and sort.</param>
+    /// <param name="shopId">Shop Id.</param>
+    /// <param name="status">Status filter, or null for every status.</param>
+    /// <returns>One page of rows with the total match count.</returns>
+    Task<PageResult<Entities.Support.SupportCasePageRecord>> ShopPageAsync(IUnitOfWork unitOfWork, PageArguments page, Guid shopId, byte? status);
 
     /// <summary>Inserts one support case in the current unit of work.</summary>
     /// <param name="unitOfWork">Connection and transaction owner.</param>

@@ -3,6 +3,7 @@ using Dapper;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Catalog;
 using System.Data;
+using FreshCart.Common.Contracts;
 
 namespace FreshCart.Repository.Catalog;
 public class CategoryRepository : ICategoryRepository
@@ -21,6 +22,11 @@ public class CategoryRepository : ICategoryRepository
             StoredProcedures.CatalogCategoryGetAllForManagement,
             transaction: unitOfWork.Transaction,
             commandType: CommandType.StoredProcedure)).AsList();
+    }
+
+    public Task<PageResult<Entities.Catalog.Category>> GetManagementPageAsync(IUnitOfWork unitOfWork, PageArguments page)
+    {
+        return PagedStoredProcedure.QueryAsync<Entities.Catalog.Category>(unitOfWork, StoredProcedures.CatalogCategoryGetManagementPage, page);
     }
 
     public async Task<Entities.Catalog.Category?> GetByIdAsync(IUnitOfWork unitOfWork, Guid categoryId)

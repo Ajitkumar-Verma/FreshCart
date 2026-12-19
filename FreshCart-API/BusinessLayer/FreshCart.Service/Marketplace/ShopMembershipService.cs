@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using System.Data;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
@@ -185,5 +186,17 @@ public sealed class ShopMembershipService(
         }
 
         return Guard.Found(await memberships.GetByIdAsync(unitOfWork, membership.ShopId, membership.Id));
+    }
+
+    public async Task<PageResult<DTOs.Marketplace.ShopMembership>> GetPageAsync(Guid shopId, SortablePageRequest request, Guid actorUserId)
+    {
+        var page = PageArguments.From(request, ListSortKeys.ShopMemberships);
+        await using var unitOfWork = await InitialiseUnitOfWork();
+
+        await EnsureCanManageAsync(unitOfWork, shopId, actorUserId);
+
+        var rows = await memberships.GetPageAsync(unitOfWork, page, shopId);
+
+        return rows.Map(row => Mapper.Map<DTOs.Marketplace.ShopMembership>(row));
     }
 }

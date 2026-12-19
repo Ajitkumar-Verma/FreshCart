@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using Entities = FreshCart.Common.Entities;
 using Dapper;
 using FreshCart.Common.Notifications;
@@ -81,6 +82,11 @@ public sealed class OrderEmailRepository : IOrderEmailRepository
                 ActorUserId = actorUserId
             }
         );
+    }
+
+    public Task<PageResult<Entities.Notifications.OrderEmailPageRecord>> GetPageAsync(IUnitOfWork unitOfWork, PageArguments page, byte? status)
+    {
+        return PagedStoredProcedure.QueryAsync<Entities.Notifications.OrderEmailPageRecord>(unitOfWork, StoredProcedures.OrderEmailGetPage, page, new { Status = status });
     }
 
     public async Task<IReadOnlyList<Entities.Notifications.OrderEmail>> GetRecentAsync(IUnitOfWork unitOfWork, int take)

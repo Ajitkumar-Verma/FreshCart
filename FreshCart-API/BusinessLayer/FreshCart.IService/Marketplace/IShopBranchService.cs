@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using DTOs = FreshCart.Common.Dto;
 using FreshCart.Common.Marketplace;
 
@@ -38,4 +39,11 @@ public interface IShopBranchService
     /// <param name="actorUserId">Actor User Id.</param>
     /// <returns>The operation result.</returns>
     Task DeleteAsync(Guid shopId, Guid branchId, Guid actorUserId);
+
+    /// <summary>Pages the branches of a shop for a user who manages it, with search, status filter and sorting.</summary>
+    /// <param name="shopId">shopId.</param>
+    /// <param name="request">The validated-by-service page request.</param>
+    /// <param name="actorUserId">The acting user.</param>
+    /// <returns>The page of rows with the total number of matches.</returns>
+    Task<PageResult<DTOs.Marketplace.ShopBranch>> GetManagedPageAsync(Guid shopId, DTOs.Validation.ActivePageInput request, Guid actorUserId);
 }

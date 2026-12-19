@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using DTOs = FreshCart.Common.Dto;
 
 namespace FreshCart.IService.Orders;
@@ -35,6 +36,13 @@ public interface IReturnService
     /// <param name="actorUserId">Actor User Id.</param>
     /// <returns>The operation result.</returns>
     Task<IReadOnlyList<DTOs.Orders.ReturnRecord>> GetShopAsync(Guid shopId, Guid actorUserId);
+
+    /// <summary>Pages the return requests of a shop the actor manages with server-side search, status filter and sorting.</summary>
+    /// <param name="shopId">Shop Id.</param>
+    /// <param name="request">Page, page size, search text, sort key, direction and filters.</param>
+    /// <param name="actorUserId">Actor User Id.</param>
+    /// <returns>One page of records with the total number of matches.</returns>
+    Task<PageResult<DTOs.Orders.ReturnRecord>> GetShopPageAsync(Guid shopId, DTOs.Orders.ReturnPageInput request, Guid actorUserId);
 
     /// <summary>Applies permitted return transitions and links received paid goods to a pending refund without executing a money transfer.</summary>
     /// <param name="shopId">Shop Id.</param>

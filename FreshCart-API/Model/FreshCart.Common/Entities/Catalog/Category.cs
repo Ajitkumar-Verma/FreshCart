@@ -1,5 +1,7 @@
+using FreshCart.Common.Entities.Paging;
+
 namespace FreshCart.Common.Entities.Catalog;
-public sealed class Category
+public sealed class Category : PagedRecord
 {
     public Guid Id { get; set; }
 

@@ -12,6 +12,7 @@ using FreshCart.IService.Catalog;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using GetDTOs = FreshCart.Common.Requests.Get;
 
 namespace FreshCart.Api.Controllers;
 /// <summary>Returns products available to shoppers.</summary>
@@ -47,6 +48,41 @@ public sealed class ProductsController(IProductService products, IErrorLocalizer
         catch (OperationCanceledException)
         {
             throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
+    }
+
+    /// <summary>Pages products from the authenticated actor's managed shops, including inactive products, with server-side search and sorting.</summary>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (product, shop, category or SKU), sort (name, shop, category, price, createdOn), direction (asc or desc) and the optional shopId.</param>
+    /// <response code="200">Returns one page of managed products with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort or direction is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="500">Products could not be loaded.</response>
+    /// <returns>The operation result.</returns>
+    [HttpGet(ApiRoutes.ProductManagedPage)]
+    [Authorize]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Catalog.ProductResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetManagedPage([FromQuery] GetDTOs.Catalog.SearchManagedProductsRequest request)
+    {
+        try
+        {
+            var requestDto = mapper.Map<GetDTOs.Catalog.SearchManagedProductsRequest, DTOs.Catalog.ManagedProductPageInput>(request);
+
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
+            var serviceResult = await products.GetManagedPageAsync(requestDto, GetActorId());
+
+            return CreateSuccessResponse(mapper.Map<PageResult<DTOs.Catalog.Product>, PageResult<ResponseDTOs.Get.Catalog.ProductResponse>>(serviceResult));
         }
         catch (AppException exception)
         {

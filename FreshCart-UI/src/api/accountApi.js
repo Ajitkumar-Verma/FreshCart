@@ -5,7 +5,7 @@ export const accountApi = {
   sendVerification: () =>
     httpClient.post("/api/account/email-verification/send", {}),
   verifyEmail: (body) =>
-    httpClient.post("/api/auth/verify-email", body, { anonymous: true }),
+    httpClient.post("/api/auth/verify-email", body, { anonymous: true, suppressErrorToast: true }),
   sessions: () => httpClient.get("/api/account/sessions"),
   revokeSession: (id) =>
     httpClient.delete("/api/account/sessions/" + encodeURIComponent(id)),
@@ -14,9 +14,9 @@ export const accountApi = {
     httpClient.post(
       "/api/auth/forgot-password",
       { email },
-      { anonymous: true },
+      { anonymous: true, suppressErrorToast: true },
     ),
   resetPassword: (body) =>
-    httpClient.post("/api/auth/reset-password", body, { anonymous: true }),
+    httpClient.post("/api/auth/reset-password", body, { anonymous: true, suppressErrorToast: true }),
   changePassword: (body) => httpClient.post("/api/auth/change-password", body),
 };

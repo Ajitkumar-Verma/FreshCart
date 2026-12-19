@@ -8,6 +8,7 @@ using FreshCart.Common.Validation;
 using FreshCart.IRepository.Shopping;
 using FreshCart.IService.Catalog;
 using FreshCart.IService.Shopping;
+using FreshCart.Common.Contracts;
 
 namespace FreshCart.Service.Shopping;
 
@@ -242,5 +243,29 @@ public sealed class WishlistService(ICoreServices coreServices, IWishlistReposit
     private async Task<Entities.Shopping.Wishlist> GetByIdAsync(IUnitOfWork unitOfWork, Guid userId, Guid wishlistId)
     {
         return Guard.Found(await wishlists.GetByIdAsync(unitOfWork, userId, wishlistId));
+    }
+
+    public async Task<PageResult<DTOs.Shopping.Wishlist>> GetPageAsync(Guid userId, SortablePageRequest request)
+    {
+        var page = PageArguments.From(request, ListSortKeys.Wishlists);
+
+        await using var unitOfWork = await InitialiseUnitOfWork();
+
+        var rows = await wishlists.GetPageAsync(unitOfWork, userId, page);
+
+        return rows.Map(row => Mapper.Map<DTOs.Shopping.Wishlist>(row));
+    }
+
+    public async Task<PageResult<DTOs.Shopping.WishlistItem>> GetItemsPageAsync(Guid userId, Guid wishlistId, SortablePageRequest request)
+    {
+        var page = PageArguments.From(request, ListSortKeys.WishlistItems);
+
+        await using var unitOfWork = await InitialiseUnitOfWork();
+
+        _ = await GetByIdAsync(unitOfWork, userId, wishlistId);
+
+        var rows = await wishlists.GetItemsPageAsync(unitOfWork, wishlistId, page);
+
+        return rows.Map(row => Mapper.Map<DTOs.Shopping.WishlistItem>(row));
     }
 }

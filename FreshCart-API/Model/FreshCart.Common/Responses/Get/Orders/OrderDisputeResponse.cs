@@ -18,4 +18,6 @@ public sealed class OrderDisputeResponse
     public DateTime CreatedOn { get; set; }
 
     public DateTime? ResolvedOn { get; set; }
+
+    public string OrderNumber { get; set; } = string.Empty;
 }

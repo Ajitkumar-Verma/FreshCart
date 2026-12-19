@@ -9,6 +9,7 @@ using FreshCart.IRepository.Catalog;
 using FreshCart.IRepository.Marketplace;
 using FreshCart.IService.Catalog;
 using FreshCart.Service.Common;
+using FreshCart.Common.Contracts;
 
 namespace FreshCart.Service.Catalog;
 public sealed class ProductService(
@@ -57,6 +58,17 @@ public sealed class ProductService(
         }
 
         return Mapper.Map<IReadOnlyList<DTOs.Catalog.Product>>(result.OrderBy(product => product.Name).ThenBy(product => product.ProductId).ToArray());
+    }
+
+    public async Task<PageResult<DTOs.Catalog.Product>> GetManagedPageAsync(DTOs.Catalog.ManagedProductPageInput request, Guid actorUserId)
+    {
+        var page = PageArguments.From(request, ListSortKeys.Products);
+
+        await using var unitOfWork = await InitialiseUnitOfWork();
+
+        var rows = await products.GetManagedPageAsync(unitOfWork, page, actorUserId, request.ShopId);
+
+        return rows.Map(Mapper.Map<DTOs.Catalog.Product>);
     }
 
     public async Task<DTOs.Catalog.Product> GetManagedByIdAsync(Guid productId, Guid actorUserId)

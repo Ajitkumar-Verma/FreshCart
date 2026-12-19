@@ -1,6 +1,7 @@
 using FreshCart.Common.Persistence;
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Notifications;
+using FreshCart.Common.Contracts;
 
 namespace FreshCart.IRepository.Notifications;
 public interface INotificationRepository
@@ -31,4 +32,14 @@ public interface INotificationRepository
     /// <param name="userId">Account that must own the notification.</param>
     /// <returns>The matching visible record, or null when it is not available.</returns>
     Task<Entities.Notifications.UserNotification?> GetByIdAsync(IUnitOfWork unitOfWork, Guid notificationId, Guid userId);
+
+    /// <summary>Returns one page of the signed-in user's active notifications and the total number of matches.</summary>
+    /// <param name="unitOfWork">Connection and transaction of the operation.</param>
+    /// <param name="userId">Owner of the notifications.</param>
+    /// <param name="page">The checked paging, search and sort values.</param>
+    /// <param name="unreadOnly">True to return only unread notifications.</param>
+    /// <param name="kind"><c>order</c> or <c>product</c>, or null for both.</param>
+    /// <param name="since">Only notifications created at or after this UTC time, or null.</param>
+    /// <returns>The page; <c>TotalCount</c> is 0 when the page is past the last row.</returns>
+    Task<PageResult<Entities.Notifications.UserNotificationPageRecord>> GetPageAsync(IUnitOfWork unitOfWork, Guid userId, PageArguments page, bool unreadOnly, string? kind, DateTime? since);
 }

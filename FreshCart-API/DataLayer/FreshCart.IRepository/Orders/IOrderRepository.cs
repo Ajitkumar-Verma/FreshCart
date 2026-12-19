@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Persistence;
 
@@ -107,6 +108,14 @@ public interface IOrderRepository
     /// <param name="shopId">Shop Id.</param>
     /// <returns>The operation result.</returns>
     Task<IReadOnlyList<Entities.Orders.ShopOrderSummary>> GetShopOrdersAsync(IUnitOfWork unitOfWork, Guid shopId);
+
+    /// <summary>Pages the orders of one shop already authorized by the service; search, filters, order and one page come from one procedure that also counts the matches.</summary>
+    /// <param name="unitOfWork">The unit of work whose connection and transaction the call joins.</param>
+    /// <param name="page">Validated page, search text and sort.</param>
+    /// <param name="shopId">Shop Id.</param>
+    /// <param name="status">Status filter, or null for every status.</param>
+    /// <returns>One page of rows with the total match count.</returns>
+    Task<PageResult<Entities.Orders.ShopOrderPageRecord>> GetShopOrderPageAsync(IUnitOfWork unitOfWork, PageArguments page, Guid shopId, byte? status);
 
     /// <summary>Lists child shop orders for one customer order.</summary>
     /// <param name="unitOfWork">The unit of work whose connection and transaction the call joins.</param>

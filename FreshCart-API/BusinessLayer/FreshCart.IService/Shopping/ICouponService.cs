@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using DTOs = FreshCart.Common.Dto;
 using FreshCart.Common.Persistence;
 
@@ -63,4 +64,15 @@ public interface ICouponService
     /// <param name="isPlatformAdmin">Is Platform Admin.</param>
     /// <returns>The operation result.</returns>
     Task DeleteAsync(Guid couponId, Guid actorUserId, bool isPlatformAdmin);
+
+    /// <summary>Pages all coupons for platform administration with search, status filter and sorting.</summary>
+    /// <param name="request">The page request.</param>
+    /// <returns>The page of coupons with the total number of matches.</returns>
+    Task<PageResult<DTOs.Shopping.Coupon>> GetPageAsync(DTOs.Validation.ActivePageInput request);
+
+    /// <summary>Pages the coupons of the shops the actor manages with search, status filter and sorting.</summary>
+    /// <param name="request">The page request.</param>
+    /// <param name="actorUserId">The acting user.</param>
+    /// <returns>The page of coupons with the total number of matches.</returns>
+    Task<PageResult<DTOs.Shopping.Coupon>> GetManagedPageAsync(DTOs.Validation.ActivePageInput request, Guid actorUserId);
 }

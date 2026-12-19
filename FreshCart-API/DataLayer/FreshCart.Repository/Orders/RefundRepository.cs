@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using Entities = FreshCart.Common.Entities;
 using Dapper;
 using FreshCart.Common.Constants;
@@ -30,6 +31,11 @@ public sealed class RefundRepository : IRefundRepository
             },
             transaction: unitOfWork.Transaction,
             commandType: CommandType.StoredProcedure);
+    }
+
+    public Task<PageResult<Entities.Orders.RefundPageRecord>> GetPendingPageAsync(IUnitOfWork unitOfWork, PageArguments page)
+    {
+        return PagedStoredProcedure.QueryAsync<Entities.Orders.RefundPageRecord>(unitOfWork, StoredProcedures.RefundGetPendingPage, page);
     }
 
     public async Task<IReadOnlyList<Entities.Orders.RefundRecord>> GetPendingAsync(IUnitOfWork unitOfWork)

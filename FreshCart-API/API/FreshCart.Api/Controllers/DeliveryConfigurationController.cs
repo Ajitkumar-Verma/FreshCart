@@ -1,3 +1,4 @@
+using GetDTOs = FreshCart.Common.Requests.Get;
 using AutoMapper;
 using DeleteDTOs = FreshCart.Common.Requests.Delete;
 using DTOs = FreshCart.Common.Dto;
@@ -310,5 +311,89 @@ public sealed class DeliveryConfigurationController(IDeliveryConfigurationServic
         var subject = User.FindFirstValue(TokenClaimNames.Subject);
 
         return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
+    }
+
+    /// <summary>Pages the delivery zones of a managed branch with search, status filter and sorting.</summary>
+    /// <param name="shopId">Shop GUID.</param>
+    /// <param name="branchId">Branch GUID.</param>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (name or postal code), sort (name, postalCode, deliveryFee, minimumOrder, isActive), direction (asc or desc) and isActive.</param>
+    /// <response code="200">Returns one page of branch zones with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort, direction or a filter is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">Shop access denied.</response>
+    /// <response code="500">Zones could not be read.</response>
+    /// <returns>The operation result.</returns>
+    [HttpGet(ApiRoutes.BranchDeliveryZonePage)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Marketplace.DeliveryZoneResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetZonePage([FromRoute] Guid shopId, [FromRoute] Guid branchId, [FromQuery] GetDTOs.Validation.SearchActiveRequest request)
+    {
+        try
+        {
+            var requestDto = mapper.Map<GetDTOs.Validation.SearchActiveRequest, DTOs.Validation.ActivePageInput>(request);
+
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
+            var serviceResult = await delivery.GetZonePageAsync(shopId, branchId, requestDto, GetActorId());
+
+            return CreateSuccessResponse(mapper.Map<PageResult<DTOs.Marketplace.DeliveryZone>, PageResult<ResponseDTOs.Get.Marketplace.DeliveryZoneResponse>>(serviceResult));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
+    }
+
+    /// <summary>Pages the delivery slots of a managed branch with search, status filter and sorting.</summary>
+    /// <param name="shopId">Shop GUID.</param>
+    /// <param name="branchId">Branch GUID.</param>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (HH:mm start or end time), sort (startsAt, endsAt, capacity, isActive), direction (asc or desc) and isActive.</param>
+    /// <response code="200">Returns one page of branch slots with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort, direction or a filter is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">Shop access denied.</response>
+    /// <response code="500">Slots could not be read.</response>
+    /// <returns>The operation result.</returns>
+    [HttpGet(ApiRoutes.BranchDeliverySlotPage)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Marketplace.DeliverySlotResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetSlotPage([FromRoute] Guid shopId, [FromRoute] Guid branchId, [FromQuery] GetDTOs.Validation.SearchActiveRequest request)
+    {
+        try
+        {
+            var requestDto = mapper.Map<GetDTOs.Validation.SearchActiveRequest, DTOs.Validation.ActivePageInput>(request);
+
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
+            var serviceResult = await delivery.GetSlotPageAsync(shopId, branchId, requestDto, GetActorId());
+
+            return CreateSuccessResponse(mapper.Map<PageResult<DTOs.Marketplace.DeliverySlot>, PageResult<ResponseDTOs.Get.Marketplace.DeliverySlotResponse>>(serviceResult));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 }

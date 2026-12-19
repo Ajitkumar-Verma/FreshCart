@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using FreshCart.Service.Common;
 using FreshCart.Common.Validation;
 using DTOs = FreshCart.Common.Dto;
@@ -117,6 +118,17 @@ public sealed class OrderNotificationService(
         }
 
         return true;
+    }
+
+    public async Task<PageResult<DTOs.Notifications.OrderEmail>> GetPageAsync(DTOs.Notifications.OrderEmailPageInput request)
+    {
+        var page = PageArguments.From(request, ListSortKeys.OrderEmails);
+
+        await using var unitOfWork = await InitialiseUnitOfWork();
+
+        var rows = await emails.GetPageAsync(unitOfWork, page, request.Status);
+
+        return rows.Map(row => Mapper.Map<Entities.Notifications.OrderEmailPageRecord, DTOs.Notifications.OrderEmail>(row));
     }
 
     public async Task<IReadOnlyList<DTOs.Notifications.OrderEmail>> GetRecentAsync()

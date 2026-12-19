@@ -3,6 +3,8 @@ using Dapper;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Reviews;
 using System.Data;
+using FreshCart.Common.Contracts;
+using FreshCart.Common.Constants;
 
 namespace FreshCart.Repository.Reviews;
 public sealed class ReviewRepository : IReviewRepository
@@ -45,6 +47,28 @@ public sealed class ReviewRepository : IReviewRepository
                 report.Reason,
                 CreatedBy = actorUserId
             });
+    }
+
+    public Task<PageResult<Entities.Reviews.ProductReviewReport>> GetPendingReportPageAsync(IUnitOfWork unitOfWork, PageArguments page)
+    {
+        return PagedStoredProcedure.QueryAsync<Entities.Reviews.ProductReviewReport>(unitOfWork, StoredProcedures.ReviewsReportGetPendingPage, page, new { PendingStatus = ReviewReportStatuses.Pending });
+    }
+
+    public Task<PageResult<Entities.Reviews.ProductReview>> GetPageByProductAsync(IUnitOfWork unitOfWork, PageArguments page, Guid productId)
+    {
+        return PagedStoredProcedure.QueryAsync<Entities.Reviews.ProductReview>(unitOfWork, StoredProcedures.ReviewsGetPage, page, new { ProductId = productId });
+    }
+
+    public async Task<Entities.Reviews.ProductReviewSummary> GetSummaryAsync(IUnitOfWork unitOfWork, Guid productId)
+    {
+        return await unitOfWork.Connection.QuerySingleAsync<Entities.Reviews.ProductReviewSummary>(
+            StoredProcedures.ReviewsGetSummary,
+            new
+            {
+                ProductId = productId
+            },
+            transaction: unitOfWork.Transaction,
+            commandType: CommandType.StoredProcedure);
     }
 
     public async Task<IReadOnlyList<Entities.Reviews.ProductReviewReport>> GetPendingReportsAsync(IUnitOfWork unitOfWork)

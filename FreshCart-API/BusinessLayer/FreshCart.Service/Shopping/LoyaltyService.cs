@@ -12,6 +12,7 @@ using FreshCart.IRepository.Marketplace;
 using FreshCart.IRepository.Orders;
 using FreshCart.IRepository.Shopping;
 using FreshCart.IService.Shopping;
+using FreshCart.Common.Contracts;
 
 namespace FreshCart.Service.Shopping;
 
@@ -232,5 +233,24 @@ public sealed class LoyaltyService(
         await using var unitOfWork = await InitialiseUnitOfWork();
 
         return await ledger.GetDueAsync(unitOfWork, Clock.GetUtcNow().UtcDateTime, userId);
+    }
+
+    public async Task<PageResult<DTOs.Shopping.LoyaltyEntry>> GetLedgerPageAsync(Guid userId, DTOs.Shopping.LoyaltyLedgerPageInput request)
+    {
+        var page = PageArguments.From(request, ListSortKeys.LoyaltyLedger);
+        var entryType = Guard.OptionalTrimmed(request.Type)?.ToLowerInvariant();
+        Guard.ThrowIf<ValidationAppException>(entryType is not null && !LoyaltyEntryTypes.All.Contains(entryType), AppErrorCodes.Validation);
+
+        await using var unitOfWork = await InitialiseUnitOfWork();
+
+        var rows = await ledger.GetLedgerPageAsync(unitOfWork, userId, page, entryType);
+
+        return rows.Map(entry =>
+        {
+            var dto = Mapper.Map<DTOs.Shopping.LoyaltyEntry>(entry);
+            dto.Description = localizer.GetMessage(entry.NoteCode);
+
+            return dto;
+        });
     }
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { allApi } from "../../api/allApi";
 import { EntityManager } from "../../components/operations/EntityManager";
 import { ShopStatusChip, shopStatusText } from "../../components/operations/StatusBadges";
@@ -8,12 +8,13 @@ import { ShopEditorForm } from "../../forms/ShopEditorForm";
 import { useAction } from "../../hooks/useAction";
 import { translate } from "../../translations";
 
-export function ShopsPanel({ isAdmin, shops, reload, loading = false }) {
+export function ShopsPanel({ isAdmin, reload }) {
   const action = useAction();
   const [status, setStatus] = useState("");
-  const shown = status === "" ? shops : shops.filter((shop) => String(shop.status) === status);
+  const reloadList = useRef(null);
   const setShopStatus = async (shop, next) => {
     await action.run(() => allApi.shops.status(shop.id, { status: next }), translate("mgmt.shops.statusUpdated"));
+    reloadList.current?.();
     reload();
   };
   return (
@@ -21,15 +22,17 @@ export function ShopsPanel({ isAdmin, shops, reload, loading = false }) {
       title={translate("mgmt.shops.title")}
       entity={translate("mgmt.shops.entity")}
       addLabel={translate("mgmt.shops.add")}
-      items={shown}
-      loading={loading}
+      pagedPath="/api/shops/mine/page"
+      pagedFilters={{ status }}
+      reloadRef={reloadList}
       emptyHint={translate("mgmt.shops.none")}
       label={(shop) => shop.name}
       columns={[
-        { key: "name", label: translate("mgmt.shops.name"), value: (shop) => shop.name },
-        { key: "slug", label: translate("mgmt.shops.slug"), value: (shop) => shop.slug },
+        { key: "name", sortKey: "name", label: translate("mgmt.shops.name"), value: (shop) => shop.name },
+        { key: "slug", sortKey: "slug", label: translate("mgmt.shops.slug"), value: (shop) => shop.slug },
         {
           key: "status",
+          sortKey: "status",
           label: translate("mgmt.common.statusFilter"),
           value: (shop) => shopStatusText(shop.status),
           render: (shop) => <ShopStatusChip status={shop.status} />,

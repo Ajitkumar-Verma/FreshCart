@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { allApi } from "../../api/allApi";
 import { StatusChip } from "../../components/StatusChip";
 import { EntityManager } from "../../components/operations/EntityManager";
@@ -12,36 +12,20 @@ export function ReviewVisibilityPanel() {
   const action = useAction();
   const [products, setProducts] = useState([]);
   const [productId, setProductId] = useState("");
-  const [reviews, setReviews] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const reload = useRef(null);
   useEffect(() => {
     allApi.products
       .list()
       .then((result) => setProducts([...new Map((result.data || []).map((product) => [product.productId, product])).values()]))
       .catch(() => {});
   }, []);
-  const load = async () => {
-    if (!productId) return setReviews([]);
-    setLoading(true);
-    try {
-      setReviews((await allApi.reviews.list(productId)).data || []);
-    } catch {
-      setReviews([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-  useEffect(() => {
-    setReviews([]);
-    load();
-  }, [productId]);
   const stateText = (review) => translate(review.isPublished ? "mgmt.reviews.published" : "mgmt.reviews.hidden");
   return (
     <EntityManager
       title={translate("mgmt.reviews.title")}
       entity={translate("mgmt.reviews.entity")}
-      items={reviews}
-      loading={loading}
+      pagedPath={productId ? `/api/products/${productId}/reviews/page` : undefined}
+      reloadRef={reload}
       emptyHint={translate(productId ? "mgmt.reviews.none" : "mgmt.reviews.pickProduct")}
       label={(review) => translate("mgmt.reviews.stars", { rating: review.rating })}
       toolbar={
@@ -54,9 +38,9 @@ export function ReviewVisibilityPanel() {
         />
       }
       columns={[
-        { key: "rating", label: translate("mgmt.reviews.rating"), value: (review) => translate("mgmt.reviews.stars", { rating: review.rating }) },
+        { key: "rating", sortKey: "rating", label: translate("mgmt.reviews.rating"), value: (review) => translate("mgmt.reviews.stars", { rating: review.rating }) },
         { key: "comment", label: translate("mgmt.reviews.comment"), value: (review) => review.comment || translate("mgmt.reviews.noComment") },
-        { key: "date", label: translate("mgmt.queue.created"), value: (review) => (review.createdOn ? dateTime(review.createdOn) : "") },
+        { key: "date", sortKey: "createdOn", label: translate("mgmt.queue.created"), value: (review) => (review.createdOn ? dateTime(review.createdOn) : "") },
         {
           key: "state",
           label: translate("mgmt.common.statusFilter"),
@@ -76,11 +60,10 @@ export function ReviewVisibilityPanel() {
               () => allApi.reviews.moderate(productId, review.id, !review.isPublished),
               translate("mgmt.reviews.updated"),
             );
-            if (ok) load();
+            if (ok) reload.current?.();
           },
         },
       ]}
-      onChanged={load}
     />
   );
 }

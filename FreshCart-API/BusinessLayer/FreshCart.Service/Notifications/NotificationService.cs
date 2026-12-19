@@ -9,6 +9,7 @@ using FreshCart.Common.Exceptions;
 using FreshCart.Common.Notifications;
 using FreshCart.IRepository.Notifications;
 using FreshCart.IService.Notifications;
+using FreshCart.Common.Contracts;
 
 namespace FreshCart.Service.Notifications;
 public sealed class NotificationService(
@@ -76,5 +77,18 @@ public sealed class NotificationService(
         }
 
         return Guard.Found(await notifications.GetByIdAsync(unitOfWork, notificationId, userId));
+    }
+
+    public async Task<PageResult<DTOs.Notifications.UserNotification>> GetPageAsync(Guid userId, DTOs.Notifications.NotificationPageInput request)
+    {
+        var page = PageArguments.From(request, ListSortKeys.Notifications);
+        var kind = Guard.OptionalTrimmed(request.Kind)?.ToLowerInvariant();
+        Guard.ThrowIf<ValidationAppException>(kind is not null && !NotificationKinds.All.Contains(kind), AppErrorCodes.Validation);
+
+        await using var unitOfWork = await InitialiseUnitOfWork();
+
+        var rows = await notifications.GetPageAsync(unitOfWork, userId, page, request.Unread == true, kind, request.Since?.ToDateTime(TimeOnly.MinValue));
+
+        return rows.Map(row => Mapper.Map<DTOs.Notifications.UserNotification>(row));
     }
 }

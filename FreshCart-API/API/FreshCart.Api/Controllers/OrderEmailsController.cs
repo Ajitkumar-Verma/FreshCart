@@ -1,4 +1,5 @@
 using AutoMapper;
+using GetDTOs = FreshCart.Common.Requests.Get;
 using PostDTOs = FreshCart.Common.Requests.Post;
 using DTOs = FreshCart.Common.Dto;
 using ResponseDTOs = FreshCart.Common.Responses;
@@ -23,6 +24,43 @@ namespace FreshCart.Api.Controllers;
 [Route(ApiRoutes.OrderEmails)]
 public sealed class OrderEmailsController(IOrderNotificationService notifications, IErrorLocalizer localizer, ILogger<OrderEmailsController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
+    /// <summary>Pages the email delivery records with server-side search, status filter and sorting.</summary>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (recipient or subject), sort (subject, recipient, status, attempts, createdOn), direction (asc or desc) and status (0 to 3).</param>
+    /// <response code="200">Returns one page of email delivery records with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort, direction or filter is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">Platform administrator role is required.</response>
+    /// <response code="500">The email delivery records could not be retrieved.</response>
+    /// <returns>The operation result.</returns>
+    [HttpGet(ApiRoutes.OrderEmailPage)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Notifications.OrderEmailResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetPage([FromQuery] GetDTOs.Notifications.SearchOrderEmailsRequest request)
+    {
+        try
+        {
+            var requestDto = mapper.Map<GetDTOs.Notifications.SearchOrderEmailsRequest, DTOs.Notifications.OrderEmailPageInput>(request);
+
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
+            var serviceResult = await notifications.GetPageAsync(requestDto);
+            var response = mapper.Map<PageResult<DTOs.Notifications.OrderEmail>, PageResult<ResponseDTOs.Get.Notifications.OrderEmailResponse>>(serviceResult);
+
+            return CreateSuccessResponse(response);
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
+    }
+
     /// <summary>Lists the latest 200 email delivery records.</summary>
     /// <response code="200">Delivery records with status and attempt count.</response>
     /// <response code="401">Authentication is required.</response>

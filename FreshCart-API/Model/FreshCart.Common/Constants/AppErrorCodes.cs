@@ -28,6 +28,8 @@ public static class AppErrorCodes
     public const string GstAddressStateRequired = "gst_address_state_required";
     public const string GstSettingsInvalid = "gst_settings_invalid";
     public const string Validation = "validation_error";
+    public const string InvalidSort = "invalid_sort";
+    public const string InvalidSortDirection = "invalid_sort_direction";
     public const string Unauthorized = "unauthorized";
     public const string Forbidden = "forbidden";
     public const string NotFound = "not_found";

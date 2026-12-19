@@ -18,4 +18,6 @@ public sealed class RefundRecord
     public string? GatewayReference { get; set; }
 
     public DateTime CreatedOn { get; set; }
+
+    public string OrderNumber { get; set; } = string.Empty;
 }

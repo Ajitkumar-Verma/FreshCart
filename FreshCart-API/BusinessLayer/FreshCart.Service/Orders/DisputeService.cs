@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using System.Data;
 using FreshCart.Service.Common;
 using FreshCart.Common.Validation;
@@ -47,6 +48,17 @@ public sealed class DisputeService(
             await unitOfWork.Rollback();
             throw;
         }
+    }
+
+    public async Task<PageResult<DTOs.Orders.OrderDispute>> GetPendingPageAsync(SortablePageRequest request)
+    {
+        var page = PageArguments.From(request, ListSortKeys.PendingDisputes);
+
+        await using var unitOfWork = await InitialiseUnitOfWork();
+
+        var rows = await disputes.GetPendingPageAsync(unitOfWork, page);
+
+        return rows.Map(row => Mapper.Map<Entities.Orders.DisputePageRecord, DTOs.Orders.OrderDispute>(row));
     }
 
     public async Task<IReadOnlyList<DTOs.Orders.OrderDispute>> GetPendingAsync()

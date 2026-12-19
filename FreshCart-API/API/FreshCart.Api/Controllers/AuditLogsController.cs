@@ -1,3 +1,4 @@
+using GetDTOs = FreshCart.Common.Requests.Get;
 using AutoMapper;
 using DTOs = FreshCart.Common.Dto;
 using ResponseDTOs = FreshCart.Common.Responses;
@@ -42,6 +43,46 @@ public sealed class AuditLogsController(IAuditLogService auditLogs, IErrorLocali
             var response = mapper.Map<IReadOnlyList<DTOs.Auditing.AuditLogEntry>, IReadOnlyList<ResponseDTOs.Get.Auditing.AuditLogEntryResponse>>(details);
 
             return CreateSuccessResponse(response);
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
+    }
+
+    /// <summary>Pages audit history for platform administrators with server-side filters, search and sorting.</summary>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (record, account, entity or action), sort (record, actor, action, date), direction (asc or desc), actorUserId, entityName, action, fromDate and toDate.</param>
+    /// <response code="200">Returns one page of audit rows with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort, direction or a filter is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">Platform administrator access is required.</response>
+    /// <response code="500">The audit history could not be read.</response>
+    /// <returns>The operation result.</returns>
+    [HttpGet(ApiRoutes.AuditLogPage)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Auditing.AuditLogEntryResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetPage([FromQuery] GetDTOs.Auditing.SearchAuditLogsRequest request)
+    {
+        try
+        {
+            var requestDto = mapper.Map<GetDTOs.Auditing.SearchAuditLogsRequest, DTOs.Auditing.AuditLogPageInput>(request);
+
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
+            var serviceResult = await auditLogs.GetPageAsync(requestDto);
+
+            return CreateSuccessResponse(mapper.Map<PageResult<DTOs.Auditing.AuditLogEntry>, PageResult<ResponseDTOs.Get.Auditing.AuditLogEntryResponse>>(serviceResult));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (AppException exception)
         {

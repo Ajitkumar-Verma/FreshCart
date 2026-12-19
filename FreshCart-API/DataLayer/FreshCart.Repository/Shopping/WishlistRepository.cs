@@ -3,6 +3,7 @@ using Dapper;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Shopping;
 using System.Data;
+using FreshCart.Common.Contracts;
 
 namespace FreshCart.Repository.Shopping;
 
@@ -186,5 +187,15 @@ public class WishlistRepository : IWishlistRepository
                 ProductId = productId,
                 DeletedBy = userId
             });
+    }
+
+    public Task<PageResult<Entities.Shopping.WishlistPageRecord>> GetPageAsync(IUnitOfWork unitOfWork, Guid userId, PageArguments page)
+    {
+        return PagedStoredProcedure.QueryAsync<Entities.Shopping.WishlistPageRecord>(unitOfWork, StoredProcedures.ShoppingWishlistGetPage, page, new { UserId = userId });
+    }
+
+    public Task<PageResult<Entities.Shopping.WishlistItemPageRecord>> GetItemsPageAsync(IUnitOfWork unitOfWork, Guid wishlistId, PageArguments page)
+    {
+        return PagedStoredProcedure.QueryAsync<Entities.Shopping.WishlistItemPageRecord>(unitOfWork, StoredProcedures.ShoppingWishlistItemGetPage, page, new { WishlistId = wishlistId });
     }
 }

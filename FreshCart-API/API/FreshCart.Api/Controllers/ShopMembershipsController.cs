@@ -232,4 +232,43 @@ public sealed class ShopMembershipsController(IShopMembershipService memberships
 
         return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
     }
+
+    /// <summary>Pages the active shop memberships with server-side search and sorting.</summary>
+    /// <param name="shopId">Shop GUID.</param>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (name, email or shop role), sort (name, email, role, access) and direction (asc or desc).</param>
+    /// <response code="200">Returns one page of active memberships with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort, direction or a filter is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">Only the shop owner, a shop manager, or platform admin can manage staff.</response>
+    /// <response code="500">Memberships could not be read.</response>
+    /// <returns>The operation result.</returns>
+    [HttpGet(ApiRoutes.ShopMembershipPage)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Marketplace.ShopMembershipResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetPage([FromRoute] Guid shopId, [FromQuery] SortablePageRequest request)
+    {
+        try
+        {
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
+            var serviceResult = await memberships.GetPageAsync(shopId, request, GetActorId());
+
+            return CreateSuccessResponse(mapper.Map<PageResult<DTOs.Marketplace.ShopMembership>, PageResult<ResponseDTOs.Get.Marketplace.ShopMembershipResponse>>(serviceResult));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
+    }
 }

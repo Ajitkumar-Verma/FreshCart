@@ -118,7 +118,6 @@ function BranchTaxForm(props) {
 export function TaxSettingsPanel({ shops }) {
   const [shopId, setShopId] = useState("");
   const [branches, setBranches] = useState([]);
-  const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(false);
   useEffect(() => {
     setShopId((current) => (shops.some((shop) => shop.id === current) ? current : shops[0]?.id || ""));
@@ -126,14 +125,12 @@ export function TaxSettingsPanel({ shops }) {
   useEffect(() => {
     let active = true;
     setBranches([]);
-    setProducts([]);
     if (!shopId) return undefined;
     setLoading(true);
-    Promise.all([allApi.branches.list(shopId), allApi.products.list(`shopId=${encodeURIComponent(shopId)}`)])
-      .then(([branchList, productList]) => {
-        if (!active) return;
-        setBranches(branchList.data || []);
-        setProducts([...new Map((productList.data || []).map((product) => [product.productId, product])).values()]);
+    allApi.branches
+      .list(shopId)
+      .then((branchList) => {
+        if (active) setBranches(branchList.data || []);
       })
       .catch(() => {})
       .finally(() => active && setLoading(false));
@@ -172,14 +169,16 @@ export function TaxSettingsPanel({ shops }) {
       <EntityManager
         title={translate("mgmt.tax.products")}
         entity={translate("mgmt.products.entity")}
-        items={products}
-        loading={loading}
+        pagedPath={shopId ? "/api/products/managed/page" : undefined}
+        pagedFilters={{ shopId }}
+        defaultSort="name"
+        defaultDirection="asc"
         emptyHint={translate("mgmt.products.none")}
         label={(product) => product.name}
         getKey={(product) => product.productId}
         columns={[
-          { key: "name", label: translate("product.name"), value: (p) => p.name },
-          { key: "category", label: translate("product.category"), value: (p) => p.categoryName },
+          { key: "name", sortKey: "name", label: translate("product.name"), value: (p) => p.name },
+          { key: "category", sortKey: "category", label: translate("product.category"), value: (p) => p.categoryName },
         ]}
         rowForms={[
           {

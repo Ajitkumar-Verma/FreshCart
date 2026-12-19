@@ -17,8 +17,6 @@ export function DeliveryPanel({ shops, kind = "zones" }) {
   const [shopId, setShopId] = useState("");
   const [branches, setBranches] = useState([]);
   const [branchId, setBranchId] = useState("");
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(false);
   useEffect(() => {
     setShopId((current) => (shops.some((shop) => shop.id === current) ? current : shops[0]?.id || ""));
   }, [shops]);
@@ -40,22 +38,6 @@ export function DeliveryPanel({ shops, kind = "zones" }) {
       active = false;
     };
   }, [shopId]);
-  const load = async () => {
-    if (!shopId || !branchId) return setItems([]);
-    setLoading(true);
-    try {
-      const result = await (zones ? allApi.delivery.zones(shopId, branchId) : allApi.delivery.slots(shopId, branchId));
-      setItems(result.data || []);
-    } catch {
-      setItems([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-  useEffect(() => {
-    setItems([]);
-    load();
-  }, [shopId, branchId, kind]);
   if (!shops.length) return <EmptyState hint={translate("mgmt.scope.noShops")} icon="store" />;
   const hint = !branches.length
     ? translate("mgmt.scope.noBranches")
@@ -64,22 +46,23 @@ export function DeliveryPanel({ shops, kind = "zones" }) {
       : translate(zones ? "mgmt.zones.none" : "mgmt.slots.none");
   const flag = {
     key: "isActive",
+    sortKey: "isActive",
     label: translate("mgmt.common.statusFilter"),
     value: (item) => activeText(item.isActive),
     render: (item) => <ActiveChip active={item.isActive} />,
   };
   const columns = zones
     ? [
-        { key: "name", label: translate("mgmt.zones.name"), value: (z) => z.name },
-        { key: "postalCode", label: translate("mgmt.zones.postalCode"), value: (z) => z.postalCode },
-        { key: "deliveryFee", label: translate("mgmt.zones.fee"), value: (z) => money(z.deliveryFee) },
-        { key: "minimumOrder", label: translate("mgmt.zones.minimum"), value: (z) => money(z.minimumOrder) },
+        { key: "name", sortKey: "name", label: translate("mgmt.zones.name"), value: (z) => z.name },
+        { key: "postalCode", sortKey: "postalCode", label: translate("mgmt.zones.postalCode"), value: (z) => z.postalCode },
+        { key: "deliveryFee", sortKey: "deliveryFee", label: translate("mgmt.zones.fee"), value: (z) => money(z.deliveryFee) },
+        { key: "minimumOrder", sortKey: "minimumOrder", label: translate("mgmt.zones.minimum"), value: (z) => money(z.minimumOrder) },
         flag,
       ]
     : [
-        { key: "startsAt", label: translate("mgmt.slots.starts"), value: (s) => clock(s.startsAt) },
-        { key: "endsAt", label: translate("mgmt.slots.ends"), value: (s) => clock(s.endsAt) },
-        { key: "capacity", label: translate("mgmt.slots.capacity"), value: (s) => s.capacity },
+        { key: "startsAt", sortKey: "startsAt", label: translate("mgmt.slots.starts"), value: (s) => clock(s.startsAt) },
+        { key: "endsAt", sortKey: "endsAt", label: translate("mgmt.slots.ends"), value: (s) => clock(s.endsAt) },
+        { key: "capacity", sortKey: "capacity", label: translate("mgmt.slots.capacity"), value: (s) => s.capacity },
         flag,
       ];
   const toolbar = (
@@ -94,13 +77,14 @@ export function DeliveryPanel({ shops, kind = "zones" }) {
       />
     </>
   );
+  const path = shopId && branchId ? `/api/shops/${shopId}/branches/${branchId}/${zones ? "delivery-zones" : "delivery-slots"}/page` : null;
   return (
     <EntityManager
+      key={`${kind}-${branchId}`}
       title={translate(zones ? "mgmt.zones.title" : "mgmt.slots.title")}
       entity={translate(zones ? "mgmt.zones.entity" : "mgmt.slots.entity")}
       addLabel={translate(zones ? "mgmt.zones.add" : "mgmt.slots.add")}
-      items={items}
-      loading={loading}
+      pagedPath={path}
       emptyHint={hint}
       toolbar={toolbar}
       label={(item) => (zones ? `${item.name} · ${item.postalCode}` : `${clock(item.startsAt)}–${clock(item.endsAt)}`)}
@@ -129,7 +113,6 @@ export function DeliveryPanel({ shops, kind = "zones" }) {
           : allApi.delivery.removeSlot(shopId, branchId, item.id)
       }
       deleteMessage={() => translate(zones ? "mgmt.zones.deleteMessage" : "mgmt.slots.deleteMessage")}
-      onChanged={load}
     />
   );
 }

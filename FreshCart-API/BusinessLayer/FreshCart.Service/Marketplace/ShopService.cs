@@ -9,6 +9,7 @@ using FreshCart.Common.Validation;
 using FreshCart.IRepository.Marketplace;
 using FreshCart.IService.Marketplace;
 using FreshCart.Service.Common;
+using FreshCart.Common.Contracts;
 
 namespace FreshCart.Service.Marketplace;
 public sealed class ShopService(ICoreServices coreServices, IShopRepository shops) : ServiceBase(coreServices), IShopService
@@ -236,5 +237,28 @@ public sealed class ShopService(ICoreServices coreServices, IShopRepository shop
         }
 
         return Guard.Found(await shops.GetByIdAsync(unitOfWork, shopId));
+    }
+
+    public async Task<PageResult<DTOs.Marketplace.Shop>> GetApprovedPageAsync(SortablePageRequest request)
+    {
+        var page = PageArguments.From(request, ListSortKeys.ApprovedShops);
+
+        await using var unitOfWork = await InitialiseUnitOfWork();
+
+        var rows = await shops.GetApprovedPageAsync(unitOfWork, page);
+
+        return rows.Map(row => Mapper.Map<DTOs.Marketplace.Shop>(row));
+    }
+
+    public async Task<PageResult<DTOs.Marketplace.Shop>> GetManagedPageAsync(DTOs.Marketplace.ManagedShopPageInput request, Guid actorUserId)
+    {
+        var page = PageArguments.From(request, ListSortKeys.Shops);
+        Guard.ThrowIf<ValidationAppException>(request.Status is > ShopStatus.Suspended, AppErrorCodes.Validation);
+
+        await using var unitOfWork = await InitialiseUnitOfWork();
+
+        var rows = await shops.GetManagedPageAsync(unitOfWork, page, actorUserId, request.Status);
+
+        return rows.Map(row => Mapper.Map<DTOs.Marketplace.Shop>(row));
     }
 }

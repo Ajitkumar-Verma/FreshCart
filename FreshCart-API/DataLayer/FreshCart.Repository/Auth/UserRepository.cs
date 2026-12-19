@@ -1,6 +1,7 @@
 using Entities = FreshCart.Common.Entities;
 using Dapper;
 using FreshCart.Common.Auth;
+using FreshCart.Common.Contracts;
 using FreshCart.Common.Persistence;
 using FreshCart.IRepository.Auth;
 using System.Data;
@@ -171,6 +172,11 @@ public sealed class UserRepository : IUserRepository
             StoredProcedures.AuthUserGetAll,
             transaction: unitOfWork.Transaction,
             commandType: CommandType.StoredProcedure)).AsList();
+    }
+
+    public Task<PageResult<Entities.Auth.ManagedUserPageRecord>> GetManagedUserPageAsync(IUnitOfWork unitOfWork, PageArguments page, string? roleName)
+    {
+        return PagedStoredProcedure.QueryAsync<Entities.Auth.ManagedUserPageRecord>(unitOfWork, StoredProcedures.AuthUserGetPage, page, new { RoleName = roleName });
     }
 
     public async Task<Entities.Auth.ManagedUserRecord?> GetManagedUserByIdAsync(IUnitOfWork unitOfWork, Guid userId)

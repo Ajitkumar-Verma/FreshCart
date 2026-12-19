@@ -4,18 +4,9 @@ using FreshCart.Common.Constants;
 
 namespace FreshCart.Common.Requests.Get.Orders;
 
-/// <summary>Dedicated input contract for OrderPageRequest.</summary>
-public sealed class SearchOrdersRequest
+/// <summary>Query string of the administrator order search page: page, pageSize, query (order number, customer, email or product), sort (number, customer, status, payment, total, createdOn), direction (asc, desc) and the optional status filter.</summary>
+public sealed class SearchOrdersRequest : SortablePageRequest
 {
-    [Range(ValidationLimits.OrdersOrderPagePageMinimum, PagingPolicy.MaximumPage, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Range)]
-    public int Page { get; set; } = ContractDefaults.InitialPage;
-
-    [Range(ValidationLimits.OrdersOrderPagePageSizeMinimum, PagingPolicy.MaximumSize, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Range)]
-    public int PageSize { get; set; } = PagingPolicy.DefaultSize;
-
-    [MaxLength(PagingPolicy.MaximumQueryLength, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.MaxLength)]
-    public string? Query { get; set; }
-
     [Range(ValidationLimits.OrdersOrderPageStatusMinimum, ValidationLimits.OrdersOrderPageStatusMaximum, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = ValidationKeys.Range)]
     public byte? Status { get; set; }
 }

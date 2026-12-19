@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using System.Data;
 using FreshCart.Service.Common;
 using FreshCart.Common.Validation;
@@ -241,5 +242,29 @@ public sealed class CouponService(
         entity.Code = code;
 
         return entity;
+    }
+
+    public async Task<PageResult<DTOs.Shopping.Coupon>> GetPageAsync(DTOs.Validation.ActivePageInput request)
+    {
+        return await GetCouponPageAsync(request, null);
+    }
+
+    public async Task<PageResult<DTOs.Shopping.Coupon>> GetManagedPageAsync(DTOs.Validation.ActivePageInput request, Guid actorUserId)
+    {
+        return await GetCouponPageAsync(request, actorUserId);
+    }
+
+    /// <summary>Reads one page of coupons for all shops or for the shops one user manages.</summary>
+    /// <param name="request">The page request.</param>
+    /// <param name="managedByUserId">The user whose managed shops limit the list, or null for every coupon.</param>
+    /// <returns>The page of coupons with the total number of matches.</returns>
+    private async Task<PageResult<DTOs.Shopping.Coupon>> GetCouponPageAsync(DTOs.Validation.ActivePageInput request, Guid? managedByUserId)
+    {
+        var page = PageArguments.From(request, ListSortKeys.Coupons);
+        await using var unitOfWork = await InitialiseUnitOfWork();
+
+        var rows = await coupons.GetPageAsync(unitOfWork, page, managedByUserId, request.IsActive);
+
+        return rows.Map(row => Mapper.Map<DTOs.Shopping.Coupon>(row));
     }
 }

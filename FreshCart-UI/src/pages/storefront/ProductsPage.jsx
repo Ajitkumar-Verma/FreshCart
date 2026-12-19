@@ -8,12 +8,21 @@ import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
 import { Pager } from "../../components/Pager";
+import { Select } from "../../components/Select";
 import { apiRoutes } from "../../config/api";
 import { routes } from "../../config/routes";
 import { usePagedResource } from "../../hooks/usePagedResource";
 import { useResource } from "../../hooks/useResource";
 import { translate } from "../../translations/index.js";
 import { toast } from "../../utils/toast";
+
+// Sort choices of the storefront; the API allows name, shop, category, price and createdOn.
+const productSorts = {
+  name: { sort: "name", direction: "asc" },
+  priceLow: { sort: "price", direction: "asc" },
+  priceHigh: { sort: "price", direction: "desc" },
+  newest: { sort: "createdOn", direction: "desc" },
+};
 
 export function ProductsPage({
   onNavigate,
@@ -33,8 +42,9 @@ export function ProductsPage({
     shopId: initialShopId,
   });
   const [addingId, setAddingId] = useState("");
+  const [order, setOrder] = useState("name");
   const categories = useResource(apiRoutes.categories, { errorPage: false });
-  const query = { ...filters, query: searchTerm, pageSize: 8, page };
+  const query = { ...filters, ...productSorts[order], query: searchTerm, pageSize: 8, page };
   const products = usePagedResource(apiRoutes.productsPage, query, { delay: 250 });
   const items = products.data?.items || [];
   const shown = { ...filters, search: searchTerm };
@@ -78,6 +88,16 @@ export function ProductsPage({
         categories={categories.data || []}
         value={filters.categoryId}
         onChange={(categoryId) => updateFilters({ categoryId })}
+      />
+      <Select
+        prefix={translate("catalog.sortBy")}
+        aria-label={translate("catalog.sortBy")}
+        value={order}
+        onChange={(event) => {
+          setOrder(event.target.value);
+          setPage(1);
+        }}
+        options={Object.keys(productSorts).map((key) => ({ value: key, label: translate("catalog.sort." + key) }))}
       />
       <ActiveFilters filters={shown} categories={categories.data || []} onChange={updateFilters} />
       {products.error && (

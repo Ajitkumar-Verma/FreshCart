@@ -5,6 +5,7 @@ import { AccountPageLayout } from "../../components/account/AccountPageLayout";
 import { ProductImage } from "../../components/catalog/ProductImage";
 import { ActionMenu } from "../../components/ActionMenu";
 import { Button } from "../../components/Button";
+import { CardListControls, CardListFooter } from "../../components/CardListControls";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { EmptyState } from "../../components/EmptyState";
 import { TextInput } from "../../components/FormField";
@@ -14,6 +15,7 @@ import { StatusChip } from "../../components/StatusChip";
 import { routes } from "../../config/routes";
 import { WishlistAddProductForm } from "../../forms/WishlistAddProductForm";
 import { WishlistNameForm } from "../../forms/WishlistNameForm";
+import { useListQuery } from "../../hooks/useListQuery";
 import { useResource } from "../../hooks/useResource";
 import { translate } from "../../translations";
 import { money } from "../../utils/format";
@@ -21,19 +23,21 @@ import { toast } from "../../utils/toast";
 
 /** One wishlist: its saved products as cards. `initial` ("rename" or "add") opens a modal for the older routes. */
 export function WishlistDetailsPage({ wishlistId, onNavigate, initial }) {
-  const lists = useResource("/api/wishlists");
-  const products = useResource(`/api/wishlists/${wishlistId}/items`);
+  const lists = useResource(`/api/wishlists/${wishlistId}`, { errorPage: false });
+  const products = useListQuery(`/api/wishlists/${wishlistId}/items/page`, { sort: "addedAt", direction: "desc", errorPage: false });
   const [modal, setModal] = useState(initial || null);
   const [removing, setRemoving] = useState(null);
   const [busy, setBusy] = useState(false);
   const [quantities, setQuantities] = useState({});
-  const list = lists.data?.find((item) => item.id === wishlistId) || null;
-  const items = products.data || [];
-  const loading = (lists.loading && !lists.data) || (products.loading && !products.data);
+  const list = lists.data || null;
+  const items = products.items;
+  const loading = (lists.loading && !lists.data) || (products.loading && !items.length && !products.error);
+  const narrowed = Boolean(products.query);
+  const itemsKey = items.map((item) => item.productId + ":" + item.quantity).join("|");
 
   useEffect(() => {
     setQuantities(Object.fromEntries(items.map((item) => [item.productId, String(item.quantity || 1)])));
-  }, [products.data]);
+  }, [itemsKey]);
 
   const close = () => {
     setModal(null);
@@ -41,7 +45,7 @@ export function WishlistDetailsPage({ wishlistId, onNavigate, initial }) {
   };
   const reload = () => {
     lists.refresh();
-    products.refresh();
+    products.reload();
   };
   const addItemToCart = async (item) => {
     if (!item.isAvailable) return false;
@@ -65,18 +69,20 @@ export function WishlistDetailsPage({ wishlistId, onNavigate, initial }) {
     if (quantity === Number(item.quantity || 1)) return;
     try {
       await allApi.wishlists.updateItemQuantity(wishlistId, item.productId, { quantity });
-      products.refresh();
+      products.reload();
       toast.success(translate("acct.wishlist.quantitySaved"));
     } catch {
       restore();
     }
   };
   const addAllToCart = async () => {
-    if (busy || !items.length) return;
+    if (busy || !products.totalCount) return;
     setBusy(true);
     let added = 0;
     try {
-      for (const item of items) {
+      // Every saved product is added, not only the page on screen, so the whole list is read once.
+      const saved = (await allApi.wishlists.items(wishlistId)).data || [];
+      for (const item of saved) {
         try {
           if (await addItemToCart(item)) added += 1;
         } catch {
@@ -94,7 +100,7 @@ export function WishlistDetailsPage({ wishlistId, onNavigate, initial }) {
     <AccountPageLayout
       eyebrow={translate("acct.wishlist.title")}
       title={list?.name || translate("acct.wishlist.single")}
-      subtitle={list ? translate("acct.wishlist.count", { count: items.length }) : undefined}
+      subtitle={list ? translate("acct.wishlist.count", { count: products.totalCount }) : undefined}
       actions={
         <>
           <Button variant="ghost" icon="arrowLeft" onClick={() => onNavigate(routes.wishlists)}>{translate("acct.wishlist.all")}</Button>
@@ -102,7 +108,7 @@ export function WishlistDetailsPage({ wishlistId, onNavigate, initial }) {
             <>
               <Button variant="secondary" icon="edit" onClick={() => setModal("rename")}>{translate("acct.wishlist.rename")}</Button>
               <Button variant="secondary" icon="plus" onClick={() => setModal("add")}>{translate("acct.wishlist.addProduct")}</Button>
-              <Button icon="cart" loading={busy} disabled={!items.some((item) => item.isAvailable)} onClick={addAllToCart}>
+              <Button icon="cart" loading={busy} disabled={!products.totalCount} onClick={addAllToCart}>
                 {translate("acct.wishlist.addAll")}
               </Button>
             </>
@@ -116,7 +122,19 @@ export function WishlistDetailsPage({ wishlistId, onNavigate, initial }) {
         </div>
       )}
       {!loading && !list && <EmptyState icon="heart" title={translate("acct.wishlist.missing")} />}
-      {!loading && list && !items.length && (
+      {list && (products.totalCount > 0 || narrowed) && (
+        <CardListControls
+          list={products}
+          title={translate("acct.wishlist.productsTitle")}
+          sorts={[
+            { value: "addedAt", label: translate("acct.wishlist.sortAdded") },
+            { value: "name", label: translate("acct.wishlist.sortProduct") },
+            { value: "price", label: translate("acct.wishlist.sortPrice") },
+          ]}
+        />
+      )}
+      {!loading && list && !items.length && narrowed && <EmptyState icon="search" title={translate("table.noMatches")} />}
+      {!loading && list && !items.length && !narrowed && !products.error && (
         <EmptyState icon="heart" hint={translate("acct.wishlist.noProducts")}>
           <Button icon="plus" onClick={() => setModal("add")}>{translate("acct.wishlist.addProduct")}</Button>
         </EmptyState>
@@ -184,6 +202,7 @@ export function WishlistDetailsPage({ wishlistId, onNavigate, initial }) {
           </article>
         ))}
       </div>
+      {list && <CardListFooter list={products} />}
 
       {modal === "rename" && list && (
         <Modal title={translate("acct.wishlist.rename")} size="sm" onClose={close}>
@@ -221,7 +240,7 @@ export function WishlistDetailsPage({ wishlistId, onNavigate, initial }) {
           onConfirm={async () => {
             await allApi.wishlists.removeItem(wishlistId, removing.productId);
             toast.success(translate("acct.wishlist.removed"));
-            products.refresh();
+            reload();
           }}
         />
       )}

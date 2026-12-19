@@ -35,7 +35,6 @@ export function ManagementPage({ roles = [], initialTab = "", onNavigate }) {
   const tab = allowed.some((screen) => screen.tab === requested) ? requested : "overview";
   const [shops, setShops] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [shopsLoaded, setShopsLoaded] = useState(false);
   const reload = async () => {
     try {
       const result = await allApi.shops.mine();
@@ -45,8 +44,6 @@ export function ManagementPage({ roles = [], initialTab = "", onNavigate }) {
     } catch {
       setShops([]);
       return [];
-    } finally {
-      setShopsLoaded(true);
     }
   };
   const reloadCategories = async () => {
@@ -77,7 +74,7 @@ export function ManagementPage({ roles = [], initialTab = "", onNavigate }) {
     emails: <OrderEmailsPanel />,
     "customer-orders": <AdminOrderPanel onNavigate={onNavigate} />,
     readiness: <ReadinessPanel shops={shops} isAdmin={isAdmin} />,
-    shops: <ShopsPanel isAdmin={isAdmin} shops={shops} reload={reload} loading={!shopsLoaded} />,
+    shops: <ShopsPanel isAdmin={isAdmin} reload={reload} />,
     branches: <BranchesPanel shops={shops} />,
     catalog: <CatalogPanel shops={shops} categories={categories} onNavigate={onNavigate} />,
     categories: <CategoryManagementPage roles={roles} embedded onChanged={reloadCategories} />,

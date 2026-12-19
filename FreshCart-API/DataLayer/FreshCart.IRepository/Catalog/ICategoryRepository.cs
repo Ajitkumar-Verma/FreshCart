@@ -1,5 +1,6 @@
 using Entities = FreshCart.Common.Entities;
 using FreshCart.Common.Persistence;
+using FreshCart.Common.Contracts;
 
 namespace FreshCart.IRepository.Catalog;
 public interface ICategoryRepository
@@ -13,6 +14,12 @@ public interface ICategoryRepository
     /// <param name="unitOfWork">The unit of work whose connection and transaction the call joins.</param>
     /// <returns>The operation result.</returns>
     Task<IReadOnlyList<Entities.Catalog.Category>> GetAllForManagementAsync(IUnitOfWork unitOfWork);
+
+    /// <summary>Returns one page of categories for the admin catalog, including inactive and soft-deleted rows, with the total number of matches.</summary>
+    /// <param name="unitOfWork">The unit of work whose connection and transaction the call joins.</param>
+    /// <param name="page">The checked page, query and sort values.</param>
+    /// <returns>The page; <c>TotalCount</c> is 0 when the page is past the last row.</returns>
+    Task<PageResult<Entities.Catalog.Category>> GetManagementPageAsync(IUnitOfWork unitOfWork, PageArguments page);
 
     /// <summary>Finds an active category by identifier.</summary>
     /// <param name="unitOfWork">The unit of work whose connection and transaction the call joins.</param>

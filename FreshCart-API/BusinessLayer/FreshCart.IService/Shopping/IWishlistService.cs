@@ -1,4 +1,5 @@
 using DTOs = FreshCart.Common.Dto;
+using FreshCart.Common.Contracts;
 namespace FreshCart.IService.Shopping;
 /// <summary>Manages a customer's wishlists, items and reminders.</summary>
 public interface IWishlistService
@@ -74,4 +75,19 @@ public interface IWishlistService
     /// <param name="productId">Product Id.</param>
     /// <returns>The operation result.</returns>
     Task RemoveItemAsync(Guid userId, Guid wishlistId, Guid productId);
+
+    /// <summary>Pages the signed-in user's wishlists with server-side search and sorting.</summary>
+    /// <param name="userId">Owner of the wishlists.</param>
+    /// <param name="request">Page, page size, query, sort, direction.</param>
+    /// <returns>One page of wishlists with the total number of matches.</returns>
+    /// <exception cref="FreshCart.Common.Exceptions.ValidationAppException">The paging values, the sort key, the direction or a filter are not allowed.</exception>
+    Task<PageResult<DTOs.Shopping.Wishlist>> GetPageAsync(Guid userId, SortablePageRequest request);
+
+    /// <summary>Pages the currently visible products saved in one of the signed-in user's wishlists with server-side search and sorting.</summary>
+    /// <param name="userId">Owner of the wishlist.</param>
+    /// <param name="wishlistId">Wishlist whose products are paged.</param>
+    /// <param name="request">Page, page size, query, sort, direction.</param>
+    /// <returns>One page of saved products with the total number of matches.</returns>
+    /// <exception cref="FreshCart.Common.Exceptions.ValidationAppException">The paging values, the sort key, the direction or a filter are not allowed.</exception>
+    Task<PageResult<DTOs.Shopping.WishlistItem>> GetItemsPageAsync(Guid userId, Guid wishlistId, SortablePageRequest request);
 }

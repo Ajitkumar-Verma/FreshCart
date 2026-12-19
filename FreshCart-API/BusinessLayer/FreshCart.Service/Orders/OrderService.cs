@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using FreshCart.Service.Common;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
@@ -460,6 +461,19 @@ public sealed class OrderService(
             await unitOfWork.Rollback();
             throw;
         }
+    }
+
+    public async Task<PageResult<DTOs.Orders.ShopOrderSummary>> GetShopOrderPageAsync(Guid shopId, DTOs.Orders.ShopOrderPageInput request, Guid actorUserId)
+    {
+        var page = PageArguments.From(request, ListSortKeys.ShopOrders);
+
+        await using var unitOfWork = await InitialiseUnitOfWork();
+
+        await EnsureCanManageAsync(unitOfWork, shopId, actorUserId);
+
+        var rows = await orders.GetShopOrderPageAsync(unitOfWork, page, shopId, request.Status);
+
+        return rows.Map(row => Mapper.Map<Entities.Orders.ShopOrderPageRecord, DTOs.Orders.ShopOrderSummary>(row));
     }
 
     public async Task<IReadOnlyList<DTOs.Orders.ShopOrderSummary>> GetShopOrdersAsync(Guid shopId, Guid actorUserId)

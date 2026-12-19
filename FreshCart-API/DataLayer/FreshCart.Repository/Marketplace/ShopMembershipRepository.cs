@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using Entities = FreshCart.Common.Entities;
 using Dapper;
 using FreshCart.Common.Marketplace;
@@ -103,5 +104,10 @@ public class ShopMembershipRepository : IShopMembershipRepository
                 DeletedBy = actorUserId
             }
         );
+    }
+
+    public Task<PageResult<Entities.Marketplace.ShopMembershipPageRecord>> GetPageAsync(IUnitOfWork unitOfWork, PageArguments page, Guid shopId)
+    {
+        return PagedStoredProcedure.QueryAsync<Entities.Marketplace.ShopMembershipPageRecord>(unitOfWork, StoredProcedures.MarketplaceShopMembershipGetPage, page, new { ShopId = shopId });
     }
 }

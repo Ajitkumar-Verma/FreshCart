@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using System.Data;
 using DTOs = FreshCart.Common.Dto;
 using Entities = FreshCart.Common.Entities;
@@ -52,6 +53,19 @@ public sealed class InventoryService(
         await EnsureCanManageAsync(unitOfWork, shopId, actorUserId);
 
         return Mapper.Map<IReadOnlyList<DTOs.Inventory.InventoryItem>>(await inventory.GetByShopAsync(unitOfWork, shopId));
+    }
+
+    public async Task<PageResult<DTOs.Inventory.InventoryItem>> GetPageAsync(Guid shopId, DTOs.Inventory.InventoryPageInput request, Guid actorUserId)
+    {
+        var page = PageArguments.From(request, ListSortKeys.Inventory);
+
+        await using var unitOfWork = await InitialiseUnitOfWork();
+
+        await EnsureCanManageAsync(unitOfWork, shopId, actorUserId);
+
+        var rows = await inventory.GetPageAsync(unitOfWork, page, shopId, request.LowStockOnly);
+
+        return rows.Map(Mapper.Map<DTOs.Inventory.InventoryItem>);
     }
 
     public async Task<IReadOnlyList<DTOs.Inventory.InventoryItem>> GetLowStockAsync(Guid shopId, Guid actorUserId)
@@ -145,5 +159,17 @@ public sealed class InventoryService(
         Guard.ThrowIfNot<ConflictAppException>(changed, AppErrorCodes.Conflict);
 
         return Guard.Found(await inventory.GetByIdAsync(unitOfWork, id));
+    }
+
+    public async Task<PageResult<DTOs.Inventory.InventoryItem>> GetLowStockPageAsync(Guid shopId, SortablePageRequest request, Guid actorUserId)
+    {
+        var page = PageArguments.From(request, ListSortKeys.LowStock);
+        await using var unitOfWork = await InitialiseUnitOfWork();
+
+        await EnsureCanManageAsync(unitOfWork, shopId, actorUserId);
+
+        var rows = await inventory.GetLowStockPageAsync(unitOfWork, page, shopId);
+
+        return rows.Map(row => Mapper.Map<DTOs.Inventory.InventoryItem>(row));
     }
 }

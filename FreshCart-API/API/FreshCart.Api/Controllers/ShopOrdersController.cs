@@ -1,4 +1,5 @@
 using AutoMapper;
+using GetDTOs = FreshCart.Common.Requests.Get;
 using DTOs = FreshCart.Common.Dto;
 using ResponseDTOs = FreshCart.Common.Responses;
 using PutDTOs = FreshCart.Common.Requests.Put;
@@ -22,6 +23,44 @@ namespace FreshCart.Api.Controllers;
 [Route(ApiRoutes.ShopOrders)]
 public sealed class ShopOrdersController(IOrderService orders, IErrorLocalizer localizer, ILogger<ShopOrdersController> logger, IMapper mapper) : ApiControllerBase(localizer, logger)
 {
+    /// <summary>Pages the orders assigned to the selected shop with server-side search, status filter and sorting.</summary>
+    /// <param name="shopId">Shop GUID.</param>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (order number or branch), sort (order, status, delivery, branch, total, createdOn), direction (asc or desc) and status (0 to 6).</param>
+    /// <response code="200">Returns one page of shop orders with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort, direction or filter is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">The caller cannot manage this shop.</response>
+    /// <response code="500">The shop orders could not be retrieved.</response>
+    /// <returns>The operation result.</returns>
+    [HttpGet(ApiRoutes.ShopOrderPage)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Orders.ShopOrderSummaryResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetPage([FromRoute] Guid shopId, [FromQuery] GetDTOs.Orders.SearchShopOrdersRequest request)
+    {
+        try
+        {
+            var requestDto = mapper.Map<GetDTOs.Orders.SearchShopOrdersRequest, DTOs.Orders.ShopOrderPageInput>(request);
+
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
+            var serviceResult = await orders.GetShopOrderPageAsync(shopId, requestDto, GetActorId());
+            var response = mapper.Map<PageResult<DTOs.Orders.ShopOrderSummary>, PageResult<ResponseDTOs.Get.Orders.ShopOrderSummaryResponse>>(serviceResult);
+
+            return CreateSuccessResponse(response);
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
+    }
+
     /// <summary>Lists the orders assigned to the selected shop.</summary>
     /// <param name="shopId">Shop GUID.</param>
     /// <response code="200">Returns shop orders.</response>

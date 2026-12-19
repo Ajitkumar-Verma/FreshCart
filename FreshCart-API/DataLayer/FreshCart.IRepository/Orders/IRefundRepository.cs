@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using FreshCart.Common.Persistence;
 using Entities = FreshCart.Common.Entities;
 
@@ -20,6 +21,12 @@ public interface IRefundRepository
     /// <param name="unitOfWork">Connection and transaction of the operation.</param>
     /// <returns>The operation result.</returns>
     Task<IReadOnlyList<Entities.Orders.RefundRecord>> GetPendingAsync(IUnitOfWork unitOfWork);
+
+    /// <summary>Pages the refunds waiting for an administrator decision; search, filters, order and one page come from one procedure that also counts the matches.</summary>
+    /// <param name="unitOfWork">The unit of work whose connection and transaction the call joins.</param>
+    /// <param name="page">Validated page, search text and sort.</param>
+    /// <returns>One page of rows with the total match count.</returns>
+    Task<PageResult<Entities.Orders.RefundPageRecord>> GetPendingPageAsync(IUnitOfWork unitOfWork, PageArguments page);
 
     /// <summary>Counts pending and completed refund value for one payment.</summary>
     /// <param name="unitOfWork">Connection and transaction of the operation.</param>

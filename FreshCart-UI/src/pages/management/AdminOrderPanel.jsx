@@ -1,26 +1,21 @@
 import { useState } from "react";
-import { allApi } from "../../api/allApi";
 import { Button } from "../../components/Button";
+import { CardListControls, CardListFooter } from "../../components/CardListControls";
 import { EmptyState } from "../../components/EmptyState";
-import { Icon } from "../../components/Icon";
-import { Pager } from "../../components/Pager";
 import { StatusChip } from "../../components/StatusChip";
+import { StatusFilter } from "../../components/operations/StatusFilter";
 import { orderStatusLabel, orderTone, paymentStatusLabel, paymentTone } from "../../components/orders/orderStatus";
-import { lookupPolicy } from "../../config/lookup";
+import { orderStates } from "../../config/commerce";
 import { routes } from "../../config/routes";
-import { useLookupSearch } from "../../hooks/useLookupSearch";
+import { useListQuery } from "../../hooks/useListQuery";
 import { translate } from "../../translations";
 import { dateTime, money } from "../../utils/format";
 
-
-/** Server-searched, server-paged list of customer orders (administrators only). */
+/** Server-searched, server-filtered, server-sorted and server-paged list of customer orders (administrators only). */
 export function AdminOrderPanel({ onNavigate }) {
-  const [page, setPage] = useState(1);
-  const [query, setQuery] = useState("");
-  const results = useLookupSearch((value) => allApi.browse.orders(value, page), query, {
-    allowEmpty: true,
-    scopeKey: String(page),
-  });
+  const [status, setStatus] = useState("");
+  const list = useListQuery("/api/orders/search/page", { filters: { status }, errorPage: false });
+  const searched = Boolean(list.query.trim()) || status !== "";
   return (
     <div className="management-panel">
       <div className="data-grid">
@@ -28,47 +23,47 @@ export function AdminOrderPanel({ onNavigate }) {
           <div className="data-grid__title">
             <h3>{translate("mgmt.orders.find")}</h3>
           </div>
-          <div className="data-grid__controls">
-            <label className="grid-search">
-              <span className="sr-only">{translate("mgmt.orders.find")}</span>
-              <Icon name="search" size={18} />
-              <input
-                className="input"
-                type="search"
-                maxLength={lookupPolicy.maximumQueryLength}
-                placeholder={translate("mgmt.orders.placeholder")}
-                aria-describedby="mgmt-orders-find-hint"
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value);
-                  setPage(1);
-                }}
-              />
-            </label>
-            <Button variant="secondary" icon="refresh" onClick={results.refresh} disabled={results.loading || !results.canSearch}>
-              {translate("mgmt.common.refresh")}
-            </Button>
-          </div>
         </div>
         <small className="field__hint" id="mgmt-orders-find-hint">
           {translate("mgmt.orders.findHint")}
         </small>
       </div>
-      {results.loading && <p role="status">{translate("mgmt.orders.searching")}</p>}
-      {results.error && (
+      <CardListControls
+        list={list}
+        title={translate("nav.orders")}
+        sorts={[
+          { value: "createdOn", label: translate("mgmt.queue.created") },
+          { value: "number", label: translate("mgmt.shopOrders.order") },
+          { value: "customer", label: translate("mgmt.role.customer") },
+          { value: "status", label: translate("acct.ord.status") },
+          { value: "payment", label: translate("acct.ord.payment") },
+          { value: "total", label: translate("acct.ord.total") },
+        ]}
+      >
+        <StatusFilter
+          value={status}
+          onChange={setStatus}
+          options={orderStates.map((value) => ({ value: String(value), label: orderStatusLabel(value) }))}
+        />
+        <Button variant="secondary" icon="refresh" onClick={list.reload} disabled={list.loading}>
+          {translate("mgmt.common.refresh")}
+        </Button>
+      </CardListControls>
+      {list.loading && !list.items.length && <p role="status">{translate("mgmt.orders.searching")}</p>}
+      {list.error && (
         <p className="field__error" role="alert">
-          {results.error}
+          {list.error.message}
         </p>
       )}
-      {!results.loading && results.canSearch && !results.error && !results.items.length && (
+      {!list.loading && !list.error && !list.items.length && (
         <EmptyState
-          title={query.trim() ? translate("table.noMatches") : undefined}
-          hint={translate(query.trim() ? "mgmt.orders.noMatch" : "mgmt.orders.none")}
-          icon={query.trim() ? "search" : "inbox"}
+          title={searched ? translate("table.noMatches") : undefined}
+          hint={translate(searched ? "mgmt.orders.noMatch" : "mgmt.orders.none")}
+          icon={searched ? "search" : "inbox"}
         />
       )}
       <div className="lookup-results" aria-label={translate("mgmt.orders.results")}>
-        {results.items.map((result) => (
+        {list.items.map((result) => (
           <article className="lookup-order" key={result.id}>
             <div>
               <strong>{result.orderNumber}</strong>
@@ -100,7 +95,7 @@ export function AdminOrderPanel({ onNavigate }) {
           </article>
         ))}
       </div>
-      <Pager page={page} hasMore={results.hasMore} loading={results.loading} onChange={setPage} />
+      <CardListFooter list={list} />
     </div>
   );
 }

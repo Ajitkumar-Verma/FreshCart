@@ -1,3 +1,4 @@
+using FreshCart.Common.Contracts;
 using FreshCart.Common.Persistence;
 using Entities = FreshCart.Common.Entities;
 
@@ -61,6 +62,14 @@ public interface IReturnRepository
     /// <param name="shopId">Shop Id.</param>
     /// <returns>The operation result.</returns>
     Task<IReadOnlyList<Entities.Orders.ReturnRecord>> GetByShopAsync(IUnitOfWork unitOfWork, Guid shopId);
+
+    /// <summary>Pages the return requests of one shop already authorized by the service; search, filters, order and one page come from one procedure that also counts the matches.</summary>
+    /// <param name="unitOfWork">The unit of work whose connection and transaction the call joins.</param>
+    /// <param name="page">Validated page, search text and sort.</param>
+    /// <param name="shopId">Shop Id.</param>
+    /// <param name="status">Status filter, or null for every status.</param>
+    /// <returns>One page of rows with the total match count.</returns>
+    Task<PageResult<Entities.Orders.ReturnPageRecord>> GetShopPageAsync(IUnitOfWork unitOfWork, PageArguments page, Guid shopId, byte? status);
 
     /// <summary>Reads and locks one return request.</summary>
     /// <param name="unitOfWork">Connection and transaction of the operation.</param>

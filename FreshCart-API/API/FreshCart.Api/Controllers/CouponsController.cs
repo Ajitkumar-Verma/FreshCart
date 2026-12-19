@@ -317,4 +317,86 @@ public sealed class CouponsController(ICouponService coupons, IErrorLocalizer lo
 
         return Guid.TryParse(subject, out var actorId) ? actorId : throw new UnauthorizedAppException();
     }
+
+    /// <summary>Pages coupon records for platform administration with search, status filter and sorting.</summary>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (code), sort (code, discount, minimumOrder, endsAt, isActive, createdOn), direction (asc or desc) and isActive.</param>
+    /// <response code="200">Returns one page of coupons with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort, direction or a filter is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">Platform administrator role is required.</response>
+    /// <response code="500">Coupons could not be retrieved.</response>
+    /// <returns>The operation result.</returns>
+    [HttpGet(ApiRoutes.CouponPage)]
+    [Authorize(Roles = AppRoles.PlatformAdmin)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Shopping.CouponResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetPage([FromQuery] GetDTOs.Validation.SearchActiveRequest request)
+    {
+        try
+        {
+            var requestDto = mapper.Map<GetDTOs.Validation.SearchActiveRequest, DTOs.Validation.ActivePageInput>(request);
+
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
+            var serviceResult = await coupons.GetPageAsync(requestDto);
+
+            return CreateSuccessResponse(mapper.Map<PageResult<DTOs.Shopping.Coupon>, PageResult<ResponseDTOs.Get.Shopping.CouponResponse>>(serviceResult));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
+    }
+
+    /// <summary>Pages coupons belonging to shops the authenticated actor can manage, with search, status filter and sorting.</summary>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (code), sort (code, discount, minimumOrder, endsAt, isActive, createdOn), direction (asc or desc) and isActive.</param>
+    /// <response code="200">Returns one page of managed-shop coupons with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort, direction or a filter is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="403">A shop-owner or platform-administrator role is required.</response>
+    /// <response code="500">Coupons could not be loaded.</response>
+    /// <returns>The operation result.</returns>
+    [HttpGet(ApiRoutes.CouponManagedPage)]
+    [Authorize(Roles = AppRoles.ShopOwner + "," + AppRoles.PlatformAdmin)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Shopping.CouponResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetManagedPage([FromQuery] GetDTOs.Validation.SearchActiveRequest request)
+    {
+        try
+        {
+            var requestDto = mapper.Map<GetDTOs.Validation.SearchActiveRequest, DTOs.Validation.ActivePageInput>(request);
+
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
+            var serviceResult = await coupons.GetManagedPageAsync(requestDto, GetActorId());
+
+            return CreateSuccessResponse(mapper.Map<PageResult<DTOs.Shopping.Coupon>, PageResult<ResponseDTOs.Get.Shopping.CouponResponse>>(serviceResult));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
+    }
 }

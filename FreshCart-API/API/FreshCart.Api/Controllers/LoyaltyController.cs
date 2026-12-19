@@ -10,6 +10,7 @@ using FreshCart.Common.Localization;
 using FreshCart.IService.Shopping;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using GetDTOs = FreshCart.Common.Requests.Get;
 
 namespace FreshCart.Api.Controllers;
 /// <summary>Provides customer rewards and explicit seller participation.</summary>
@@ -105,5 +106,43 @@ public sealed class LoyaltyController(ILoyaltyService loyalty, IErrorLocalizer l
     private Guid Actor()
     {
         return Guid.TryParse(User.FindFirstValue(TokenClaimNames.Subject), out var id) ? id : throw new UnauthorizedAppException();
+    }
+
+    /// <summary>Pages the signed-in customer's reward points history with server-side search, an earned or used filter, and sorting.</summary>
+    /// <param name="request">page (from 1), pageSize (1 to 100), query (order number), sort (createdOn, points, order), direction (asc or desc) and type (earned or used).</param>
+    /// <response code="200">One page of ledger entries with the total number of matches.</response>
+    /// <response code="400">The page, page size, query, sort, direction or a filter is invalid.</response>
+    /// <response code="401">Authentication is required.</response>
+    /// <response code="500">The server could not retrieve the page.</response>
+    /// <returns>The operation result.</returns>
+    [HttpGet(ApiRoutes.LoyaltyLedgerPage)]
+    [ProducesResponseType(typeof(ApiResponse<PageResult<ResponseDTOs.Get.Shopping.LoyaltyEntryResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetLedgerPage([FromQuery] GetDTOs.Shopping.SearchLoyaltyLedgerRequest request)
+    {
+        try
+        {
+            var requestDto = mapper.Map<GetDTOs.Shopping.SearchLoyaltyLedgerRequest, DTOs.Shopping.LoyaltyLedgerPageInput>(request);
+
+            Response.Headers.CacheControl = HttpResponsePolicy.PrivateNoStore;
+
+            var serviceResult = await loyalty.GetLedgerPageAsync(Actor(), requestDto);
+
+            return CreateSuccessResponse(mapper.Map<PageResult<DTOs.Shopping.LoyaltyEntry>, PageResult<ResponseDTOs.Get.Shopping.LoyaltyEntryResponse>>(serviceResult));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AppException exception)
+        {
+            return CreateErrorResponse(exception);
+        }
+        catch (Exception exception)
+        {
+            return CreateInternalErrorResponse(exception);
+        }
     }
 }

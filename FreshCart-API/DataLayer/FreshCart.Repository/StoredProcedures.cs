@@ -11,6 +11,7 @@ public static class StoredProcedures
 
     // Auditing procedures
     public const string AuditingGet = "dbo.AuditLog_Get";
+    public const string AuditingGetPage = "dbo.AuditLog_GetPage";
     public const string AuditingCreate = "dbo.AuditLog_Create";
 
     // Auth procedures
@@ -32,6 +33,7 @@ public static class StoredProcedures
     public const string AuthUserRoleGet = "dbo.Auth_UserRoleGet";
     public const string AuthUserRoleRestore = "dbo.Auth_UserRoleRestore";
     public const string AuthUserGetAll = "dbo.Auth_UserGetAll";
+    public const string AuthUserGetPage = "dbo.Auth_UserGetPage";
     public const string AuthUserGetRoleAssignments = "dbo.Auth_UserGetRoleAssignments";
     public const string AuthUserGetActiveRoleUserCount = "dbo.Auth_UserGetActiveRoleUserCount";
     public const string AuthUserUpdate = "dbo.Auth_UserUpdate";
@@ -40,6 +42,7 @@ public static class StoredProcedures
     // Catalog procedures
     public const string CatalogCategoryGetAll = "dbo.Category_GetAll";
     public const string CatalogCategoryGetAllForManagement = "dbo.Category_GetAllForManagement";
+    public const string CatalogCategoryGetManagementPage = "dbo.Category_GetManagementPage";
     public const string CatalogCategoryGetById = "dbo.Category_GetById";
     public const string CatalogCategoryGetByIdForManagement = "dbo.Category_GetByIdForManagement";
     public const string CatalogCategoryGetBySlug = "dbo.Category_GetBySlug";
@@ -52,6 +55,7 @@ public static class StoredProcedures
     public const string CatalogProductGetAvailable = "dbo.Product_GetAvailable";
     public const string CatalogProductGetById = "dbo.Product_GetById";
     public const string CatalogProductGetManagedByShop = "dbo.Product_GetManagedByShop";
+    public const string CatalogProductGetManagedPage = "dbo.Product_GetManagedPage";
     public const string CatalogProductGetForManagement = "dbo.Product_GetForManagement";
     public const string CatalogProductGetShopId = "dbo.Product_GetShopId";
     public const string CatalogProductCreate = "dbo.Product_Create";
@@ -76,6 +80,7 @@ public static class StoredProcedures
     // Coupons procedures
     public const string CouponsGetOfferCandidates = "dbo.Coupon_GetOfferCandidates";
     public const string CouponsGetAll = "dbo.Coupon_GetAll";
+    public const string CouponsGetPage = "dbo.Coupon_GetPage";
     public const string CouponsGetById = "dbo.Coupon_GetById";
     public const string CouponsGetByCode = "dbo.Coupon_GetByCode";
     public const string CouponsCreate = "dbo.Coupon_Create";
@@ -94,7 +99,9 @@ public static class StoredProcedures
     public const string InventoryUpdateQuantity = "dbo.Inventory_UpdateQuantity";
     public const string InventoryCreateStockMovement = "dbo.StockMovement_Create";
     public const string InventoryGetByShop = "dbo.Inventory_GetByShop";
+    public const string InventoryGetPage = "dbo.Inventory_GetPage";
     public const string InventoryGetLowStockByShop = "dbo.Inventory_GetLowStockByShop";
+    public const string InventoryGetLowStockPage = "dbo.Inventory_GetLowStockPage";
     public const string InventoryGetById = "dbo.Inventory_GetById";
     public const string InventoryGetByBranchAndVariant = "dbo.Inventory_GetByBranchAndVariant";
     public const string InventoryCreate = "dbo.Inventory_Create";
@@ -104,10 +111,17 @@ public static class StoredProcedures
     public const string ListingMine = "dbo.Browse_Mine";
     public const string ListingProducts = "dbo.Browse_Products";
     public const string ListingCandidates = "dbo.Browse_Candidates";
+    public const string ShopOrderGetPage = "dbo.ShopOrder_GetPage";
+    public const string OrderEmailGetPage = "dbo.OrderEmail_GetPage";
+    public const string RefundGetPendingPage = "dbo.Refund_GetPendingPage";
+    public const string DisputeGetPendingPage = "dbo.OrderDispute_GetPendingPage";
+    public const string ReturnGetShopPage = "dbo.Return_GetShopPage";
+    public const string SupportGetShopPage = "dbo.Support_GetShopPage";
 
     // Loyalty procedures
     public const string LoyaltyBalance = "dbo.Loyalty_Balance";
     public const string LoyaltyLedger = "dbo.Loyalty_Ledger";
+    public const string LoyaltyLedgerGetPage = "dbo.Loyalty_LedgerGetPage";
     public const string LoyaltyAppend = "dbo.Loyalty_Append";
     public const string LoyaltyTrack = "dbo.Loyalty_Track";
     public const string LoyaltyDue = "dbo.Loyalty_GetDue";
@@ -120,7 +134,9 @@ public static class StoredProcedures
     // Marketplace procedures
     public const string MarketplaceShopMembershipSearchCandidates = "dbo.ShopMembership_SearchCandidates";
     public const string MarketplaceShopGetApproved = "dbo.Shop_GetApproved";
+    public const string MarketplaceShopGetApprovedPage = "dbo.Shop_GetApprovedPage";
     public const string MarketplaceShopGetManaged = "dbo.Shop_GetManaged";
+    public const string MarketplaceShopGetManagedPage = "dbo.Shop_GetManagedPage";
     public const string MarketplaceShopGetById = "dbo.Shop_GetById";
     public const string MarketplaceShopGetBySlug = "dbo.Shop_GetBySlug";
     public const string MarketplaceShopCanManage = "dbo.Shop_CanManage";
@@ -131,11 +147,13 @@ public static class StoredProcedures
     public const string MarketplaceShopSetPlatformFee = "dbo.Shop_SetPlatformFee";
     public const string MarketplaceShopSoftDelete = "dbo.Shop_SoftDelete";
     public const string MarketplaceShopBranchGetPublic = "dbo.ShopBranch_GetPublic";
+    public const string MarketplaceShopBranchGetManagedPage = "dbo.ShopBranch_GetManagedPage";
     public const string MarketplaceShopBranchGetById = "dbo.ShopBranch_GetById";
     public const string MarketplaceShopBranchCreate = "dbo.ShopBranch_Create";
     public const string MarketplaceShopBranchUpdate = "dbo.ShopBranch_Update";
     public const string MarketplaceShopBranchSoftDelete = "dbo.ShopBranch_SoftDelete";
     public const string MarketplaceShopMembershipGetByShop = "dbo.ShopMembership_GetByShop";
+    public const string MarketplaceShopMembershipGetPage = "dbo.ShopMembership_GetPage";
     public const string MarketplaceShopMembershipGetById = "dbo.ShopMembership_GetById";
     public const string MarketplaceShopMembershipExists = "dbo.ShopMembership_Exists";
     public const string MarketplaceShopMembershipCreate = "dbo.ShopMembership_Create";
@@ -143,11 +161,13 @@ public static class StoredProcedures
     public const string MarketplaceShopMembershipSoftDelete = "dbo.ShopMembership_SoftDelete";
     public const string MarketplaceDeliveryZoneGetByPostalCode = "dbo.DeliveryZone_GetByPostalCode";
     public const string MarketplaceDeliveryZoneGetByBranch = "dbo.DeliveryZone_GetByBranch";
+    public const string MarketplaceDeliveryZoneGetPage = "dbo.DeliveryZone_GetPage";
     public const string MarketplaceDeliveryZoneGetById = "dbo.DeliveryZone_GetById";
     public const string MarketplaceDeliveryZoneCreate = "dbo.DeliveryZone_Create";
     public const string MarketplaceDeliveryZoneUpdate = "dbo.DeliveryZone_Update";
     public const string MarketplaceDeliveryZoneSoftDelete = "dbo.DeliveryZone_SoftDelete";
     public const string MarketplaceDeliverySlotGetByBranch = "dbo.DeliverySlot_GetByBranch";
+    public const string MarketplaceDeliverySlotGetPage = "dbo.DeliverySlot_GetPage";
     public const string MarketplaceDeliverySlotGetAvailability = "dbo.DeliverySlot_GetAvailability";
     public const string MarketplaceDeliverySlotGetById = "dbo.DeliverySlot_GetById";
     public const string MarketplaceDeliverySlotCreate = "dbo.DeliverySlot_Create";
@@ -156,6 +176,7 @@ public static class StoredProcedures
 
     // Notifications procedures
     public const string NotificationsGetByUser = "dbo.Notification_GetByUser";
+    public const string NotificationsGetPage = "dbo.Notification_GetPage";
     public const string NotificationsMarkRead = "dbo.Notification_MarkRead";
     public const string NotificationsGetById = "dbo.Notification_GetById";
     public const string NotificationsSoftDelete = "dbo.Notification_SoftDelete";
@@ -272,6 +293,8 @@ public static class StoredProcedures
     // Reviews procedures
     public const string ReviewsGetById = "dbo.Review_GetById";
     public const string ReviewsGetByProduct = "dbo.Review_GetByProduct";
+    public const string ReviewsGetPage = "dbo.Review_GetPage";
+    public const string ReviewsGetSummary = "dbo.Review_GetSummary";
     public const string ReviewsGetByOrderItem = "dbo.Review_GetByOrderItem";
     public const string ReviewsCanReviewOrderItem = "dbo.Review_CanReviewOrderItem";
     public const string ReviewsCreate = "dbo.Review_Create";
@@ -281,6 +304,7 @@ public static class StoredProcedures
     public const string ReviewsReportExists = "dbo.ReviewReport_Exists";
     public const string ReviewsReportCreate = "dbo.ReviewReport_Create";
     public const string ReviewsReportGetPending = "dbo.ReviewReport_GetPending";
+    public const string ReviewsReportGetPendingPage = "dbo.ReviewReport_GetPendingPage";
     public const string ReviewsReportResolve = "dbo.ReviewReport_Resolve";
     public const string ReviewsGetReportById = "dbo.ReviewReport_GetById";
 
@@ -291,6 +315,7 @@ public static class StoredProcedures
 
     // Shopping procedures
     public const string ShoppingAddressGetAll = "dbo.Address_GetAll";
+    public const string ShoppingAddressGetPage = "dbo.Address_GetPage";
     public const string ShoppingAddressGetById = "dbo.Address_GetById";
     public const string ShoppingAddressCreate = "dbo.Address_Create";
     public const string ShoppingAddressUpdate = "dbo.Address_Update";
@@ -304,6 +329,7 @@ public static class StoredProcedures
     public const string ShoppingCartItemUpdate = "dbo.CartItem_Update";
     public const string ShoppingCartItemSoftDelete = "dbo.CartItem_SoftDelete";
     public const string ShoppingWishlistGetAll = "dbo.Wishlist_GetAll";
+    public const string ShoppingWishlistGetPage = "dbo.Wishlist_GetPage";
     public const string ShoppingWishlistSetReminder = "dbo.Wishlist_SetReminder";
     public const string ShoppingWishlistGetById = "dbo.Wishlist_GetById";
     public const string ShoppingWishlistGetByName = "dbo.Wishlist_GetByName";
@@ -311,6 +337,7 @@ public static class StoredProcedures
     public const string ShoppingWishlistUpdate = "dbo.Wishlist_Update";
     public const string ShoppingWishlistSoftDelete = "dbo.Wishlist_SoftDelete";
     public const string ShoppingWishlistItemGetAll = "dbo.WishlistItem_GetAll";
+    public const string ShoppingWishlistItemGetPage = "dbo.WishlistItem_GetPage";
     public const string ShoppingWishlistItemGetId = "dbo.WishlistItem_GetId";
     public const string ShoppingWishlistItemCreate = "dbo.WishlistItem_Create";
     public const string ShoppingWishlistItemRestore = "dbo.WishlistItem_Restore";

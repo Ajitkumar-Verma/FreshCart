@@ -147,7 +147,7 @@ public sealed class BrowseController(IListQueryService lists, IErrorLocalizer lo
     [ProducesResponseType(typeof(ApiResponse<object>), 401)]
     [ProducesResponseType(typeof(ApiResponse<object>), 403)]
     [ProducesResponseType(typeof(ApiResponse<object>), 500)]
-    public async Task<IActionResult> Candidates([FromRoute] Guid shopId, [FromQuery] PageRequest request)
+    public async Task<IActionResult> Candidates([FromRoute] Guid shopId, [FromQuery] SortablePageRequest request)
     {
         try
         {

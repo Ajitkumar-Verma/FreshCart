@@ -1,15 +1,18 @@
+import { CardListControls, CardListFooter } from "../../components/CardListControls";
 import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
 import { Skeleton } from "../../components/Skeleton";
 import { StatusChip } from "../../components/StatusChip";
 import { apiRoutes } from "../../config/api";
 import { routes } from "../../config/routes";
-import { useResource } from "../../hooks/useResource";
+import { useListQuery } from "../../hooks/useListQuery";
 import { translate } from "../../translations/index.js";
 
 export function ShopsPage({ onNavigate }) {
-  const { data, loading } = useResource(apiRoutes.shops);
-  const shops = data || [];
+  const list = useListQuery(apiRoutes.shops + "/page", { sort: "name", direction: "asc" });
+  const shops = list.items;
+  const loading = list.loading;
+  const narrowed = Boolean(list.query);
   const openShop = (shop) =>
     onNavigate(routes.shopProductsPrefix + shop.id + ":" + encodeURIComponent(shop.name || translate("nav.localShop")));
 
@@ -22,6 +25,16 @@ export function ShopsPage({ onNavigate }) {
           <p className="muted">{translate("store.shops.description")}</p>
         </div>
       </header>
+      {(list.totalCount > 0 || narrowed) && (
+        <CardListControls
+          list={list}
+          title={translate("nav.shops")}
+          sorts={[
+            { value: "name", label: translate("store.shops.sortName") },
+            { value: "createdOn", label: translate("store.shops.sortNewest") },
+          ]}
+        />
+      )}
       {loading && !shops.length ? (
         <div className="shop-grid" aria-busy="true">
           {Array.from({ length: 6 }, (_, index) => (
@@ -54,9 +67,12 @@ export function ShopsPage({ onNavigate }) {
             </button>
           ))}
         </div>
+      ) : narrowed ? (
+        <EmptyState icon="search" title={translate("table.noMatches")} />
       ) : (
         <EmptyState icon="store" hint={translate("store.shops.none")} />
       )}
+      <CardListFooter list={list} />
     </section>
   );
 }

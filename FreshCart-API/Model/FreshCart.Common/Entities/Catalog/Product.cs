@@ -1,5 +1,7 @@
+using FreshCart.Common.Entities.Paging;
+
 namespace FreshCart.Common.Entities.Catalog;
-public sealed class Product
+public sealed class Product : PagedRecord
 {
     public bool IsActive { get; set; }
 
