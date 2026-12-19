@@ -17,6 +17,8 @@ FreshCart is a multi-shop fresh-produce marketplace: a React and Vite web client
 
 ## Run locally on Windows
 
+New to the project? Follow the numbered [Quick start: run locally on SQL Server](doc/BUILD_AND_TEST.md#quick-start-run-locally-on-sql-server): database, the two secrets, API, demo data, web client and the common errors.
+
 Create the database and configure the API as described in [Build and test](doc/BUILD_AND_TEST.md), then open two PowerShell terminals at the repository root:
 
 ```powershell

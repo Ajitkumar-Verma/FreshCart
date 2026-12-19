@@ -16,6 +16,7 @@ export function layoutFor(route) {
   if (
     route === routes.rewards ||
     route === routes.notifications ||
+    route === routes.orders ||
     accountPrefixes.some((prefix) => route.startsWith(prefix)) ||
     route === routes.addresses
   )

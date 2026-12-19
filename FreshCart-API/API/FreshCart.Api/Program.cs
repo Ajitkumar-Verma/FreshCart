@@ -19,6 +19,7 @@ using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.DataProtection;
 using FreshCart.IService.Auth;
+using Swashbuckle.AspNetCore.SwaggerUI;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.Configure<RequestLocalizationOptions>(options =>
@@ -173,8 +174,18 @@ Directory.CreateDirectory(imageStorageRoot);
 app.UseStaticFiles(new StaticFileOptions { FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(imageStorageRoot), RequestPath = "/uploads" });
 if (app.Environment.IsDevelopment())
 {
+    // Serves wwwroot/swagger/endpoint-filter.js, which lets the filter box search paths and summaries.
+    app.UseStaticFiles();
     app.UseSwagger();
-    app.UseSwaggerUI();
+    app.UseSwaggerUI(options =>
+    {
+        options.DocumentTitle = "FreshCart API";
+        // The filter box searches endpoints by tag, path, method or summary; requests show how long they took.
+        options.EnableFilter();
+        options.InjectJavascript("endpoint-filter.js");
+        options.DisplayRequestDuration();
+        options.DocExpansion(DocExpansion.None);
+    });
 }
 
 app.UseAuthentication();

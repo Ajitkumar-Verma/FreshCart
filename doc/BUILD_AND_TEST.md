@@ -8,6 +8,65 @@ How to set up, build, run and verify FreshCart on Windows. A source build never 
 - Node.js with npm (CI uses Node 24; the frontend also builds with Node 22) and PowerShell 7.4 or newer for the scripts in `tools`.
 - Visual Studio with the SQL Server Data Tools (SSDT) workload, and a SQL Server instance you control (LocalDB or SQL Server Express).
 
+## Quick start: run locally on SQL Server
+
+The shortest path from a clean checkout to a running application with demo data. Run every command from the repository root (`D:\Functions\FreshCart`): the paths are relative, and running from another folder gives "is not recognized as the name of a script file".
+
+1. **Create the database.** Publish `FreshCart-API/Database/FreshCart.Database` to your server as described in [Create a fresh database](#create-a-fresh-database) (for example server `localhost`, database `FreshCart`). Check it with `EXEC dbo.System_SchemaReadiness;`.
+2. **Save the two secrets once** (they live in your user profile, never in the repository; the API refuses to start without them):
+
+   ```powershell
+   $key = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
+   dotnet user-secrets set "Jwt:SigningKey" $key --project FreshCart-API/API/FreshCart.Api/FreshCart.Api.csproj
+   dotnet user-secrets set "ConnectionStrings:FreshCart" "Server=localhost;Database=FreshCart;Integrated Security=True;TrustServerCertificate=True" --project FreshCart-API/API/FreshCart.Api/FreshCart.Api.csproj
+   dotnet user-secrets list --project FreshCart-API/API/FreshCart.Api/FreshCart.Api.csproj
+   ```
+
+   - Use your own server name (`localhost\SQLEXPRESS` for an Express instance; `(localdb)\MSSQLLocalDB` for LocalDB). For a SQL login use `User Id=<user>;Password=<password>` instead of `Integrated Security=True`.
+   - The signing key must be at least 32 bytes. In Visual Studio the same two values can be pasted into **Manage User Secrets** on the `FreshCart.Api` project as `Jwt:SigningKey` and `ConnectionStrings:FreshCart`.
+3. **Start the API** (terminal 1). Use the `http` profile so it listens on port 5089, which the web client expects; the `IIS Express` profile uses another port:
+
+   ```powershell
+   dotnet run --project FreshCart-API/API/FreshCart.Api/FreshCart.Api.csproj --launch-profile http
+   ```
+
+   Check `http://localhost:5089/health/ready` (200) and open `http://localhost:5089/swagger`.
+4. **Load the demo data** (terminal 2, with the API running). The script registers the four demo accounts through the API, then loads the demo shops, products, orders and GST settings. All four parameters are required and the password needs at least 12 characters; choose your own and never commit it. It is safe to run again:
+
+   ```powershell
+   .\tools\Initialize-FreshCartDemo.ps1 -ApiBaseUrl http://localhost:5089 -Server 'localhost' -Database FreshCart -Password '<at least 12 characters>'
+   ```
+
+   The SQL part uses Windows authentication through `sqlcmd` (install it if the script cannot find it). When it works it prints the four accounts and `FreshCart demo data loaded: 3 shops, 4 branches, 45 products with GST settings, 5 coupons, 7 orders`.
+5. **Start the web client** (terminal 2 or 3) and sign in at `http://localhost:5173`:
+
+   ```powershell
+   npm --prefix FreshCart-UI install
+   npm --prefix FreshCart-UI run dev
+   ```
+
+   | Role | Email |
+   | --- | --- |
+   | Customer | `demo.customer@freshcart.example` |
+   | Shop owner | `demo.shopowner@freshcart.example` |
+   | Shop staff | `demo.staff@freshcart.example` |
+   | Platform administrator | `demo.admin@freshcart.example` |
+
+   Every demo account uses the password you passed in step 4.
+
+Stop the API and the client with `Ctrl+C`. Stop the API before building: a running copy locks its output files.
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `JWT signing key is missing or shorter than 32 UTF-8 bytes` | The secret is not saved for this project or is too short. Repeat step 2 and check with `dotnet user-secrets list`. |
+| The connection string is empty or the API cannot open the database | Save `ConnectionStrings:FreshCart` (step 2); check the server name and that the database was published (step 1). |
+| `The argument 'tools/...' is not recognized as the name of a script file` | The shell is not in the repository root. `cd D:\Functions\FreshCart` first, or give the full path: `pwsh -File D:\Functions\FreshCart\tools\Initialize-FreshCartDemo.ps1 ...`. |
+| The script is blocked by the execution policy | Run `pwsh -File <script> ...`, or once per window `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`. |
+| The demo script cannot reach the API | Start the API first (step 3) and use the same port in `-ApiBaseUrl`. |
+| The web client cannot reach the server | The API must listen on 5089 (`http` profile), or set `VITE_API_BASE_URL` in `FreshCart-UI/.env.local` and add the client origin to `Cors:AllowedOrigins`. |
+| The build reports a locked file | A running API holds the output; stop it first. |
+| `sqllocaldb` fails with error 575 from the PowerShell tool of a coding assistant | Start LocalDB from a different shell (`sqllocaldb start MSSQLLocalDB`). |
+
 ## Create a fresh database
 
 A fresh database is built from `FreshCart-API/Database/FreshCart.Database` alone.
@@ -109,6 +168,7 @@ Open `http://localhost:5173`. If you change the client origin, update `Cors:Allo
 1. `GET /api/products` anonymously returns 200 (an empty list is normal on a fresh database).
 2. `GET /api/account/profile` without a token returns 401.
 3. Register a customer (`POST /api/auth/register`), sign in, authorize Swagger with the access token and repeat the profile call (200).
+4. In Swagger (Development only) type in the **Filter by tag** box to find an endpoint: it matches the controller name, HTTP method, path and summary, and every word typed must appear (for example `cancel`, `post checkout` or `orders/{orderId}`). The script is `FreshCart-API/API/FreshCart.Api/wwwroot/swagger/endpoint-filter.js`, injected in `Program.cs`; tags start collapsed and each request shows its duration.
 4. For a cash-on-delivery checkout, create an approved shop with a branch, a product variant, stock, a delivery zone and slot, and a customer address in that zone (the demo data provides these), then add to cart and check out.
 5. Razorpay and SMTP are optional; without SMTP the API logs and skips email.
 

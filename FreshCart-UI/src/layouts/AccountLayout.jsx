@@ -4,7 +4,7 @@ import { Icon } from "../components/Icon";
 
 const items = [
   { key: routes.profile, icon: "user", label: "account.profile", match: (route) => route.startsWith("profile") && route !== routes.rewards },
-  { key: routes.orders, icon: "package", label: "nav.orders", match: () => false },
+  { key: routes.orders, icon: "package", label: "nav.orders", match: (route) => route === routes.orders },
   { key: routes.addresses, icon: "pin", label: "nav.addresses", match: (route) => route.startsWith("address") },
   { key: routes.wishlists, icon: "heart", label: "nav.wishlists", match: (route) => route.startsWith("wishlist") },
   { key: routes.rewards, icon: "gift", label: "account.rewards", match: (route) => route === routes.rewards },
